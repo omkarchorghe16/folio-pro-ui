@@ -36,6 +36,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   `scripts/deploy-local-k8s.sh`. Backend container settings belong in the backend repositories.
 - `scripts/folio-pro.sh <start|stop> <k8s|docker>` is the one-click entry point behind the `.run/` IntelliJ
   configurations. It runs under macOS `/bin/bash` 3.2 from an IDE: no bash 4 features, and set `PATH` itself.
+- `.github/workflows/ci-cd.yml` builds, type-checks and builds the image on every push and pull request, publishes
+  it to GHCR from `main`, and deploys to Docker Desktop Kubernetes through the self-hosted runner labelled
+  `folio-dev` when the repository variable `KUBE_DEPLOY_ENABLED` is `true`. The backends have the same pipeline;
+  keep the three alike. The deploy job must never run for pull requests (the repositories are public).
 - After changing container files, check `docker compose config` and, when Docker is available,
   `docker compose up --build -d` and http://localhost:8080.
 

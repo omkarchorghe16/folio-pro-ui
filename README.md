@@ -267,8 +267,62 @@ The Admin page's folio-market-feed-svc Swagger link opens `http://localhost:8082
 `kubectl port-forward -n dev service/folio-market-feed-svc 8082:80` first. The folio-portfolio-api link works through
 nginx in both setups.
 
-A shared (non-Mac) dev cluster would additionally need an image registry, a database the cluster can reach instead of
-`host.docker.internal`, and an ingress host; the manifests and nginx routing stay the same.
+## CI/CD and the dev environment
+
+All three repositories have the same GitHub Actions pipeline (`.github/workflows/ci-cd.yml`):
+
+| Job | Runs on | Does |
+|---|---|---|
+| Build (and tests) | every push, pull request and manual run (GitHub's machines) | here: `ng build` (both configurations) and the strict `tsc` check; backends: Maven compile and all tests |
+| Docker image | every run | `docker build`, to prove the image still builds |
+| Publish image to GHCR | pushes to `main`, manual runs | pushes the image to the GitHub Container Registry (below) |
+| Deploy to dev | pushes to `main`, manual runs on `main`, once enabled | deploys to Docker Desktop Kubernetes on your Mac (namespace `dev`) |
+
+**GHCR (GitHub Container Registry)** is GitHub's storage for Docker images, like Docker Hub. "Publish" uploads the
+image built from each `main` commit, tagged with the commit SHA and `latest`, to `ghcr.io/omkarchorghe16/<repo>`
+(listed under **Packages** on the repository page). Any machine or cluster can then run exactly that build, for
+example `docker pull ghcr.io/omkarchorghe16/folio-pro-ui:latest`. The dev deploy below does not need it, because it
+builds the same commit on the Mac.
+
+### Deploy from GitHub to Docker Desktop (dev)
+
+GitHub's own machines cannot reach Docker Desktop on your Mac, so the deploy job runs on a **self-hosted runner**: the
+GitHub Actions runner app installed on the Mac. On every push to `main` it checks out that commit, builds the image
+with the Mac's Docker, applies `k8s/` to the `docker-desktop` context and waits for the rollout. It uses the same
+names, namespace and Secrets as `scripts/deploy-local-k8s.sh`, so local deploys and **Start All (Kubernetes)** keep
+working as before; whichever ran last is what is deployed. Until you finish this setup the deploy job shows as
+*skipped* and the rest of the pipeline still passes.
+
+One-time setup (the repositories are public, so do step 1 first):
+
+1. **Protect the Mac from outside pull requests.** In each repository: **Settings → Actions → General**, find the
+   setting for fork pull request workflows (*Approval for running fork pull request workflows from contributors*),
+   choose the strictest option (*Require approval for all external contributors*, called *all outside
+   collaborators* on some accounts) and **Save**. The deploy job never runs for pull requests, but a pull request can change the workflow file; with this
+   setting nothing from someone else runs until you approve it.
+2. **Deploy once locally** with **Start All (Kubernetes)** (or `bash scripts/folio-pro.sh start k8s`). This creates
+   the Kubernetes Secrets the backends need; the pipeline keeps them. (Instead, you can store them in GitHub as the
+   repository secrets `APP_SECRETS_ENV` for folio-portfolio-api and `APP_SECRETS_YAML` for folio-market-feed-svc;
+   the deploy then updates the Secret on every run.)
+3. **Install a runner for each repository.** Personal repositories cannot share one, so do this three times,
+   each in its own folder (for example `~/actions-runners/folio-pro-ui`):
+   1. Repository → **Settings → Actions → Runners → New self-hosted runner** → **macOS**, and the architecture of
+      your Mac (**ARM64** for Apple silicon).
+   2. Run the **Download** and **Configure** commands shown on that page in the new folder. When `./config.sh` asks
+      for additional labels, enter `folio-dev`; accept the defaults for everything else.
+   3. Run it as a background service that starts at login: `./svc.sh install` then `./svc.sh start`.
+   4. The runner shows as **Idle** under **Settings → Actions → Runners**.
+4. **Turn the deploy on.** In each repository: **Settings → Secrets and variables → Actions → Variables → New
+   repository variable**, name `KUBE_DEPLOY_ENABLED`, value `true`.
+5. **Try it:** **Actions → the workflow → Run workflow** on `main`, or push to `main`. The run's last job, **Deploy to
+   dev (Docker Desktop Kubernetes)**, runs on the Mac; then open http://localhost:8090.
+
+While deploying, Docker Desktop (with Kubernetes) and PostgreSQL must be running on the Mac; if not, the job fails
+with a message saying which. To pause deploys, set `KUBE_DEPLOY_ENABLED` to `false` or stop the runner
+(`./svc.sh stop`). Each deploy builds an image tagged with the commit and removes the images of earlier deploys.
+
+An always-on dev cluster in the cloud would need a database it can reach instead of `host.docker.internal`, an
+ingress host, and a deploy job that pulls the GHCR image; the manifests and nginx routing stay the same.
 
 ## Build
 
@@ -312,6 +366,7 @@ compose.yaml              UI + both backends in Docker (includes the backends' c
 k8s/                      UI Deployment and LoadBalancer Service (namespace dev)
 scripts/deploy-local-k8s.sh  builds and deploys all three services to Docker Desktop Kubernetes
 scripts/folio-pro.sh      one-click start/stop of all three services (Kubernetes or Docker Compose)
+.github/workflows/ci-cd.yml  build, image, GHCR publish and dev deploy (self-hosted runner on the Mac)
 scripts/start-local-db.sh starts PostgreSQL, checks the login and opens pgAdmin
 .run/                     shared IntelliJ run configurations
 docs/architecture.md      architecture plan and what is built so far
@@ -323,8 +378,8 @@ WealthManagement.drawio   system diagram
 - No unit tests; `tsconfig.spec.json` matches no files and the Karma test builder is deprecated.
 - `watchlists.component.ts` is ~1,900 lines (UI, provider mapping, sorting, CSV). Mapping and sorting
   should move into tested services.
-- No production environment yet. The container build (Docker Compose, Docker Desktop Kubernetes) routes every API
-  path through nginx, but there is no image registry, shared database or ingress host for a non-local cluster.
+- No production environment yet. The dev environment is Docker Desktop Kubernetes on one Mac (deployed by the
+  self-hosted runner); there is no always-on cluster, shared database or ingress host.
 - Favorite *stocks* (the star in each table row) are stored in browser `localStorage`, unlike favorite
   watchlists, which are stored in the backend.
 
