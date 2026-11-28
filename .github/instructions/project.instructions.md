@@ -23,6 +23,18 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - The dashboard and the US and India watchlist pages use real backend data. All other screens use mock data from
   `core/services/wealth.service.ts`.
 
+## Containers
+
+- `Dockerfile` builds with `--configuration production,container` (`environment.container.ts`: `apiBaseUrl` is `''`)
+  and serves the app with nginx. `docker/nginx.conf.template` does the dev proxy's job: `/api/v1/*` and the Swagger
+  paths go to folio-portfolio-api, every other `/api/*` path to folio-market-feed-svc.
+- A new backend path outside those prefixes must be added to both `proxy.conf.json` and
+  `docker/nginx.conf.template`. A new environment field must be added to both environment files.
+- `compose.yaml` includes the backends' own compose files; `scripts/deploy-local-k8s.sh` calls their own
+  `scripts/deploy-local-k8s.sh`. Backend container settings belong in the backend repositories.
+- After changing container files, check `docker compose config` and, when Docker is available,
+  `docker compose up --build -d` and http://localhost:8080.
+
 ## Components
 
 - Reuse `ShellComponent` for product pages.

@@ -1,0 +1,15 @@
+# Docker Desktop publishes LoadBalancer services on localhost, so the app opens at http://localhost:8090 with no
+# ingress controller. (8090, not 8080, so it can run next to the Docker Compose setup.)
+apiVersion: v1
+kind: Service
+metadata:
+  name: folio-pro-ui
+  namespace: dev
+spec:
+  selector:
+    app: folio-pro-ui
+  ports:
+    - name: http
+      port: 8090
+      targetPort: http
+  type: LoadBalancer
