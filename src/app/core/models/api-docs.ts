@@ -25,7 +25,7 @@ export const API_DOCS: readonly ApiDocsLink[] = [
   {
     service: 'folio-market-feed-svc',
     description: 'FMP (US) and Tapetide/Upstox (India) market data, symbol lists and news digests.',
-    swaggerUiUrl: `${environment.marketFeedBaseUrl}/swagger-ui.html`,
-    openApiUrl: `${environment.marketFeedBaseUrl}/v3/api-docs`,
+    swaggerUiUrl: `${environment.marketFeedDocsBaseUrl}/swagger-ui.html`,
+    openApiUrl: `${environment.marketFeedDocsBaseUrl}/v3/api-docs`,
   },
 ];

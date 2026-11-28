@@ -38,7 +38,7 @@ interface SectorStockResponse {
 
 /**
  * Sectors and the stocks in them. Each market has its own sector list in table sectors of folio-market-feed-svc, which is
- * called directly (CORS) and not through the dev proxy. The sectors a stock is in come from table stocks for the US and
+ * called directly (CORS) and not through the dev proxy (through nginx in the container build). The sectors a stock is in come from table stocks for the US and
  * from the user's India watchlists in folio-portfolio-api, which are organized by sector, for India.
  */
 @Injectable({ providedIn: 'root' })

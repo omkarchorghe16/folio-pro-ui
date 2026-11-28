@@ -17,6 +17,19 @@ flowchart LR
     News -->|HTTPS, keys server-side| Providers[FMP · Tapetide · Upstox · Finnhub · NewsAPI · Alpha Vantage]
 ```
 
+In containers (Docker Compose on :8080, Docker Desktop Kubernetes on :8090) the UI image's nginx replaces the dev
+proxy: it serves the Angular build and forwards `/api/v1/*` to folio-portfolio-api and every other `/api/*` path to
+folio-market-feed-svc, so the browser uses one origin and needs no CORS. PostgreSQL stays on the Mac host.
+
+```mermaid
+flowchart LR
+    Browser -->|one origin| Nginx[folio-pro-ui nginx\nAngular build]
+    Nginx -->|/api/v1/*| Inv2[folio-pro-api]
+    Nginx -->|other /api/*| News2[folio-market-feed-svc]
+    Inv2 --> DB2[(folio_pro on the Mac\nhost.docker.internal:5432)]
+    News2 --> DB2
+```
+
 | Area | Plan (sections below) | Built |
 |---|---|---|
 | Backend shape | One Java modular monolith | Two Spring Boot services sharing one database: `folio-portfolio-api` (watchlists, portfolios) and `folio-market-feed-svc` (market data, news digests) |
@@ -26,6 +39,7 @@ flowchart LR
 | User preferences | — | `watchlist_column_preferences` (columns and order per user), shared by both watchlist pages |
 | Market data | Provider adapter inside the monolith, values carry source/asOf | `folio-market-feed-svc` caches FMP profiles (US) and Tapetide datasets (India) in PostgreSQL; the UI fetches them per symbol and maps them to table columns. India prices come from Upstox quotes or Tapetide, whichever is newer, and rows can show their price source and time. When Tapetide is paused (quota or plan), its saved fundamentals are shown. Market cap is not stored with watchlist items, so sorting by it happens in the UI |
 | Identity | Authentication before personal data | None. Every call uses user `1` (`environment.currentUserId`); services are development-only |
+| Deployment | — | Local only: `npm start` plus two Spring Boot processes, or the same three services as containers through `compose.yaml` or Docker Desktop Kubernetes (`scripts/deploy-local-k8s.sh`, namespace `dev`), with nginx in the UI image routing API paths. No registry, shared database or ingress for a remote cluster yet |
 | Watchlist ordering | — | API lists favorites first, then by ID; the UI sorts stocks by market cap (largest first) by default |
 
 ## 1. Goals and guardrails
@@ -277,3 +291,4 @@ Until these are decided, label relevant functionality as prototype/sample and av
 | 2026-11-23 | Dashboard uses hand-entered monthly snapshots per asset type plus current stock holdings, in separate USA and India tables, instead of the planned ledger. Holdings are valued in the UI from existing price endpoints and kept out of net worth to avoid double counting. | Implemented (V9–V10); realized profit not tracked |
 | 2026-11-24 | Month and year removed from the dashboard (pickers, labels, table column). Monthly snapshots stay in the API and database; the UI always edits the current calendar month. | Implemented |
 | 2026-11-24 | Holdings store the sector as a name (`stock_holdings_*`.`sector`, V14) picked from a separate list per country in folio-market-feed-svc's `sectors` (`is_us`, `is_india`), seeded from FMP profiles, India watchlists and Tapetide profiles. No foreign key, so renaming a sector does not change saved holdings. | Implemented |
+| 2026-11-28 | Containers: the UI image serves the Angular build with nginx, which routes `/api/v1/*` to folio-portfolio-api and other `/api/*` paths to folio-market-feed-svc. One Compose file and one Kubernetes deploy script in this repository run all three services; each backend keeps its own Dockerfile, compose file, manifests and secrets. `ng serve` still uses `proxy.conf.json` and the direct 8081 calls. | Implemented for Docker Desktop; remote dev cluster still open |

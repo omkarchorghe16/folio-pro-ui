@@ -1,0 +1,65 @@
+# nginx config for the folio-pro-ui image (Docker Compose and Kubernetes). It plays the role that proxy.conf.json
+# plays for `ng serve`: one origin for the browser, with API paths forwarded to the two backends.
+#
+# The nginx image fills in ${...} from the environment at startup:
+#   PORTFOLIO_API_URL  folio-portfolio-api base URL (no trailing slash)
+#   MARKET_FEED_URL    folio-market-feed-svc base URL (no trailing slash)
+#   NGINX_LOCAL_RESOLVERS  set by the image from /etc/resolv.conf (NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1)
+# Backend names are resolved per request, so nginx starts before the backends and follows a restarted container.
+# On Kubernetes, use fully qualified service names: nginx's resolver does not apply resolv.conf search domains.
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
+    # Watchlist CSV import allows 5 MB (spring.servlet.multipart in folio-portfolio-api).
+    client_max_body_size 6m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # Some market-feed calls (FMP profiles, digest run, symbol syncs) wait on external providers.
+    proxy_read_timeout 120s;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # folio-portfolio-api: every /api/v1 path.
+    location ^~ /api/v1/ {
+        set $portfolio_api "${PORTFOLIO_API_URL}";
+        proxy_pass $portfolio_api;
+    }
+
+    # folio-portfolio-api Swagger UI, linked from the Admin page. Its "Try it out" calls come back through /api/v1.
+    location ~ ^/(swagger-ui\.html|swagger-ui/|v3/api-docs) {
+        set $portfolio_api "${PORTFOLIO_API_URL}";
+        proxy_pass $portfolio_api;
+    }
+
+    # folio-market-feed-svc: /api/fmp, /api/india, /api/us, /api/digest and its other /api paths.
+    location ^~ /api/ {
+        set $market_feed "${MARKET_FEED_URL}";
+        proxy_pass $market_feed;
+    }
+
+    # Hashed build output never changes, so browsers can keep it.
+    location ~* \.(?:js|css|woff2?|ttf|svg|png|jpe?g|gif|ico)$ {
+        try_files $uri =404;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Angular routes (/dashboard, /watchlists/us, ...) all load index.html, which is never cached.
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache";
+    }
+}

@@ -26,7 +26,7 @@ Opened from **Admin** in the right-hand rail. **API documentation** at the top l
 (`http://localhost:8081/swagger-ui.html`, `http://localhost:8082/swagger-ui.html`) and OpenAPI JSON
 (`/v3/api-docs`). They open in a new tab on the service's own host, not through the dev proxy, so "Try it out"
 sends requests straight to that service. The links are in `API_DOCS` (`src/app/core/models/api-docs.ts`) and
-use `environment.apiBaseUrl` and `environment.marketFeedBaseUrl`.
+use `environment.apiBaseUrl` and `environment.marketFeedDocsBaseUrl`.
 
 Below that, each card runs one backend call and shows the HTTP status, time
 and response body. Scheduled jobs (all in folio-market-feed-svc; folio-portfolio-api has none): daily news
@@ -163,6 +163,67 @@ migrations in folio-portfolio-api run only at startup, and CORS changes in eithe
 restart. A stale process is the usual cause of empty tables or a `200` response that contains the
 Angular `index.html` instead of JSON.
 
+## Running in Docker or Kubernetes
+
+The same three services can run as containers instead of `npm start` and `mvn spring-boot:run`. The UI image
+(`Dockerfile`) is the production Angular build (`--configuration production,container`, which swaps in
+`src/environments/environment.container.ts`) served by nginx. nginx takes over from `proxy.conf.json`
+(`docker/nginx.conf.template`), so the browser talks to one origin:
+
+| Path | Goes to |
+|---|---|
+| `/api/v1/*`, `/swagger-ui.html`, `/swagger-ui/*`, `/v3/api-docs*` | folio-portfolio-api |
+| every other `/api/*` (`/api/fmp`, `/api/india`, `/api/us`, `/api/digest`, …) | folio-market-feed-svc |
+| everything else | the Angular app (`index.html` for app routes) |
+
+Both setups expect the backends in sibling folders (`../folio-portfolio-api`, `../folio-market-feed-svc`) and keep
+PostgreSQL on the Mac (`folio_pro` on `localhost:5432`, reached from containers as `host.docker.internal`). No
+local Java, Maven or Node is needed: every image builds its own sources. Only Docker Desktop is required.
+
+### Docker Compose (http://localhost:8080)
+
+`compose.yaml` includes each backend's own `compose.yaml`, so each backend still reads its own `.env`:
+
+```bash
+cp ../folio-portfolio-api/.env.example ../folio-portfolio-api/.env          # set POSTGRES_PASSWORD
+cp ../folio-market-feed-svc/.env.example ../folio-market-feed-svc/.env      # set POSTGRES_PASSWORD and API keys
+docker compose up --build -d
+docker compose ps
+docker compose logs -f folio-pro-ui        # or folio-pro-api, news-scheduler
+docker compose down
+```
+
+The backends stay published on http://localhost:8081 and http://localhost:8082 (for Swagger and Postman), so stop
+any `mvn spring-boot:run` copies first. NSE and NASDAQ symbol files are kept in the `market-feed-data` volume.
+
+### Docker Desktop Kubernetes (http://localhost:8090)
+
+Enable Kubernetes in Docker Desktop (Settings → Kubernetes), then create each backend's ignored secrets file once:
+
+- `../folio-portfolio-api/application-k8s.env`: `POSTGRES_URL=jdbc:postgresql://host.docker.internal:5432/folio_pro`,
+  `POSTGRES_USER`, `POSTGRES_PASSWORD` (one `KEY=value` per line).
+- `../folio-market-feed-svc/application-secrets.yml`: the file you already use for `mvn spring-boot:run`.
+
+```bash
+kubectl config use-context docker-desktop
+bash scripts/deploy-local-k8s.sh            # optional image tag, default "local"
+kubectl get pods,services -n dev
+kubectl logs -n dev deployment/folio-pro-ui
+```
+
+The script builds the three images, deploys each backend with its own `scripts/deploy-local-k8s.sh` (secret,
+rollout, readiness check), deploys `k8s/` (namespace `dev`, Deployment, `LoadBalancer` Service on port 8090, which
+Docker Desktop publishes on localhost, so no ingress controller is needed) and checks one call to each backend
+through nginx. It refuses to run unless the kubectl context is `docker-desktop`. Remove everything with
+`kubectl delete namespace dev`.
+
+The Admin page's folio-market-feed-svc Swagger link opens `http://localhost:8082`; on Kubernetes run
+`kubectl port-forward -n dev service/folio-market-feed-svc 8082:80` first. The folio-portfolio-api link works through
+nginx in both setups.
+
+A shared (non-Mac) dev cluster would additionally need an image registry, a database the cluster can reach instead of
+`host.docker.internal`, and an ingress host; the manifests and nginx routing stay the same.
+
 ## Build
 
 ```bash
@@ -177,7 +238,7 @@ There are no unit tests yet, so `npm test` currently fails with "No inputs were 
 ```text
 src/
   main.ts                 bootstrap: zone change detection, HttpClient, router
-  environments/           apiBaseUrl (8081) and currentUserId (1)
+  environments/           apiBaseUrl (8081) and currentUserId (1); environment.container.ts for the image
   app/
     app.routes.ts         routes, including /watchlists/us and /watchlists/india
     core/models/          wealth.models.ts (WatchlistItem, WatchlistMetricKey, …)
@@ -199,6 +260,11 @@ src/
     features/             one standalone component per screen
     shared/components/    ShellComponent (top nav + rail), auth shell, metric card
 proxy.conf.json           dev-server proxy for /api/fmp, /api/us, /api/digest and /api/india
+Dockerfile                UI image: Angular production build served by nginx
+docker/nginx.conf.template  nginx routing for the image (replaces proxy.conf.json in containers)
+compose.yaml              UI + both backends in Docker (includes the backends' compose files)
+k8s/                      UI Deployment and LoadBalancer Service (namespace dev)
+scripts/deploy-local-k8s.sh  builds and deploys all three services to Docker Desktop Kubernetes
 scripts/start-local-db.sh starts PostgreSQL, checks the login and opens pgAdmin
 .run/                     shared IntelliJ run configurations
 docs/architecture.md      architecture plan and what is built so far
@@ -210,8 +276,8 @@ WealthManagement.drawio   system diagram
 - No unit tests; `tsconfig.spec.json` matches no files and the Karma test builder is deprecated.
 - `watchlists.component.ts` is ~1,900 lines (UI, provider mapping, sorting, CSV). Mapping and sorting
   should move into tested services.
-- No production environment: `apiBaseUrl` is hard-coded to localhost and the `/api/fmp`, `/api/india`
-  paths only work through the dev proxy.
+- No production environment yet. The container build (Docker Compose, Docker Desktop Kubernetes) routes every API
+  path through nginx, but there is no image registry, shared database or ingress host for a non-local cluster.
 - Favorite *stocks* (the star in each table row) are stored in browser `localStorage`, unlike favorite
   watchlists, which are stored in the backend.
 

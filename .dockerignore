@@ -1,0 +1,17 @@
+.git
+.github
+.claude
+.angular
+.idea
+.vscode
+node_modules
+dist
+docs
+k8s
+scripts
+compose.yaml
+Dockerfile
+*.drawio
+*.log
+.env
+.env.*

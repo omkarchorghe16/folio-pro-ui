@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: folio-pro-ui
+  namespace: dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: folio-pro-ui
+  template:
+    metadata:
+      labels:
+        app: folio-pro-ui
+    spec:
+      containers:
+        - name: app
+          image: folio-pro-ui:REPLACE_WITH_LOCAL_TAG
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            # Fully qualified: nginx resolves these per request and does not use resolv.conf search domains.
+            - name: PORTFOLIO_API_URL
+              value: http://folio-pro-api.dev.svc.cluster.local
+            - name: MARKET_FEED_URL
+              value: http://folio-market-feed-svc.dev.svc.cluster.local
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
