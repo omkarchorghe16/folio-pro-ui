@@ -33,6 +33,7 @@ npx ng build                                # production build; must have no err
 npx tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 docker compose up --build -d                # UI + both backends in Docker, http://localhost:8080
 bash scripts/deploy-local-k8s.sh            # all three to Docker Desktop Kubernetes, http://localhost:8090
+bash scripts/folio-pro.sh start k8s|docker  # one-click start (IntelliJ: Start All ...); stop k8s|docker
 ```
 
 `npm test` does not work yet (no spec files).

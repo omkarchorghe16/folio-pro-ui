@@ -34,6 +34,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   `docker/nginx.conf.template`. A new environment field must be added to both environment files.
 - `compose.yaml` includes the backends' own compose files; `scripts/deploy-local-k8s.sh` calls their own
   `scripts/deploy-local-k8s.sh`. Backend container settings belong in the backend repositories.
+- `scripts/folio-pro.sh <start|stop> <k8s|docker>` is the one-click entry point behind the `.run/` IntelliJ
+  configurations. It runs under macOS `/bin/bash` 3.2 from an IDE: no bash 4 features, and set `PATH` itself.
 - After changing container files, check `docker compose config` and, when Docker is available,
   `docker compose up --build -d` and http://localhost:8080.
 

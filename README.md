@@ -180,6 +180,52 @@ Both setups expect the backends in sibling folders (`../folio-portfolio-api`, `.
 PostgreSQL on the Mac (`folio_pro` on `localhost:5432`, reached from containers as `host.docker.internal`). No
 local Java, Maven or Node is needed: every image builds its own sources. Only Docker Desktop is required.
 
+### Start everything with one click
+
+`scripts/folio-pro.sh` starts or stops all three services. In IntelliJ, open `folio-pro-ui`, pick a run configuration
+from the list at the top right and click ▶:
+
+| Run configuration | Does | Opens |
+|---|---|---|
+| **Start All (Kubernetes)** | `bash scripts/folio-pro.sh start k8s` | http://localhost:8090 |
+| **Stop All (Kubernetes)** | `bash scripts/folio-pro.sh stop k8s`: scales the three Deployments to 0 | — |
+| **Start All (Docker Compose)** | `bash scripts/folio-pro.sh start docker` | http://localhost:8080 |
+| **Stop All (Docker Compose)** | `bash scripts/folio-pro.sh stop docker`: stops the containers | — |
+
+A start opens Docker Desktop if it is closed, starts PostgreSQL (the same check as **Start Local Database**), waits for
+Kubernetes, builds the three images and deploys or starts them, checks that both backends answer through the UI, and
+opens the browser. Output appears in IntelliJ's Run window. The first start downloads Maven and npm dependencies and
+takes a few minutes; later starts reuse Docker's cache. Only one setup runs at a time: starting one stops the other,
+because two copies of folio-market-feed-svc would both send the scheduled digest. Stopping deletes nothing.
+
+**One-time setup on the Mac**
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/). For Kubernetes, enable it under
+   **Settings → Kubernetes → Enable Kubernetes**, cluster type **kubeadm** (a kind cluster cannot see locally built
+   images), then **Apply & restart**.
+2. Clone `folio-portfolio-api` and `folio-market-feed-svc` next to `folio-pro-ui`.
+3. Create the git-ignored settings files once:
+   - `../folio-portfolio-api/.env` from `.env.example` (set `POSTGRES_PASSWORD`). The Kubernetes start creates
+     `../folio-portfolio-api/application-k8s.env` from it when that file is missing.
+   - `../folio-market-feed-svc/.env` from `.env.example` (Docker Compose) and
+     `../folio-market-feed-svc/application-secrets.yml` from `application-secrets.example.yml` (Kubernetes): database
+     login and provider keys.
+4. Stop any backends started with IntelliJ or `mvn spring-boot:run` before **Start All (Docker Compose)**: Compose
+   publishes the same ports 8081 and 8082.
+
+**Using the Docker Desktop app**
+
+- After the first **Start All (Docker Compose)**, the **Containers** view lists a `folio-pro` group with
+  `folio-pro-ui`, `folio-pro-api` and `news-scheduler`. Start and stop the whole group (or one service) with its
+  ▶ / ■ buttons, open logs by clicking a container, and click `8080:80` to open the app. Code changes need another
+  **Start All (Docker Compose)**, which rebuilds the images.
+- Containers that were running when Docker Desktop quit start again when it opens. To have everything come up after a
+  restart, turn on **Settings → General → Start Docker Desktop when you sign in to your computer** and the PostgreSQL
+  login item (see *Start the database*).
+- The Kubernetes Deployments also come back by themselves whenever Docker Desktop starts Kubernetes; after
+  **Stop All (Kubernetes)** they stay at 0 until the next **Start All (Kubernetes)**. The commands below do the same
+  steps by hand.
+
 ### Docker Compose (http://localhost:8080)
 
 `compose.yaml` includes each backend's own `compose.yaml`, so each backend still reads its own `.env`:
@@ -265,6 +311,7 @@ docker/nginx.conf.template  nginx routing for the image (replaces proxy.conf.jso
 compose.yaml              UI + both backends in Docker (includes the backends' compose files)
 k8s/                      UI Deployment and LoadBalancer Service (namespace dev)
 scripts/deploy-local-k8s.sh  builds and deploys all three services to Docker Desktop Kubernetes
+scripts/folio-pro.sh      one-click start/stop of all three services (Kubernetes or Docker Compose)
 scripts/start-local-db.sh starts PostgreSQL, checks the login and opens pgAdmin
 .run/                     shared IntelliJ run configurations
 docs/architecture.md      architecture plan and what is built so far
