@@ -1,0 +1,157 @@
+name: Angular CI, Docker Build, and Kubernetes Deploy
+
+# Every push and pull request: build the app, run the strict type check and build the Docker image.
+# Pushes to main and manual runs: also publish the image to GHCR (<commit sha> and latest).
+# Pushes to main and manual runs on main: also deploy to the dev environment, Docker Desktop Kubernetes
+# (namespace dev) on the developer Mac, through a self-hosted runner there with the label folio-dev. The job
+# runs only when the repository variable KUBE_DEPLOY_ENABLED is "true". Setup: README, section
+# "Deploy from GitHub to Docker Desktop (dev)". Local deploys (scripts/deploy-local-k8s.sh) work as before.
+# folio-portfolio-api and folio-market-feed-svc have the same pipeline.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    name: Build and type check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Production build
+        run: npx ng build
+
+      - name: Container build
+        run: npx ng build --configuration production,container
+
+      - name: Strict type check
+        run: npx tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build Docker image
+        run: docker build --tag "folio-pro-ui:${GITHUB_SHA}" .
+
+  publish:
+    name: Publish image to GHCR
+    runs-on: ubuntu-latest
+    needs: image
+    # Only main (and manual runs) publish, so a feature branch never replaces the latest tag.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set image name
+        id: image
+        run: echo "name=${REGISTRY}/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+            ${{ steps.image.outputs.name }}:latest
+
+  deploy:
+    name: Deploy to dev (Docker Desktop Kubernetes)
+    # The self-hosted runner on the developer Mac. GitHub-hosted runners cannot reach Docker Desktop.
+    runs-on: [self-hosted, macOS, folio-dev]
+    needs: publish
+    # Off unless Settings > Secrets and variables > Actions > Variables has KUBE_DEPLOY_ENABLED = true, so main
+    # keeps passing while no runner is installed. Never runs for pull requests.
+    if: >-
+      vars.KUBE_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    environment: dev
+    concurrency:
+      group: deploy-dev-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      KUBE_CONTEXT: docker-desktop
+      KUBE_NAMESPACE: dev
+      IMAGE_NAME: folio-pro-ui
+    steps:
+      - name: Add Docker Desktop tools to PATH
+        run: |
+          for dir in /opt/homebrew/bin /usr/local/bin "$HOME/.docker/bin" /Applications/Docker.app/Contents/Resources/bin; do
+            if [ -d "$dir" ]; then echo "$dir" >> "$GITHUB_PATH"; fi
+          done
+
+      - name: Check Docker Desktop and Kubernetes
+        run: |
+          if ! docker info >/dev/null 2>&1; then
+            echo "::error::Docker Desktop is not running on the runner Mac. Start it and re-run this job."
+            exit 1
+          fi
+          if ! kubectl --context "$KUBE_CONTEXT" get nodes >/dev/null 2>&1; then
+            echo "::error::Kubernetes context $KUBE_CONTEXT is not reachable. Enable Kubernetes in Docker Desktop (Settings > Kubernetes)."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Docker Desktop Kubernetes runs images from the Mac's own Docker engine, so build here: native
+      # architecture, no registry login, and the same commit and Dockerfile as the GHCR image.
+      - name: Build image
+        run: docker build --tag "${IMAGE_NAME}:${GITHUB_SHA}" .
+
+      # nginx reaches the backends by Service name, so they can be deployed before or after the UI.
+      - name: Apply Kubernetes manifests
+        run: |
+          kubectl --context "$KUBE_CONTEXT" apply -f k8s/00-namespace.yaml -f k8s/service.yaml
+          sed "s|${IMAGE_NAME}:REPLACE_WITH_LOCAL_TAG|${IMAGE_NAME}:${GITHUB_SHA}|" k8s/deployment.yaml \
+            | kubectl --context "$KUBE_CONTEXT" apply -f -
+          kubectl --context "$KUBE_CONTEXT" rollout status --namespace "$KUBE_NAMESPACE" \
+            deployment/folio-pro-ui --timeout=300s
+
+      # Keep the Mac's disk in check: drop images from earlier deploys (an image still in use is kept).
+      - name: Remove older deploy images
+        if: success()
+        run: |
+          old_tags="$(docker images "$IMAGE_NAME" --format '{{.Tag}}' | grep -E '^[0-9a-f]{40}$' | grep -vx "$GITHUB_SHA" || true)"
+          for tag in $old_tags; do
+            docker rmi "${IMAGE_NAME}:${tag}" >/dev/null 2>&1 || true
+          done
