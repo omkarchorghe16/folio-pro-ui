@@ -284,6 +284,11 @@ image built from each `main` commit, tagged with the commit SHA and `latest`, to
 example `docker pull ghcr.io/omkarchorghe16/folio-pro-ui:latest`. The dev deploy below does not need it, because it
 builds the same commit on the Mac.
 
+**Merged branches are deleted automatically.** `.github/workflows/delete-merged-branches.yml` deletes a pull request's
+branch when the pull request is merged (not for forks, and not while another open pull request uses the branch). To
+clean up branches merged earlier, run **Actions → Delete merged branches → Run workflow**: with *dry run* ticked it only
+lists them. A deleted branch can be restored with **Restore branch** on its pull request page.
+
 ### Deploy from GitHub to Docker Desktop (dev)
 
 GitHub's own machines cannot reach Docker Desktop on your Mac, so the deploy job runs on a **self-hosted runner**: the
