@@ -13,7 +13,9 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   column preferences. URLs
   come from `environment.apiBaseUrl`.
 - `folio-market-feed-svc` (8082): FMP (US) and Tapetide/Upstox (India) market data, US symbol search and digests under the relative
-  `/api/fmp`, `/api/india`, `/api/us` and `/api/digest` paths served by the dev proxy (`proxy.conf.json`).
+  `/api/fmp`, `/api/india`, `/api/us` and `/api/digest` paths served by the dev proxy (`proxy.conf.json`). `SectorsService` calls
+  `/api/sectors` and `/api/stocks` at `environment.marketFeedBaseUrl`; its Swagger link uses
+  `environment.marketFeedDocsBaseUrl`.
 - There is no authentication; the user ID is `environment.currentUserId` (1).
 - India page: fundamentals from Tapetide (`/api/india/tapetide/profile`), prices from Upstox
   (`/api/india/upstox/quotes`, `UpstoxQuotesService`) or Tapetide, whichever is newer
@@ -25,7 +27,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 
 ## Containers
 
-- `Dockerfile` builds with `--configuration production,container` (`environment.container.ts`: `apiBaseUrl` is `''`)
+- `Dockerfile` builds with `--configuration production,container` (`environment.container.ts`: `apiBaseUrl` and `marketFeedBaseUrl` are `''`)
   and serves the app with nginx. `docker/nginx.conf.template` does the dev proxy's job: `/api/v1/*` and the Swagger
   paths go to folio-portfolio-api, every other `/api/*` path to folio-market-feed-svc.
 - A new backend path outside those prefixes must be added to both `proxy.conf.json` and

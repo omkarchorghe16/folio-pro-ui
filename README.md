@@ -13,7 +13,7 @@ backend call acts as user `1`. Nothing on any screen is investment advice.
 | Route | Screen | Data |
 |---|---|---|
 | `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
-| `/dashboard` | Ideas dashboard | live: folio-portfolio-api (monthly entries, holdings) + FMP and Upstox prices via folio-market-feed-svc |
+| `/dashboard` | Dashboard | live: folio-portfolio-api (monthly entries, holdings) + FMP and Upstox prices via folio-market-feed-svc |
 | `/portfolio`, `/stocks`, `/ipo`, `/crypto` | Portfolio, stock screener, IPO pipeline, crypto | mock |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + FMP via folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + Tapetide and Upstox via folio-market-feed-svc |
@@ -26,7 +26,7 @@ Opened from **Admin** in the right-hand rail. **API documentation** at the top l
 (`http://localhost:8081/swagger-ui.html`, `http://localhost:8082/swagger-ui.html`) and OpenAPI JSON
 (`/v3/api-docs`). They open in a new tab on the service's own host, not through the dev proxy, so "Try it out"
 sends requests straight to that service. The links are in `API_DOCS` (`src/app/core/models/api-docs.ts`) and
-use `environment.apiBaseUrl` and `environment.marketFeedBaseUrl`.
+use `environment.apiBaseUrl` and `environment.marketFeedDocsBaseUrl`.
 
 Below that, each card runs one backend call and shows the HTTP status, time
 and response body. Scheduled jobs (all in folio-market-feed-svc; folio-portfolio-api has none): daily news
@@ -39,24 +39,44 @@ is a new 8082 path).
 
 US (USD) and India (INR) are separate everywhere and never converted or added together.
 
-- **Monthly portfolio** (summary cards, growth, allocation, All portfolios): every **Edit** opens the same popup for
-  that country. Pick a month (not in the future) and enter *Invested* (total cost still held) and *Current value* for
-  each asset type. **＋ Add asset type** adds your own type and every type name can be edited; new and renamed types
-  are kept per country and apply to every month. **＋ Sub asset type** adds any number of named entries (Home, Rental
-  flat, …) under an asset type, which then shows their total; in one month an asset type has either its own amounts or
+- **Portfolio** (summary cards, Portfolio allocation, All portfolios, and growth at the end of the page): every **Edit** opens the same popup for
+  that country. Enter *Invested* (total cost still held) and *Current value* for
+  each asset type; there is no month or year to pick. Amounts are stored as the current calendar month, and the growth
+  chart and *Monthly return* use those monthly snapshots. Earlier months stay saved but cannot be edited here. **＋ Add asset type** adds your own type and every type name can be edited; new and renamed types
+  are kept per country. **＋ Sub asset type** adds any number of named entries (Home, Rental
+  flat, …) under an asset type, which then shows their total; an asset type has either its own amounts or
   sub asset type amounts. Types are never deleted: **Hide** keeps them in saved months and leaves them out of new ones,
-  and **Show hidden types** brings them back. A month with no data is filled in from the latest earlier month until saved. Saving replaces
-  that country's month and stores the types in one request (`PUT /api/v1/users/{userId}/portfolio-entries/{US|India}/months/{yyyy-MM}`); totals,
+  and **Show hidden types** brings them back. In a new calendar month the popup is filled in from the latest saved amounts. Saving replaces
+  that country's current month and stores the types in one request (`PUT /api/v1/users/{userId}/portfolio-entries/{US|India}/months/{yyyy-MM}`); totals,
   allocation, profit and monthly return come from `GET …/portfolio-entries/{US|India}/summary`.
+- **Portfolio allocation**: **View** opens a popup with every asset type and sub asset type of that country
+  (invested, current value, profit, share of the country's value) and **Edit** and a trash icon on each row.
+- **Delete** (trash icon in the View and Edit popups; immediate after a confirm in View, with Save in Edit) removes the
+  current amounts of an asset type, with its sub asset types, or of a sub asset type, and hides it. The API has no type
+  delete, so earlier months keep their amounts and **Show hidden types** brings the type back.
+- **All portfolios**: one table for the US and one for India. Asset type rows show the number of their sub asset types;
+  sub asset type rows below them are muted, with a ↳ and an empty *Asset type* cell. An asset type with sub asset types
+  is their total, so it has no **Edit** (here and in View); its sub asset types do.
+- Net worth is green when it is more than invested and red when it is less; Total profit and Monthly return follow their
+  sign.
 - *Monthly return* is the change in profit divided by the previous calendar month's value, so new money is not
   counted as a gain. It is `—` without the previous month. Realized profit from sales is not tracked, and an asset
   added with an existing gain counts that gain in the month it is added.
-- **US / India stocks & ETFs**: symbol, quantity and average cost are saved in 8081
+- **Stocks & ETFs portfolio by sector** (US and India side by side, above the stocks & ETFs tables and from the same rows): money and
+  percentage per sector, largest first; a sector opens to its stocks. *Invested* (quantity × average cost) or *Current
+  value*. Holdings without a quantity (or, for current value, a price) are named and not counted.
+- **US / India stocks & ETFs portfolio**: **＋ Add** searches tickers and company names in a dropdown (NSE or US symbol
+  directory, as on the watchlist pages). **Sector** has a separate list per country from table
+  `sectors` (`GET /api/sectors?market=US|INDIA`, 8082; fill it with `scripts/seed-sectors.sql` there). The sectors a stock
+  is in come from `GET /api/stocks?ticker=` (8082) for the US and the user's India watchlists (8081) for India. A default is filled in. ETF: the sector it was listed under
+  first in our own list, or `ETF` for a US ETF in none. US stock: the sector of its FMP profile. India stock: the sector
+  in our own list. A stock in several sectors (`TOP` not counted) has its industry instead (FMP; India: the saved Tapetide
+  profile), or the sector it was listed under first when there is no profile. The sector can be changed or left empty. Symbol, sector, quantity and average cost are saved in 8081
   (`/api/v1/users/{userId}/stock-holdings/{US|India}`); the browser adds prices from `POST /api/fmp/profiles` (US) and
   `GET /api/india/upstox/quotes` (India) and calculates value and profit (`holding-calculations.ts`). US prices
   refresh at most once a day and use the FMP quota shared with the US watchlist. India prices are live and reload
-  every 60 seconds while the tab is visible and NSE is in normal hours. Holdings without a price show `—` and are
-  left out of the totals. These widgets are not included in the monthly net worth.
+  every 60 seconds while the tab is visible and NSE is in normal hours. Quantity is optional. Holdings without a
+  price or quantity show `—` and are left out of the totals; profit % needs only the price. These widgets are a detailed breakdown and are not included in net worth.
 
 ### Watchlist pages
 
@@ -110,11 +130,33 @@ The dashboard and watchlist pages need all three services:
 | Portfolio and watchlists API | `../folio-portfolio-api` | 8081 | IntelliJ or `mvn spring-boot:run` |
 | Market data (FMP, Tapetide) | `../folio-market-feed-svc` | 8082 | IntelliJ or `mvn spring-boot:run` |
 
-Both backends use the shared PostgreSQL database `folio_pro`. Open http://localhost:4200.
+Both backends use the shared PostgreSQL database `folio_pro`. Start the database first (next section), then the
+backends, then the UI. Open http://localhost:4200.
+
+### Start the database
+
+Use this after starting the laptop, or when pgAdmin or a backend reports `Connection refused` on port 5432
+(macOS with Homebrew `postgresql@16`). Run it either way:
+
+- **IntelliJ:** choose **Start Local Database** in the run configuration list and click ▶.
+- **Terminal** (IntelliJ may also show a ▶ next to this command in the README editor):
+
+```bash
+npm run db:start
+```
+
+The script (`scripts/start-local-db.sh`) starts PostgreSQL if it is not running, checks that `folio_pro` can log in,
+and opens pgAdmin. If the server does not start, it prints the last lines of the PostgreSQL log. It is safe to run
+when the database is already running. `npm run db:start -- --no-open` leaves pgAdmin closed.
+
+pgAdmin connection: host `localhost`, port `5432`, database `folio_pro`, user `folio_pro`.
+
+To start PostgreSQL automatically at login, turn on **postgres** once under **System Settings → General → Login Items
+& Extensions → Allow in the Background**. While it is off, macOS does not start the database after a restart.
 
 `npm start` runs `ng serve --proxy-config proxy.conf.json`. The proxy forwards `/api/fmp`, `/api/us`, `/api/digest` and
 `/api/india` to port 8082; watchlist calls go straight to `environment.apiBaseUrl`
-(`http://localhost:8081`).
+(`http://localhost:8081`) and sector calls to `environment.marketFeedBaseUrl` (`http://localhost:8082`).
 
 **Restart after configuration changes.** `ng serve` reads `proxy.conf.json` only at startup, Flyway
 migrations in folio-portfolio-api run only at startup, and CORS changes in either backend need a
@@ -212,6 +254,7 @@ src/
       us-symbols.service.ts                    US ticker/name search via /api/us (8082)
       portfolio-entries.service.ts             monthly portfolio entries and summary (8081)
       stock-holdings.service.ts                held stocks and ETFs (8081)
+      sectors.service.ts                       sector lists (8082) and the sectors of a stock
       holding-prices.service.ts                prices of holdings (FMP, Upstox; 8082)
       wealth.service.ts                        mock data for the other screens
     features/             one standalone component per screen
@@ -222,6 +265,8 @@ docker/nginx.conf.template  nginx routing for the image (replaces proxy.conf.jso
 compose.yaml              UI + both backends in Docker (includes the backends' compose files)
 k8s/                      UI Deployment and LoadBalancer Service (namespace dev)
 scripts/deploy-local-k8s.sh  builds and deploys all three services to Docker Desktop Kubernetes
+scripts/start-local-db.sh starts PostgreSQL, checks the login and opens pgAdmin
+.run/                     shared IntelliJ run configurations
 docs/architecture.md      architecture plan and what is built so far
 WealthManagement.drawio   system diagram
 ```
