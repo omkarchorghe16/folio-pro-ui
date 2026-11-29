@@ -1,0 +1,128 @@
+# Grafana shows the logs at http://localhost:3000. Docker Desktop also publishes LoadBalancer ports to the local
+# network, so it asks for a login: user "admin", password in the Secret folio-grafana-admin (created by
+# scripts/deploy-local-logging.sh).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: folio-grafana
+  namespace: dev
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        type: loki
+        uid: folio-loki
+        access: proxy
+        url: http://folio-loki.dev.svc.cluster.local:3100
+        isDefault: true
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: folio
+        type: file
+        options:
+          path: /var/lib/folio-dashboards
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: folio-grafana
+  namespace: dev
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: folio-grafana
+  namespace: dev
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: folio-grafana
+  template:
+    metadata:
+      labels:
+        app: folio-grafana
+    spec:
+      securityContext:
+        fsGroup: 472
+      containers:
+        - name: grafana
+          image: grafana/grafana:13.3.2
+          env:
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: folio-grafana-admin
+                  key: password
+            - name: GF_USERS_ALLOW_SIGN_UP
+              value: "false"
+            # Stay signed in on this Mac.
+            - name: GF_AUTH_LOGIN_MAXIMUM_INACTIVE_LIFETIME_DURATION
+              value: 30d
+            - name: GF_AUTH_LOGIN_MAXIMUM_LIFETIME_DURATION
+              value: 30d
+            - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
+              value: /var/lib/folio-dashboards/folio-logs-dashboard.json
+            - name: GF_ANALYTICS_REPORTING_ENABLED
+              value: "false"
+            - name: GF_ANALYTICS_CHECK_FOR_UPDATES
+              value: "false"
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 768Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/grafana
+            - name: provisioning
+              mountPath: /etc/grafana/provisioning/datasources/datasources.yaml
+              subPath: datasources.yaml
+            - name: provisioning
+              mountPath: /etc/grafana/provisioning/dashboards/dashboards.yaml
+              subPath: dashboards.yaml
+            - name: dashboards
+              mountPath: /var/lib/folio-dashboards
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: folio-grafana
+        - name: provisioning
+          configMap:
+            name: folio-grafana
+        # Built from folio-logs-dashboard.json by scripts/deploy-local-logging.sh.
+        - name: dashboards
+          configMap:
+            name: folio-grafana-dashboards
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: folio-grafana
+  namespace: dev
+spec:
+  selector:
+    app: folio-grafana
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+  type: LoadBalancer

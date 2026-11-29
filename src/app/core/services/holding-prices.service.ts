@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
-import { Observable, map, of } from 'rxjs';
+import { Observable, catchError, concat, concatMap, from, map, of, throwError, toArray } from 'rxjs';
 import { HoldingPrice } from '../models/stock-holdings.models';
 import { WatchlistMarket } from '../models/wealth.models';
+import { FinnhubMarketData, FinnhubMarketDataService, isUpdatedToday } from './finnhub-market-data.service';
 import { FmpProfilesService } from './fmp-profiles.service';
 import { UpstoxQuote, UpstoxQuotesService } from './upstox-quotes.service';
 
@@ -13,23 +14,48 @@ const NSE_CLOSE_MINUTE = 15 * 60 + 30;
 
 /**
  * Prices of held stocks from folio-market-feed-svc, using the same endpoints as the watchlist pages:
- * US from FMP (fmp_stock_profiles, refreshed at most once a day), India from Upstox (upstox_stock_quotes, live).
+ * US from FMP (fmp_stock_profiles, refreshed at most once a day) with Finnhub for symbols FMP did not update today,
+ * India from Upstox (upstox_stock_quotes, live).
  */
 @Injectable({ providedIn: 'root' })
 export class HoldingPricesService {
   constructor(
     private readonly fmpProfilesService: FmpProfilesService,
     private readonly upstoxQuotesService: UpstoxQuotesService,
+    private readonly finnhubMarketDataService: FinnhubMarketDataService,
   ) {}
 
-  /** May emit several times (India arrives in batches). Symbols without a price are left out. */
+  /** May emit several times (India arrives in batches, US fallback prices one by one). Symbols without a price are left out. */
   getPrices(market: WatchlistMarket, symbols: readonly string[]): Observable<HoldingPrice[]> {
     if (!symbols.length) {
       return of([]);
     }
     return market === 'India'
       ? this.upstoxQuotesService.getQuotes(symbols).pipe(map((quotes) => quotes.map(toIndiaPrice)))
-      : this.fmpProfilesService.getProfiles([...symbols]).pipe(map(toUsPrices));
+      : this.getUsPrices(symbols);
+  }
+
+  /** FMP prices first, then a newer Finnhub price for each symbol FMP did not update today. */
+  private getUsPrices(symbols: readonly string[]): Observable<HoldingPrice[]> {
+    return this.fmpProfilesService.getProfiles([...symbols]).pipe(
+      map((response) => ({ response, error: null as unknown })),
+      catchError((error: unknown) => of({ response: [] as unknown, error })),
+      concatMap(({ response, error }) => {
+        const updated = updatedTodaySymbols(response);
+        const requests = symbols.map((symbol) => symbol.trim().toUpperCase())
+          .filter((symbol) => !updated.has(symbol))
+          .map((symbol) => ({ symbol, details: false }));
+        const fallback = this.finnhubMarketDataService.getMarketData(requests)
+          .pipe(map((data) => [toFinnhubPrice(data)]));
+        if (error === null) {
+          return concat(of(toUsPrices(response)), fallback);
+        }
+        // Report the FMP failure only when Finnhub has nothing either.
+        return fallback.pipe(toArray(), concatMap((batches) => batches.length
+          ? from(batches)
+          : throwError(() => error)));
+      }),
+    );
   }
 
   /** Normal NSE hours, Monday to Friday 9:15–15:30 IST; exchange holidays are not known here. */
@@ -66,6 +92,21 @@ function toUsPrices(response: unknown): HoldingPrice[] {
     dayChangePercent: toNumber(profile['changePercentage']),
     asOf: formatServerLocal(profile['updatedDate']),
   }));
+}
+
+function updatedTodaySymbols(response: unknown): Set<string> {
+  const profiles = Array.isArray(response) ? response.filter(isRecord) : [];
+  return new Set(profiles.filter((profile) => isUpdatedToday(profile['updatedDate']))
+    .map((profile) => String(profile['symbol']).trim().toUpperCase()));
+}
+
+function toFinnhubPrice(data: FinnhubMarketData): HoldingPrice {
+  return {
+    symbol: data.symbol.trim().toUpperCase(),
+    price: toNumber(data.price),
+    dayChangePercent: toNumber(data.changePercentage),
+    asOf: formatServerLocal(data.updatedDate),
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -26,6 +26,40 @@ bash scripts/folio-pro.sh stop k8s
 
 A new machine needs the [one-time setup](#start-everything-with-one-click) first.
 
+## Logs
+
+**[Open the dev logs](http://localhost:3000/d/folio-logs)** — the UI and both APIs on one page (Kubernetes setup).
+
+Sign in once as `admin`. This copies the password to the clipboard:
+
+```bash
+kubectl get secret -n dev folio-grafana-admin -o jsonpath='{.data.password}' | base64 -d | pbcopy
+```
+
+| On the page | Use it to |
+|---|---|
+| **App** | show one app or all three |
+| **Search** | find a request ID (`X-Request-ID`) or any text; it filters every panel |
+| Time range (top right) | look back up to 7 days, including logs from before a redeploy |
+| **Warnings and errors over time** | see when failures started; drag across the bars to zoom in |
+| **Errors**, **Warnings**, **All logs** | read the lines; stack traces stay with their error |
+
+`start k8s` deploys the viewer ([Grafana](https://grafana.com/oss/grafana/) with Loki and Alloy, in `k8s/logging/`);
+`bash scripts/deploy-local-logging.sh` deploys it alone. The pipeline does not deploy it. GitHub shows the link too, but
+it only works on the Mac that runs the cluster.
+
+The same logs in a terminal:
+
+```bash
+bash scripts/folio-pro.sh logs k8s          # all three apps, last hour, then live
+bash scripts/folio-pro.sh logs k8s errors   # only warnings, errors with stack traces and failed requests
+```
+
+Use `docker` instead of `k8s` for Docker Compose. Both backends log every request with its status and an ID in
+brackets, which is also the response's `X-Request-ID` header (browser developer tools → Network). To see everything
+one request did, run `kubectl logs -n dev deployment/folio-market-feed-svc | grep <id>` (or `folio-pro-api`).
+These terminal commands show only the running pods' logs; the log page keeps older ones.
+
 ## Screens
 
 | Route | Screen | Data |
@@ -107,13 +141,21 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   ratings, pros/cons, …).
 - All stocks of the selected watchlist are listed on one scrolling page (no pagination); the backend
   returns every watchlist and item in one response.
+- US data: FMP comes first (`POST /api/fmp/profiles`, 250 requests a day, two per stock). For each stock without an
+  FMP profile saved today (US Central time), the watchlist and the dashboard holdings ask Finnhub
+  (`GET /api/us/finnhub/market-data/{symbol}`, one stock at a time, about one Finnhub call a second). Finnhub's price
+  replaces the older one; on the watchlist, company details and ratios fill only empty fields. A status line says
+  when this happens. Finnhub gives no volume or description.
 - India page data: fundamentals come from Tapetide (`GET /api/india/tapetide/profile/{symbol}`, one request per
   stock). Prices come from Upstox (`GET /api/india/upstox/quotes`, batches of 100) or Tapetide, whichever is
-  newer: price, Change %, open, day high/low, previous close, price change and volume. Upstox has no
-  fundamentals. When folio-market-feed-svc has paused Tapetide (quota used up, plan expired or token
-  rejected; `GET /api/india/tapetide/status`), a notice above the table says so. Fundamentals then show
-  Tapetide's last saved values and prices come from Upstox. The optional **Price source**, **Price as of**
-  and **Fundamentals as of** columns (India market group) show where each row's numbers come from.
+  newer: price, Change %, open, day high/low, previous close, price change and volume.
+- When a stock's Tapetide profile is missing or older than a day, the page also asks Upstox for its fundamentals
+  (`GET /api/india/upstox/fundamentals/{symbol}`) and **merges** them: newer Upstox P/E, P/B, ROE, ROA and ROCE
+  replace the saved values, industry and description fill empty fields, and everything else (market cap, growth,
+  analyst ratings and so on) stays as Tapetide last saved it. ETFs have no company ratios.
+- While folio-market-feed-svc has paused Tapetide (quota used up, plan expired or token rejected;
+  `GET /api/india/tapetide/status`), a notice above the table says so. The optional **Price source**, **Price as
+  of** and **Fundamentals as of** columns (India market group) show where each row's numbers come from.
 - India page: ETF rows have a soft violet tint and an **ETF** tag, and are always listed after the stocks
   (the column sort applies within each group). ETFs are recognised from NSE's ETF list
   (`GET /api/india/nse/symbols?type=ETF`, loaded once), a Tapetide stock type of ETF, or an ETF-style ticker.
@@ -382,6 +424,8 @@ src/
       watchlist-column-preferences.service.ts  saved table columns (8081)
       fmp-profiles.service.ts                  US profiles via /api/fmp (8082)
       tapetide-profile.service.ts              India profiles and Tapetide pause status via /api/india (8082)
+      upstox-fundamentals.service.ts           India ratios when the Tapetide profile is missing or old (8082)
+      finnhub-market-data.service.ts           US prices and ratios for symbols FMP did not update today (8082)
       upstox-quotes.service.ts                 India live quotes (price fallback) via /api/india (8082)
       nse-symbols.service.ts                   NSE ticker/name search via /api/india (8082)
       us-symbols.service.ts                    US ticker/name search via /api/us (8082)

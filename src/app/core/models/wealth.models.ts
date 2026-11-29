@@ -147,7 +147,7 @@ export type WatchlistMetricKey =
   | 'analystRatings'
   | 'analystCount'
   | 'peerMedianPE'
-  // India price source (Tapetide or Upstox, whichever is newer) and age of the Tapetide fundamentals
+  // India price source (Tapetide or Upstox, whichever is newer) and the date and source of the fundamentals
   | 'priceSource'
   | 'priceAsOf'
   | 'fundamentalsAsOf'

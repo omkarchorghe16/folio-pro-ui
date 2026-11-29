@@ -7,6 +7,10 @@
 #   bash scripts/folio-pro.sh stop k8s        # scales the three Deployments to 0 (nothing is deleted)
 #   bash scripts/folio-pro.sh stop docker     # stops the Compose containers (nothing is deleted)
 #
+#   bash scripts/folio-pro.sh logs k8s        # follows the logs of all three apps (Ctrl+C to stop)
+#   bash scripts/folio-pro.sh logs k8s errors # only warnings, errors with stack traces and failed requests
+#   (the same with "docker" for the Compose containers)
+#
 # "start" opens Docker Desktop and the Homebrew PostgreSQL if they are not running, stops the other setup so the
 # market-feed scheduler never runs twice (duplicate digests), builds the images and deploys or starts everything.
 set -euo pipefail
@@ -17,18 +21,23 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:${HOME}/.docker/bin:/Applications/
 readonly K8S_CONTEXT="docker-desktop"
 readonly K8S_NAMESPACE="dev"
 K8S_DEPLOYMENTS=(folio-pro-ui folio-pro-api folio-market-feed-svc)
+# The log viewer (scripts/deploy-local-logging.sh).
+LOGGING_DEPLOYMENTS=(folio-grafana folio-alloy folio-loki)
+readonly LOGS_URL="http://localhost:3000/d/folio-logs"
 readonly K8S_URL="http://localhost:8090"
 readonly COMPOSE_URL="http://localhost:8080"
 
 usage() {
   printf 'Usage: bash scripts/folio-pro.sh <start|stop> <k8s|docker>\n' >&2
+  printf '       bash scripts/folio-pro.sh logs <k8s|docker> [errors]\n' >&2
   exit 2
 }
 
-[[ $# -eq 2 ]] || usage
+[[ $# -eq 2 || ($# -eq 3 && $1 == logs && $3 == errors) ]] || usage
 action="$1"
 target="$2"
-[[ "$action" == start || "$action" == stop ]] || usage
+filter="${3:-all}"
+[[ "$action" == start || "$action" == stop || "$action" == logs ]] || usage
 [[ "$target" == k8s || "$target" == docker ]] || usage
 
 ui_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -188,7 +197,7 @@ scale_k8s_to_zero() {
     if kubectl --context "$K8S_CONTEXT" get --namespace "$K8S_NAMESPACE" "$deployment" >/dev/null 2>&1; then
       kubectl --context "$K8S_CONTEXT" scale --namespace "$K8S_NAMESPACE" "$deployment" --replicas=0
     fi
-  done < <(k8s_deployment_names)
+  done < <(k8s_deployment_names; printf 'deployment/%s\n' "${LOGGING_DEPLOYMENTS[@]}")
 }
 
 wait_for_url() {
@@ -214,6 +223,13 @@ start_k8s() {
   fi
   step 'Building and deploying (first run downloads dependencies and takes a few minutes)'
   bash "${ui_root}/scripts/deploy-local-k8s.sh"
+  step 'Log viewer'
+  # The apps are already running, so a log viewer problem does not fail the start.
+  if bash "${ui_root}/scripts/deploy-local-logging.sh"; then
+    printf '    Logs: %s\n' "$LOGS_URL"
+  else
+    printf '    The log viewer did not start. Retry with: bash scripts/deploy-local-logging.sh\n' >&2
+  fi
   open_url "$K8S_URL"
 }
 
@@ -257,6 +273,56 @@ stop_docker() {
   compose stop
   printf '\nStopped. Start again from Docker Desktop (Containers > folio-pro > Start), with\n'
   printf '"Start All (Docker Compose)" or: bash scripts/folio-pro.sh start docker\n'
+}
+
+# Passes every line through, or with "errors" only WARN and ERROR lines with the lines that follow them (stack
+# traces), nginx warnings and errors, and nginx requests answered with 4xx or 5xx.
+filter_log() {
+  if [[ "$filter" == all ]]; then
+    cat
+    return
+  fi
+  awk '
+    /^[0-9][0-9][0-9][0-9][-\/]/ {
+      show = ($0 ~ / (WARN|ERROR) / || $0 ~ /\[(warn|error|crit|alert|emerg)\]/)
+      if (show) { print; fflush() }
+      next
+    }
+    /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+ / {
+      show = 0
+      if ($0 ~ /" [45][0-9][0-9] /) { print; fflush() }
+      next
+    }
+    show { print; fflush() }
+  '
+}
+
+# Prefixes each line with the app it came from.
+label_log() {
+  awk -v app="$1" '{ print "[" app "] " $0; fflush() }'
+}
+
+logs_k8s() {
+  kubernetes_available || fail 'Kubernetes is not enabled in Docker Desktop.'
+  local deployment
+  trap 'kill 0' INT TERM
+  printf 'Following the logs of namespace %s (Ctrl+C to stop). Run this again after a redeploy.\n' "$K8S_NAMESPACE"
+  while read -r deployment; do
+    kubectl --context "$K8S_CONTEXT" logs --namespace "$K8S_NAMESPACE" "$deployment" --follow --since=1h 2>&1 |
+      filter_log | label_log "${deployment#deployment/}" &
+  done < <(k8s_deployment_names)
+  wait
+}
+
+logs_docker() {
+  docker_running || fail 'Docker Desktop is not running.'
+  local service
+  trap 'kill 0' INT TERM
+  printf 'Following the Docker Compose logs (Ctrl+C to stop).\n'
+  while read -r service; do
+    compose logs --no-log-prefix --follow --since=1h "$service" 2>&1 | filter_log | label_log "$service" &
+  done < <(compose config --services)
+  wait
 }
 
 "${action}_${target}"

@@ -5,10 +5,13 @@ import { PortfolioComponent } from './features/portfolio/portfolio.component';
 import { StocksComponent } from './features/stocks/stocks.component';
 import { IpoComponent } from './features/ipo/ipo.component';
 import { CryptoComponent } from './features/crypto/crypto.component';
-import { WatchlistsComponent } from './features/watchlists/watchlists.component';
 import { ProfileComponent } from './features/profile/profile.component';
 import { SettingsComponent } from './features/settings/settings.component';
 import { AdminComponent } from './features/admin/admin.component';
+
+/** Loaded on demand to keep the initial bundle within its budget. */
+const loadWatchlists = () =>
+  import('./features/watchlists/watchlists.component').then((module) => module.WatchlistsComponent);
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -25,8 +28,8 @@ export const routes: Routes = [
   { path: 'ipo', component: IpoComponent },
   { path: 'crypto', component: CryptoComponent },
   { path: 'watchlists', redirectTo: 'watchlists/us', pathMatch: 'full' },
-  { path: 'watchlists/us', component: WatchlistsComponent, data: { market: 'US' }, title: 'US Watchlist' },
-  { path: 'watchlists/india', component: WatchlistsComponent, data: { market: 'India' }, title: 'India Watchlist' },
+  { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist' },
+  { path: 'watchlists/india', loadComponent: loadWatchlists, data: { market: 'India' }, title: 'India Watchlist' },
   { path: 'profile', component: ProfileComponent },
   { path: 'settings', component: SettingsComponent },
   { path: 'admin', component: AdminComponent, title: 'Admin' },

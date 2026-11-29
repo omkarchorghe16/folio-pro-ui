@@ -40,6 +40,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   it to GHCR from `main`, and deploys to Docker Desktop Kubernetes through the self-hosted runner labelled
   `folio-dev` when the repository variable `KUBE_DEPLOY_ENABLED` is `true`. The backends have the same pipeline;
   keep the three alike. The deploy job must never run for pull requests (the repositories are public).
+- `k8s/logging/` is the dev log viewer (Loki, Alloy, Grafana on http://localhost:3000), deployed by
+  `scripts/deploy-local-logging.sh` from `start k8s`, not by the pipeline. It selects pods by their `app` label and
+  reads the level and multiline stack traces from the log format (`alloy.yaml`): change it with a backend or nginx
+  log format. Grafana is published to the local network, so keep its login on.
 - After changing container files, check `docker compose config` and, when Docker is available,
   `docker compose up --build -d` and http://localhost:8080.
 
