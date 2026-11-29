@@ -14,7 +14,12 @@ export interface ResearchSector {
   description: string | null;
   builtIn: boolean;
   savedProviders: AiProvider[];
+  /** When the newest saved analysis was written; null without one. */
+  lastGeneratedAt?: string | null;
 }
+
+/** An industry inside a sector: listed, added and analysed like a sector. */
+export type ResearchIndustry = ResearchSector;
 
 export interface NewResearchSector {
   market: ResearchMarket;
@@ -178,6 +183,9 @@ export interface SectorAnalysis {
 export interface SectorAnalyses {
   sectorId: number;
   sectorName: string;
+  /** Null or absent for the analyses of a sector. */
+  industryId?: number | null;
+  industryName?: string | null;
   description: string | null;
   market: ResearchMarket;
   analyses: SectorAnalysis[];

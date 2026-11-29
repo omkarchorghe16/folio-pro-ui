@@ -16,9 +16,9 @@ type Part = string | null | undefined;
  */
 export function toNarration(sectorName: string, content: SectorAnalysisContent): string[] {
   const lines = [
-    sentence(`${sectorName} sector analysis. These are AI-generated estimates and can be wrong`),
+    sentence(`${sectorName} analysis. These are AI-generated estimates and can be wrong`),
     ...section('Overview', [content.summary]),
-    ...section('How the sector makes money', [content.businessModel]),
+    ...section('How it makes money', [content.businessModel]),
     ...section('Key figures', content.keyMetrics.map((metric) => join(`${metric.label}: ${metric.value}`, metric.note))),
     ...section('Industries in this sector', content.industries.map((industry) =>
       join(industry.name, industry.description, `Outlook: ${OUTLOOK_WORDS[industry.outlook]}`))),

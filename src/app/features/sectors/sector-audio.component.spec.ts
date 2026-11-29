@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SectorAnalysisContent } from '../../core/models/sector-research.models';
-import { SectorAudioComponent } from './sector-audio.component';
+import { SPEECH_RATE_KEY, SectorAudioComponent } from './sector-audio.component';
 import { MAX_CHUNK_LENGTH, toChunks, toNarration } from './sector-narration';
 
 const content: SectorAnalysisContent = {
@@ -38,6 +38,7 @@ describe('sector narration', () => {
 
 class FakeUtterance {
   lang = '';
+  rate = 1;
   onend: (() => void) | null = null;
   onerror: (() => void) | null = null;
   constructor(readonly text: string) {}
@@ -52,6 +53,7 @@ describe('SectorAudioComponent', () => {
     spoken = [];
     synthesis.speak.mockClear();
     synthesis.cancel.mockClear();
+    localStorage.removeItem(SPEECH_RATE_KEY);
     vi.stubGlobal('speechSynthesis', synthesis);
     vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
     fixture = TestBed.createComponent(SectorAudioComponent);
@@ -101,6 +103,33 @@ describe('SectorAudioComponent', () => {
     click('Listen');
 
     expect(spoken[2].text).toBe(spoken[0].text);
+  });
+
+  function chooseRate(rate: string): void {
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
+    select.value = rate;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  it('repeats the current piece at a newly chosen speed and remembers it', () => {
+    click('Listen');
+    spoken[0].onend!();
+
+    chooseRate('1.5');
+
+    expect(spoken[2].text).toBe(spoken[1].text);
+    expect(spoken.map((utterance) => utterance.rate)).toEqual([1, 1, 1.5]);
+    expect(localStorage.getItem(SPEECH_RATE_KEY)).toBe('1.5');
+  });
+
+  it('only keeps the speed until Listen is pressed', () => {
+    chooseRate('1.25');
+    expect(spoken).toHaveLength(0);
+
+    click('Listen');
+
+    expect(spoken[0].rate).toBe(1.25);
   });
 
   it('stops the voice when the analysis is closed', () => {

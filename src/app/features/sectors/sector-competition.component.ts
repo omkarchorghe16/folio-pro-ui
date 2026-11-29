@@ -2,7 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SectorCompetition } from '../../core/models/sector-research.models';
 import { DonutChartComponent } from './donut-chart.component';
-import { FORCE_NAMES, LEVEL_NAMES, LEVEL_STEPS, POSITION_NAMES } from './sector-labels';
+import { FORCE_NAMES, LEVEL_NAMES, POSITION_NAMES } from './sector-labels';
 import { toCostSegments, toCountryBars } from './sector-charts';
 
 /** Global landscape, competition, profitability and costs. Styles: styles.scss. */
@@ -12,6 +12,7 @@ import { toCostSegments, toCountryBars } from './sector-charts';
   imports: [DecimalPipe, DonutChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <p id="section-competition" class="group-title wide" data-group="competition">Competition and global landscape</p>
     @if (countryBars().length) {
       <section class="card research-card wide">
         <h3>Share of the world sector by country</h3>
@@ -58,7 +59,7 @@ import { toCostSegments, toCountryBars } from './sector-charts';
           @for (force of data().fiveForces; track $index) {
             <li><h4>{{ forceNames[force.force] }}</h4>
               <span class="level" [attr.data-level]="force.rating">
-                <span class="meter" aria-hidden="true">{{ levelSteps[force.rating] }}</span> {{ levelNames[force.rating] }}</span>
+                <span class="meter" aria-hidden="true"><i></i><i></i><i></i></span> {{ levelNames[force.rating] }}</span>
               <p>{{ force.reason }}</p></li>
           }
         </ul>
@@ -74,8 +75,13 @@ import { toCostSegments, toCountryBars } from './sector-charts';
           <tbody>
             @for (company of data().competitors; track $index) {
               <tr><th scope="row">{{ company.name }}<small>{{ company.symbol }}</small></th>
-                <td>{{ company.position ? positionNames[company.position] : '—' }}</td>
-                <td>{{ company.marketSharePercent === null ? '—' : (company.marketSharePercent | number:'1.0-1') + '%' }}</td>
+                <td>@if (company.position) {
+                  <span class="position" [attr.data-position]="company.position">{{ positionNames[company.position] }}</span>
+                } @else { — }</td>
+                <td>@if (company.marketSharePercent !== null) {
+                  {{ company.marketSharePercent | number:'1.0-1' }}%
+                  <span class="mini-track" aria-hidden="true"><span [style.width.%]="company.marketSharePercent"></span></span>
+                } @else { — }</td>
                 <td>{{ company.businessModel || '—' }}</td><td>{{ company.advantage || '—' }}</td>
                 <td>{{ company.positive || '—' }}</td><td>{{ company.negative || '—' }}</td></tr>
             }
@@ -108,7 +114,6 @@ export class SectorCompetitionComponent {
   readonly data = input.required<SectorCompetition>();
   readonly forceNames = FORCE_NAMES;
   readonly levelNames = LEVEL_NAMES;
-  readonly levelSteps = LEVEL_STEPS;
   readonly positionNames = POSITION_NAMES;
   readonly countryBars = computed(() => toCountryBars(this.data().countries));
   readonly costSegments = computed(() => toCostSegments(this.data().costStructure));

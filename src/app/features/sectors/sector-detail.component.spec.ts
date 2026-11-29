@@ -114,6 +114,30 @@ describe('SectorDetailComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('lacks the competition');
   });
 
+  it('shows how old the shown analysis is', () => {
+    const generatedAt = new Date(Date.now() - 15 * 86_400_000).toISOString();
+    http.expectOne(READ).flush(state({ analyses: [{ ...analysis, generatedAt }] }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('2 weeks old · Getting old');
+    expect(fixture.nativeElement.textContent).toContain('Last updated');
+  });
+
+  it('opens an industry card only when the sector has an industry of that name', () => {
+    const industries = ['Foundries', 'Unlisted'].map((name) =>
+      ({ name, description: null, growthPercent: null, outlook: 'NEUTRAL' as const }));
+    fixture.componentRef.setInput('industryNames', ['Foundries']);
+    const opened: string[] = [];
+    fixture.componentInstance.openIndustry.subscribe((name) => opened.push(name));
+    http.expectOne(READ).flush(state({ analyses: [{ ...analysis, content: { ...analysis.content, industries } }] }));
+    fixture.detectChanges();
+
+    click('Foundries');
+
+    expect(opened).toEqual(['Foundries']);
+    expect(fixture.nativeElement.querySelectorAll('.industry-link')).toHaveLength(1);
+  });
+
   it('does not ask again by itself after a failure', () => {
     http.expectOne(READ).flush(state({ failures: [{ provider: 'GEMINI', message: 'Gemini request failed' }] }));
     fixture.detectChanges();

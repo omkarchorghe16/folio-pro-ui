@@ -151,6 +151,12 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 - The ☆ beside a sector marks it as your favorite (★). Favorites are listed first, then the other sectors, each A to Z.
   They are saved per user and market in folio-portfolio-api
   (`GET`/`PUT /api/v1/users/{userId}/favorite-sectors/{us|india}`); without it the list still works and the stars are off.
+- Picking a sector also lists its **industries** under it in the left list. An industry opens its own report in the same
+  panel, with a *Sector › Industry* line and **← Back**; the sector name goes back too. Industry cards in a sector
+  report open it when their name matches a listed industry (new analyses are asked to use those names). Industry reports
+  work like sector reports (saved first, AI only when nothing is saved or on **Fetch new**, separate per market, listen,
+  PDF and age) but are shorter: no outlook sections. **＋ Add industry** adds a missing one; none can be changed or
+  removed.
 - Picking a sector shows its saved analysis. A sector with none is sent to Gemini, and to Groq if Gemini gives nothing.
 - **Gemini analysis** and **Groq analysis** switch between the two saved versions (✓ means saved). Picking one that has
   nothing saved asks that provider. **↻ Fetch new** replaces the shown provider's analysis; if it fails, the saved one
@@ -158,7 +164,15 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 - An analysis has an overview, key figures, market size, segment shares and industry growth charts, industries, a value
   chain diagram, companies, growth drivers, risks, SWOT and developments. The service saves it as JSON and the app
   draws it; sections without data are left out.
-- **🔊 Listen** at the top reads the shown analysis aloud, with **Pause**, **Resume**, **Stop** and the share read so far.
+- Beside the sector name, and under it in the list, the age of the saved analysis is shown (such as *2 weeks old*):
+  green under 7 days, amber under 30, red from 30 days with *Fetch new recommended*. The header also gives the date it
+  was last updated; the list shows the age of the newest of a sector's saved analyses.
+- A menu (*Overview*, *Charts*, *Industries*, … *Outlook*) stays on top while the report scrolls, marks the section being
+  read and jumps to a picked one. The whole report is always shown, so scrolling alone works too.
+- **⬇ Download PDF** opens the browser's print dialog; choose **Save as PDF** as the destination. The PDF holds only the
+  report, on white, with the sector, market, age and AI notice; the suggested file name is
+  `Sector_Market_Provider_Date`.
+- **🔊 Listen** at the top reads the shown analysis aloud, with **Pause**, **Resume**, **Stop**, a speed of 1×, 1.25× or 1.5× (kept in the browser) and the share read so far.
   It reads the text and tables; charts and the value chain diagram are skipped. The browser's own voice is used (Indian
   English for India when the device has it), so it costs nothing; depending on the chosen voice, the browser may send the
   text to its vendor. Switching sector, provider or page stops it.

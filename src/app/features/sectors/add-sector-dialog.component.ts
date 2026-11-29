@@ -4,17 +4,19 @@ import {
 import { ResearchMarket, ResearchSector } from '../../core/models/sector-research.models';
 import { SectorResearchService, researchErrorMessage } from '../../core/services/sector-research.service';
 
-/** Adds a missing sector to one market. It is shared by all users and cannot be changed afterwards. */
+/** Adds a missing sector to one market, or an industry to a sector. Shared by all users; it cannot be changed. */
 @Component({
   selector: 'app-add-sector-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dialog class="research-dialog" aria-labelledby="add-sector-title" (cancel)="requestClose($event)">
-      <h2 id="add-sector-title">Add a {{ market() === 'INDIA' ? 'India' : 'US' }} sector</h2>
-      <p>Check the spelling: a sector cannot be changed or removed later.</p>
+      <h2 id="add-sector-title">{{ sector()
+        ? 'Add an industry to ' + sector()!.name
+        : 'Add a ' + (market() === 'INDIA' ? 'India' : 'US') + ' sector' }}</h2>
+      <p>Check the spelling: {{ sector() ? 'an industry' : 'a sector' }} cannot be changed or removed later.</p>
       <form (submit)="save($event)" novalidate>
-        <label>Sector name
+        <label>{{ sector() ? 'Industry' : 'Sector' }} name
           <input type="text" maxlength="80" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))">
         </label>
         <label>Short description (optional)
@@ -23,7 +25,7 @@ import { SectorResearchService, researchErrorMessage } from '../../core/services
         @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
         <footer>
           <button type="button" class="research-button" (click)="requestClose()">Cancel</button>
-          <button type="submit" class="research-button primary" [disabled]="saving()">{{ saving() ? 'Adding…' : 'Add sector' }}</button>
+          <button type="submit" class="research-button primary" [disabled]="saving()">{{ saving() ? 'Adding…' : sector() ? 'Add industry' : 'Add sector' }}</button>
         </footer>
       </form>
     </dialog>
@@ -31,6 +33,8 @@ import { SectorResearchService, researchErrorMessage } from '../../core/services
 })
 export class AddSectorDialogComponent implements AfterViewInit {
   readonly market = input.required<ResearchMarket>();
+  /** Set to add an industry to this sector instead of a sector. */
+  readonly sector = input<ResearchSector | null>(null);
   readonly closed = output<void>();
   readonly added = output<ResearchSector>();
 
@@ -57,17 +61,22 @@ export class AddSectorDialogComponent implements AfterViewInit {
       return;
     }
     if (!name) {
-      this.error.set('Enter a sector name.');
+      this.error.set(`Enter ${this.sector() ? 'an industry' : 'a sector'} name.`);
       return;
     }
     this.error.set('');
     this.saving.set(true);
     const description = this.description().trim() || null;
-    this.sectorResearchService.createSector({ market: this.market(), name, description }).subscribe({
-      next: (sector) => this.added.emit(sector),
+    const sector = this.sector();
+    const request = { market: this.market(), name, description };
+    const create$ = sector
+      ? this.sectorResearchService.createIndustry(sector.id, request)
+      : this.sectorResearchService.createSector(request);
+    create$.subscribe({
+      next: (created) => this.added.emit(created),
       error: (error: unknown) => {
         this.saving.set(false);
-        this.error.set(researchErrorMessage(error, 'The sector could not be added.'));
+        this.error.set(researchErrorMessage(error, `The ${sector ? 'industry' : 'sector'} could not be added.`));
       },
     });
   }

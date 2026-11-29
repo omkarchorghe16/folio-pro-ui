@@ -10,6 +10,7 @@ import {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <p id="section-outlook" class="group-title wide" data-group="outlook">Outlook</p>
     @if (data().lifeCycle; as cycle) {
       <section class="card research-card">
         <h3>Life cycle</h3>
@@ -78,12 +79,12 @@ import {
       </section>
     }
     @if (data().verdict; as verdict) {
-      <section class="card research-card wide">
+      <section class="card research-card wide verdict">
         <h3>Sector dashboard <small>AI opinion on the sector, not investment advice</small></h3>
         <dl class="range-list">
-          <div><dt>Sector attractiveness</dt><dd>{{ levelNames[verdict.attractiveness] }}</dd></div>
-          <div><dt>Competitive intensity</dt><dd>{{ levelNames[verdict.competitiveIntensity] }}</dd></div>
-          <div><dt>Long-term opportunity</dt><dd>{{ levelNames[verdict.longTermOpportunity] }}</dd></div>
+          <div><dt>Sector attractiveness</dt><dd><span class="rating" [attr.data-level]="verdict.attractiveness">{{ levelNames[verdict.attractiveness] }}</span></dd></div>
+          <div><dt>Competitive intensity</dt><dd><span class="rating" [attr.data-level]="verdict.competitiveIntensity">{{ levelNames[verdict.competitiveIntensity] }}</span></dd></div>
+          <div><dt>Long-term opportunity</dt><dd><span class="rating" [attr.data-level]="verdict.longTermOpportunity">{{ levelNames[verdict.longTermOpportunity] }}</span></dd></div>
           <div><dt>Biggest growth driver</dt><dd>{{ verdict.biggestDriver || '—' }}</dd></div>
           <div><dt>Biggest risk</dt><dd>{{ verdict.biggestRisk || '—' }}</dd></div>
         </dl>

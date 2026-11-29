@@ -19,6 +19,14 @@ describe('sector charts', () => {
     expect(bars).toEqual([{ label: 'Growing', value: 5, size: 50 }, { label: 'Shrinking', value: -10, size: 100 }]);
   });
 
+  it('folds the segments beyond the eight colors into Other', () => {
+    const slices = toDonutSlices(Array.from({ length: 10 }, (_, index) => ({ name: `S${index}`, sharePercent: 10 })));
+
+    expect(slices).toHaveLength(8);
+    expect(slices[7]).toMatchObject({ name: 'Other', sharePercent: 30 });
+    expect(new Set(slices.map((slice) => slice.color)).size).toBe(8);
+  });
+
   it('fills the circle in proportion to the shares', () => {
     const slices = toDonutSlices([{ name: 'A', sharePercent: 30 }, { name: 'B', sharePercent: 10 }, { name: 'C', sharePercent: 0 }]);
 

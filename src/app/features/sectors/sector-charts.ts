@@ -1,7 +1,8 @@
 import { MarketSizePoint, SectorCost, SectorCountry, SectorIndustry, SectorSegment } from '../../core/models/sector-research.models';
 
+/** Passes the color-blindness and contrast checks on the dark panel in this order; keep the order. */
 const SEGMENT_COLORS = [
-  'var(--primary)', 'var(--accent)', 'var(--positive)', 'var(--negative)', '#b48cff', '#4dd0c4', '#f5a35c', '#92929d',
+  '#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767',
 ];
 
 export interface ChartBar {
@@ -52,7 +53,7 @@ export function toCostSegments(costs: readonly SectorCost[]): SectorSegment[] {
 
 /** Slices fill the whole circle in proportion, also when the shares do not add up to 100. */
 export function toDonutSlices(segments: readonly SectorSegment[]): DonutSlice[] {
-  const shown = segments.filter((segment) => segment.sharePercent > 0);
+  const shown = foldSmallest(segments.filter((segment) => segment.sharePercent > 0));
   const total = shown.reduce((sum, segment) => sum + segment.sharePercent, 0);
   let start = 0;
   return shown.map((segment, index) => {
@@ -68,4 +69,14 @@ export function toDonutSlices(segments: readonly SectorSegment[]): DonutSlice[] 
     start += length;
     return slice;
   });
+}
+
+/** A ninth color would not be tellable apart, so the segments after the seventh become "Other". */
+function foldSmallest(segments: SectorSegment[]): SectorSegment[] {
+  const limit = SEGMENT_COLORS.length;
+  if (segments.length <= limit) {
+    return segments;
+  }
+  const rest = segments.slice(limit - 1).reduce((sum, segment) => sum + segment.sharePercent, 0);
+  return [...segments.slice(0, limit - 1), { name: 'Other', sharePercent: rest }];
 }

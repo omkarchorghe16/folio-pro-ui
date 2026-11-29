@@ -3,13 +3,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, of, switchMap } from 'rxjs';
-import { AI_PROVIDER_NAMES, AiProvider, ResearchMarket, ResearchSector } from '../../core/models/sector-research.models';
+import { AI_PROVIDER_NAMES, ResearchIndustry, ResearchMarket, ResearchSector } from '../../core/models/sector-research.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { FavoriteSectorsService } from '../../core/services/favorite-sectors.service';
 import { SectorResearchService, researchErrorMessage } from '../../core/services/sector-research.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
-import { SectorDetailComponent } from './sector-detail.component';
+import { AnalysisAge, toAnalysisAge } from './analysis-age';
+import { SavedAnalyses, SectorDetailComponent } from './sector-detail.component';
 
 /** Sectors page: the US or India sector list beside the picked sector's AI analysis. Styles: styles.scss. */
 @Component({
@@ -58,19 +59,46 @@ import { SectorDetailComponent } from './sector-detail.component';
                     [attr.aria-label]="'Favorite ' + sector.name" [attr.aria-pressed]="isFavorite(sector.id)"
                     [disabled]="!favoriteIds() || savingIds().has(sector.id)" (click)="toggleFavorite(sector)">
                     {{ isFavorite(sector.id) ? '★' : '☆' }}</button>
-                  <button type="button" class="sector-pick" (click)="selected.set(sector)"
-                    [attr.aria-current]="sector.id === selected()?.id ? 'true' : null">
+                  <button type="button" class="sector-pick" (click)="select(sector)"
+                    [attr.aria-current]="sector.id === selected()?.id && !selectedIndustry() ? 'true' : null">
                     <span class="sector-name">{{ sector.name }}</span>
-                    @if (sector.savedProviders.length) { <small>Saved: {{ savedNames(sector) }}</small> }
+                    @if (sector.savedProviders.length) {
+                      <small>Saved: {{ savedNames(sector) }}</small>
+                      @if (ageOf(sector); as age) {
+                        <small class="age-badge" [attr.data-freshness]="age.freshness" [title]="age.advice">{{ age.label }}</small>
+                      }
+                    }
                   </button>
                 </li>
+                @if (sector.id === selected()?.id) {
+                  <li>
+                    <ul class="industry-list" [attr.aria-label]="'Industries of ' + sector.name">
+                      @for (industry of industries(); track industry.id) {
+                        <li><button type="button" class="sector-pick" (click)="selectedIndustry.set(industry)"
+                          [attr.aria-current]="industry.id === selectedIndustry()?.id ? 'true' : null">
+                          <span class="industry-name">{{ industry.name }}</span>
+                          @if (ageOf(industry); as age) {
+                            <small class="age-badge" [attr.data-freshness]="age.freshness" [title]="age.advice">{{ age.label }}</small>
+                          }
+                        </button></li>
+                      }
+                      @if (industriesError()) {
+                        <li class="research-error" role="alert">{{ industriesError() }}
+                          <button type="button" class="research-button" (click)="loadIndustries()">Try again</button></li>
+                      } @else {
+                        <li><button type="button" class="research-button" (click)="isAddingIndustry.set(true)">＋ Add industry</button></li>
+                      }
+                    </ul>
+                  </li>
+                }
               }
             </ul>
           </nav>
           <div class="sector-detail">
-            @for (sector of selected() ? [selected()!] : []; track market() + sector.id) {
-              <app-sector-detail [market]="market()" [sector]="sector"
-                (savedChange)="markSaved(sector.id, $event)" />
+            @for (report of reports(); track report.key) {
+              <app-sector-detail [market]="market()" [sector]="report.sector" [industry]="report.industry"
+                [industryNames]="industryNames()" (savedChange)="markSaved(report.sector.id, $event)"
+                (openIndustry)="openIndustry($event)" (back)="selectedIndustry.set(null)" />
             } @empty {
               <div class="card research-card"><p class="research-note">Pick a sector. A saved analysis opens at once; a
                 sector without one is sent to Gemini, or to Groq if Gemini gives nothing.</p></div>
@@ -80,6 +108,10 @@ import { SectorDetailComponent } from './sector-detail.component';
       </div>
       @if (isAdding()) {
         <app-add-sector-dialog [market]="market()" (closed)="isAdding.set(false)" (added)="showAdded($event)" />
+      }
+      @if (isAddingIndustry() && selected(); as sector) {
+        <app-add-sector-dialog [market]="market()" [sector]="sector" (closed)="isAddingIndustry.set(false)"
+          (added)="showAddedIndustry($event)" />
       }
     </app-shell>
   `,
@@ -91,6 +123,18 @@ export class SectorsComponent implements OnInit {
   readonly market = signal<ResearchMarket>('US');
   readonly sectors = signal<ResearchSector[]>([]);
   readonly selected = signal<ResearchSector | null>(null);
+  /** The industries of the selected sector. */
+  readonly industries = signal<ResearchIndustry[]>([]);
+  readonly selectedIndustry = signal<ResearchIndustry | null>(null);
+  readonly industriesError = signal('');
+  readonly isAddingIndustry = signal(false);
+  readonly industryNames = computed(() => this.industries().map((industry) => industry.name));
+  /** The report shown, if any. Its key makes a new report component for each market, sector and industry. */
+  readonly reports = computed(() => {
+    const sector = this.selected();
+    const industry = this.selectedIndustry();
+    return sector ? [{ key: `${this.market()}-${sector.id}-${industry?.id ?? ''}`, sector, industry }] : [];
+  });
   readonly filter = signal('');
   readonly isLoading = signal(false);
   readonly isAdding = signal(false);
@@ -116,6 +160,7 @@ export class SectorsComponent implements OnInit {
   private readonly load$ = new Subject<ResearchMarket>();
   private readonly favoriteSectorsService = inject(FavoriteSectorsService);
   private readonly favorites$ = new Subject<ResearchMarket>();
+  private readonly industries$ = new Subject<{ sectorId: number; market: ResearchMarket } | null>();
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly injector = inject(Injector);
 
@@ -142,8 +187,50 @@ export class SectorsComponent implements OnInit {
       )),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((sectorIds) => this.favoriteIds.set(sectorIds && new Set(sectorIds)));
+    this.industries$.pipe(
+      // Picking another sector replaces a list that is still loading.
+      switchMap((wanted) => !wanted ? of(null) : this.sectorResearchService
+        .listIndustries(wanted.sectorId, wanted.market).pipe(
+          catchError((error: unknown) => {
+            this.industriesError.set(researchErrorMessage(error, 'The industries could not be loaded.'));
+            return of(null);
+          }),
+        )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((industries) => this.industries.set(industries ?? []));
     this.loadSectors();
     this.loadFavorites();
+  }
+
+  /** Opens the sector's report, from one of its industries too, and lists its industries. */
+  select(sector: ResearchSector): void {
+    this.selectedIndustry.set(null);
+    if (sector.id !== this.selected()?.id) {
+      this.selected.set(sector);
+      this.industries.set([]);
+      this.loadIndustries();
+    }
+  }
+
+  loadIndustries(): void {
+    this.industriesError.set('');
+    const sector = this.selected();
+    this.industries$.next(sector && { sectorId: sector.id, market: this.market() });
+  }
+
+  openIndustry(name: string): void {
+    const industry = this.industries().find((candidate) => candidate.name === name);
+    if (industry) {
+      this.selectedIndustry.set(industry);
+      globalThis.scrollTo?.({ top: 0 });
+    }
+  }
+
+  /** Adds the new industry to the list without opening it, so no AI call is made yet. */
+  showAddedIndustry(industry: ResearchIndustry): void {
+    this.isAddingIndustry.set(false);
+    this.industries.update((industries) =>
+      [...industries, industry].sort((first, second) => first.name.localeCompare(second.name)));
   }
 
   loadFavorites(): void {
@@ -190,6 +277,9 @@ export class SectorsComponent implements OnInit {
     }
     this.market.set(market);
     this.selected.set(null);
+    this.selectedIndustry.set(null);
+    this.industries.set([]);
+    this.loadIndustries();
     this.filter.set('');
     this.sectors.set([]);
     this.loadSectors();
@@ -207,9 +297,20 @@ export class SectorsComponent implements OnInit {
     this.sectors.update((sectors) => [...sectors, sector].sort((first, second) => first.name.localeCompare(second.name)));
   }
 
-  markSaved(sectorId: number, savedProviders: AiProvider[]): void {
+  /** Notes what is saved for the report shown: the selected industry, else the sector. */
+  markSaved(sectorId: number, saved: SavedAnalyses): void {
+    const industryId = this.selectedIndustry()?.id;
+    if (industryId !== undefined) {
+      this.industries.update((industries) => industries.map((industry) =>
+        industry.id === industryId ? { ...industry, ...saved } : industry));
+      return;
+    }
     this.sectors.update((sectors) => sectors.map((sector) =>
-      sector.id === sectorId ? { ...sector, savedProviders } : sector));
+      sector.id === sectorId ? { ...sector, ...saved } : sector));
+  }
+
+  ageOf(sector: ResearchSector): AnalysisAge | null {
+    return toAnalysisAge(sector.lastGeneratedAt);
   }
 
   savedNames(sector: ResearchSector): string {

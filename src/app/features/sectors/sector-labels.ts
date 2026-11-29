@@ -4,7 +4,6 @@ import {
 
 export const LEVELS: readonly Level[] = ['LOW', 'MEDIUM', 'HIGH'];
 export const LEVEL_NAMES: Readonly<Record<Level, string>> = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High' };
-export const LEVEL_STEPS: Readonly<Record<Level, string>> = { LOW: '▮▯▯', MEDIUM: '▮▮▯', HIGH: '▮▮▮' };
 export const FORCE_NAMES: Readonly<Record<ForceName, string>> = {
   ENTRY_BARRIERS: 'Barriers to entry', SUPPLIER_POWER: 'Supplier power', BUYER_POWER: 'Buyer power',
   SUBSTITUTES: 'Threat of substitutes', RIVALRY: 'Rivalry',

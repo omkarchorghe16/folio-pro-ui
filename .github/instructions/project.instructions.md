@@ -21,10 +21,13 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   service refreshes). The watchlist pages (`applyUsMarketRow`, `applyIndiaMarketRow`) and dashboard holdings use
   them. Do not add merge rules to the app. A new company column needs the field in the service's company record, named
   like the column. `/api/india/tapetide/status` reports when the backend has paused Tapetide.
+- Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
   market). Only a sector without a saved analysis, a provider button
   without one, or **Fetch new** may call AI. Show analysis values as text, never as HTML, and keep the notice that
-  figures are AI estimates. Its shared styles are the "Sectors page" block in `styles.scss`. A new text or table section also needs
+  figures are AI estimates. Its shared styles are the "Sectors page" block in `styles.scss`; keep the order
+  of the chart colors in `sector-charts.ts` (checked for color blindness) and never state something by color alone. A new
+  report section needs an `id` and an entry in `sector-sections.ts`, and must read well in the print rules. A new text or table section also needs
   a place in `sector-narration.ts` (read aloud); charts and diagrams are left out.
 - There is no authentication; the user ID is `environment.currentUserId` (1).
 - Dashboard: US and India amounts are never converted or added together. Stock holdings are valued in the browser

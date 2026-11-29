@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, expand, switchMap, timer } from 'rxjs';
 import {
-  AiProviderChoice, NewResearchSector, ResearchMarket, ResearchSector, SectorAnalyses,
+  AiProviderChoice, NewResearchSector, ResearchIndustry, ResearchMarket, ResearchSector, SectorAnalyses,
 } from '../models/sector-research.models';
 
 export const ANALYSIS_POLL_MILLISECONDS = 3_000;
@@ -24,21 +24,32 @@ export class SectorResearchService {
     return this.http.post<ResearchSector>(SECTORS_URL, sector);
   }
 
-  /** Saved analyses only; never calls an AI provider. */
-  getAnalyses(sectorId: number, market: ResearchMarket): Observable<SectorAnalyses> {
-    return this.http.get<SectorAnalyses>(analysesUrl(sectorId), { params: new HttpParams().set('market', market) });
+  listIndustries(sectorId: number, market: ResearchMarket): Observable<ResearchIndustry[]> {
+    return this.http.get<ResearchIndustry[]>(industriesUrl(sectorId), { params: new HttpParams().set('market', market) });
+  }
+
+  createIndustry(sectorId: number, industry: NewResearchSector): Observable<ResearchIndustry> {
+    return this.http.post<ResearchIndustry>(industriesUrl(sectorId), industry);
+  }
+
+  /** Saved analyses of the sector, or of one of its industries; never calls an AI provider. */
+  getAnalyses(sectorId: number, market: ResearchMarket, industryId: number | null = null): Observable<SectorAnalyses> {
+    return this.http.get<SectorAnalyses>(analysesUrl(sectorId, industryId),
+      { params: new HttpParams().set('market', market) });
   }
 
   /** Uses the provider's quota. The answer arrives while the analysis is still being written. */
-  requestAnalysis(sectorId: number, market: ResearchMarket, choice: AiProviderChoice): Observable<SectorAnalyses> {
+  requestAnalysis(
+    sectorId: number, market: ResearchMarket, choice: AiProviderChoice, industryId: number | null = null,
+  ): Observable<SectorAnalyses> {
     const params = new HttpParams().set('market', market).set('provider', choice);
-    return this.http.post<SectorAnalyses>(analysesUrl(sectorId), null, { params });
+    return this.http.post<SectorAnalyses>(analysesUrl(sectorId, industryId), null, { params });
   }
 
   /** Emits the given state, then the newer ones until no provider is writing. */
   watchPending(state: SectorAnalyses): Observable<SectorAnalyses> {
     const check$ = timer(ANALYSIS_POLL_MILLISECONDS)
-      .pipe(switchMap(() => this.getAnalyses(state.sectorId, state.market)));
+      .pipe(switchMap(() => this.getAnalyses(state.sectorId, state.market, state.industryId ?? null)));
     return check$.pipe(expand((next, index) =>
       next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY));
   }
@@ -57,6 +68,11 @@ export function researchErrorMessage(error: unknown, fallback: string): string {
   return typeof detail === 'string' && detail ? `${fallback} ${detail}` : fallback;
 }
 
-function analysesUrl(sectorId: number): string {
-  return `${SECTORS_URL}/${sectorId}/analyses`;
+function industriesUrl(sectorId: number): string {
+  return `${SECTORS_URL}/${sectorId}/industries`;
+}
+
+function analysesUrl(sectorId: number, industryId: number | null): string {
+  const subject = industryId === null ? `${SECTORS_URL}/${sectorId}` : `${industriesUrl(sectorId)}/${industryId}`;
+  return `${subject}/analyses`;
 }

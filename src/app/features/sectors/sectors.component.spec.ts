@@ -13,7 +13,15 @@ const FAVORITES = `${environment.apiBaseUrl}/api/v1/users/${environment.currentU
 const sectors: ResearchSector[] = ['Aviation', 'Banking', 'Chemicals']
   .map((name, index) => ({ id: index + 1, name, description: null, builtIn: true, savedProviders: [] }));
 
-describe('SectorsComponent favorites', () => {
+/** A failure keeps the report from asking AI by itself. */
+function emptyState(industryId: number | null) {
+  return {
+    sectorId: 2, sectorName: 'Banking', industryId, description: null, market: 'US', analyses: [], pending: [],
+    failures: [{ provider: 'GEMINI', message: 'Gemini request failed' }], providers: [],
+  };
+}
+
+describe('SectorsComponent', () => {
   let fixture: ComponentFixture<SectorsComponent>;
   let http: HttpTestingController;
 
@@ -78,5 +86,33 @@ describe('SectorsComponent favorites', () => {
     expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
     expect(star('Banking').disabled).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Favorites could not be loaded');
+  });
+
+  const INDUSTRIES = '/api/research/sectors/2/industries?market=US';
+  const industry: ResearchSector =
+    { id: 9, name: 'Digital Banks', description: null, builtIn: true, savedProviders: [] };
+
+  function press(selector: string, text: string): void {
+    fixture.detectChanges();
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll(selector));
+    buttons.find((button) => button.textContent!.includes(text))!.click();
+    fixture.detectChanges();
+  }
+
+  it('lists the industries under the picked sector and reports on the picked one', () => {
+    loadFavorites([]);
+    press('.sector-pick', 'Banking');
+    http.expectOne('/api/research/sectors/2/analyses?market=US').flush(emptyState(null));
+    http.expectOne(INDUSTRIES).flush([industry]);
+
+    press('.industry-list .sector-pick', 'Digital Banks');
+
+    http.expectOne('/api/research/sectors/2/industries/9/analyses?market=US').flush(emptyState(9));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.breadcrumb').textContent).toContain('Banking › Digital Banks');
+
+    press('.breadcrumb button', 'Back');
+    http.expectOne('/api/research/sectors/2/analyses?market=US').flush(emptyState(null));
+    expect(fixture.nativeElement.querySelector('.breadcrumb')).toBeNull();
   });
 });
