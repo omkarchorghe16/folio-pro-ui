@@ -348,6 +348,10 @@ While deploying, Docker Desktop (with Kubernetes) and PostgreSQL must be running
 with a message saying which. To pause deploys, set `KUBE_DEPLOY_ENABLED` to `false` or stop the runner
 (`./svc.sh stop`). Each deploy builds an image tagged with the commit and removes the images of earlier deploys.
 
+Each repository deploys only its own service, so a push updates that service and leaves the other two running. The
+backends use the `Recreate` strategy with at most 5 database connections each: the old pod stops before the new one
+starts, so that API is briefly unavailable during its deploy.
+
 An always-on dev cluster in the cloud would need a database it can reach instead of `host.docker.internal`, an
 ingress host, and a deploy job that pulls the GHCR image; the manifests and nginx routing stay the same.
 
