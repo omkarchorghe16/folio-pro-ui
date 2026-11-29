@@ -3,16 +3,15 @@ import { HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import {
-  Observable, Subject, Subscription, catchError, concatMap, debounceTime, distinctUntilChanged, forkJoin, from, map, mergeMap, of, switchMap,
+  Observable, Subject, Subscription, catchError, concatMap, debounceTime, distinctUntilChanged, forkJoin, from, map, of, switchMap,
 } from 'rxjs';
 import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../core/models/wealth.models';
-import { FmpProfile, FmpProfilesService } from '../../core/services/fmp-profiles.service';
 import { NseSymbol, NseSymbolsService } from '../../core/services/nse-symbols.service';
 import { UsSymbol, UsSymbolsService } from '../../core/services/us-symbols.service';
-import { FinnhubMarketData, FinnhubMarketDataService } from '../../core/services/finnhub-market-data.service';
-import { UpstoxFundamentals, UpstoxFundamentalsService } from '../../core/services/upstox-fundamentals.service';
-import { TapetideProfilePayload, TapetideProfileService, TapetideStatus } from '../../core/services/tapetide-profile.service';
-import { UpstoxQuote, UpstoxQuotesService } from '../../core/services/upstox-quotes.service';
+import { MarketResponse } from '../../core/services/market-polling';
+import { IndiaMarketService } from '../../core/services/india-market.service';
+import { UsMarketService } from '../../core/services/us-market.service';
+import { TapetideProfileService, TapetideStatus } from '../../core/services/tapetide-profile.service';
 import {
   WatchlistImportMarket,
   WatchlistImportResponse,
@@ -33,10 +32,8 @@ import { ResearchSite, researchSites, researchUrl, websiteUrl } from './research
 import { formatIndiaTime, formatMoney, indiaApiSymbol, timestamp } from './profile-values';
 import { sortRows } from './table-sorting';
 import { clearStoredFavorites, readStoredFavorites } from './stored-favorites';
-import { mapTapetideProfile, withNewestIndiaPrice, withUpstoxFundamentals } from './india-market-data';
-import {
-  applyFmpProfile, fmpProfileErrorMessage, parseFmpProfiles, profileMetric, usSymbols, withFinnhubData,
-} from './us-market-data';
+import { applyIndiaMarketRow, indiaMarketErrorMessage, indiaSymbols } from './india-market-data';
+import { applyUsMarketRow, usMarketErrorMessage, usSymbols } from './us-market-data';
 
 const DEFAULT_COLUMN_KEYS: WatchlistColumnKey[] = ['symbol', 'name', 'assetType', 'price', 'change', 'trend'];
 const FAVORITES_LIST_ID = '__favorites__';
@@ -46,8 +43,6 @@ const DEFAULT_SORT_DIRECTION: 'asc' | 'desc' = 'desc';
 /** Name of the USA watchlist shown first in the dropdown and preselected on load (matched case-insensitively). */
 const DEFAULT_US_WATCHLIST_NAME = 'TOP';
 const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
-/** Parallel Tapetide profile requests for the India page. */
-const INDIA_PROFILE_CONCURRENCY = 4;
 /** "Add stocks" type-ahead (NSE on India, Nasdaq Trader on US): wait this long after the last keystroke, then ask for this many matches. */
 const SYMBOL_SEARCH_DEBOUNCE_MS = 250;
 const SYMBOL_SUGGESTION_LIMIT = 20;
@@ -56,8 +51,6 @@ const SYMBOL_SUGGESTION_LIMIT = 20;
  * with SETF (AXISBNKETF, NIFTYBEES, SETFGOLD). Anchored so stocks such as JETFREIGHT are not caught.
  */
 const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
-/** A saved Tapetide profile older than this is topped up with Upstox fundamentals (both are refreshed daily). */
-const TAPETIDE_STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 @Component({
   selector: 'app-watchlists',
@@ -434,22 +427,11 @@ export class WatchlistsComponent implements OnDestroy {
   newWatchlistMessage = '';
   columnEditorMessage = '';
   isSavingColumns = false;
-  /** India symbols already requested from Tapetide (bare NSE symbols). */
-  private readonly indiaProfilesRequested = new Set<string>();
-  private indiaProfilesInFlight = 0;
-  private readonly indiaProfileSubscriptions = new Subscription();
-  /** Upstox quotes by bare NSE symbol; shown over a Tapetide price when newer. */
-  private readonly indiaQuotes = new Map<string, UpstoxQuote>();
-  /** Finnhub data by US symbol, applied over FMP's; and the symbols whose ratios have been loaded. */
-  private readonly finnhubData = new Map<string, FinnhubMarketData>();
-  private readonly finnhubDetailsLoaded = new Set<string>();
-  private finnhubSubscription?: Subscription;
-  /** Upstox fundamentals by bare NSE symbol, merged over the Tapetide values when newer. */
-  private readonly indiaFundamentals = new Map<string, UpstoxFundamentals>();
-  /** When each bare NSE symbol's Tapetide profile was saved (ms). */
-  private readonly tapetideSavedTimes = new Map<string, number>();
-  /** Time (ms) of the Tapetide price shown for each bare NSE symbol, so only a newer Upstox quote replaces it. */
-  private readonly tapetidePriceTimes = new Map<string, number>();
+  /** The selected list's market data, including the checks while the service refreshes it. */
+  private marketSubscription?: Subscription;
+  private tapetideStatusSubscription?: Subscription;
+  /** The last progress note about market data, so it can be replaced or cleared without touching other messages. */
+  private marketNote = '';
   /** Null until GET /api/india/tapetide/status answers; available=false while the backend has paused Tapetide. */
   tapetideStatus: TapetideStatus | null = null;
   /** Every watchlist opens sorted by market cap, largest first (T → B → M); header clicks can change it. */
@@ -470,11 +452,9 @@ export class WatchlistsComponent implements OnDestroy {
     private readonly watchlistImportService: WatchlistImportService,
     private readonly watchlistExportService: WatchlistExportService,
     private readonly watchlistsService: WatchlistsService,
-    private readonly fmpProfilesService: FmpProfilesService,
+    private readonly usMarketService: UsMarketService,
+    private readonly indiaMarketService: IndiaMarketService,
     private readonly tapetideProfileService: TapetideProfileService,
-    private readonly upstoxQuotesService: UpstoxQuotesService,
-    private readonly upstoxFundamentalsService: UpstoxFundamentalsService,
-    private readonly finnhubMarketDataService: FinnhubMarketDataService,
     private readonly nseSymbolsService: NseSymbolsService,
     private readonly usSymbolsService: UsSymbolsService,
     private readonly columnPreferencesService: WatchlistColumnPreferencesService,
@@ -578,7 +558,7 @@ export class WatchlistsComponent implements OnDestroy {
         }));
       },
       error: (error: unknown) => {
-        console.error('[US symbols] Could not load the ETF list; ETF rows are detected from FMP profiles only', error);
+        console.error('[US symbols] Could not load the ETF list; ETF rows are detected from company profiles only', error);
         this.statusMessage = 'Could not load the US ETF list, so some ETF rows may not be marked.';
       },
     });
@@ -671,14 +651,14 @@ export class WatchlistsComponent implements OnDestroy {
     this.resetSortToMarketCap();
     this.watchlistDropdownOpen = false;
     this.statusMessage = '';
-    this.loadFmpProfiles();
+    this.loadMarketData();
   }
 
   selectFavoriteWatchlist(id: string): void {
     this.selectedWatchlistId = id;
     this.resetSortToMarketCap();
     this.statusMessage = '';
-    this.loadFmpProfiles();
+    this.loadMarketData();
   }
 
   isFavoriteWatchlist(watchlist: WatchlistGroup): boolean {
@@ -953,7 +933,7 @@ export class WatchlistsComponent implements OnDestroy {
 
   /**
    * Saves the pending stocks to the selected watchlist in the database (all or none), then adds the saved rows
-   * to the table and loads their FMP (US) or Tapetide (India) profiles. On failure the dialog stays open.
+   * to the table and loads their market data. On failure the dialog stays open.
    */
   private saveStagedStocksToServer(): void {
     const watchlist = this.selectedWatchlist;
@@ -977,7 +957,7 @@ export class WatchlistsComponent implements OnDestroy {
         this.addStocksDialogOpen = false;
         this.resetSymbolSearch();
         this.statusMessage = `${saved.length} ${saved.length === 1 ? 'stock' : 'stocks'} saved to ${watchlist.name}.`;
-        this.loadFmpProfiles();
+        this.loadMarketData();
       },
       error: (error: unknown) => {
         console.error(`[Watchlists] Failed to save stocks to ${market} watchlist ${watchlist.id}`, error);
@@ -1332,149 +1312,99 @@ export class WatchlistsComponent implements OnDestroy {
       case 'fundamentalsAsOf':
       case 'pros':
       case 'cons':
-        return item.metrics?.[key] ?? profileMetric(item, key) ?? '—';
+        return item.metrics?.[key] ?? '—';
     }
   }
 
   /**
-   * Loads market data for the selected US watchlist: prices and ratios from Finnhub, company details from FMP.
-   * Fetches FMP profiles Runs automatically whenever watchlists load or
-   * the selection changes; symbols that already have profile data are not requested again.
+   * Loads market data for the selected watchlist. Runs whenever watchlists load or the selection changes. The data
+   * arrives merged from folio-market-feed-svc: saved values at once, then again while it refreshes stale ones.
    */
-  private loadFmpProfiles(): void {
+  private loadMarketData(): void {
+    this.marketSubscription?.unsubscribe();
+    this.showMarketNote('');
+    this.isLoadingProfiles = false;
+    if (this.isLoadingWatchlists) {
+      return;
+    }
     if (this.selectedMarket === 'India') {
-      this.loadIndiaProfiles();
+      this.loadTapetideStatus();
+      this.watchMarket(indiaSymbols(this.selectedWatchlist.items),
+        (symbols) => this.indiaMarketService.watchMarketData(symbols, true),
+        (response) => this.applyMarketRows('India', response, indiaApiSymbol, applyIndiaMarketRow),
+        indiaMarketErrorMessage);
       return;
     }
-    if (this.selectedMarket !== 'US' || this.isLoadingWatchlists) {
-      return;
-    }
-    const watchlist = this.selectedWatchlist;
-    this.loadFinnhubData(usSymbols(watchlist.items));
-    const symbols = usSymbols(watchlist.items.filter((item) => !item.profileData));
+    this.watchMarket(usSymbols(this.selectedWatchlist.items),
+      (symbols) => this.usMarketService.watchMarketData(symbols, true),
+      (response) => this.applyMarketRows('US', response, (symbol) => symbol.trim().toUpperCase(), applyUsMarketRow),
+      usMarketErrorMessage);
+  }
+
+  /** Follows one market's data for these symbols, showing how many are still being refreshed. */
+  private watchMarket<Row extends { symbol: string }>(
+    symbols: string[], watch: (symbols: string[]) => Observable<MarketResponse<Row>>,
+    apply: (response: MarketResponse<Row>) => void, errorMessage: (error: unknown) => string,
+  ): void {
     if (!symbols.length) {
       return;
     }
-
-    const selectedWatchlistId = this.selectedWatchlistId;
-    const selectedMarket = this.selectedMarket;
+    const received = new Set<string>();
     this.isLoadingProfiles = true;
-    this.fmpProfilesService.getProfiles(symbols).subscribe({
-      next: (result) => {
-        try {
-          const profiles = parseFmpProfiles(result);
-          if (selectedMarket !== this.selectedMarket || selectedWatchlistId !== this.selectedWatchlistId) {
-            // The selection changed mid-request; the new selection triggers its own profile load.
-            return;
-          }
-          const profilesBySymbol = new Map(profiles.map((profile) => [profile.symbol.trim().toUpperCase(), profile]));
-          const isFavoritesSelection = selectedWatchlistId === this.favoritesListId;
-          const matchedItemCount = this.watchlists
-            .filter((list) => isFavoritesSelection ? list.market === 'US' : list.id === selectedWatchlistId)
-            .flatMap((list) => list.items)
-            .filter((item) => profilesBySymbol.has(item.symbol.trim().toUpperCase())).length;
-          const matchedSymbols = [...profilesBySymbol.keys()].filter((symbol) =>
-            this.watchlists
-              .filter((list) => isFavoritesSelection ? list.market === 'US' : list.id === selectedWatchlistId)
-              .some((list) => list.items.some((item) => item.symbol.trim().toUpperCase() === symbol)));
-          this.watchlists = this.watchlists.map((list) => (selectedWatchlistId === this.favoritesListId
-            ? list.market === 'US'
-            : list.id === selectedWatchlistId)
-            ? {
-              ...list,
-              items: list.items.map((item) => {
-                const profile = profilesBySymbol.get(item.symbol.trim().toUpperCase());
-                return profile ? this.withFinnhubData(applyFmpProfile(item, profile)) : item;
-              }),
-            }
-            : list);
-          const returnedSymbols = new Set(profilesBySymbol.keys());
-          const missingSymbols = symbols.filter((symbol) => !returnedSymbols.has(symbol));
-          const displayedProfileFields = [
-            'companyName', 'price', 'changePercentage', 'marketCap', 'currency', 'exchange',
-            'country', 'sector', 'industry', 'volume', 'description', 'updatedAt',
-          ].filter((field) => profiles.some((profile) => {
-            const value = profile[field as keyof FmpProfile];
-            return value !== undefined && value !== null && value !== '';
-          }));
-          console.info('[FMP Profiles] Watchlist mapping complete', {
-            selectedWatchlist: this.selectedWatchlist.name,
-            requestedProfileCount: symbols.length,
-            receivedProfileCount: profiles.length,
-            matchedRowCount: matchedItemCount,
-            matchedSymbols,
-            requestedWithoutProfiles: missingSymbols,
-            profileFieldsWithValues: displayedProfileFields,
-            visibleColumns: this.visibleColumnKeys,
-          });
-          if (profiles.length > 0 && matchedItemCount === 0) {
-            console.warn('[FMP Profiles] No returned profile symbols matched items in the selected watchlist.', {
-              requestedSymbols: symbols,
-              returnedSymbols: [...returnedSymbols],
-            });
-          } else if (matchedItemCount > 0 && displayedProfileFields.length === 0) {
-            console.warn('[FMP Profiles] Profiles matched rows but supported display fields are empty.', {
-              returnedSymbols: [...returnedSymbols],
-            });
-          }
-        } catch (error) {
-          console.error('[FMP Profiles] Invalid response or profile data', error);
-          this.statusMessage = error instanceof Error ? error.message : 'The profile service returned invalid data.';
-        } finally {
-          this.isLoadingProfiles = false;
-        }
+    this.marketSubscription = watch(symbols).subscribe({
+      next: (response) => {
+        this.isLoadingProfiles = false;
+        response.rows.forEach((row) => received.add(row.symbol));
+        apply(response);
+        const refreshing = response.refreshing.length;
+        this.showMarketNote(refreshing ? `Showing saved data while ${refreshing} stocks are refreshed.` : '');
       },
       error: (error: unknown) => {
-        console.error('[FMP Profiles] Unable to load profiles', error);
-        this.statusMessage = fmpProfileErrorMessage(error);
+        console.error(`[Market data] Unable to load ${this.selectedMarket} data`, error);
         this.isLoadingProfiles = false;
+        this.statusMessage = errorMessage(error);
+      },
+      complete: () => {
+        const missing = symbols.filter((symbol) => !received.has(symbol)).length;
+        if (missing) {
+          this.showMarketNote(`No market data yet for ${missing} stocks. Open the list again later.`);
+        }
+        if (this.selectedMarket === 'India') {
+          // The refresh may have paused Tapetide.
+          this.loadTapetideStatus();
+        }
       },
     });
   }
 
-  /**
-   * Asks Finnhub for every price first, then for the ratios of each symbol (slower: three calls each). Rows fill in
-   * one at a time. A new selection replaces the queue; what was already received is not asked again.
-   */
-  private loadFinnhubData(symbols: readonly string[]): void {
-    this.finnhubSubscription?.unsubscribe();
-    const requests = [
-      ...symbols.filter((symbol) => !this.finnhubData.has(symbol)).map((symbol) => ({ symbol, details: false })),
-      ...symbols.filter((symbol) => !this.finnhubDetailsLoaded.has(symbol)).map((symbol) => ({ symbol, details: true })),
-    ];
-    if (!requests.length) {
-      return;
-    }
-    const received = new Set<string>();
-    this.finnhubSubscription = this.finnhubMarketDataService.getMarketData(requests).subscribe({
-      next: (data) => {
-        // The second answer for a symbol is the one with ratios.
-        if (received.has(data.symbol) || this.finnhubData.has(data.symbol)) {
-          this.finnhubDetailsLoaded.add(data.symbol);
-        }
-        received.add(data.symbol);
-        this.finnhubData.set(data.symbol, data);
-        this.watchlists = this.watchlists.map((list) => list.market !== 'US' ? list : {
-          ...list,
-          items: list.items.map((item) => item.symbol.trim().toUpperCase() === data.symbol
-            ? this.withFinnhubData(item)
-            : item),
-        });
-      },
-      complete: () => {
-        const missing = symbols.filter((symbol) => !this.finnhubData.has(symbol)).length;
-        if (missing) {
-          this.statusMessage = `Finnhub has no price for ${missing} stocks; they show FMP's last saved price.`;
-        }
-      },
+  /** Fills every list of the market that holds a returned symbol. */
+  private applyMarketRows<Row extends { symbol: string }>(
+    market: WatchlistMarket, response: MarketResponse<Row>, key: (symbol: string) => string,
+    apply: (item: WatchlistItem, row: Row) => WatchlistItem,
+  ): void {
+    const rows = new Map(response.rows.map((row) => [row.symbol, row]));
+    this.watchlists = this.watchlists.map((list) => list.market !== market ? list : {
+      ...list,
+      items: list.items.map((item) => {
+        const row = rows.get(key(item.symbol));
+        return row ? apply(item, row) : item;
+      }),
     });
+  }
+
+  /** Shows or clears a progress note, leaving any other message on screen. */
+  private showMarketNote(note: string): void {
+    if (!this.statusMessage || this.statusMessage === this.marketNote) {
+      this.statusMessage = note;
+    }
+    this.marketNote = note;
   }
 
   formatMarketCap(value: string | number): string {
     return formatMoney(value, this.selectedWatchlist.currency);
   }
 
-  /** The company's own website from its FMP (US) or Tapetide (India) profile; null until one is known. */
+  /** The company's own website from its market data; null until one is known. */
   companyWebsite(item: WatchlistItem): string | null {
     return websiteUrl(this.getColumnValue(item, 'website'));
   }
@@ -1492,35 +1422,9 @@ export class WatchlistsComponent implements OnDestroy {
     return key ? sortRows(items, (item) => this.getColumnValue(item, key), this.sortDirection) : items;
   }
 
-  private applyTapetideProfile(item: WatchlistItem, payload: TapetideProfilePayload, savedAt?: string): WatchlistItem {
-    const row = mapTapetideProfile(item, payload, savedAt);
-    const symbol = indiaApiSymbol(item.symbol);
-    if (row.priceTime !== undefined) {
-      this.tapetidePriceTimes.set(symbol, row.priceTime);
-    }
-    if (row.savedTime !== undefined) {
-      this.tapetideSavedTimes.set(symbol, row.savedTime);
-    }
-    return row.item;
-  }
-
-  private withNewestIndiaPrice(item: WatchlistItem): WatchlistItem {
-    const symbol = indiaApiSymbol(item.symbol);
-    return withNewestIndiaPrice(item, this.indiaQuotes.get(symbol), this.tapetidePriceTimes.get(symbol));
-  }
-
-  private withUpstoxFundamentals(item: WatchlistItem): WatchlistItem {
-    const symbol = indiaApiSymbol(item.symbol);
-    return withUpstoxFundamentals(item, this.indiaFundamentals.get(symbol), this.tapetideSavedTimes.get(symbol));
-  }
-
-  private withFinnhubData(item: WatchlistItem): WatchlistItem {
-    return withFinnhubData(item, this.finnhubData.get(item.symbol.trim().toUpperCase()));
-  }
-
   ngOnDestroy(): void {
-    this.indiaProfileSubscriptions.unsubscribe();
-    this.finnhubSubscription?.unsubscribe();
+    this.marketSubscription?.unsubscribe();
+    this.tapetideStatusSubscription?.unsubscribe();
     this.symbolSearchSubscription.unsubscribe();
   }
 
@@ -1553,141 +1457,24 @@ export class WatchlistsComponent implements OnDestroy {
     return Number.isInteger(value) ? value : Number(value.toFixed(2));
   }
 
-  /**
-   * Fetches a Tapetide profile for each symbol of the selected India watchlist that has not been loaded yet,
-   * a few at a time, and fills in each row as its response arrives. Results are written to every watchlist
-   * that contains the symbol, so switching lists mid-load loses nothing.
-   *
-   * Upstox quotes for the same symbols load alongside; price, change, open/high/low and volume come from whichever of
-   * the two is newer, and the row records its price source and time. Fundamentals come from Tapetide. When its profile
-   * is missing or older than a day (for example while the backend has paused Tapetide), Upstox's newer ratios are
-   * merged over it and "Fundamentals as of" names both sources.
-   */
-  private loadIndiaProfiles(): void {
-    if (this.selectedMarket !== 'India' || this.isLoadingWatchlists) {
-      return;
-    }
-    const symbols = [...new Set(this.selectedWatchlist.items
-      .filter((item) => !item.profileData)
-      .map((item) => indiaApiSymbol(item.symbol))
-      .filter((symbol) => symbol && !this.indiaProfilesRequested.has(symbol)))];
-    if (!symbols.length) {
-      return;
-    }
-    symbols.forEach((symbol) => this.indiaProfilesRequested.add(symbol));
-    this.loadTapetideStatus();
-    this.loadIndiaQuotes(symbols);
-    this.isLoadingProfiles = true;
-    this.indiaProfilesInFlight += symbols.length;
-    let remaining = symbols.length;
-    const failures: { symbol: string; error: unknown }[] = [];
-
-    this.indiaProfileSubscriptions.add(from(symbols).pipe(
-      mergeMap((symbol) => this.tapetideProfileService.getProfile(symbol).pipe(
-        map((response) => ({ symbol, payload: response?.payload ?? null, savedAt: response?.updatedDate })),
-        catchError((error: unknown) => {
-          console.error(`[Tapetide] Failed to load India profile for ${symbol}`, error);
-          failures.push({ symbol, error });
-          // Allow a retry the next time this watchlist is opened.
-          this.indiaProfilesRequested.delete(symbol);
-          return of({ symbol, payload: null, savedAt: undefined });
-        }),
-      ), INDIA_PROFILE_CONCURRENCY),
-    ).subscribe(({ symbol, payload, savedAt }) => {
-      this.indiaProfilesInFlight--;
-      this.isLoadingProfiles = this.indiaProfilesInFlight > 0;
-      if (--remaining === 0) {
-        if (failures.length) {
-          this.statusMessage = this.indiaProfileErrorMessage(failures, symbols.length);
-        }
-        // Tapetide may have been paused by one of these requests.
-        this.loadTapetideStatus();
-      }
-      const savedTime = timestamp(savedAt);
-      if (!payload?.data || savedTime === undefined || Date.now() - savedTime > TAPETIDE_STALE_AFTER_MS) {
-        this.loadIndiaFundamentals(symbol);
-      }
-      if (!payload?.data) {
-        if (payload) {
-          console.warn(`[Tapetide] No profile data returned for ${symbol}`);
-        }
-        return;
-      }
-      this.watchlists = this.watchlists.map((list) => list.market !== 'India' ? list : {
-        ...list,
-        items: list.items.map((item) => indiaApiSymbol(item.symbol) === symbol
-          ? this.withUpstoxFundamentals(this.withNewestIndiaPrice(this.applyTapetideProfile(item, payload, savedAt)))
-          : item),
-      });
-    }));
-  }
-
-  /** Upstox quotes for India symbols; each batch updates its rows as it arrives. */
-  private loadIndiaQuotes(symbols: readonly string[]): void {
-    this.indiaProfileSubscriptions.add(this.upstoxQuotesService.getQuotes(symbols).subscribe({
-      next: (quotes) => {
-        const received = new Set<string>();
-        for (const quote of quotes) {
-          const symbol = indiaApiSymbol(quote.symbol);
-          this.indiaQuotes.set(symbol, quote);
-          received.add(symbol);
-        }
-        if (!received.size) {
-          return;
-        }
-        this.watchlists = this.watchlists.map((list) => list.market !== 'India' ? list : {
-          ...list,
-          items: list.items.map((item) => received.has(indiaApiSymbol(item.symbol))
-            ? this.withNewestIndiaPrice(item)
-            : item),
-        });
-      },
-      error: (error: unknown) => {
-        console.error('[Upstox] Failed to load India quotes', error);
-        this.statusMessage = 'Upstox prices could not be loaded, so India prices are Tapetide\'s saved values where available.';
-      },
-    }));
-  }
-
-  /** Upstox profile and ratios for one India symbol; a failure leaves the Tapetide values in place. */
-  private loadIndiaFundamentals(symbol: string): void {
-    this.indiaProfileSubscriptions.add(this.upstoxFundamentalsService.getFundamentals(symbol).subscribe({
-      next: (fundamentals) => {
-        if (!fundamentals) {
-          return;
-        }
-        this.indiaFundamentals.set(symbol, fundamentals);
-        this.watchlists = this.watchlists.map((list) => list.market !== 'India' ? list : {
-          ...list,
-          items: list.items.map((item) => indiaApiSymbol(item.symbol) === symbol
-            ? this.withUpstoxFundamentals(item)
-            : item),
-        });
-      },
-      error: (error: unknown) => {
-        console.error(`[Upstox] Failed to load India fundamentals for ${symbol}`, error);
-        this.statusMessage = 'Some Upstox fundamentals could not be loaded.';
-      },
-    }));
-  }
-
   private loadTapetideStatus(): void {
-    this.indiaProfileSubscriptions.add(this.tapetideProfileService.getStatus().subscribe({
+    this.tapetideStatusSubscription?.unsubscribe();
+    this.tapetideStatusSubscription = this.tapetideProfileService.getStatus().subscribe({
       next: (status) => {
         this.tapetideStatus = status;
       },
       error: (error: unknown) => console.error('[Tapetide] Failed to load status', error),
-    }));
+    });
   }
 
   /** Header note naming where the page's data comes from. */
   get marketDataNote(): string {
     if (this.selectedMarket === 'US') {
-      return 'Prices and ratios from Finnhub; company details from FMP.';
+      return 'US data combined from Finnhub and FMP.';
     }
     return this.tapetideStatus?.available === false
-      ? 'Prices and ratios from Upstox; the rest is saved Tapetide data.'
-      : 'Data from Tapetide and Upstox, newest first.';
+      ? 'India data combined from Upstox and saved Tapetide profiles.'
+      : 'India data combined from Tapetide and Upstox.';
   }
 
   /** Shown on the India page while the backend has paused Tapetide (quota used up, plan expired or token rejected). */
@@ -1699,24 +1486,6 @@ export class WatchlistsComponent implements OnDestroy {
     const until = timestamp(status.pausedUntil);
     return `Tapetide is paused${until === undefined ? '' : ` until ${formatIndiaTime(until)}`}`
       + `: ${status.reason ?? 'quota or plan limit reached'} See the "Fundamentals as of" column.`;
-  }
-
-  /** Explains why India stock data is missing, so a failure is visible on the page, not only in the console. */
-  private indiaProfileErrorMessage(failures: { symbol: string; error: unknown }[], requested: number): string {
-    const first = failures[0].error;
-    const prefix = `India stock data failed for ${failures.length} of ${requested} symbols`;
-    if (first instanceof HttpErrorResponse) {
-      // A 200 that is not JSON means the dev server answered with index.html instead of proxying to port 8082.
-      const body = typeof first.error?.text === 'string' ? first.error.text : '';
-      if (first.status === 200 && body.trimStart().startsWith('<')) {
-        return `${prefix}: /api/india returned the Angular page instead of JSON. Restart "ng serve" so proxy.conf.json is reloaded.`;
-      }
-      if (first.status === 0 || first.status === 504) {
-        return `${prefix}: folio-market-feed-svc (port 8082) is not reachable. Check that it is running.`;
-      }
-      return `${prefix} (HTTP ${first.status}). See the browser console for details.`;
-    }
-    return `${prefix}. See the browser console for details.`;
   }
 
   /**
@@ -1925,7 +1694,7 @@ export class WatchlistsComponent implements OnDestroy {
     this.selectedWatchlistId = (defaultWatchlist ?? this.watchlists[0])?.id ?? '';
     this.resetSortToMarketCap();
     this.isLoadingWatchlists = false;
-    this.loadFmpProfiles();
+    this.loadMarketData();
   }
 
   /** Same order as the backend: favorites first, then by id. */

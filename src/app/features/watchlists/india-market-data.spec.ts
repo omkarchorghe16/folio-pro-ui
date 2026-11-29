@@ -1,52 +1,47 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { WatchlistItem } from '../../core/models/wealth.models';
-import { mapTapetideProfile, withNewestIndiaPrice, withUpstoxFundamentals } from './india-market-data';
+import { IndiaMarketRow } from '../../core/services/india-market.service';
+import { applyIndiaMarketRow, indiaMarketErrorMessage, indiaSymbols } from './india-market-data';
 
-const item: WatchlistItem = { symbol: 'RELIANCE', name: 'RELIANCE' };
-const savedAt = '2026-11-20T10:00:00Z';
+const item: WatchlistItem = { symbol: 'RELIANCE', name: 'My saved name' };
+const value = <T>(entry: T, source: string, asOf = '2026-11-29T07:00:00Z') => ({ value: entry, source, asOf });
 
 describe('India market data', () => {
-  it('maps a Tapetide profile and converts crore to rupees', () => {
-    const row = mapTapetideProfile(item, {
-      data: {
-        company: { name: 'Reliance Industries' },
-        fundamentals: { market_cap: 100, stock_pe: 25 },
-        quote: { price: 1300, updated_at: '2026-11-20T09:00:00Z' },
-      },
-    }, savedAt);
-
-    expect(row.item.name).toBe('Reliance Industries');
-    expect(row.item.price).toBe(1300);
-    expect(row.item.metrics?.['marketCap']).toBe(1_000_000_000);
-    expect(row.priceTime).toBe(Date.parse('2026-11-20T09:00:00Z'));
-    expect(row.savedTime).toBe(Date.parse(savedAt));
+  it('lists each bare NSE symbol once', () => {
+    expect(indiaSymbols([item, { symbol: 'reliance.ns', name: '' }])).toEqual(['RELIANCE']);
   });
 
-  it('takes the Upstox price only when it is newer', () => {
-    const quote = { symbol: 'RELIANCE', lastPrice: 1320, netChange: 20, quoteTimestamp: '2026-11-21T09:00:00Z' };
-    const older = Date.parse('2026-11-22T00:00:00Z');
+  it('fills the row and company columns and names the sources of the fundamentals', () => {
+    const row: IndiaMarketRow = {
+      symbol: 'RELIANCE',
+      price: value(1320, 'Upstox'),
+      changePercentage: value(1.5, 'Upstox'),
+      peRatio: value(19.5, 'Upstox'),
+      roce: value(10, 'Tapetide', '2026-11-21T07:00:00Z'),
+      companyName: value('Reliance Industries', 'Tapetide', '2026-11-21T07:00:00Z'),
+      company: value({ nseSymbol: 'RELIANCE', fnoListed: true, marketCap: 5 }, 'Tapetide', '2026-11-21T07:00:00Z'),
+    };
 
-    expect(withNewestIndiaPrice(item, quote, older)).toBe(item);
-    const updated = withNewestIndiaPrice(item, quote, Date.parse(savedAt));
-    expect(updated.price).toBe(1320);
-    expect(updated.metrics?.['previousClose']).toBe(1300);
-    expect(updated.metrics?.['priceSource']).toBe('Upstox');
+    const result = applyIndiaMarketRow(item, row);
+
+    expect(result.name).toBe('Reliance Industries');
+    expect(result.price).toBe(1320);
+    expect(result.metrics?.['fnoListed']).toBe('Yes');
+    expect(result.metrics?.['marketCap']).toBe(5);
+    expect(result.metrics?.['currency']).toBe('INR');
+    expect(result.metrics?.['priceSource']).toBe('Upstox');
+    expect(result.metrics?.['fundamentalsAsOf'])
+      .toBe('29 Nov 2026 Upstox (P/E); 21 Nov 2026 Tapetide');
   });
 
-  it('merges newer Upstox ratios and keeps the other saved values', () => {
-    const saved: WatchlistItem = { ...item, metrics: { peRatio: 25, marketCap: 5 } };
-    const fundamentals = { symbol: 'RELIANCE', peRatio: 19.5, updatedDate: '2026-11-29T00:00:00Z' };
+  it('keeps the saved name when only Upstox has one', () => {
+    const row: IndiaMarketRow = { symbol: 'RELIANCE', companyName: value('RELIANCE INDUSTRIES LTD', 'Upstox') };
 
-    const merged = withUpstoxFundamentals(saved, fundamentals, Date.parse(savedAt));
-
-    expect(merged.metrics?.['peRatio']).toBe(19.5);
-    expect(merged.metrics?.['marketCap']).toBe(5);
-    expect(merged.metrics?.['fundamentalsAsOf']).toContain('Upstox (P/E)');
-    expect(merged.metrics?.['fundamentalsAsOf']).toContain('Tapetide');
+    expect(applyIndiaMarketRow(item, row).name).toBe('My saved name');
+    expect(applyIndiaMarketRow({ symbol: 'RELIANCE', name: 'RELIANCE' }, row).name).toBe('RELIANCE INDUSTRIES LTD');
   });
 
-  it('keeps Tapetide values when they are newer than Upstox', () => {
-    const fundamentals = { symbol: 'RELIANCE', peRatio: 19.5, updatedDate: '2026-11-19T00:00:00Z' };
-
-    expect(withUpstoxFundamentals(item, fundamentals, Date.parse(savedAt))).toBe(item);
+  it('says when the service cannot be reached', () => {
+    expect(indiaMarketErrorMessage(new HttpErrorResponse({ status: 0 }))).toContain('not reachable');
   });
 });

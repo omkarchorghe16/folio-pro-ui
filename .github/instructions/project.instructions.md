@@ -16,16 +16,12 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   `/api/market`, `/api/fmp`, `/api/india`, `/api/us` and `/api/digest` paths served by the dev proxy (`proxy.conf.json`). `SectorsService` calls
   `/api/sectors` and `/api/stocks` at `environment.marketFeedBaseUrl`; its Swagger link uses
   `environment.marketFeedDocsBaseUrl`.
-- Combined US data: `UsMarketService` (`/api/market/us`) returns values already merged by folio-market-feed-svc, with
-  source and time. Dashboard holdings use it; move other screens to it instead of adding merge rules to the app.
-- US watchlist page: Finnhub first for prices and ratios (`FinnhubMarketDataService`, one request per
-  symbol), FMP (`/api/fmp/profiles`) for company details and as the fallback. FMP data may be up to 21 days old.
-- India fundamentals: when the Tapetide profile is missing or older than a day, newer Upstox ratios
-  (`UpstoxFundamentalsService`) are merged over it; "Fundamentals as of" names the sources.
+- Market data: `UsMarketService` (`/api/market/us`) and `IndiaMarketService` (`/api/market/india`) return values
+  already merged by folio-market-feed-svc, with source and time (`market-polling.ts` repeats the request while the
+  service refreshes). The watchlist pages (`applyUsMarketRow`, `applyIndiaMarketRow`) and dashboard holdings use
+  them. Do not add merge rules to the app. A new company column needs the field in the service's company record, named
+  like the column. `/api/india/tapetide/status` reports when the backend has paused Tapetide.
 - There is no authentication; the user ID is `environment.currentUserId` (1).
-- India page: fundamentals from Tapetide (`/api/india/tapetide/profile`), prices from Upstox
-  (`/api/india/upstox/quotes`, `UpstoxQuotesService`) or Tapetide, whichever is newer
-  (`withNewestIndiaPrice` in `india-market-data.ts`). `/api/india/tapetide/status` reports when the backend has paused Tapetide.
 - Dashboard: US and India amounts are never converted or added together. Stock holdings are valued in the browser
   (`holding-calculations.ts`) and stay out of the monthly net worth.
 - The dashboard and the US and India watchlist pages use real backend data. All other screens use mock data from

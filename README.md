@@ -79,8 +79,8 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
 | `/dashboard` | Dashboard | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/portfolio`, `/stocks`, `/ipo`, `/crypto` | Portfolio, stock screener, IPO pipeline, crypto | mock |
-| `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + Finnhub and FMP via folio-market-feed-svc |
-| `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + Tapetide and Upstox via folio-market-feed-svc |
+| `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
+| `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
 | `/profile`, `/settings` | Profile and settings | mock |
 | `/admin` | Run scheduled jobs and other backend calls on demand | real (8081, 8082) |
 
@@ -137,9 +137,9 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   in our own list. A stock in several sectors (`TOP` not counted) has its industry instead (FMP; India: the saved Tapetide
   profile), or the sector it was listed under first when there is no profile. The sector can be changed or left empty. Symbol, sector, quantity and average cost are saved in 8081
   (`/api/v1/users/{userId}/stock-holdings/{US|India}`); the browser adds prices from `POST /api/market/us` (US), and
-  `GET /api/india/upstox/quotes` (India) and calculates value and profit (`holding-calculations.ts`). US prices
+  `POST /api/market/india` (India) and calculates value and profit (`holding-calculations.ts`). US prices
   are the saved ones at first; the page asks again while folio-market-feed-svc refreshes those older than 15 minutes.
-  India prices are live and reload
+  India prices show saved values first, then live ones, and reload
   every 60 seconds while the tab is visible and NSE is in normal hours. Quantity is optional. Holdings without a
   price or quantity show `—` and are left out of the totals; profit % needs only the price. These widgets are a detailed breakdown and are not included in net worth.
 
@@ -157,22 +157,20 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   ratings, pros/cons, …).
 - All stocks of the selected watchlist are listed on one scrolling page (no pagination); the backend
   returns every watchlist and item in one response.
-- US data: **Finnhub comes first** for prices and ratios (`GET /api/us/finnhub/market-data/{symbol}`, one stock at a
-  time, about one Finnhub call a second): the watchlist loads every price, then each stock's ratios (three calls each).
-  FMP (`POST /api/fmp/profiles`, saved profiles reused for 21 days) supplies company details, volume and ETF data, and
-  its saved price shows where Finnhub has none. Market cap from Finnhub only fills empty fields. Volume can be up to three weeks
-  old. Dashboard holdings instead use the combined endpoint `POST /api/market/us`, where the market feed service does
-  the merging (the watchlist will move to it next).
-- India page data: fundamentals come from Tapetide (`GET /api/india/tapetide/profile/{symbol}`, one request per
-  stock). Prices come from Upstox (`GET /api/india/upstox/quotes`, batches of 100) or Tapetide, whichever is
-  newer: price, Change %, open, day high/low, previous close, price change and volume.
-- When a stock's Tapetide profile is missing or older than a day, the page also asks Upstox for its fundamentals
-  (`GET /api/india/upstox/fundamentals/{symbol}`) and **merges** them: newer Upstox P/E, P/B, ROE, ROA and ROCE
-  replace the saved values, industry and description fill empty fields, and everything else (market cap, growth,
-  analyst ratings and so on) stays as Tapetide last saved it. ETFs have no company ratios.
+- US data (watchlist and dashboard): one endpoint, `POST /api/market/us`, returns each stock already merged by
+  folio-market-feed-svc from Finnhub (prices, ratios) and FMP (company details, volume, ETF data; saved profiles are
+  reused for 21 days). Saved values show at once; the service refreshes stale ones in the background, the list you are
+  viewing first, and the page asks every 5 seconds until it is done (up to about 15 minutes). The optional **Price
+  source** and **Price as of** columns (Market data group) show where each price comes from.
+- India data (watchlist and dashboard): one endpoint, `POST /api/market/india`, returns each stock already merged by
+  folio-market-feed-svc from Upstox (live quotes, key ratios) and Tapetide (profiles). Saved values show at once; the
+  service refreshes quotes older than 50 seconds, and Tapetide profiles and Upstox ratios older than a day, and the page
+  asks every 5 seconds until it is done. Price and the day's values come from whichever of the two is newer; P/E, P/B,
+  ROE, ROA and ROCE from Upstox when saved after the Tapetide profile; market cap, growth, analyst ratings and so on
+  from Tapetide's last saved profile. ETFs have no company ratios.
 - While folio-market-feed-svc has paused Tapetide (quota used up, plan expired or token rejected;
-  `GET /api/india/tapetide/status`), a notice above the table says so. The optional **Price source**, **Price as
-  of** and **Fundamentals as of** columns (India market group) show where each row's numbers come from.
+  `GET /api/india/tapetide/status`), a notice above the table says so. The optional **Price source**, **Price as of**
+  (Market data group) and **Fundamentals as of** (India market group) columns show where each row's numbers come from.
 - India page: ETF rows have a soft violet tint and an **ETF** tag, and are always listed after the stocks
   (the column sort applies within each group). ETFs are recognised from NSE's ETF list
   (`GET /api/india/nse/symbols?type=ETF`, loaded once), a Tapetide stock type of ETF, or an ETF-style ticker.
@@ -444,22 +442,21 @@ src/
       watchlist-import.service.ts              CSV import (8081)
       watchlist-export.service.ts              CSV export (8081)
       watchlist-column-preferences.service.ts  saved table columns (8081)
-      fmp-profiles.service.ts                  US profiles via /api/fmp (8082)
-      tapetide-profile.service.ts              India profiles and Tapetide pause status via /api/india (8082)
-      upstox-fundamentals.service.ts           India ratios when the Tapetide profile is missing or old (8082)
-      finnhub-market-data.service.ts           US prices and ratios for the watchlist (8082)
+      fmp-profiles.service.ts                  US sector of a stock, via /api/fmp (8082)
+      tapetide-profile.service.ts              India sector of a stock and Tapetide pause status (8082)
       us-market.service.ts                     combined US market data, merged by the service (8082)
-      upstox-quotes.service.ts                 India live quotes (price fallback) via /api/india (8082)
+      india-market.service.ts                  combined India market data, merged by the service (8082)
+      market-polling.ts                        asks a combined endpoint until its refresh is done
       nse-symbols.service.ts                   NSE ticker/name search via /api/india (8082)
       us-symbols.service.ts                    US ticker/name search via /api/us (8082)
       portfolio-entries.service.ts             monthly portfolio entries and summary (8081)
       stock-holdings.service.ts                held stocks and ETFs (8081)
       sectors.service.ts                       sector lists (8082) and the sectors of a stock
-      holding-prices.service.ts                prices of holdings (combined US data, Upstox; 8082)
+      holding-prices.service.ts                prices of holdings from the combined market data (8082)
       wealth.service.ts                        mock data for the other screens
     features/             one standalone component per screen
       watchlists/         watchlists.component.ts with its logic in separate, tested files: watchlist-columns,
-                          table-sorting, research-links, profile-values, us-market-data, india-market-data,
+                          table-sorting, research-links, profile-values, us-market-data, india-market-data, market-row-cells,
                           stored-favorites
     shared/components/    ShellComponent (top nav + rail), auth shell, metric card
 proxy.conf.json           dev-server proxy for /api/market, /api/fmp, /api/us, /api/digest and /api/india

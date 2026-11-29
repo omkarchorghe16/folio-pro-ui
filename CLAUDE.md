@@ -46,8 +46,8 @@ bash scripts/deploy-local-logging.sh        # dev log viewer, http://localhost:3
 
 - `folio-portfolio-api` (8081): portfolio entries, stock holdings, watchlists, favorites, CSV import, column preferences. Flyway
   migrations; keep its H2 `test-schema.sql` in step.
-- `folio-market-feed-svc` (8082): Finnhub and FMP (US) and Tapetide/Upstox (India) market data under `/api/us`,
-  `/api/fmp` and `/api/india`, plus sectors and news digests.
+- `folio-market-feed-svc` (8082): Finnhub and FMP (US) and Tapetide/Upstox (India) market data, combined under
+  `/api/market` (also `/api/us`, `/api/fmp`, `/api/india`), plus sectors and news digests.
 
 ## Before debugging "no data" problems
 

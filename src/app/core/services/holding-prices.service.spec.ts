@@ -3,9 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { HoldingPrice } from '../models/stock-holdings.models';
 import { HoldingPricesService } from './holding-prices.service';
-import { REFRESH_POLL_MILLISECONDS } from './us-market.service';
+import { REFRESH_POLL_MILLISECONDS } from './market-polling';
 
-describe('HoldingPricesService (US)', () => {
+describe('HoldingPricesService', () => {
   const url = '/api/market/us';
   let service: HoldingPricesService;
   let http: HttpTestingController;
@@ -65,5 +65,18 @@ describe('HoldingPricesService (US)', () => {
     http.expectOne(url).flush('', { status: 500, statusText: 'Server Error' });
 
     expect(failed).toBe(true);
+  });
+
+  it('takes India prices from the India endpoint and shows India time', () => {
+    const prices: HoldingPrice[] = [];
+    service.getPrices('India', ['TCS']).subscribe((batch) => prices.push(...batch));
+
+    http.expectOne('/api/market/india').flush({
+      rows: [{ symbol: 'TCS', price: { value: 3200, source: 'Upstox', asOf: '2026-11-27T10:00:00Z' } }],
+      refreshing: [],
+    });
+
+    expect(prices[0].price).toBe(3200);
+    expect(prices[0].asOf).toContain('15:30 IST');
   });
 });

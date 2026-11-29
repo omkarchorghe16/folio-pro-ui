@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { WatchlistColumnPreferencesService } from '../../core/services/watchlist-column-preferences.service';
+import { IndiaMarketService } from '../../core/services/india-market.service';
+import { UsMarketService } from '../../core/services/us-market.service';
 import { ApiWatchlist, WatchlistsService } from '../../core/services/watchlists.service';
 import { FAVORITE_SYMBOLS_STORAGE_KEY } from './stored-favorites';
 import { WatchlistsComponent } from './watchlists.component';
@@ -16,12 +18,17 @@ const watchlists: ApiWatchlist[] = [{
   ],
 }];
 
-describe('WatchlistsComponent favorite stocks', () => {
+describe('WatchlistsComponent', () => {
   const setStockFavorite = vi.fn();
+  const watchMarketData = vi.fn();
 
   beforeEach(() => {
     localStorage.clear();
     setStockFavorite.mockReset().mockReturnValue(of(undefined));
+    watchMarketData.mockReset().mockReturnValue(of({
+      rows: [{ symbol: 'AAPL', price: { value: 310.5, source: 'Finnhub' } }],
+      refreshing: [],
+    }));
   });
 
   function render(): HTMLElement {
@@ -32,6 +39,8 @@ describe('WatchlistsComponent favorite stocks', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { data: { market: 'US' } }, data: of({ market: 'US' }) } },
+        { provide: UsMarketService, useValue: { watchMarketData } },
+        { provide: IndiaMarketService, useValue: { watchMarketData: vi.fn() } },
         { provide: WatchlistsService, useValue: { getWatchlists: () => of(watchlists), setStockFavorite } },
         { provide: WatchlistColumnPreferencesService, useValue: { getPreferences: () => of({ columns: [] }) } },
       ],
@@ -43,6 +52,19 @@ describe('WatchlistsComponent favorite stocks', () => {
 
   const star = (page: HTMLElement, label: string): HTMLButtonElement =>
     page.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+
+  it('asks once for the selected list and shows the merged data', () => {
+    const page = render();
+
+    expect(watchMarketData.mock.calls).toEqual([[['AAPL', 'MSFT'], true]]);
+    expect(page.textContent).toContain('310.50');
+  });
+
+  it('says when US market data cannot be loaded', () => {
+    watchMarketData.mockReturnValue(throwError(() => new Error('offline')));
+
+    expect(render().textContent).toContain('US market data could not be loaded.');
+  });
 
   it('shows the favorites saved in the database', () => {
     const page = render();
