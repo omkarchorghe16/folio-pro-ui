@@ -13,10 +13,12 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   column preferences. URLs
   come from `environment.apiBaseUrl`.
 - `folio-market-feed-svc` (8082): Finnhub and FMP (US), Tapetide and Upstox (India) market data, US symbol search and digests under the relative
-  `/api/fmp`, `/api/india`, `/api/us` and `/api/digest` paths served by the dev proxy (`proxy.conf.json`). `SectorsService` calls
+  `/api/market`, `/api/fmp`, `/api/india`, `/api/us` and `/api/digest` paths served by the dev proxy (`proxy.conf.json`). `SectorsService` calls
   `/api/sectors` and `/api/stocks` at `environment.marketFeedBaseUrl`; its Swagger link uses
   `environment.marketFeedDocsBaseUrl`.
-- US page and dashboard holdings: Finnhub first for prices and ratios (`FinnhubMarketDataService`, one request per
+- Combined US data: `UsMarketService` (`/api/market/us`) returns values already merged by folio-market-feed-svc, with
+  source and time. Dashboard holdings use it; move other screens to it instead of adding merge rules to the app.
+- US watchlist page: Finnhub first for prices and ratios (`FinnhubMarketDataService`, one request per
   symbol), FMP (`/api/fmp/profiles`) for company details and as the fallback. FMP data may be up to 21 days old.
 - India fundamentals: when the Tapetide profile is missing or older than a day, newer Upstox ratios
   (`UpstoxFundamentalsService`) are merged over it; "Fundamentals as of" names the sources.

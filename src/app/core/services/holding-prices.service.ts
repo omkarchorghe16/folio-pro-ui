@@ -1,10 +1,9 @@
 import { Injectable } from '@angular/core';
-import { EMPTY, Observable, catchError, concat, defer, map, of, tap, throwError } from 'rxjs';
+import { Observable, map, of } from 'rxjs';
 import { HoldingPrice } from '../models/stock-holdings.models';
 import { WatchlistMarket } from '../models/wealth.models';
-import { FinnhubMarketData, FinnhubMarketDataService } from './finnhub-market-data.service';
-import { FmpProfilesService } from './fmp-profiles.service';
 import { UpstoxQuote, UpstoxQuotesService } from './upstox-quotes.service';
+import { UsMarketRow, UsMarketService } from './us-market.service';
 
 const DATE_TIME_FORMAT: Intl.DateTimeFormatOptions = {
   day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -14,46 +13,23 @@ const NSE_CLOSE_MINUTE = 15 * 60 + 30;
 
 /**
  * Prices of held stocks from folio-market-feed-svc, using the same endpoints as the watchlist pages:
- * US from Finnhub (finnhub_market_data), with FMP's saved price for symbols Finnhub has none for; India from Upstox
- * (upstox_stock_quotes, live).
+ * US from the combined market data of folio-market-feed-svc, India from Upstox (upstox_stock_quotes, live).
  */
 @Injectable({ providedIn: 'root' })
 export class HoldingPricesService {
   constructor(
-    private readonly fmpProfilesService: FmpProfilesService,
+    private readonly usMarketService: UsMarketService,
     private readonly upstoxQuotesService: UpstoxQuotesService,
-    private readonly finnhubMarketDataService: FinnhubMarketDataService,
   ) {}
 
-  /** May emit several times (India arrives in batches, US prices one by one). Symbols without a price are left out. */
+  /** May emit several times (India arrives in batches, US again while prices are refreshed). Symbols without a price are left out. */
   getPrices(market: WatchlistMarket, symbols: readonly string[]): Observable<HoldingPrice[]> {
     if (!symbols.length) {
       return of([]);
     }
     return market === 'India'
       ? this.upstoxQuotesService.getQuotes(symbols).pipe(map((quotes) => quotes.map(toIndiaPrice)))
-      : this.getUsPrices(symbols);
-  }
-
-  /** Finnhub prices first, then FMP for the symbols Finnhub returned nothing for. */
-  private getUsPrices(symbols: readonly string[]): Observable<HoldingPrice[]> {
-    const wanted = symbols.map((symbol) => symbol.trim().toUpperCase());
-    const received = new Set<string>();
-    const finnhub = this.finnhubMarketDataService
-      .getMarketData(wanted.map((symbol) => ({ symbol, details: false })))
-      .pipe(map(toFinnhubPrice), tap((price) => received.add(price.symbol)), map((price) => [price]));
-    const fmp = defer(() => {
-      const missing = wanted.filter((symbol) => !received.has(symbol));
-      if (!missing.length) {
-        return EMPTY;
-      }
-      return this.fmpProfilesService.getProfiles(missing).pipe(
-        map(toUsPrices),
-        // Report the failure only when there is no price at all.
-        catchError((error: unknown) => received.size ? of([]) : throwError(() => error)),
-      );
-    });
-    return concat(finnhub, fmp);
+      : this.usMarketService.watchMarketData(symbols).pipe(map(({ rows }) => rows.flatMap(toUsPrice)));
   }
 
   /** Normal NSE hours, Monday to Friday 9:15–15:30 IST; exchange holidays are not known here. */
@@ -79,30 +55,17 @@ function toIndiaPrice(quote: UpstoxQuote): HoldingPrice {
   };
 }
 
-/** The FMP endpoint is typed as unknown, so each field is checked here. */
-function toUsPrices(response: unknown): HoldingPrice[] {
-  if (!Array.isArray(response)) {
+/** A symbol without a price is left out, so its row keeps showing "—". */
+function toUsPrice(row: UsMarketRow): HoldingPrice[] {
+  if (!row.price) {
     return [];
   }
-  return response.filter(isRecord).filter((profile) => typeof profile['symbol'] === 'string').map((profile) => ({
-    symbol: String(profile['symbol']).trim().toUpperCase(),
-    price: toNumber(profile['price']),
-    dayChangePercent: toNumber(profile['changePercentage']),
-    asOf: formatServerLocal(profile['updatedDate']),
-  }));
-}
-
-function toFinnhubPrice(data: FinnhubMarketData): HoldingPrice {
-  return {
-    symbol: data.symbol.trim().toUpperCase(),
-    price: toNumber(data.price),
-    dayChangePercent: toNumber(data.changePercentage),
-    asOf: formatServerLocal(data.updatedDate),
-  };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return [{
+    symbol: row.symbol.trim().toUpperCase(),
+    price: toNumber(row.price.value),
+    dayChangePercent: toNumber(row.changePercentage?.value),
+    asOf: formatLocal(row.price.asOf),
+  }];
 }
 
 function toNumber(value: unknown): number | null {
@@ -123,4 +86,10 @@ function formatServerLocal(value: unknown): string | null {
   return Number.isFinite(time)
     ? new Intl.DateTimeFormat('en-GB', { ...DATE_TIME_FORMAT, timeZone: 'UTC' }).format(time)
     : null;
+}
+
+/** A saved time from the market data service, shown in the browser's time zone. */
+function formatLocal(value: unknown): string | null {
+  const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
+  return Number.isFinite(time) ? new Intl.DateTimeFormat('en-GB', DATE_TIME_FORMAT).format(time) : null;
 }

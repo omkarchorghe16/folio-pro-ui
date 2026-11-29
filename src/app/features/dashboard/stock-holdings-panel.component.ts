@@ -143,7 +143,7 @@ export class StockHoldingsPanelComponent implements OnInit {
   readonly headingId = computed(() => `holdings-${this.market().toLowerCase()}`);
   readonly priceNote = computed(() => this.market() === 'India'
     ? 'Live NSE prices from Upstox, refreshed every minute while the market is open.'
-    : 'Prices from Finnhub, or FMP\'s last saved price. The time is shown under each price.');
+    : 'Latest saved US prices, refreshed in the background. The time is shown under each price.');
   readonly rows = computed(() =>
     this.holdings().map((holding) => toHoldingRow(holding, this.pricesBySymbol().get(holding.symbol))));
   readonly totals = computed(() => totalHoldings(this.rows()));

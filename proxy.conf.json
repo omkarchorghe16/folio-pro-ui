@@ -1,4 +1,9 @@
 {
+  "/api/market": {
+    "target": "http://localhost:8082",
+    "secure": false,
+    "changeOrigin": true
+  },
   "/api/fmp": {
     "target": "http://localhost:8082",
     "secure": false,

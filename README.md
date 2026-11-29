@@ -136,9 +136,10 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   first in our own list, or `ETF` for a US ETF in none. US stock: the sector of its FMP profile. India stock: the sector
   in our own list. A stock in several sectors (`TOP` not counted) has its industry instead (FMP; India: the saved Tapetide
   profile), or the sector it was listed under first when there is no profile. The sector can be changed or left empty. Symbol, sector, quantity and average cost are saved in 8081
-  (`/api/v1/users/{userId}/stock-holdings/{US|India}`); the browser adds prices from Finnhub, then `POST /api/fmp/profiles` (US), and
+  (`/api/v1/users/{userId}/stock-holdings/{US|India}`); the browser adds prices from `POST /api/market/us` (US), and
   `GET /api/india/upstox/quotes` (India) and calculates value and profit (`holding-calculations.ts`). US prices
-  load when the page opens or on refresh (Finnhub reuses a price for 15 minutes). India prices are live and reload
+  are the saved ones at first; the page asks again while folio-market-feed-svc refreshes those older than 15 minutes.
+  India prices are live and reload
   every 60 seconds while the tab is visible and NSE is in normal hours. Quantity is optional. Holdings without a
   price or quantity show `—` and are left out of the totals; profit % needs only the price. These widgets are a detailed breakdown and are not included in net worth.
 
@@ -159,8 +160,9 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 - US data: **Finnhub comes first** for prices and ratios (`GET /api/us/finnhub/market-data/{symbol}`, one stock at a
   time, about one Finnhub call a second): the watchlist loads every price, then each stock's ratios (three calls each).
   FMP (`POST /api/fmp/profiles`, saved profiles reused for 21 days) supplies company details, volume and ETF data, and
-  its saved price shows where Finnhub has none. Market cap from Finnhub only fills empty fields. Dashboard holdings use
-  Finnhub, then FMP for symbols without a price. Volume can be up to three weeks old.
+  its saved price shows where Finnhub has none. Market cap from Finnhub only fills empty fields. Volume can be up to three weeks
+  old. Dashboard holdings instead use the combined endpoint `POST /api/market/us`, where the market feed service does
+  the merging (the watchlist will move to it next).
 - India page data: fundamentals come from Tapetide (`GET /api/india/tapetide/profile/{symbol}`, one request per
   stock). Prices come from Upstox (`GET /api/india/upstox/quotes`, batches of 100) or Tapetide, whichever is
   newer: price, Change %, open, day high/low, previous close, price change and volume.
@@ -229,8 +231,8 @@ pgAdmin connection: host `localhost`, port `5432`, database `folio_pro`, user `f
 To start PostgreSQL automatically at login, turn on **postgres** once under **System Settings → General → Login Items
 & Extensions → Allow in the Background**. While it is off, macOS does not start the database after a restart.
 
-`npm start` runs `ng serve --proxy-config proxy.conf.json`. The proxy forwards `/api/fmp`, `/api/us`, `/api/digest` and
-`/api/india` to port 8082; watchlist calls go straight to `environment.apiBaseUrl`
+`npm start` runs `ng serve --proxy-config proxy.conf.json`. The proxy forwards `/api/market`, `/api/fmp`, `/api/us`,
+`/api/digest` and `/api/india` to port 8082; watchlist calls go straight to `environment.apiBaseUrl`
 (`http://localhost:8081`) and sector calls to `environment.marketFeedBaseUrl` (`http://localhost:8082`).
 
 **Restart after configuration changes.** `ng serve` reads `proxy.conf.json` only at startup, Flyway
@@ -445,21 +447,22 @@ src/
       fmp-profiles.service.ts                  US profiles via /api/fmp (8082)
       tapetide-profile.service.ts              India profiles and Tapetide pause status via /api/india (8082)
       upstox-fundamentals.service.ts           India ratios when the Tapetide profile is missing or old (8082)
-      finnhub-market-data.service.ts           US prices and ratios, the first source (8082)
+      finnhub-market-data.service.ts           US prices and ratios for the watchlist (8082)
+      us-market.service.ts                     combined US market data, merged by the service (8082)
       upstox-quotes.service.ts                 India live quotes (price fallback) via /api/india (8082)
       nse-symbols.service.ts                   NSE ticker/name search via /api/india (8082)
       us-symbols.service.ts                    US ticker/name search via /api/us (8082)
       portfolio-entries.service.ts             monthly portfolio entries and summary (8081)
       stock-holdings.service.ts                held stocks and ETFs (8081)
       sectors.service.ts                       sector lists (8082) and the sectors of a stock
-      holding-prices.service.ts                prices of holdings (Finnhub, FMP, Upstox; 8082)
+      holding-prices.service.ts                prices of holdings (combined US data, Upstox; 8082)
       wealth.service.ts                        mock data for the other screens
     features/             one standalone component per screen
       watchlists/         watchlists.component.ts with its logic in separate, tested files: watchlist-columns,
                           table-sorting, research-links, profile-values, us-market-data, india-market-data,
                           stored-favorites
     shared/components/    ShellComponent (top nav + rail), auth shell, metric card
-proxy.conf.json           dev-server proxy for /api/fmp, /api/us, /api/digest and /api/india
+proxy.conf.json           dev-server proxy for /api/market, /api/fmp, /api/us, /api/digest and /api/india
 Dockerfile                UI image: Angular production build served by nginx
 docker/nginx.conf.template  nginx routing for the image (replaces proxy.conf.json in containers)
 compose.yaml              UI + both backends in Docker (includes the backends' compose files)
