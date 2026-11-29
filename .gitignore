@@ -25,6 +25,9 @@ npm-debug.log*
 /libpeerconnection.log
 /testem.log
 
+# Local settings and passwords (see .env.example)
+.env
+
 # System files
 .DS_Store
 Thumbs.db

@@ -32,25 +32,10 @@ export interface FinnhubRequest {
   details: boolean;
 }
 
-/** folio-market-feed-svc refreshes FMP profiles once a day in this zone. */
-const FMP_REFRESH_TIME_ZONE = 'America/Chicago';
-
 /**
- * Whether an FMP profile saved at `updatedDate` (server time in UTC, no zone) is from today. When it is not, FMP
- * could not update it (daily limit or failure) and Finnhub is asked instead.
- */
-export function isUpdatedToday(updatedDate: unknown, now = new Date()): boolean {
-  if (typeof updatedDate !== 'string') {
-    return false;
-  }
-  const saved = new Date(/(Z|[+-]\d\d:\d\d)$/.test(updatedDate) ? updatedDate : `${updatedDate}Z`);
-  const day = (date: Date): string => date.toLocaleDateString('en-CA', { timeZone: FMP_REFRESH_TIME_ZONE });
-  return !Number.isNaN(saved.getTime()) && day(saved) === day(now);
-}
-
-/**
- * Fallback US prices and ratios from Finnhub through folio-market-feed-svc (port 8082, dev proxy at /api/us).
- * The service spaces its Finnhub calls a second apart, so symbols are requested one after another.
+ * US prices and ratios from Finnhub through folio-market-feed-svc (port 8082, dev proxy at /api/us), the first
+ * source for US stocks. The service spaces its Finnhub calls about a second apart, so symbols are requested one after
+ * another.
  */
 @Injectable({ providedIn: 'root' })
 export class FinnhubMarketDataService {

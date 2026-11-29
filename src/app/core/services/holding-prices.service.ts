@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
-import { Observable, catchError, concat, concatMap, from, map, of, throwError, toArray } from 'rxjs';
+import { EMPTY, Observable, catchError, concat, defer, map, of, tap, throwError } from 'rxjs';
 import { HoldingPrice } from '../models/stock-holdings.models';
 import { WatchlistMarket } from '../models/wealth.models';
-import { FinnhubMarketData, FinnhubMarketDataService, isUpdatedToday } from './finnhub-market-data.service';
+import { FinnhubMarketData, FinnhubMarketDataService } from './finnhub-market-data.service';
 import { FmpProfilesService } from './fmp-profiles.service';
 import { UpstoxQuote, UpstoxQuotesService } from './upstox-quotes.service';
 
@@ -14,8 +14,8 @@ const NSE_CLOSE_MINUTE = 15 * 60 + 30;
 
 /**
  * Prices of held stocks from folio-market-feed-svc, using the same endpoints as the watchlist pages:
- * US from FMP (fmp_stock_profiles, refreshed at most once a day) with Finnhub for symbols FMP did not update today,
- * India from Upstox (upstox_stock_quotes, live).
+ * US from Finnhub (finnhub_market_data), with FMP's saved price for symbols Finnhub has none for; India from Upstox
+ * (upstox_stock_quotes, live).
  */
 @Injectable({ providedIn: 'root' })
 export class HoldingPricesService {
@@ -25,7 +25,7 @@ export class HoldingPricesService {
     private readonly finnhubMarketDataService: FinnhubMarketDataService,
   ) {}
 
-  /** May emit several times (India arrives in batches, US fallback prices one by one). Symbols without a price are left out. */
+  /** May emit several times (India arrives in batches, US prices one by one). Symbols without a price are left out. */
   getPrices(market: WatchlistMarket, symbols: readonly string[]): Observable<HoldingPrice[]> {
     if (!symbols.length) {
       return of([]);
@@ -35,27 +35,25 @@ export class HoldingPricesService {
       : this.getUsPrices(symbols);
   }
 
-  /** FMP prices first, then a newer Finnhub price for each symbol FMP did not update today. */
+  /** Finnhub prices first, then FMP for the symbols Finnhub returned nothing for. */
   private getUsPrices(symbols: readonly string[]): Observable<HoldingPrice[]> {
-    return this.fmpProfilesService.getProfiles([...symbols]).pipe(
-      map((response) => ({ response, error: null as unknown })),
-      catchError((error: unknown) => of({ response: [] as unknown, error })),
-      concatMap(({ response, error }) => {
-        const updated = updatedTodaySymbols(response);
-        const requests = symbols.map((symbol) => symbol.trim().toUpperCase())
-          .filter((symbol) => !updated.has(symbol))
-          .map((symbol) => ({ symbol, details: false }));
-        const fallback = this.finnhubMarketDataService.getMarketData(requests)
-          .pipe(map((data) => [toFinnhubPrice(data)]));
-        if (error === null) {
-          return concat(of(toUsPrices(response)), fallback);
-        }
-        // Report the FMP failure only when Finnhub has nothing either.
-        return fallback.pipe(toArray(), concatMap((batches) => batches.length
-          ? from(batches)
-          : throwError(() => error)));
-      }),
-    );
+    const wanted = symbols.map((symbol) => symbol.trim().toUpperCase());
+    const received = new Set<string>();
+    const finnhub = this.finnhubMarketDataService
+      .getMarketData(wanted.map((symbol) => ({ symbol, details: false })))
+      .pipe(map(toFinnhubPrice), tap((price) => received.add(price.symbol)), map((price) => [price]));
+    const fmp = defer(() => {
+      const missing = wanted.filter((symbol) => !received.has(symbol));
+      if (!missing.length) {
+        return EMPTY;
+      }
+      return this.fmpProfilesService.getProfiles(missing).pipe(
+        map(toUsPrices),
+        // Report the failure only when there is no price at all.
+        catchError((error: unknown) => received.size ? of([]) : throwError(() => error)),
+      );
+    });
+    return concat(finnhub, fmp);
   }
 
   /** Normal NSE hours, Monday to Friday 9:15–15:30 IST; exchange holidays are not known here. */
@@ -92,12 +90,6 @@ function toUsPrices(response: unknown): HoldingPrice[] {
     dayChangePercent: toNumber(profile['changePercentage']),
     asOf: formatServerLocal(profile['updatedDate']),
   }));
-}
-
-function updatedTodaySymbols(response: unknown): Set<string> {
-  const profiles = Array.isArray(response) ? response.filter(isRecord) : [];
-  return new Set(profiles.filter((profile) => isUpdatedToday(profile['updatedDate']))
-    .map((profile) => String(profile['symbol']).trim().toUpperCase()));
 }
 
 function toFinnhubPrice(data: FinnhubMarketData): HoldingPrice {

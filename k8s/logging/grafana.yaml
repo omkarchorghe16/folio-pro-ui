@@ -1,6 +1,6 @@
 # Grafana shows the logs at http://localhost:3000. Docker Desktop also publishes LoadBalancer ports to the local
-# network, so it asks for a login: user "admin", password in the Secret folio-grafana-admin (created by
-# scripts/deploy-local-logging.sh).
+# network, so it asks for a login: user "admin", password in the Secret folio-grafana-admin, which
+# scripts/deploy-local-logging.sh fills from .env (default "admin"). Change the default on a shared network.
 apiVersion: v1
 kind: ConfigMap
 metadata:

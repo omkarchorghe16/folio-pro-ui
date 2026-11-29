@@ -9,9 +9,7 @@ import { WatchlistGroup, WatchlistItem, WatchlistMarket, WatchlistMetricKey } fr
 import { FmpProfile, FmpProfilesService } from '../../core/services/fmp-profiles.service';
 import { NseSymbol, NseSymbolsService } from '../../core/services/nse-symbols.service';
 import { UsSymbol, UsSymbolsService } from '../../core/services/us-symbols.service';
-import {
-  FinnhubMarketData, FinnhubMarketDataService, isUpdatedToday,
-} from '../../core/services/finnhub-market-data.service';
+import { FinnhubMarketData, FinnhubMarketDataService } from '../../core/services/finnhub-market-data.service';
 import { UpstoxFundamentals, UpstoxFundamentalsService } from '../../core/services/upstox-fundamentals.service';
 import { TapetideProfilePayload, TapetideProfileService, TapetideStatus } from '../../core/services/tapetide-profile.service';
 import { UpstoxQuote, UpstoxQuotesService } from '../../core/services/upstox-quotes.service';
@@ -594,9 +592,10 @@ export class WatchlistsComponent implements OnDestroy {
   private readonly indiaProfileSubscriptions = new Subscription();
   /** Upstox quotes by bare NSE symbol; shown over a Tapetide price when newer. */
   private readonly indiaQuotes = new Map<string, UpstoxQuote>();
-  /** US symbols already requested from Finnhub, and the requests in flight. */
-  private readonly finnhubRequested = new Set<string>();
-  private finnhubSubscriptions = new Subscription();
+  /** Finnhub data by US symbol, applied over FMP's; and the symbols whose ratios have been loaded. */
+  private readonly finnhubData = new Map<string, FinnhubMarketData>();
+  private readonly finnhubDetailsLoaded = new Set<string>();
+  private finnhubSubscription?: Subscription;
   /** Upstox fundamentals by bare NSE symbol, merged over the Tapetide values when newer. */
   private readonly indiaFundamentals = new Map<string, UpstoxFundamentals>();
   /** When each bare NSE symbol's Tapetide profile was saved (ms). */
@@ -1506,7 +1505,8 @@ export class WatchlistsComponent implements OnDestroy {
   }
 
   /**
-   * Fetches FMP profiles for the selected US watchlist. Runs automatically whenever watchlists load or
+   * Loads market data for the selected US watchlist: prices and ratios from Finnhub, company details from FMP.
+   * Fetches FMP profiles Runs automatically whenever watchlists load or
    * the selection changes; symbols that already have profile data are not requested again.
    */
   private loadFmpProfiles(): void {
@@ -1518,10 +1518,8 @@ export class WatchlistsComponent implements OnDestroy {
       return;
     }
     const watchlist = this.selectedWatchlist;
-    const symbols = [...new Set(watchlist.items
-      .filter((item) => !item.profileData)
-      .map((item) => item.symbol.trim().toUpperCase())
-      .filter((symbol) => symbol && !/(\.NS|\.BO)$/i.test(symbol)))];
+    this.loadFinnhubData(this.usSymbols(watchlist.items));
+    const symbols = this.usSymbols(watchlist.items.filter((item) => !item.profileData));
     if (!symbols.length) {
       return;
     }
@@ -1554,7 +1552,7 @@ export class WatchlistsComponent implements OnDestroy {
               ...list,
               items: list.items.map((item) => {
                 const profile = profilesBySymbol.get(item.symbol.trim().toUpperCase());
-                return profile ? this.applyFmpProfile(item, profile) : item;
+                return profile ? this.withFinnhubData(this.applyFmpProfile(item, profile)) : item;
               }),
             }
             : list);
@@ -1587,7 +1585,6 @@ export class WatchlistsComponent implements OnDestroy {
               returnedSymbols: [...returnedSymbols],
             });
           }
-          this.loadFinnhubFallback(symbols, profilesBySymbol);
         } catch (error) {
           console.error('[FMP Profiles] Invalid response or profile data', error);
           this.statusMessage = error instanceof Error ? error.message : 'The profile service returned invalid data.';
@@ -1599,49 +1596,73 @@ export class WatchlistsComponent implements OnDestroy {
         console.error('[FMP Profiles] Unable to load profiles', error);
         this.statusMessage = this.fmpProfileErrorMessage(error);
         this.isLoadingProfiles = false;
-        this.loadFinnhubFallback(symbols, new Map());
+      },
+    });
+  }
+
+  private usSymbols(items: readonly WatchlistItem[]): string[] {
+    return [...new Set(items
+      .map((item) => item.symbol.trim().toUpperCase())
+      .filter((symbol) => symbol && !/(\.NS|\.BO)$/i.test(symbol)))];
+  }
+
+  /**
+   * Asks Finnhub for every price first, then for the ratios of each symbol (slower: three calls each). Rows fill in
+   * one at a time. A new selection replaces the queue; what was already received is not asked again.
+   */
+  private loadFinnhubData(symbols: readonly string[]): void {
+    this.finnhubSubscription?.unsubscribe();
+    const requests = [
+      ...symbols.filter((symbol) => !this.finnhubData.has(symbol)).map((symbol) => ({ symbol, details: false })),
+      ...symbols.filter((symbol) => !this.finnhubDetailsLoaded.has(symbol)).map((symbol) => ({ symbol, details: true })),
+    ];
+    if (!requests.length) {
+      return;
+    }
+    const received = new Set<string>();
+    this.finnhubSubscription = this.finnhubMarketDataService.getMarketData(requests).subscribe({
+      next: (data) => {
+        // The second answer for a symbol is the one with ratios.
+        if (received.has(data.symbol) || this.finnhubData.has(data.symbol)) {
+          this.finnhubDetailsLoaded.add(data.symbol);
+        }
+        received.add(data.symbol);
+        this.finnhubData.set(data.symbol, data);
+        this.watchlists = this.watchlists.map((list) => list.market !== 'US' ? list : {
+          ...list,
+          items: list.items.map((item) => item.symbol.trim().toUpperCase() === data.symbol
+            ? this.withFinnhubData(item)
+            : item),
+        });
+      },
+      complete: () => {
+        const missing = symbols.filter((symbol) => !this.finnhubData.has(symbol)).length;
+        if (missing) {
+          this.statusMessage = `Finnhub has no price for ${missing} stocks; they show FMP's last saved price.`;
+        }
       },
     });
   }
 
   /**
-   * Asks Finnhub for the symbols FMP did not update today: the price for rows with a saved FMP profile, and company
-   * details too for rows without one. Rows fill in one at a time.
+   * Finnhub's price and ratios replace FMP's saved ones. Market cap and company text from Finnhub only fill empty
+   * fields, which keeps FMP's values.
    */
-  private loadFinnhubFallback(symbols: readonly string[], profiles: ReadonlyMap<string, FmpProfile>): void {
-    const requests = symbols
-      .filter((symbol) => !this.finnhubRequested.has(symbol)
-        && !isUpdatedToday((profiles.get(symbol) as { updatedDate?: unknown } | undefined)?.updatedDate))
-      .map((symbol) => ({ symbol, details: !profiles.has(symbol) }));
-    if (!requests.length) {
-      return;
+  private withFinnhubData(item: WatchlistItem): WatchlistItem {
+    const data = this.finnhubData.get(item.symbol.trim().toUpperCase());
+    if (!data) {
+      return item;
     }
-    requests.forEach(({ symbol }) => this.finnhubRequested.add(symbol));
-    this.statusMessage = `FMP has no prices from today for ${requests.length} stocks (its daily limit may be used up). `
-      + 'Loading them from Finnhub.';
-    this.finnhubSubscriptions.add(this.finnhubMarketDataService.getMarketData(requests).subscribe((data) => {
-      this.watchlists = this.watchlists.map((list) => list.market !== 'US' ? list : {
-        ...list,
-        items: list.items.map((item) => item.symbol.trim().toUpperCase() === data.symbol
-          ? this.applyFinnhubData(item, data)
-          : item),
-      });
-    }));
-  }
-
-  /** Finnhub's price replaces the older FMP one; its details only fill what the row does not have. */
-  private applyFinnhubData(item: WatchlistItem, data: FinnhubMarketData): WatchlistItem {
     const metrics: Partial<Record<WatchlistMetricKey, string | number>> = { ...item.metrics, priceSource: 'Finnhub' };
-    const prices: Partial<Record<WatchlistMetricKey, number | null | undefined>> = {
+    const current: Partial<Record<WatchlistMetricKey, number | null | undefined>> = {
       changeAmount: data.change, open: data.open, dayHigh: data.dayHigh, dayLow: data.dayLow,
-      previousClose: data.previousClose,
+      previousClose: data.previousClose, peRatio: data.peRatio, eps: data.eps, beta: data.beta,
+      week52High: data.week52High, week52Low: data.week52Low,
     };
     const details: Partial<Record<WatchlistMetricKey, string | number | null | undefined>> = {
-      marketCap: data.marketCap, peRatio: data.peRatio, eps: data.eps, beta: data.beta,
-      week52High: data.week52High, week52Low: data.week52Low, exchange: data.exchange, industry: data.industry,
-      website: data.website,
+      marketCap: data.marketCap, exchange: data.exchange, industry: data.industry, website: data.website,
     };
-    for (const [key, value] of Object.entries(prices) as [WatchlistMetricKey, number | null | undefined][]) {
+    for (const [key, value] of Object.entries(current) as [WatchlistMetricKey, number | null | undefined][]) {
       if (typeof value === 'number') {
         metrics[key] = value;
       }
@@ -1674,7 +1695,7 @@ export class WatchlistsComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.indiaProfileSubscriptions.unsubscribe();
-    this.finnhubSubscriptions.unsubscribe();
+    this.finnhubSubscription?.unsubscribe();
     this.symbolSearchSubscription.unsubscribe();
   }
 
@@ -1877,7 +1898,7 @@ export class WatchlistsComponent implements OnDestroy {
   /** Header note naming where the page's data comes from. */
   get marketDataNote(): string {
     if (this.selectedMarket === 'US') {
-      return 'Market data from FMP; Finnhub when FMP has none from today.';
+      return 'Prices and ratios from Finnhub; company details from FMP.';
     }
     return this.tapetideStatus?.available === false
       ? 'Prices and ratios from Upstox; the rest is saved Tapetide data.'

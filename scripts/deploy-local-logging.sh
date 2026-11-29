@@ -4,7 +4,8 @@
 #
 #   bash scripts/deploy-local-logging.sh
 #
-# Logs then show at http://localhost:3000/d/folio-logs (user "admin"; see the README for the password).
+# Logs then show at http://localhost:3000/d/folio-logs, user "admin". The password is GRAFANA_ADMIN_PASSWORD in the
+# git-ignored .env file of this repository (see .env.example), or "admin" without it.
 set -euo pipefail
 
 readonly CONTEXT="docker-desktop"
@@ -22,11 +23,17 @@ fi
 
 kubectl apply -f "${ui_root}/k8s/00-namespace.yaml"
 
-# A random password, created once and kept. It is passed through a pipe, not on a command line.
-if ! kubectl get secret --namespace "$NAMESPACE" "$SECRET" >/dev/null 2>&1; then
-  printf '%s' "$(openssl rand -hex 16)" |
-    kubectl create secret generic "$SECRET" --namespace "$NAMESPACE" --from-file=password=/dev/stdin
+# Read without executing the file. The password goes through pipes, never on a command line.
+password=""
+if [[ -f "${ui_root}/.env" ]]; then
+  password="$(grep -E '^GRAFANA_ADMIN_PASSWORD=' "${ui_root}/.env" | tail -n 1 | cut -d= -f2- || true)"
+  password="${password%\"}"
+  password="${password#\"}"
 fi
+password="${password:-admin}"
+printf '%s' "$password" |
+  kubectl create secret generic "$SECRET" --namespace "$NAMESPACE" --from-file=password=/dev/stdin \
+    --dry-run=client --output yaml | kubectl apply -f -
 
 kubectl create configmap folio-grafana-dashboards --namespace "$NAMESPACE" \
   --from-file="${logging_root}/folio-logs-dashboard.json" --dry-run=client --output yaml | kubectl apply -f -
@@ -43,5 +50,10 @@ for component in loki alloy grafana; do
   # The first run downloads the images.
   kubectl rollout status --namespace "$NAMESPACE" "deployment/folio-${component}" --timeout=600s
 done
+
+# Grafana reads the Secret only when it first creates its database, so set the password on every run.
+printf '%s' "$password" |
+  kubectl exec --stdin --namespace "$NAMESPACE" deployment/folio-grafana -- \
+    grafana cli admin reset-admin-password --password-from-stdin >/dev/null
 
 printf 'Dev logs: http://localhost:3000/d/folio-logs\n'

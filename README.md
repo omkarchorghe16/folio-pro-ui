@@ -13,7 +13,7 @@ backend call acts as user `1`. Nothing on any screen is investment advice.
 | Open | URL |
 |---|---|
 | App | http://localhost:8090 |
-| Dev logs (Grafana) | http://localhost:3000/d/folio-logs — user `admin`, [password command](#logs) |
+| Dev logs (Grafana) | http://localhost:3000/d/folio-logs — user `admin`, password `admin` ([change it](#logs)) |
 
 One command starts the database, the UI and both APIs on Docker Desktop Kubernetes, then opens
 http://localhost:8090. In IntelliJ, click ▶ beside the command below, or run **Start All (Kubernetes)** from the run
@@ -35,11 +35,12 @@ A new machine needs the [one-time setup](#start-everything-with-one-click) first
 
 **[Open the dev logs](http://localhost:3000/d/folio-logs)** — the UI and both APIs on one page (Kubernetes setup).
 
-Sign in once as `admin`. This copies the password to the clipboard:
+Sign in as `admin` with the password `admin`. If Grafana asks for a new password, choose **Skip**; a password changed
+in Grafana is overwritten by the next deploy. To use another one, set `GRAFANA_ADMIN_PASSWORD` in the git-ignored
+`.env` file (copy `.env.example`) and run `bash scripts/deploy-local-logging.sh`.
 
-```bash
-kubectl get secret -n dev folio-grafana-admin -o jsonpath='{.data.password}' | base64 -d | pbcopy
-```
+The default is for local development only: Docker Desktop also publishes port 3000 to your local network, so on a
+shared network anyone who tries `admin` can read the logs.
 
 | On the page | Use it to |
 |---|---|
@@ -70,9 +71,9 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | Route | Screen | Data |
 |---|---|---|
 | `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
-| `/dashboard` | Dashboard | live: folio-portfolio-api (monthly entries, holdings) + FMP and Upstox prices via folio-market-feed-svc |
+| `/dashboard` | Dashboard | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/portfolio`, `/stocks`, `/ipo`, `/crypto` | Portfolio, stock screener, IPO pipeline, crypto | mock |
-| `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + FMP via folio-market-feed-svc |
+| `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + Finnhub and FMP via folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + Tapetide and Upstox via folio-market-feed-svc |
 | `/profile`, `/settings` | Profile and settings | mock |
 | `/admin` | Run scheduled jobs and other backend calls on demand | real (8081, 8082) |
@@ -129,9 +130,9 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   first in our own list, or `ETF` for a US ETF in none. US stock: the sector of its FMP profile. India stock: the sector
   in our own list. A stock in several sectors (`TOP` not counted) has its industry instead (FMP; India: the saved Tapetide
   profile), or the sector it was listed under first when there is no profile. The sector can be changed or left empty. Symbol, sector, quantity and average cost are saved in 8081
-  (`/api/v1/users/{userId}/stock-holdings/{US|India}`); the browser adds prices from `POST /api/fmp/profiles` (US) and
+  (`/api/v1/users/{userId}/stock-holdings/{US|India}`); the browser adds prices from Finnhub, then `POST /api/fmp/profiles` (US), and
   `GET /api/india/upstox/quotes` (India) and calculates value and profit (`holding-calculations.ts`). US prices
-  refresh at most once a day and use the FMP quota shared with the US watchlist. India prices are live and reload
+  load when the page opens or on refresh (Finnhub reuses a price for 15 minutes). India prices are live and reload
   every 60 seconds while the tab is visible and NSE is in normal hours. Quantity is optional. Holdings without a
   price or quantity show `—` and are left out of the totals; profit % needs only the price. These widgets are a detailed breakdown and are not included in net worth.
 
@@ -146,11 +147,11 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   ratings, pros/cons, …).
 - All stocks of the selected watchlist are listed on one scrolling page (no pagination); the backend
   returns every watchlist and item in one response.
-- US data: FMP comes first (`POST /api/fmp/profiles`, 250 requests a day, two per stock). For each stock without an
-  FMP profile saved today (US Central time), the watchlist and the dashboard holdings ask Finnhub
-  (`GET /api/us/finnhub/market-data/{symbol}`, one stock at a time, about one Finnhub call a second). Finnhub's price
-  replaces the older one; on the watchlist, company details and ratios fill only empty fields. A status line says
-  when this happens. Finnhub gives no volume or description.
+- US data: **Finnhub comes first** for prices and ratios (`GET /api/us/finnhub/market-data/{symbol}`, one stock at a
+  time, about one Finnhub call a second): the watchlist loads every price, then each stock's ratios (three calls each).
+  FMP (`POST /api/fmp/profiles`, saved profiles reused for 21 days) supplies company details, volume and ETF data, and
+  its saved price shows where Finnhub has none. Market cap from Finnhub only fills empty fields. Dashboard holdings use
+  Finnhub, then FMP for symbols without a price. Volume can be up to three weeks old.
 - India page data: fundamentals come from Tapetide (`GET /api/india/tapetide/profile/{symbol}`, one request per
   stock). Prices come from Upstox (`GET /api/india/upstox/quotes`, batches of 100) or Tapetide, whichever is
   newer: price, Change %, open, day high/low, previous close, price change and volume.
@@ -193,7 +194,7 @@ The dashboard and watchlist pages need all three services:
 |---|---|---|---|
 | Angular UI | this repo | 4200 | `npm install` then `npm start` |
 | Portfolio and watchlists API | `../folio-portfolio-api` | 8081 | IntelliJ or `mvn spring-boot:run` |
-| Market data (FMP, Tapetide) | `../folio-market-feed-svc` | 8082 | IntelliJ or `mvn spring-boot:run` |
+| Market data (Finnhub, FMP, Tapetide, Upstox) | `../folio-market-feed-svc` | 8082 | IntelliJ or `mvn spring-boot:run` |
 
 Both backends use the shared PostgreSQL database `folio_pro`. Start the database first (next section), then the
 backends, then the UI. Open http://localhost:4200.
@@ -430,14 +431,14 @@ src/
       fmp-profiles.service.ts                  US profiles via /api/fmp (8082)
       tapetide-profile.service.ts              India profiles and Tapetide pause status via /api/india (8082)
       upstox-fundamentals.service.ts           India ratios when the Tapetide profile is missing or old (8082)
-      finnhub-market-data.service.ts           US prices and ratios for symbols FMP did not update today (8082)
+      finnhub-market-data.service.ts           US prices and ratios, the first source (8082)
       upstox-quotes.service.ts                 India live quotes (price fallback) via /api/india (8082)
       nse-symbols.service.ts                   NSE ticker/name search via /api/india (8082)
       us-symbols.service.ts                    US ticker/name search via /api/us (8082)
       portfolio-entries.service.ts             monthly portfolio entries and summary (8081)
       stock-holdings.service.ts                held stocks and ETFs (8081)
       sectors.service.ts                       sector lists (8082) and the sectors of a stock
-      holding-prices.service.ts                prices of holdings (FMP, Upstox; 8082)
+      holding-prices.service.ts                prices of holdings (Finnhub, FMP, Upstox; 8082)
       wealth.service.ts                        mock data for the other screens
     features/             one standalone component per screen
     shared/components/    ShellComponent (top nav + rail), auth shell, metric card
