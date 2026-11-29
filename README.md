@@ -10,6 +10,11 @@ backend call acts as user `1`. Nothing on any screen is investment advice.
 
 ## Quick start
 
+| Open | URL |
+|---|---|
+| App | http://localhost:8090 |
+| Dev logs (Grafana) | http://localhost:3000/d/folio-logs — user `admin`, [password command](#logs) |
+
 One command starts the database, the UI and both APIs on Docker Desktop Kubernetes, then opens
 http://localhost:8090. In IntelliJ, click ▶ beside the command below, or run **Start All (Kubernetes)** from the run
 configuration list. GitHub shows no run button, so copy the command into a terminal in this folder.
