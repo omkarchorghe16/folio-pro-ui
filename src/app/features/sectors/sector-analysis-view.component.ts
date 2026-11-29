@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SectorAnalysisContent } from '../../core/models/sector-research.models';
 import { SectorChartsComponent } from './sector-charts.component';
+import { SectorCompetitionComponent } from './sector-competition.component';
+import { SectorOutlookComponent } from './sector-outlook.component';
 
 const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '▼ Negative' } as const;
 
@@ -8,7 +10,7 @@ const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '
 @Component({
   selector: 'app-sector-analysis-view',
   standalone: true,
-  imports: [SectorChartsComponent],
+  imports: [SectorChartsComponent, SectorCompetitionComponent, SectorOutlookComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card research-card wide">
@@ -88,6 +90,8 @@ const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '
         </ol>
       </section>
     }
+    @if (content().competition; as competition) { <app-sector-competition [data]="competition" /> }
+    @if (content().outlook; as outlook) { <app-sector-outlook [data]="outlook" /> }
   `,
 })
 export class SectorAnalysisViewComponent {

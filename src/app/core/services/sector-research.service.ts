@@ -6,8 +6,8 @@ import {
 } from '../models/sector-research.models';
 
 export const ANALYSIS_POLL_MILLISECONDS = 3_000;
-/** Stop checking after about 8 minutes: up to three models with a 2 minute timeout each, and some waiting. */
-export const ANALYSIS_POLL_LIMIT = 160;
+/** Stop checking after about 20 minutes: three Gemini requests and Groq, with 2 minute timeouts and waiting. */
+export const ANALYSIS_POLL_LIMIT = 400;
 
 const SECTORS_URL = '/api/research/sectors';
 

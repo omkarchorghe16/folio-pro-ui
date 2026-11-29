@@ -9,6 +9,7 @@ import {
 } from '../../core/models/sector-research.models';
 import { SectorResearchService, researchErrorMessage } from '../../core/services/sector-research.service';
 import { SectorAnalysisViewComponent } from './sector-analysis-view.component';
+import { SectorAudioComponent } from './sector-audio.component';
 
 /**
  * One sector: shows the saved Gemini or Groq analysis. An AI provider is called only when the sector has no saved
@@ -17,7 +18,7 @@ import { SectorAnalysisViewComponent } from './sector-analysis-view.component';
 @Component({
   selector: 'app-sector-detail',
   standalone: true,
-  imports: [DatePipe, SectorAnalysisViewComponent],
+  imports: [DatePipe, SectorAnalysisViewComponent, SectorAudioComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="detail-header">
@@ -26,6 +27,9 @@ import { SectorAnalysisViewComponent } from './sector-analysis-view.component';
         <p>{{ sector().description }}</p>
       </div>
       <div class="detail-actions">
+        @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
+          <app-sector-audio [market]="market()" [sectorName]="sector().name" [content]="analysis.content" />
+        }
         <div role="group" aria-label="AI provider of the analysis">
           @for (provider of providers; track provider) {
             <button type="button" class="research-button" [attr.aria-pressed]="provider === shownProvider()"
@@ -39,12 +43,11 @@ import { SectorAnalysisViewComponent } from './sector-analysis-view.component';
     <div role="status">
       @if (!state() && !error()) { <p class="research-note">Loading the saved analysis…</p> }
       @if (isWriting()) {
-        <p class="research-note">{{ writingNames() }} is writing the analysis. This can take a minute or two.</p>
+        <p class="research-note">{{ writingNames() }} is writing the analysis. Gemini writes a long report in three steps, which can take several minutes.</p>
       }
     </div>
     @for (failure of state()?.failures ?? []; track failure.provider) {
-      <p class="research-error" role="alert">{{ failure.message }}.
-        {{ isSaved(failure.provider) ? 'The saved analysis is unchanged.' : '' }}</p>
+      <p class="research-error" role="alert">{{ failure.message }}.</p>
     }
     @if (error()) {
       <p class="research-error" role="alert">{{ error() }}
@@ -54,6 +57,11 @@ import { SectorAnalysisViewComponent } from './sector-analysis-view.component';
       <p class="research-note">By {{ names[analysis.provider] }} ({{ analysis.model }}) on
         {{ analysis.generatedAt | date:'medium' }}. AI-generated from the model's training data, not live market data:
         figures can be outdated or wrong. Not investment advice.</p>
+      @if (!analysis.content.competition || !analysis.content.outlook) {
+        <p class="research-note">{{ analysis.provider === 'GROQ'
+          ? 'Groq analyses cover the main sections only; Gemini adds competition and outlook.'
+          : 'This analysis lacks the competition or outlook sections. Fetch new to ask for them.' }}</p>
+      }
       <div class="analysis-grid"><app-sector-analysis-view [content]="analysis.content" /></div>
     } @else if (state() && !isWriting()) {
       <p class="research-note">No {{ names[shownProvider()] }} analysis is saved. Choose

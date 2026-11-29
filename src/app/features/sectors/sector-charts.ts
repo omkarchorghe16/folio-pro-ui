@@ -1,4 +1,4 @@
-import { MarketSizePoint, SectorIndustry, SectorSegment } from '../../core/models/sector-research.models';
+import { MarketSizePoint, SectorCost, SectorCountry, SectorIndustry, SectorSegment } from '../../core/models/sector-research.models';
 
 const SEGMENT_COLORS = [
   'var(--primary)', 'var(--accent)', 'var(--positive)', 'var(--negative)', '#b48cff', '#4dd0c4', '#f5a35c', '#92929d',
@@ -37,6 +37,17 @@ export function toGrowthBars(industries: readonly SectorIndustry[]): ChartBar[] 
     .sort((first, second) => second.value - first.value);
   const largest = Math.max(0, ...known.map((bar) => Math.abs(bar.value)));
   return known.map((bar) => ({ ...bar, size: largest ? (Math.abs(bar.value) / largest) * 100 : 0 }));
+}
+
+/** Countries with a share, largest first; bar lengths are the shares themselves. */
+export function toCountryBars(countries: readonly SectorCountry[]): ChartBar[] {
+  return countries.filter((country) => typeof country.sharePercent === 'number')
+    .map((country) => ({ label: country.country, value: country.sharePercent as number, size: country.sharePercent as number }))
+    .sort((first, second) => second.value - first.value);
+}
+
+export function toCostSegments(costs: readonly SectorCost[]): SectorSegment[] {
+  return costs.map((cost) => ({ name: cost.item, sharePercent: cost.sharePercent }));
 }
 
 /** Slices fill the whole circle in proportion, also when the shares do not add up to 100. */

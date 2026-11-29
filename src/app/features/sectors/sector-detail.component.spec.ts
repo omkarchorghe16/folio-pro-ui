@@ -14,7 +14,8 @@ const analysis: SectorAnalysis = {
   content: {
     summary: 'Banks lend money.', businessModel: null, keyMetrics: [], marketSize: { unit: null, points: [] },
     segments: [], industries: [], valueChain: [], companies: [], growthDrivers: [], risks: [],
-    swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] }, developments: [],
+    swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] }, developments: [], competition: null,
+    outlook: null,
   },
 };
 
@@ -90,6 +91,27 @@ describe('SectorDetailComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('wait a moment');
     expect(fixture.nativeElement.textContent).toContain('Banks lend money.');
+  });
+
+  it('shows the extra sections of an analysis that has them', () => {
+    const content = {
+      ...analysis.content,
+      competition: {
+        countries: [], resourceControl: [], globalComparison: null, concentration: null, competitors: [],
+        fiveForces: [{ force: 'RIVALRY' as const, rating: 'HIGH' as const, reason: 'Price wars' }],
+        profitability: [], costStructure: [], pricingPower: null,
+      },
+      outlook: {
+        lifeCycle: null, demandDrivers: [], regulation: [], regulators: [], opportunities: [], cyclePosition: null,
+        riskMap: [{ risk: 'Interest rates', level: 'HIGH' as const, detail: null }], verdict: null,
+      },
+    };
+    http.expectOne(READ).flush(state({ analyses: [{ ...analysis, content }] }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Price wars');
+    expect(fixture.nativeElement.textContent).toContain('Interest rates');
+    expect(fixture.nativeElement.textContent).not.toContain('lacks the competition');
   });
 
   it('does not ask again by itself after a failure', () => {

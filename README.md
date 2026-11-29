@@ -158,6 +158,15 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 - An analysis has an overview, key figures, market size, segment shares and industry growth charts, industries, a value
   chain diagram, companies, growth drivers, risks, SWOT and developments. The service saves it as JSON and the app
   draws it; sections without data are left out.
+- **🔊 Listen** at the top reads the shown analysis aloud, with **Pause**, **Resume**, **Stop** and the share read so far.
+  It reads the text and tables; charts and the value chain diagram are skipped. The browser's own voice is used (Indian
+  English for India when the device has it), so it costs nothing; depending on the chosen voice, the browser may send the
+  text to its vendor. Switching sector, provider or page stops it.
+- A Gemini analysis also has competition sections (country shares, Five Forces, competitor positions, typical
+  profitability, costs) and outlook sections (life cycle, demand drivers, regulation, opportunities, risk map, cycle
+  position and a sector dashboard). Writing it takes three requests and can take several minutes. Groq writes the main
+  sections only, and older saved analyses lack the extra ones until **Fetch new**. ETF and fund holdings, returns and
+  valuations are not shown, as they need real data.
 - It needs API keys in folio-market-feed-svc (see its README, *Sector research*). The free tiers have no live web
   search, so every figure is an AI estimate from training data and can be outdated or wrong.
 

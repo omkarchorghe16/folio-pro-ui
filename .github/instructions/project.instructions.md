@@ -24,7 +24,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
   market). Only a sector without a saved analysis, a provider button
   without one, or **Fetch new** may call AI. Show analysis values as text, never as HTML, and keep the notice that
-  figures are AI estimates. Its shared styles are the "Sectors page" block in `styles.scss`.
+  figures are AI estimates. Its shared styles are the "Sectors page" block in `styles.scss`. A new text or table section also needs
+  a place in `sector-narration.ts` (read aloud); charts and diagrams are left out.
 - There is no authentication; the user ID is `environment.currentUserId` (1).
 - Dashboard: US and India amounts are never converted or added together. Stock holdings are valued in the browser
   (`holding-calculations.ts`) and stay out of the monthly net worth.

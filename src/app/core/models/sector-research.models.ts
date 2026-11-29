@@ -89,6 +89,83 @@ export interface SectorAnalysisContent {
   risks: SectorPoint[];
   swot: SectorSwot;
   developments: SectorDevelopment[];
+  /** Null when the provider did not write it; older saved analyses have neither. */
+  competition: SectorCompetition | null;
+  outlook: SectorOutlook | null;
+}
+
+export type Level = 'LOW' | 'MEDIUM' | 'HIGH';
+export type ForceName = 'ENTRY_BARRIERS' | 'SUPPLIER_POWER' | 'BUYER_POWER' | 'SUBSTITUTES' | 'RIVALRY';
+export type CompetitorPosition = 'LEADER' | 'CHALLENGER' | 'NICHE' | 'EMERGING';
+export type CycleStage = 'EMERGING' | 'GROWING' | 'MATURE' | 'DECLINING';
+export type SectorNature = 'CYCLICAL' | 'SECULAR' | 'DEFENSIVE';
+export type EconomicCycle = 'EARLY' | 'MID' | 'LATE' | 'UNCLEAR';
+export type Effect = 'TAILWIND' | 'HEADWIND' | 'MIXED';
+export type OpportunityBucket = 'EARNING_NOW' | 'IN_DEVELOPMENT' | 'SPECULATIVE';
+
+export interface SectorCountry {
+  country: string;
+  sharePercent: number | null;
+  strengths: string | null;
+  companies: string[];
+  tradePosition: string | null;
+}
+
+export interface SectorCost {
+  item: string;
+  sharePercent: number;
+  volatility: Level | null;
+}
+
+export interface SectorCompetition {
+  countries: SectorCountry[];
+  resourceControl: { resource: string; controlledBy: string | null; note: string | null }[];
+  globalComparison: string | null;
+  concentration: string | null;
+  fiveForces: { force: ForceName; rating: Level; reason: string | null }[];
+  competitors: {
+    name: string;
+    symbol: string | null;
+    position: CompetitorPosition | null;
+    marketSharePercent: number | null;
+    businessModel: string | null;
+    advantage: string | null;
+    positive: string | null;
+    negative: string | null;
+  }[];
+  profitability: { metric: string; typicalRange: string; note: string | null }[];
+  costStructure: SectorCost[];
+  pricingPower: string | null;
+}
+
+export interface SectorOpportunity {
+  title: string;
+  bucket: OpportunityBucket;
+  detail: string | null;
+}
+
+export interface SectorRisk {
+  risk: string;
+  level: Level;
+  detail: string | null;
+}
+
+export interface SectorOutlook {
+  lifeCycle: { stage: CycleStage; nature: SectorNature | null; reason: string | null } | null;
+  demandDrivers: { driver: string; direction: Exclude<Effect, 'MIXED'>; impact: Level; detail: string | null }[];
+  regulation: { topic: string; effect: Effect; detail: string | null }[];
+  regulators: string[];
+  opportunities: SectorOpportunity[];
+  riskMap: SectorRisk[];
+  cyclePosition: { position: EconomicCycle; reason: string | null } | null;
+  verdict: {
+    attractiveness: Level;
+    competitiveIntensity: Level;
+    longTermOpportunity: Level;
+    biggestDriver: string | null;
+    biggestRisk: string | null;
+    reasoning: string | null;
+  } | null;
 }
 
 export interface SectorAnalysis {
