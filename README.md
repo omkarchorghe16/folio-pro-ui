@@ -81,7 +81,7 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | `/portfolio`, `/stocks`, `/ipo`, `/crypto` | Portfolio, stock screener, IPO pipeline, crypto | mock |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
-| `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) |
+| `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites in folio-portfolio-api |
 | `/profile`, `/settings` | Profile and settings | mock |
 | `/admin` | Run scheduled jobs and other backend calls on demand | real (8081, 8082) |
 
@@ -148,6 +148,9 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 
 - **US** and **India** are separate sector lists with separate saved analyses. The starter lists come from
   folio-market-feed-svc; **＋ Add sector** adds a missing one for the shown market. Sectors cannot be changed or removed.
+- The ☆ beside a sector marks it as your favorite (★). Favorites are listed first, then the other sectors, each A to Z.
+  They are saved per user and market in folio-portfolio-api
+  (`GET`/`PUT /api/v1/users/{userId}/favorite-sectors/{us|india}`); without it the list still works and the stars are off.
 - Picking a sector shows its saved analysis. A sector with none is sent to Gemini, and to Groq if Gemini gives nothing.
 - **Gemini analysis** and **Groq analysis** switch between the two saved versions (✓ means saved). Picking one that has
   nothing saved asks that provider. **↻ Fetch new** replaces the shown provider's analysis; if it fails, the saved one
@@ -212,7 +215,7 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 
 ## Running locally
 
-The dashboard and watchlist pages need all three services (the Sectors page needs the UI and port 8082):
+The dashboard and watchlist pages need all three services (the Sectors page needs the UI and port 8082, and 8081 for favorites):
 
 | Service | Repo | Port | Start |
 |---|---|---|---|
@@ -466,6 +469,7 @@ src/
       us-symbols.service.ts                    US ticker/name search via /api/us (8082)
       portfolio-entries.service.ts             monthly portfolio entries and summary (8081)
       stock-holdings.service.ts                held stocks and ETFs (8081)
+      favorite-sectors.service.ts              favorite research sectors of the user (8081)
       sector-research.service.ts               sector research lists and AI analyses (8082)
       sectors.service.ts                       sector lists (8082) and the sectors of a stock
       holding-prices.service.ts                prices of holdings from the combined market data (8082)

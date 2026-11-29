@@ -9,7 +9,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 
 ## Backends
 
-- `folio-portfolio-api` (8081): monthly portfolio entries, stock holdings, watchlists, favorites, CSV import,
+- `folio-portfolio-api` (8081): monthly portfolio entries, stock holdings, watchlists, favorites (stocks, lists and research sectors), CSV import,
   column preferences. URLs
   come from `environment.apiBaseUrl`.
 - `folio-market-feed-svc` (8082): Finnhub and FMP (US), Tapetide and Upstox (India) market data, US symbol search and digests under the relative
@@ -21,7 +21,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   service refreshes). The watchlist pages (`applyUsMarketRow`, `applyIndiaMarketRow`) and dashboard holdings use
   them. Do not add merge rules to the app. A new company column needs the field in the service's company record, named
   like the column. `/api/india/tapetide/status` reports when the backend has paused Tapetide.
-- Sectors page: `SectorResearchService` (`/api/research`). Only a sector without a saved analysis, a provider button
+- Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
+  market). Only a sector without a saved analysis, a provider button
   without one, or **Fetch new** may call AI. Show analysis values as text, never as HTML, and keep the notice that
   figures are AI estimates. Its shared styles are the "Sectors page" block in `styles.scss`.
 - There is no authentication; the user ID is `environment.currentUserId` (1).
