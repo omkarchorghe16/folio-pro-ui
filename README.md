@@ -276,7 +276,9 @@ kubectl logs -n dev deployment/folio-pro-ui
 ```
 
 Every run tags the images with the date and time, because the cluster can keep running its cached copy of a reused
-tag. If you pass a tag, use a new one each time. Earlier images stay on the Mac; list them with `docker images`.
+tag. If you pass a tag, use a new one each time. After the smoke tests pass, the script removes the older
+date-and-time images. It keeps the current ones, other tags such as `local` (Docker Compose), and the pipeline's commit
+images, which each pipeline deploy cleans up itself.
 
 The script builds the three images, deploys each backend with its own `scripts/deploy-local-k8s.sh` (secret,
 rollout, readiness check), deploys `k8s/` (namespace `dev`, Deployment, `LoadBalancer` Service on port 8090, which

@@ -4,7 +4,9 @@
 #   bash scripts/deploy-local-k8s.sh [image-tag]     # tag defaults to "local-<date and time>"
 #
 # Each run needs a new tag: the manifests pull only missing images (IfNotPresent), so the cluster can keep running
-# its cached copy of a reused tag instead of the new build.
+# its cached copy of a reused tag instead of the new build. After a successful deploy the script removes the older
+# "local-<date and time>" images. It keeps this run's images, other tags (Docker Compose uses "local") and the
+# pipeline's commit images, which the pipeline removes itself.
 #
 # Needs the sibling repositories ../folio-portfolio-api and ../folio-market-feed-svc, and their ignored secret
 # files: ../folio-portfolio-api/application-k8s.env and ../folio-market-feed-svc/application-secrets.yml.
@@ -121,6 +123,22 @@ for path in / /api/v1/watchlists?market=USA /api/digest/health; do
     exit 1
   fi
   printf 'Smoke test passed: %s\n' "$path"
+done
+
+# Only after every smoke test passed. Timestamps newer than this run's belong to a run that started later.
+printf '==> Removing older local images\n'
+for repository in folio-pro-api folio-market-feed-svc folio-pro-ui; do
+  while read -r old_tag; do
+    [[ $old_tag =~ ^local-[0-9]{14}$ && $old_tag != "$tag" ]] || continue
+    if [[ $tag =~ ^local-[0-9]{14}$ && $old_tag > $tag ]]; then
+      continue
+    fi
+    if docker rmi "${repository}:${old_tag}" >/dev/null 2>&1; then
+      printf 'Removed %s:%s\n' "$repository" "$old_tag"
+    else
+      printf 'Could not remove %s:%s; it may still be in use.\n' "$repository" "$old_tag"
+    fi
+  done < <(docker images "$repository" --format '{{.Tag}}')
 done
 
 printf 'Folio Pro is running on Docker Desktop Kubernetes: http://localhost:8090\n'
