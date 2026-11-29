@@ -1,0 +1,60 @@
+import { MarketSizePoint, SectorIndustry, SectorSegment } from '../../core/models/sector-research.models';
+
+const SEGMENT_COLORS = [
+  'var(--primary)', 'var(--accent)', 'var(--positive)', 'var(--negative)', '#b48cff', '#4dd0c4', '#f5a35c', '#92929d',
+];
+
+export interface ChartBar {
+  label: string;
+  value: number;
+  /** Length of the bar, 0 to 100, compared with the largest value. */
+  size: number;
+}
+
+export interface DonutSlice {
+  name: string;
+  sharePercent: number;
+  color: string;
+  /** SVG dash pattern and offset on a circle whose circumference is 100. */
+  dash: string;
+  offset: number;
+}
+
+export function toMarketSizeBars(points: readonly MarketSizePoint[]): (ChartBar & { forecast: boolean })[] {
+  const largest = Math.max(0, ...points.map((point) => point.value));
+  return points.map((point) => ({
+    label: String(point.year),
+    value: point.value,
+    forecast: point.forecast,
+    size: largest ? (point.value / largest) * 100 : 0,
+  }));
+}
+
+/** Industries with a growth figure, fastest first; a shrinking one has a bar as long as its fall. */
+export function toGrowthBars(industries: readonly SectorIndustry[]): ChartBar[] {
+  const known = industries.filter((industry) => typeof industry.growthPercent === 'number')
+    .map((industry) => ({ label: industry.name, value: industry.growthPercent as number }))
+    .sort((first, second) => second.value - first.value);
+  const largest = Math.max(0, ...known.map((bar) => Math.abs(bar.value)));
+  return known.map((bar) => ({ ...bar, size: largest ? (Math.abs(bar.value) / largest) * 100 : 0 }));
+}
+
+/** Slices fill the whole circle in proportion, also when the shares do not add up to 100. */
+export function toDonutSlices(segments: readonly SectorSegment[]): DonutSlice[] {
+  const shown = segments.filter((segment) => segment.sharePercent > 0);
+  const total = shown.reduce((sum, segment) => sum + segment.sharePercent, 0);
+  let start = 0;
+  return shown.map((segment, index) => {
+    const length = (segment.sharePercent / total) * 100;
+    const slice = {
+      name: segment.name,
+      sharePercent: segment.sharePercent,
+      color: SEGMENT_COLORS[index % SEGMENT_COLORS.length],
+      dash: `${length} ${100 - length}`,
+      // A quarter turn back, so the first slice starts at the top.
+      offset: 25 - start,
+    };
+    start += length;
+    return slice;
+  });
+}

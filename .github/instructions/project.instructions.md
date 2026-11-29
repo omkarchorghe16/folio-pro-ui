@@ -13,7 +13,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   column preferences. URLs
   come from `environment.apiBaseUrl`.
 - `folio-market-feed-svc` (8082): Finnhub and FMP (US), Tapetide and Upstox (India) market data, US symbol search and digests under the relative
-  `/api/market`, `/api/fmp`, `/api/india`, `/api/us` and `/api/digest` paths served by the dev proxy (`proxy.conf.json`). `SectorsService` calls
+  `/api/research`, `/api/market`, `/api/fmp`, `/api/india`, `/api/us` and `/api/digest` paths served by the dev proxy (`proxy.conf.json`). `SectorsService` calls
   `/api/sectors` and `/api/stocks` at `environment.marketFeedBaseUrl`; its Swagger link uses
   `environment.marketFeedDocsBaseUrl`.
 - Market data: `UsMarketService` (`/api/market/us`) and `IndiaMarketService` (`/api/market/india`) return values
@@ -21,10 +21,13 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   service refreshes). The watchlist pages (`applyUsMarketRow`, `applyIndiaMarketRow`) and dashboard holdings use
   them. Do not add merge rules to the app. A new company column needs the field in the service's company record, named
   like the column. `/api/india/tapetide/status` reports when the backend has paused Tapetide.
+- Sectors page: `SectorResearchService` (`/api/research`). Only a sector without a saved analysis, a provider button
+  without one, or **Fetch new** may call AI. Show analysis values as text, never as HTML, and keep the notice that
+  figures are AI estimates. Its shared styles are the "Sectors page" block in `styles.scss`.
 - There is no authentication; the user ID is `environment.currentUserId` (1).
 - Dashboard: US and India amounts are never converted or added together. Stock holdings are valued in the browser
   (`holding-calculations.ts`) and stay out of the monthly net worth.
-- The dashboard and the US and India watchlist pages use real backend data. All other screens use mock data from
+- The dashboard, the Sectors page and the US and India watchlist pages use real backend data. All other screens use mock data from
   `core/services/wealth.service.ts`.
 
 ## Containers

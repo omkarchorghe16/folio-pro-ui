@@ -1,0 +1,62 @@
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { EMPTY, Observable, expand, switchMap, timer } from 'rxjs';
+import {
+  AiProviderChoice, NewResearchSector, ResearchMarket, ResearchSector, SectorAnalyses,
+} from '../models/sector-research.models';
+
+export const ANALYSIS_POLL_MILLISECONDS = 3_000;
+/** Stop checking after about 6 minutes: two providers with a 2 minute timeout each, and some waiting. */
+export const ANALYSIS_POLL_LIMIT = 120;
+
+const SECTORS_URL = '/api/research/sectors';
+
+/** Sector lists and AI sector analyses, saved by folio-market-feed-svc (through the dev proxy or nginx). */
+@Injectable({ providedIn: 'root' })
+export class SectorResearchService {
+  private readonly http = inject(HttpClient);
+
+  listSectors(market: ResearchMarket): Observable<ResearchSector[]> {
+    return this.http.get<ResearchSector[]>(SECTORS_URL, { params: new HttpParams().set('market', market) });
+  }
+
+  createSector(sector: NewResearchSector): Observable<ResearchSector> {
+    return this.http.post<ResearchSector>(SECTORS_URL, sector);
+  }
+
+  /** Saved analyses only; never calls an AI provider. */
+  getAnalyses(sectorId: number, market: ResearchMarket): Observable<SectorAnalyses> {
+    return this.http.get<SectorAnalyses>(analysesUrl(sectorId), { params: new HttpParams().set('market', market) });
+  }
+
+  /** Uses the provider's quota. The answer arrives while the analysis is still being written. */
+  requestAnalysis(sectorId: number, market: ResearchMarket, choice: AiProviderChoice): Observable<SectorAnalyses> {
+    const params = new HttpParams().set('market', market).set('provider', choice);
+    return this.http.post<SectorAnalyses>(analysesUrl(sectorId), null, { params });
+  }
+
+  /** Emits the given state, then the newer ones until no provider is writing. */
+  watchPending(state: SectorAnalyses): Observable<SectorAnalyses> {
+    const check$ = timer(ANALYSIS_POLL_MILLISECONDS)
+      .pipe(switchMap(() => this.getAnalyses(state.sectorId, state.market)));
+    return check$.pipe(expand((next, index) =>
+      next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY));
+  }
+}
+
+/** The service's own explanation (ProblemDetail) for a refused request, else the fallback. */
+export function researchErrorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof HttpErrorResponse)) {
+    return fallback;
+  }
+  if (error.status === 0 || error.status === 504) {
+    return `${fallback} The market data service (port 8082) is not reachable.`;
+  }
+  const body = error.error as { detail?: unknown; errors?: Record<string, string> } | null;
+  const detail = Object.values(body?.errors ?? {})[0] ?? body?.detail;
+  return typeof detail === 'string' && detail ? `${fallback} ${detail}` : fallback;
+}
+
+function analysesUrl(sectorId: number): string {
+  return `${SECTORS_URL}/${sectorId}/analyses`;
+}

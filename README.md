@@ -3,7 +3,7 @@
 Angular 22 front end for a personal wealth and market-research workspace: a dark, charcoal UI with blue
 highlights and warm-yellow accents.
 
-The **dashboard** and the **US and India watchlist pages** use real backend data. Every other screen
+The **dashboard**, the **Sectors** page and the **US and India watchlist pages** use real backend data. Every other screen
 (portfolio, stock screener, IPO, crypto, profile, settings) still shows mock data from
 `core/services/wealth.service.ts`. Login is a UI prototype only; there is no authentication, and every
 backend call acts as user `1`. Nothing on any screen is investment advice.
@@ -81,6 +81,7 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | `/portfolio`, `/stocks`, `/ipo`, `/crypto` | Portfolio, stock screener, IPO pipeline, crypto | mock |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
+| `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) |
 | `/profile`, `/settings` | Profile and settings | mock |
 | `/admin` | Run scheduled jobs and other backend calls on demand | real (8081, 8082) |
 
@@ -143,6 +144,20 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   every 60 seconds while the tab is visible and NSE is in normal hours. Quantity is optional. Holdings without a
   price or quantity show `—` and are left out of the totals; profit % needs only the price. These widgets are a detailed breakdown and are not included in net worth.
 
+### Sectors page
+
+- **US** and **India** are separate sector lists with separate saved analyses. The starter lists come from
+  folio-market-feed-svc; **＋ Add sector** adds a missing one for the shown market. Sectors cannot be changed or removed.
+- Picking a sector shows its saved analysis. A sector with none is sent to Gemini, and to Groq if Gemini gives nothing.
+- **Gemini analysis** and **Groq analysis** switch between the two saved versions (✓ means saved). Picking one that has
+  nothing saved asks that provider. **↻ Fetch new** replaces the shown provider's analysis; if it fails, the saved one
+  stays.
+- An analysis has an overview, key figures, market size, segment shares and industry growth charts, industries, a value
+  chain diagram, companies, growth drivers, risks, SWOT and developments. The service saves it as JSON and the app
+  draws it; sections without data are left out.
+- It needs API keys in folio-market-feed-svc (see its README, *Sector research*). The free tiers have no live web
+  search, so every figure is an AI estimate from training data and can be outdated or wrong.
+
 ### Watchlist pages
 
 - Opens with a watchlist already selected (US: `TOP`; India: the first in the list) and loads its stocks.
@@ -197,7 +212,7 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 
 ## Running locally
 
-The dashboard and watchlist pages need all three services:
+The dashboard and watchlist pages need all three services (the Sectors page needs the UI and port 8082):
 
 | Service | Repo | Port | Start |
 |---|---|---|---|
@@ -229,7 +244,7 @@ pgAdmin connection: host `localhost`, port `5432`, database `folio_pro`, user `f
 To start PostgreSQL automatically at login, turn on **postgres** once under **System Settings → General → Login Items
 & Extensions → Allow in the Background**. While it is off, macOS does not start the database after a restart.
 
-`npm start` runs `ng serve --proxy-config proxy.conf.json`. The proxy forwards `/api/market`, `/api/fmp`, `/api/us`,
+`npm start` runs `ng serve --proxy-config proxy.conf.json`. The proxy forwards `/api/research`, `/api/market`, `/api/fmp`, `/api/us`,
 `/api/digest` and `/api/india` to port 8082; watchlist calls go straight to `environment.apiBaseUrl`
 (`http://localhost:8081`) and sector calls to `environment.marketFeedBaseUrl` (`http://localhost:8082`).
 
@@ -451,15 +466,17 @@ src/
       us-symbols.service.ts                    US ticker/name search via /api/us (8082)
       portfolio-entries.service.ts             monthly portfolio entries and summary (8081)
       stock-holdings.service.ts                held stocks and ETFs (8081)
+      sector-research.service.ts               sector research lists and AI analyses (8082)
       sectors.service.ts                       sector lists (8082) and the sectors of a stock
       holding-prices.service.ts                prices of holdings from the combined market data (8082)
       wealth.service.ts                        mock data for the other screens
     features/             one standalone component per screen
+      sectors/            sector list, one sector's analysis, its charts and the add dialog
       watchlists/         watchlists.component.ts with its logic in separate, tested files: watchlist-columns,
                           table-sorting, research-links, profile-values, us-market-data, india-market-data, market-row-cells,
                           stored-favorites
     shared/components/    ShellComponent (top nav + rail), auth shell, metric card
-proxy.conf.json           dev-server proxy for /api/market, /api/fmp, /api/us, /api/digest and /api/india
+proxy.conf.json           dev-server proxy for /api/research, /api/market, /api/fmp, /api/us, /api/digest and /api/india
 Dockerfile                UI image: Angular production build served by nginx
 docker/nginx.conf.template  nginx routing for the image (replaces proxy.conf.json in containers)
 compose.yaml              UI + both backends in Docker (includes the backends' compose files)

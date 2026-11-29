@@ -12,6 +12,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         <nav class="primary-nav" aria-label="Main navigation">
           <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
           <a routerLink="/portfolio" routerLinkActive="active">Portfolio</a>
+          <a routerLink="/sectors" routerLinkActive="active">Sectors</a>
           <a routerLink="/stocks" routerLinkActive="active">Stock screener</a>
           <a routerLink="/ipo" routerLinkActive="active">IPO</a>
           <a routerLink="/crypto" routerLinkActive="active">Crypto</a>
@@ -23,7 +24,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       <div class="workspace" [class.workspace-wide-rail]="wideRail">
         <main class="main-panel"><ng-content></ng-content></main>
         <aside class="tool-rail" aria-label="Tracking tools">
-          <a routerLink="/dashboard">⌂<small>Dashboard</small></a><a routerLink="/watchlists/us">☆<small>US List</small></a><a routerLink="/watchlists/india">☆<small>India List</small></a><a routerLink="/portfolio">◷<small>Portfolio</small></a><a routerLink="/stocks">☷<small>Screener</small></a><a routerLink="/settings">⚙<small>Settings</small></a><a routerLink="/admin" routerLinkActive="active" aria-label="Admin">⚒<small>Admin</small></a>
+          <a routerLink="/dashboard">⌂<small>Dashboard</small></a><a routerLink="/watchlists/us">☆<small>US List</small></a><a routerLink="/watchlists/india">☆<small>India List</small></a><a routerLink="/portfolio">◷<small>Portfolio</small></a><a routerLink="/sectors" routerLinkActive="active">◫<small>Sectors</small></a><a routerLink="/stocks">☷<small>Screener</small></a><a routerLink="/settings">⚙<small>Settings</small></a><a routerLink="/admin" routerLinkActive="active" aria-label="Admin">⚒<small>Admin</small></a>
         </aside>
       </div>
     </div>

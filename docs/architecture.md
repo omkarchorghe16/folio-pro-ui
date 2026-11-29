@@ -1,6 +1,6 @@
 # WealthPilot — Application Architecture and Implementation Plan
 
-> **Status:** Architecture baseline plus a record of what is built (updated 2026-11-15). Sections 1–9 are the target plan; section 0 describes the current implementation, which differs from the plan in places.  
+> **Status:** Architecture baseline plus a record of what is built (updated 2026-11-29). Sections 1–9 are the target plan; section 0 describes the current implementation, which differs from the plan in places.  
 > **Scope:** Angular personal wealth-management application with a Java service and relational database.  
 > **Principle:** Begin as a modular monolith. Keep domain boundaries explicit; split services only when scale or team ownership justifies it.
 
@@ -40,6 +40,7 @@ flowchart LR
 | Market data | Provider adapter inside the monolith, values carry source/asOf | `folio-market-feed-svc` saves provider data in PostgreSQL, merges it per symbol (`POST /api/market/us`, `/api/market/india`) with source and time on each value, and refreshes stale symbols in the background. The UI maps the merged rows to columns. Market cap is not stored with watchlist items, so sorting by it happens in the UI |
 | Identity | Authentication before personal data | None. Every call uses user `1` (`environment.currentUserId`); services are development-only |
 | Deployment | — | Local only: `npm start` plus two Spring Boot processes, or the same three services as containers through `compose.yaml` or Docker Desktop Kubernetes (`scripts/deploy-local-k8s.sh`, namespace `dev`), with nginx in the UI image routing API paths. No registry, shared database or ingress for a remote cluster yet |
+| Sector research | Research module in the monolith | folio-market-feed-svc keeps separate US and India sector tables and one analysis per sector and provider (Gemini, Groq free tiers) as checked JSON; generation runs in the background and the UI polls. The UI draws charts and diagrams from the data; no AI-written HTML is saved or shown |
 | Watchlist ordering | — | API lists favorites first, then by ID; the UI sorts stocks by market cap (largest first) by default |
 
 ## 1. Goals and guardrails
@@ -297,3 +298,4 @@ Until these are decided, label relevant functionality as prototype/sample and av
 | 2026-11-29 | Upstox fundamentals fill in for Tapetide on the India page: merged in the UI (newer Upstox ratios over saved Tapetide values, source and date shown), stored separately. folio-market-feed-svc stops calling a provider after a limit error. Supersedes the 2026-11-22 note that no provider covers Indian fundamentals. | Implemented |
 | 2026-11-29 | Favorite stocks are saved in `watchlist_items_*.is_favorite` for every list of the market, replacing browser storage. Watchlist logic moved into tested modules; unit tests run with Vitest in CI; the UI deploy checks both backends through nginx. | Implemented |
 | 2026-11-29 | US market data is merged in folio-market-feed-svc (`POST /api/market/us`): saved values with source and time, stale ones refreshed in the background. Dashboard holdings and both watchlists use `/api/market/us` and `/api/market/india`; the UI merges no providers. | Implemented |
+| 2026-11-29 | Sector research uses the free tiers of Gemini, then Groq, without live web search; analyses are saved as structured JSON per market, sector and provider and drawn by the app (no AI-written HTML). Industry-level analysis comes after sectors. | Agreed with project owner |

@@ -1,0 +1,141 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, of, switchMap } from 'rxjs';
+import { AI_PROVIDER_NAMES, AiProvider, ResearchMarket, ResearchSector } from '../../core/models/sector-research.models';
+import { SectorResearchService, researchErrorMessage } from '../../core/services/sector-research.service';
+import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { AddSectorDialogComponent } from './add-sector-dialog.component';
+import { SectorDetailComponent } from './sector-detail.component';
+
+/** Sectors page: the US or India sector list beside the picked sector's AI analysis. Styles: styles.scss. */
+@Component({
+  selector: 'app-sectors',
+  standalone: true,
+  imports: [ShellComponent, AddSectorDialogComponent, SectorDetailComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <app-shell>
+      <div class="page-shell sectors-page">
+        <div class="page-header">
+          <div><h1>Sectors</h1><p>US and India sectors with saved AI analysis.</p></div>
+          <div role="group" aria-label="Market">
+            @for (option of markets; track option.value) {
+              <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
+                (click)="showMarket(option.value)">{{ option.label }}</button>
+            }
+          </div>
+        </div>
+        <div class="sectors-layout">
+          <nav class="card sector-list" aria-label="Sectors">
+            <input type="search" aria-label="Filter sectors" placeholder="Filter sectors" [value]="filter()"
+              (input)="updateFilter($event)">
+            <button type="button" class="research-button" (click)="isAdding.set(true)">＋ Add sector</button>
+            <div role="status">
+              @if (isLoading()) { <p class="research-note">Loading sectors…</p> }
+              @else if (!error() && !shownSectors().length) { <p class="research-note">No sector matches.</p> }
+            </div>
+            @if (error()) {
+              <p class="research-error" role="alert">{{ error() }}
+                <button type="button" class="research-button" (click)="loadSectors()">Try again</button></p>
+            }
+            <ul>
+              @for (sector of shownSectors(); track sector.id) {
+                <li><button type="button" [attr.aria-current]="sector.id === selected()?.id ? 'true' : null"
+                  (click)="selected.set(sector)">
+                  <span>{{ sector.name }}</span>
+                  @if (sector.savedProviders.length) { <small>Saved: {{ savedNames(sector) }}</small> }
+                </button></li>
+              }
+            </ul>
+          </nav>
+          <div class="sector-detail">
+            @for (sector of selected() ? [selected()!] : []; track market() + sector.id) {
+              <app-sector-detail [market]="market()" [sector]="sector"
+                (savedChange)="markSaved(sector.id, $event)" />
+            } @empty {
+              <div class="card research-card"><p class="research-note">Pick a sector. A saved analysis opens at once; a
+                sector without one is sent to Gemini, or to Groq if Gemini gives nothing.</p></div>
+            }
+          </div>
+        </div>
+      </div>
+      @if (isAdding()) {
+        <app-add-sector-dialog [market]="market()" (closed)="isAdding.set(false)" (added)="showAdded($event)" />
+      }
+    </app-shell>
+  `,
+})
+export class SectorsComponent implements OnInit {
+  readonly markets: readonly { value: ResearchMarket; label: string }[] = [
+    { value: 'US', label: 'US' }, { value: 'INDIA', label: 'India' },
+  ];
+  readonly market = signal<ResearchMarket>('US');
+  readonly sectors = signal<ResearchSector[]>([]);
+  readonly selected = signal<ResearchSector | null>(null);
+  readonly filter = signal('');
+  readonly isLoading = signal(false);
+  readonly isAdding = signal(false);
+  readonly error = signal('');
+  readonly shownSectors = computed(() => {
+    const text = this.filter().trim().toLowerCase();
+    return this.sectors().filter((sector) => sector.name.toLowerCase().includes(text));
+  });
+
+  private readonly sectorResearchService = inject(SectorResearchService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly load$ = new Subject<ResearchMarket>();
+
+  ngOnInit(): void {
+    this.load$.pipe(
+      // A newer market replaces a list that is still loading.
+      switchMap((market) => this.sectorResearchService.listSectors(market).pipe(
+        catchError((error: unknown) => {
+          this.error.set(researchErrorMessage(error, 'The sectors could not be loaded.'));
+          return of<ResearchSector[]>([]);
+        }),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((sectors) => {
+      this.sectors.set(sectors);
+      this.isLoading.set(false);
+    });
+    this.loadSectors();
+  }
+
+  loadSectors(): void {
+    this.error.set('');
+    this.isLoading.set(true);
+    this.load$.next(this.market());
+  }
+
+  showMarket(market: ResearchMarket): void {
+    if (market === this.market()) {
+      return;
+    }
+    this.market.set(market);
+    this.selected.set(null);
+    this.filter.set('');
+    this.sectors.set([]);
+    this.loadSectors();
+  }
+
+  updateFilter(event: Event): void {
+    this.filter.set((event.target as HTMLInputElement).value);
+  }
+
+  /** Adds the new sector to the list without opening it, so no AI call is made yet. */
+  showAdded(sector: ResearchSector): void {
+    this.isAdding.set(false);
+    this.filter.set(sector.name);
+    this.sectors.update((sectors) => [...sectors, sector].sort((first, second) => first.name.localeCompare(second.name)));
+  }
+
+  markSaved(sectorId: number, savedProviders: AiProvider[]): void {
+    this.sectors.update((sectors) => sectors.map((sector) =>
+      sector.id === sectorId ? { ...sector, savedProviders } : sector));
+  }
+
+  savedNames(sector: ResearchSector): string {
+    return sector.savedProviders.map((provider) => AI_PROVIDER_NAMES[provider]).join(', ');
+  }
+}

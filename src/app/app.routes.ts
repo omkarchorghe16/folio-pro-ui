@@ -30,6 +30,12 @@ export const routes: Routes = [
   { path: 'watchlists', redirectTo: 'watchlists/us', pathMatch: 'full' },
   { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist' },
   { path: 'watchlists/india', loadComponent: loadWatchlists, data: { market: 'India' }, title: 'India Watchlist' },
+  {
+    // Loaded on demand to keep the initial bundle within its budget.
+    path: 'sectors',
+    loadComponent: () => import('./features/sectors/sectors.component').then((module) => module.SectorsComponent),
+    title: 'Sectors',
+  },
   { path: 'profile', component: ProfileComponent },
   { path: 'settings', component: SettingsComponent },
   { path: 'admin', component: AdminComponent, title: 'Admin' },

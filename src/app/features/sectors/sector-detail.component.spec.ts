@@ -1,0 +1,101 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SectorAnalyses, SectorAnalysis } from '../../core/models/sector-research.models';
+import { ANALYSIS_POLL_MILLISECONDS } from '../../core/services/sector-research.service';
+import { SectorDetailComponent } from './sector-detail.component';
+
+const URL = '/api/research/sectors/7/analyses';
+const READ = `${URL}?market=US`;
+
+const analysis: SectorAnalysis = {
+  provider: 'GEMINI', model: 'test-model', generatedAt: '2026-11-29T10:00:00Z',
+  content: {
+    summary: 'Banks lend money.', businessModel: null, keyMetrics: [], marketSize: { unit: null, points: [] },
+    segments: [], industries: [], valueChain: [], companies: [], growthDrivers: [], risks: [],
+    swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] }, developments: [],
+  },
+};
+
+function state(changes: Partial<SectorAnalyses> = {}): SectorAnalyses {
+  return {
+    sectorId: 7, sectorName: 'Banking', description: null, market: 'US', analyses: [], pending: [], failures: [],
+    providers: [], ...changes,
+  };
+}
+
+describe('SectorDetailComponent', () => {
+  let fixture: ComponentFixture<SectorDetailComponent>;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(SectorDetailComponent);
+    fixture.componentRef.setInput('market', 'US');
+    fixture.componentRef.setInput('sector', { id: 7, name: 'Banking', description: null, builtIn: true, savedProviders: [] });
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  function click(label: string): void {
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
+    buttons.find((button) => button.textContent?.includes(label))?.click();
+    fixture.detectChanges();
+  }
+
+  it('shows a saved analysis without calling AI', () => {
+    http.expectOne(READ).flush(state({ analyses: [analysis] }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Banks lend money.');
+  });
+
+  it('asks for a first analysis and follows it until it is saved', () => {
+    http.expectOne(READ).flush(state());
+    const request = http.expectOne(`${URL}?market=US&provider=AUTO`);
+    expect(request.request.method).toBe('POST');
+    request.flush(state({ pending: ['GEMINI'] }));
+
+    vi.advanceTimersByTime(ANALYSIS_POLL_MILLISECONDS);
+    http.expectOne(READ).flush(state({ analyses: [analysis] }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Banks lend money.');
+  });
+
+  it('asks Groq only when it is picked and has nothing saved', () => {
+    http.expectOne(READ).flush(state({ analyses: [analysis] }));
+    fixture.detectChanges();
+
+    click('Groq analysis');
+
+    http.expectOne(`${URL}?market=US&provider=GROQ`).flush(state({ analyses: [analysis] }));
+  });
+
+  it('fetches a new analysis from the shown provider', () => {
+    http.expectOne(READ).flush(state({ analyses: [analysis] }));
+    fixture.detectChanges();
+
+    click('Fetch new');
+
+    http.expectOne(`${URL}?market=US&provider=GEMINI`)
+      .flush({ detail: 'Gemini analysis was just fetched; wait a moment.' }, { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('wait a moment');
+    expect(fixture.nativeElement.textContent).toContain('Banks lend money.');
+  });
+
+  it('does not ask again by itself after a failure', () => {
+    http.expectOne(READ).flush(state({ failures: [{ provider: 'GEMINI', message: 'Gemini request failed' }] }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Gemini request failed');
+  });
+});
