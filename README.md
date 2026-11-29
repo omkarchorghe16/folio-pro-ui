@@ -10,26 +10,32 @@ backend call acts as user `1`. Nothing on any screen is investment advice.
 
 ## Quick start
 
-| Open | URL |
-|---|---|
-| App | http://localhost:8090 |
-| Dev logs (Grafana) | http://localhost:3000/d/folio-logs — user `admin`, password `admin` ([change it](#logs)) |
+Run commands in this folder. IntelliJ users can click ▶ beside the start command below the table, or pick the run
+configuration named in the table. A new machine needs the [one-time setup](#start-everything-with-one-click) first.
 
-One command starts the database, the UI and both APIs on Docker Desktop Kubernetes, then opens
-http://localhost:8090. In IntelliJ, click ▶ beside the command below, or run **Start All (Kubernetes)** from the run
-configuration list. GitHub shows no run button, so copy the command into a terminal in this folder.
+| I want to | URL or command | Details |
+|---|---|---|
+| **Start everything** | `bash scripts/folio-pro.sh start k8s` | Database, UI, both APIs and log viewer on Kubernetes; rebuilds from your local folders. IntelliJ: **Start All (Kubernetes)** |
+| **Stop everything** | `bash scripts/folio-pro.sh stop k8s` | Scales to 0, deletes nothing. A later push starts that service again. IntelliJ: **Stop All (Kubernetes)** |
+| **Open the app** | http://localhost:8090 | Kubernetes |
+| **Open the logs** | http://localhost:3000/d/folio-logs | Grafana: user `admin`, password `admin` ([change it](#logs)) |
+| Follow logs in a terminal | `bash scripts/folio-pro.sh logs k8s` | Add `errors` for warnings, errors and failed requests only |
+| Redeploy the log viewer | `bash scripts/deploy-local-logging.sh` | After changing `k8s/logging/` or `.env`; the pipeline does not deploy it |
+| Check what is running | `kubectl get pods -n dev` | Every pod should show `1/1 Running` |
+| Portfolio API Swagger | http://localhost:8090/swagger-ui.html | |
+| Market feed Swagger | `kubectl port-forward -n dev service/folio-market-feed-svc 8082:80` | Then open http://localhost:8082/swagger-ui.html |
+| Start with Docker Compose | `bash scripts/folio-pro.sh start docker` | App on http://localhost:8080. IntelliJ: **Start All (Docker Compose)** |
+| Stop Docker Compose | `bash scripts/folio-pro.sh stop docker` | IntelliJ: **Stop All (Docker Compose)** |
+| Start only the database | `npm run db:start` | PostgreSQL `folio_pro` on `localhost:5432`. IntelliJ: **Start Local Database** |
+| Develop the UI | `npm start` | http://localhost:4200; needs both APIs on 8081 and 8082 ([running locally](#running-locally)) |
+| Check the UI before a push | `npx ng build` and `npm test` | Backends: `mvn test` in their folders |
+| Deploy a change | push or merge to `main` | Only that repository is redeployed, in about 2–3 minutes |
+| Pipeline runs | [UI](https://github.com/omkarchorghe16/folio-pro-ui/actions) · [portfolio API](https://github.com/omkarchorghe16/folio-portfolio-api/actions) · [market feed](https://github.com/omkarchorghe16/folio-market-feed-svc/actions) | [Setup and requirements](#deploy-from-github-to-docker-desktop-dev) |
+| Pause automatic deploys | `gh variable set KUBE_DEPLOY_ENABLED --body false` | Per repository, run in its folder; `true` turns them on again |
 
 ```bash
 bash scripts/folio-pro.sh start k8s
 ```
-
-Run it again after code changes; it rebuilds and redeploys all three. To stop the app:
-
-```bash
-bash scripts/folio-pro.sh stop k8s
-```
-
-A new machine needs the [one-time setup](#start-everything-with-one-click) first.
 
 ## Logs
 
@@ -139,6 +145,9 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 ### Watchlist pages
 
 - Opens with a watchlist already selected (US: `TOP`; India: the first in the list) and loads its stocks.
+- The star in a table row marks a favorite **stock** for every list of that market
+  (`PUT /api/v1/watchlists/{us|india}/favorite-symbols/{symbol}`); the **Favorites** view collects them. Favorites
+  kept in the browser by earlier versions move to the database on the next visit.
 - Dropdown lists every watchlist, starred (favorite) lists first. The star saves to the backend. A filter box
   at the top of the open dropdown has focus, so typing narrows the list to names containing the text (any
   case); typing on the closed dropdown opens it with that letter. Enter opens the first match, Escape closes.
@@ -267,8 +276,8 @@ because two copies of folio-market-feed-svc would both send the scheduled digest
 **One-time setup on the Mac**
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/). For Kubernetes, enable it under
-   **Settings → Kubernetes → Enable Kubernetes**, cluster type **kubeadm** (a kind cluster cannot see locally built
-   images), then **Apply & restart**.
+   **Settings → Kubernetes → Enable Kubernetes**, cluster type **kubeadm** or **kind** (each deploy tags new images, so the cluster
+   runs the new build), then **Apply & restart**.
 2. Clone `folio-portfolio-api` and `folio-market-feed-svc` next to `folio-pro-ui`.
 3. Create the git-ignored settings files once:
    - `../folio-portfolio-api/.env` from `.env.example` (set `POSTGRES_PASSWORD`). The Kubernetes start creates
@@ -395,7 +404,8 @@ One-time setup (the repositories are public, so do step 1 first):
    dev (Docker Desktop Kubernetes)**, runs on the Mac; then open http://localhost:8090.
 
 While deploying, Docker Desktop (with Kubernetes) and PostgreSQL must be running on the Mac; if not, the job fails
-with a message saying which. To pause deploys, set `KUBE_DEPLOY_ENABLED` to `false` or stop the runner
+with a message saying which. After the rollout the UI pipeline also requests the page and one call to each backend
+through it, and fails if one does not answer. To pause deploys, set `KUBE_DEPLOY_ENABLED` to `false` or stop the runner
 (`./svc.sh stop`). Each deploy builds an image tagged with the commit and removes the images of earlier deploys.
 
 Each repository deploys only its own service, so a push updates that service and leaves the other two running. The
@@ -412,7 +422,11 @@ npm run build                                  # production build into dist/
 npx ng build --configuration development       # faster, unoptimized
 ```
 
-There are no unit tests yet, so `npm test` currently fails with "No inputs were found" (see Known gaps).
+```bash
+npm test                                       # unit tests (Vitest, no browser or backend needed)
+```
+
+Spec files sit next to the code. The pipeline runs them on every push and pull request.
 
 ## Project structure
 
@@ -424,7 +438,7 @@ src/
     app.routes.ts         routes, including /watchlists/us and /watchlists/india
     core/models/          wealth.models.ts (WatchlistItem, WatchlistMetricKey, …)
     core/services/
-      watchlists.service.ts                    list watchlists, star/un-star (8081)
+      watchlists.service.ts                    list watchlists, star lists and stocks (8081)
       watchlist-import.service.ts              CSV import (8081)
       watchlist-export.service.ts              CSV export (8081)
       watchlist-column-preferences.service.ts  saved table columns (8081)
@@ -441,6 +455,9 @@ src/
       holding-prices.service.ts                prices of holdings (Finnhub, FMP, Upstox; 8082)
       wealth.service.ts                        mock data for the other screens
     features/             one standalone component per screen
+      watchlists/         watchlists.component.ts with its logic in separate, tested files: watchlist-columns,
+                          table-sorting, research-links, profile-values, us-market-data, india-market-data,
+                          stored-favorites
     shared/components/    ShellComponent (top nav + rail), auth shell, metric card
 proxy.conf.json           dev-server proxy for /api/fmp, /api/us, /api/digest and /api/india
 Dockerfile                UI image: Angular production build served by nginx
@@ -458,13 +475,11 @@ WealthManagement.drawio   system diagram
 
 ## Known gaps
 
-- No unit tests; `tsconfig.spec.json` matches no files and the Karma test builder is deprecated.
-- `watchlists.component.ts` is ~1,900 lines (UI, provider mapping, sorting, CSV). Mapping and sorting
-  should move into tested services.
+- Unit tests cover the watchlist logic, favorite stocks and a few services; most components have none.
+- `watchlists.component.ts` is still ~1,900 lines, mostly its template and dialog handling.
+- There is no authentication, and ports 8090 and 3000 are open to the local network.
 - No production environment yet. The dev environment is Docker Desktop Kubernetes on one Mac (deployed by the
   self-hosted runner); there is no always-on cluster, shared database or ingress host.
-- Favorite *stocks* (the star in each table row) are stored in browser `localStorage`, unlike favorite
-  watchlists, which are stored in the backend.
 
 ## Conventions
 

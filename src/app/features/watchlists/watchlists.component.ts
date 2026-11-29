@@ -3,9 +3,9 @@ import { HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import {
-  Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, forkJoin, from, map, mergeMap, of, switchMap,
+  Observable, Subject, Subscription, catchError, concatMap, debounceTime, distinctUntilChanged, forkJoin, from, map, mergeMap, of, switchMap,
 } from 'rxjs';
-import { WatchlistGroup, WatchlistItem, WatchlistMarket, WatchlistMetricKey } from '../../core/models/wealth.models';
+import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../core/models/wealth.models';
 import { FmpProfile, FmpProfilesService } from '../../core/services/fmp-profiles.service';
 import { NseSymbol, NseSymbolsService } from '../../core/services/nse-symbols.service';
 import { UsSymbol, UsSymbolsService } from '../../core/services/us-symbols.service';
@@ -26,16 +26,18 @@ import {
 } from '../../core/services/watchlist-column-preferences.service';
 import { environment } from '../../../environments/environment';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import {
+  AMOUNT_COLUMNS, PERCENT_COLUMNS, WATCHLIST_COLUMNS, WatchlistColumn, WatchlistColumnKey,
+} from './watchlist-columns';
+import { ResearchSite, researchSites, researchUrl, websiteUrl } from './research-links';
+import { formatIndiaTime, formatMoney, indiaApiSymbol, timestamp } from './profile-values';
+import { sortRows } from './table-sorting';
+import { clearStoredFavorites, readStoredFavorites } from './stored-favorites';
+import { mapTapetideProfile, withNewestIndiaPrice, withUpstoxFundamentals } from './india-market-data';
+import {
+  applyFmpProfile, fmpProfileErrorMessage, parseFmpProfiles, profileMetric, usSymbols, withFinnhubData,
+} from './us-market-data';
 
-type WatchlistColumnKey = 'symbol' | 'name' | 'assetType' | 'price' | 'change' | 'trend' | 'sector' | 'score' | 'volume' | WatchlistMetricKey;
-
-interface WatchlistColumn {
-  key: WatchlistColumnKey;
-  label: string;
-  group: string;
-}
-
-const FAVORITE_SYMBOLS_STORAGE_KEY = 'folio-pro.favorite-symbols';
 const DEFAULT_COLUMN_KEYS: WatchlistColumnKey[] = ['symbol', 'name', 'assetType', 'price', 'change', 'trend'];
 const FAVORITES_LIST_ID = '__favorites__';
 /** Default table order whenever a watchlist is opened: market capitalization, highest first. */
@@ -44,34 +46,6 @@ const DEFAULT_SORT_DIRECTION: 'asc' | 'desc' = 'desc';
 /** Name of the USA watchlist shown first in the dropdown and preselected on load (matched case-insensitively). */
 const DEFAULT_US_WATCHLIST_NAME = 'TOP';
 const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
-/**
- * External research links shown next to "View" in the description column; {symbol} is the row's ticker and {name}
- * its asset name (left out, with its "+", when the row has no name or the name is just the ticker).
- */
-interface ResearchSite {
-  label: string;
-  name: string;
-  urlTemplate: string;
-  /** Button colour class (see .tone-* in styles.scss), loosely after each site's own colours. */
-  tone: string;
-}
-const INDIA_RESEARCH_SITES: readonly ResearchSite[] = [
-  { label: 'TV', name: 'TradingView', urlTemplate: 'https://in.tradingview.com/symbols/NSE-{symbol}/', tone: 'tone-teal' },
-  { label: 'SC', name: 'Screener', urlTemplate: 'https://www.screener.in/company/{symbol}/consolidated/', tone: 'tone-indigo' },
-  { label: 'FIN', name: 'Finology', urlTemplate: 'https://ticker.finology.in/company/{symbol}', tone: 'tone-amber' },
-  { label: 'IMG', name: 'Google image search', urlTemplate: 'https://www.google.com/search?q={symbol}+{name}+business+products+services+images+photos', tone: 'tone-pink' },
-];
-/** India ETF rows: the same links with ETF Screen in place of Finology (FIN), which covers companies only. */
-const INDIA_ETF_RESEARCH_SITES: readonly ResearchSite[] = INDIA_RESEARCH_SITES.map((site) => site.name === 'Finology'
-  ? { label: 'ETF', name: 'ETF Screen', urlTemplate: 'https://etfscreen.in/etf/{symbol}', tone: 'tone-purple' }
-  : site);
-const US_RESEARCH_SITES: readonly ResearchSite[] = [
-  { label: 'Yahoo', name: 'Yahoo Finance', urlTemplate: 'https://finance.yahoo.com/quote/{symbol}/', tone: 'tone-purple' },
-  { label: 'TV', name: 'TradingView', urlTemplate: 'https://www.tradingview.com/symbols/NASDAQ-{symbol}/', tone: 'tone-teal' },
-  { label: 'Finviz', name: 'Finviz', urlTemplate: 'https://finviz.com/stock?t={symbol}&p=d', tone: 'tone-orange' },
-  { label: 'GoogleFin', name: 'Google Finance', urlTemplate: 'https://www.google.com/finance/beta/quote/{symbol}:NASDAQ', tone: 'tone-green' },
-  { label: 'IMG', name: 'Google image search', urlTemplate: 'https://www.google.com/search?q={symbol}+{name}+business+products+services+images+photos', tone: 'tone-pink' },
-];
 /** Parallel Tapetide profile requests for the India page. */
 const INDIA_PROFILE_CONCURRENCY = 4;
 /** "Add stocks" type-ahead (NSE on India, Nasdaq Trader on US): wait this long after the last keystroke, then ask for this many matches. */
@@ -84,24 +58,6 @@ const SYMBOL_SUGGESTION_LIMIT = 20;
 const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
 /** A saved Tapetide profile older than this is topped up with Upstox fundamentals (both are refreshed daily). */
 const TAPETIDE_STALE_AFTER_MS = 24 * 60 * 60 * 1000;
-/** Upstox fundamentals fields shown on the India page, with the names listed in "Fundamentals as of". */
-const UPSTOX_RATIOS = [
-  { field: 'peRatio', label: 'P/E' },
-  { field: 'priceToBook', label: 'P/B' },
-  { field: 'roe', label: 'ROE' },
-  { field: 'roa', label: 'ROA' },
-  { field: 'roce', label: 'ROCE' },
-] as const;
-/** Tapetide reports money in ₹ crore; 1 crore = 10,000,000 rupees. */
-const RUPEES_PER_CRORE = 1e7;
-/** Money columns stored in full currency units and shown as T / B / M (e.g. ₹12.40T). */
-const AMOUNT_COLUMNS = new Set<string>(['marketCap', 'salesTtm', 'netProfitTtm']);
-/** Columns holding a percentage number, shown with two decimals and a % sign. */
-const PERCENT_COLUMNS = new Set<string>([
-  'dividendYield', 'roe', 'roce', 'roa', 'promoterHolding', 'revenueGrowth', 'earningsGrowth',
-  'salesGrowthQoQ', 'salesGrowthYoY', 'profitGrowthQoQ', 'profitGrowthYoY', 'salesCagr3y', 'salesCagr5y',
-  'profitCagr3y', 'profitCagr5y', 'roe3y', 'priceCagr1y', 'priceCagr3y', 'priceCagr5y', 'analystBuyPercent',
-]);
 
 @Component({
   selector: 'app-watchlists',
@@ -435,117 +391,7 @@ const PERCENT_COLUMNS = new Set<string>([
   `,
 })
 export class WatchlistsComponent implements OnDestroy {
-  readonly availableColumns: WatchlistColumn[] = [
-    { key: 'symbol', label: 'Symbol', group: 'Overview' },
-    { key: 'name', label: 'Asset name', group: 'Overview' },
-    { key: 'assetType', label: 'Asset type', group: 'Overview' },
-    { key: 'price', label: 'Price', group: 'Market data' },
-    { key: 'change', label: 'Change %', group: 'Market data' },
-    { key: 'trend', label: 'Trend', group: 'Technical' },
-    { key: 'sector', label: 'Sector / industry', group: 'Overview' },
-    { key: 'score', label: 'Quality score', group: 'Overview' },
-    { key: 'volume', label: 'Volume', group: 'Market data' },
-    { key: 'open', label: 'Open', group: 'Market data' },
-    { key: 'previousClose', label: 'Previous close', group: 'Market data' },
-    { key: 'dayHigh', label: 'Day high', group: 'Market data' },
-    { key: 'dayLow', label: 'Day low', group: 'Market data' },
-    { key: 'marketCap', label: 'Market Cap', group: 'Market data' },
-    { key: 'changeAmount', label: 'Price change', group: 'Market data' },
-    { key: 'averageVolume', label: 'Average volume', group: 'Market data' },
-    { key: 'relativeVolume', label: 'Relative volume', group: 'Market data' },
-    { key: 'peRatio', label: 'P/E', group: 'Fundamentals' },
-    { key: 'forwardPE', label: 'Forward P/E', group: 'Fundamentals' },
-    { key: 'eps', label: 'EPS (TTM)', group: 'Fundamentals' },
-    { key: 'pegRatio', label: 'PEG ratio', group: 'Fundamentals' },
-    { key: 'priceToBook', label: 'Price / book', group: 'Fundamentals' },
-    { key: 'priceToSales', label: 'Price / sales', group: 'Fundamentals' },
-    { key: 'dividendYield', label: 'Dividend yield', group: 'Fundamentals' },
-    { key: 'roe', label: 'Return on equity', group: 'Fundamentals' },
-    { key: 'roa', label: 'Return on assets', group: 'Fundamentals' },
-    { key: 'grossMargin', label: 'Gross margin', group: 'Fundamentals' },
-    { key: 'operatingMargin', label: 'Operating margin', group: 'Fundamentals' },
-    { key: 'profitMargin', label: 'Profit margin', group: 'Fundamentals' },
-    { key: 'debtToEquity', label: 'Debt / equity', group: 'Fundamentals' },
-    { key: 'revenueGrowth', label: 'Revenue growth', group: 'Fundamentals' },
-    { key: 'earningsGrowth', label: 'Earnings growth', group: 'Fundamentals' },
-    { key: 'freeCashFlow', label: 'Free cash flow', group: 'Fundamentals' },
-    { key: 'analystTarget', label: 'Analyst target', group: 'Fundamentals' },
-    { key: 'week52High', label: '52-week high', group: 'Technical' },
-    { key: 'week52Low', label: '52-week low', group: 'Technical' },
-    { key: 'movingAverage50', label: '50-day moving average', group: 'Technical' },
-    { key: 'movingAverage200', label: '200-day moving average', group: 'Technical' },
-    { key: 'rsi14', label: 'RSI (14)', group: 'Technical' },
-    { key: 'macd', label: 'MACD', group: 'Technical' },
-    { key: 'macdSignal', label: 'MACD signal', group: 'Technical' },
-    { key: 'beta', label: 'Beta (5Y monthly)', group: 'Risk' },
-    { key: 'shortFloat', label: 'Short float', group: 'Risk' },
-    { key: 'nextEarnings', label: 'Next earnings date', group: 'Events' },
-    { key: 'currency', label: 'Currency', group: 'Profile' },
-    { key: 'exchange', label: 'Exchange', group: 'Profile' },
-    { key: 'exchangeFullName', label: 'Exchange full name', group: 'Profile' },
-    { key: 'exchangeShortName', label: 'Exchange short name', group: 'Profile' },
-    { key: 'country', label: 'Country', group: 'Profile' },
-    { key: 'industry', label: 'Industry', group: 'Profile' },
-    { key: 'description', label: 'Company description', group: 'Profile' },
-    { key: 'updatedAt', label: 'Profile updated', group: 'Profile' },
-    { key: 'profileId', label: 'Profile ID', group: 'Profile' },
-    { key: 'cik', label: 'CIK', group: 'Profile' },
-    { key: 'isin', label: 'ISIN', group: 'Profile' },
-    { key: 'cusip', label: 'CUSIP', group: 'Profile' },
-    { key: 'website', label: 'Website', group: 'Profile' },
-    { key: 'lastDividend', label: 'Last dividend', group: 'Profile' },
-    { key: 'priceRange', label: 'Price range', group: 'Profile' },
-    { key: 'range', label: 'Provider price range', group: 'Profile' },
-    { key: 'image', label: 'Company image URL', group: 'Profile' },
-    { key: 'ceo', label: 'CEO', group: 'Profile' },
-    { key: 'fullTimeEmployees', label: 'Full-time employees', group: 'Profile' },
-    { key: 'phone', label: 'Phone', group: 'Profile' },
-    { key: 'address', label: 'Address', group: 'Profile' },
-    { key: 'city', label: 'City', group: 'Profile' },
-    { key: 'state', label: 'State', group: 'Profile' },
-    { key: 'zip', label: 'ZIP / postal code', group: 'Profile' },
-    { key: 'ipoDate', label: 'IPO date', group: 'Profile' },
-    { key: 'activelyTrading', label: 'Actively trading', group: 'Profile' },
-    { key: 'etf', label: 'ETF', group: 'Profile' },
-    { key: 'fund', label: 'Fund', group: 'Profile' },
-    { key: 'adr', label: 'ADR', group: 'Profile' },
-    { key: 'delisted', label: 'Delisted', group: 'Profile' },
-    { key: 'nseSymbol', label: 'NSE symbol', group: 'India market' },
-    { key: 'bseCode', label: 'BSE code', group: 'India market' },
-    { key: 'marketCapCategory', label: 'Cap category', group: 'India market' },
-    { key: 'macroSector', label: 'Macro sector', group: 'India market' },
-    { key: 'basicIndustry', label: 'Basic industry', group: 'India market' },
-    { key: 'fnoListed', label: 'F&O listed', group: 'India market' },
-    { key: 'faceValue', label: 'Face value', group: 'India market' },
-    { key: 'bookValue', label: 'Book value / share', group: 'India market' },
-    { key: 'sharesOutstanding', label: 'Shares outstanding', group: 'India market' },
-    { key: 'promoterHolding', label: 'Promoter holding', group: 'India market' },
-    { key: 'roce', label: 'ROCE', group: 'India market' },
-    { key: 'salesTtm', label: 'Sales (TTM)', group: 'India market' },
-    { key: 'netProfitTtm', label: 'Net profit (TTM)', group: 'India market' },
-    { key: 'peerMedianPE', label: 'Peer median P/E', group: 'India market' },
-    { key: 'priceSource', label: 'Price source', group: 'India market' },
-    { key: 'priceAsOf', label: 'Price as of', group: 'India market' },
-    { key: 'fundamentalsAsOf', label: 'Fundamentals as of', group: 'India market' },
-    { key: 'latestQuarter', label: 'Latest quarter', group: 'India growth' },
-    { key: 'salesGrowthQoQ', label: 'Sales growth QoQ', group: 'India growth' },
-    { key: 'salesGrowthYoY', label: 'Sales growth YoY', group: 'India growth' },
-    { key: 'profitGrowthQoQ', label: 'Profit growth QoQ', group: 'India growth' },
-    { key: 'profitGrowthYoY', label: 'Profit growth YoY', group: 'India growth' },
-    { key: 'salesCagr3y', label: 'Sales CAGR 3Y', group: 'India growth' },
-    { key: 'salesCagr5y', label: 'Sales CAGR 5Y', group: 'India growth' },
-    { key: 'profitCagr3y', label: 'Profit CAGR 3Y', group: 'India growth' },
-    { key: 'profitCagr5y', label: 'Profit CAGR 5Y', group: 'India growth' },
-    { key: 'roe3y', label: 'ROE 3Y avg', group: 'India growth' },
-    { key: 'priceCagr1y', label: 'Stock return 1Y', group: 'India growth' },
-    { key: 'priceCagr3y', label: 'Stock CAGR 3Y', group: 'India growth' },
-    { key: 'priceCagr5y', label: 'Stock CAGR 5Y', group: 'India growth' },
-    { key: 'analystRatings', label: 'Analyst ratings', group: 'India analysts' },
-    { key: 'analystBuyPercent', label: 'Analyst buy %', group: 'India analysts' },
-    { key: 'analystCount', label: 'Analyst count', group: 'India analysts' },
-    { key: 'pros', label: 'Pros', group: 'India analysts' },
-    { key: 'cons', label: 'Cons', group: 'India analysts' },
-  ];
+  readonly availableColumns = WATCHLIST_COLUMNS;
   readonly columnGroups = [...new Set(this.availableColumns.map((column) => column.group))];
   /** Columns shown in the table, in order. Always taken from the user's saved preferences (or the defaults). */
   visibleColumnKeys: WatchlistColumnKey[] = [...DEFAULT_COLUMN_KEYS];
@@ -554,6 +400,8 @@ export class WatchlistsComponent implements OnDestroy {
   /** Watchlist IDs with a favorite PATCH in flight, so a double click cannot send conflicting updates. */
   private readonly favoriteUpdatesInFlight = new Set<string>();
   private favoriteSymbolsByMarket: Record<WatchlistMarket, Set<string>> = { US: new Set(), India: new Set() };
+  /** Stocks with a favorite request in flight, so a double click cannot send conflicting updates. */
+  private readonly favoriteSymbolsInFlight = new Set<string>();
   selectedMarket: WatchlistMarket = 'US';
   selectedWatchlistId = '';
   watchlistDropdownOpen = false;
@@ -631,7 +479,6 @@ export class WatchlistsComponent implements OnDestroy {
     private readonly usSymbolsService: UsSymbolsService,
     private readonly columnPreferencesService: WatchlistColumnPreferencesService,
   ) {
-    this.loadFavorites();
     // Each route (/watchlists/us, /watchlists/india) fixes the market for its page.
     this.selectedMarket = route.snapshot.data['market'] === 'India' ? 'India' : 'US';
     this.loadWatchlists(this.selectedMarket);
@@ -703,7 +550,7 @@ export class WatchlistsComponent implements OnDestroy {
     if (this.selectedMarket !== 'India') {
       return this.usEtfSymbols.has(item.symbol.toUpperCase()) || item.assetType?.toUpperCase() === 'ETF';
     }
-    const symbol = this.indiaApiSymbol(item.symbol);
+    const symbol = indiaApiSymbol(item.symbol);
     return this.indiaEtfSymbols.has(symbol)
       || item.assetType?.toUpperCase() === 'ETF'
       || INDIA_ETF_SYMBOL_PATTERN.test(symbol);
@@ -737,27 +584,6 @@ export class WatchlistsComponent implements OnDestroy {
     });
   }
 
-  private sortByColumn(items: WatchlistItem[]): WatchlistItem[] {
-    const key = this.sortColumnKey;
-    if (!key) {
-      return items;
-    }
-    const direction = this.sortDirection === 'asc' ? 1 : -1;
-    return items
-      .map((item, index) => ({ item, index, value: this.sortValue(item, key) }))
-      .sort((first, second) => {
-        // Empty values always go last, whichever direction is chosen.
-        if (first.value === null || second.value === null) {
-          return first.value === second.value ? first.index - second.index : first.value === null ? 1 : -1;
-        }
-        const result = typeof first.value === 'number' && typeof second.value === 'number'
-          ? first.value - second.value
-          : String(first.value).localeCompare(String(second.value), undefined, { numeric: true, sensitivity: 'base' });
-        return result * direction || first.index - second.index;
-      })
-      .map(({ item }) => item);
-  }
-
   private resetSortToMarketCap(): void {
     this.sortColumnKey = DEFAULT_SORT_COLUMN;
     this.sortDirection = DEFAULT_SORT_DIRECTION;
@@ -787,43 +613,6 @@ export class WatchlistsComponent implements OnDestroy {
       return 'none';
     }
     return this.sortDirection === 'asc' ? 'ascending' : 'descending';
-  }
-
-  /** Formats a raw market cap as e.g. $3.25T, $812.40B, $45.10M. Non-numeric values are shown as-is. */
-  formatMarketCap(value: string | number): string {
-    const amount = this.toSortableNumber(value);
-    if (amount === null) {
-      return String(value);
-    }
-    const symbol = this.selectedWatchlist.currency === 'INR' ? '₹' : '$';
-    const sign = amount < 0 ? '-' : '';
-    const absolute = Math.abs(amount);
-    const units: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
-    const unit = units.find(([threshold]) => absolute >= threshold);
-    return unit
-      ? `${sign}${symbol}${(absolute / unit[0]).toFixed(2)}${unit[1]}`
-      : `${sign}${symbol}${absolute.toFixed(2)}`;
-  }
-
-  private sortValue(item: WatchlistItem, key: WatchlistColumnKey): number | string | null {
-    const raw = this.getColumnValue(item, key);
-    if (raw === '—' || raw === '' || raw === null || raw === undefined) {
-      return null;
-    }
-    return this.toSortableNumber(raw) ?? String(raw).trim().toLowerCase();
-  }
-
-  /** Reads numbers, including strings such as "1,234.5", "$12", "3.4%". Returns null for anything else. */
-  private toSortableNumber(value: string | number): number | null {
-    if (typeof value === 'number') {
-      return Number.isFinite(value) ? value : null;
-    }
-    const cleaned = value.trim().replace(/[,$₹%\s]/g, '');
-    if (!/^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(cleaned)) {
-      return null;
-    }
-    const parsed = Number(cleaned);
-    return Number.isFinite(parsed) ? parsed : null;
   }
 
   get stockSuggestions(): WatchlistItem[] {
@@ -1022,7 +811,7 @@ export class WatchlistsComponent implements OnDestroy {
   }
 
   private symbolKey(symbol: string): string {
-    return this.selectedMarket === 'India' ? this.indiaApiSymbol(symbol) : symbol;
+    return this.selectedMarket === 'India' ? indiaApiSymbol(symbol) : symbol;
   }
 
   /**
@@ -1223,19 +1012,62 @@ export class WatchlistsComponent implements OnDestroy {
     return this.favoriteSymbolsByMarket[this.selectedMarket].has(item.symbol);
   }
 
+  /** Shows the new star at once and saves it in the database; it is put back if saving fails. */
   toggleFavoriteSymbol(item: WatchlistItem): void {
-    const favorites = this.favoriteSymbolsByMarket[this.selectedMarket];
-    if (favorites.has(item.symbol)) {
-      favorites.delete(item.symbol);
-      this.statusMessage = `${item.symbol} removed from favorites.`;
-    } else {
-      favorites.add(item.symbol);
-      this.statusMessage = `${item.symbol} added to favorites.`;
+    const market = this.selectedMarket;
+    const { symbol } = item;
+    const requestKey = `${market}:${symbol}`;
+    if (this.favoriteSymbolsInFlight.has(requestKey)) {
+      return;
     }
-    if (this.isFavoritesList && favorites.size === 0) {
+    const isFavorite = !this.favoriteSymbolsByMarket[market].has(symbol);
+    this.favoriteSymbolsInFlight.add(requestKey);
+    this.markFavoriteSymbol(market, symbol, isFavorite);
+    this.statusMessage = `${symbol} ${isFavorite ? 'added to' : 'removed from'} favorites.`;
+    this.watchlistsService.setStockFavorite(market, symbol, isFavorite, environment.currentUserId).subscribe({
+      next: () => this.favoriteSymbolsInFlight.delete(requestKey),
+      error: (error: unknown) => {
+        console.error(`[Watchlists] Failed to save favorite ${symbol} (${market})`, error);
+        this.favoriteSymbolsInFlight.delete(requestKey);
+        this.markFavoriteSymbol(market, symbol, !isFavorite);
+        this.statusMessage = `The favorite for ${symbol} could not be saved.`;
+      },
+    });
+  }
+
+  private markFavoriteSymbol(market: WatchlistMarket, symbol: string, isFavorite: boolean): void {
+    const favorites = this.favoriteSymbolsByMarket[market];
+    if (isFavorite) {
+      favorites.add(symbol);
+    } else {
+      favorites.delete(symbol);
+    }
+    if (this.selectedMarket === market && this.isFavoritesList && favorites.size === 0) {
       this.selectedWatchlistId = this.watchlists[0]?.id ?? '';
     }
-    this.persistFavorites();
+  }
+
+  /**
+   * Moves favorites that older versions kept only in this browser into the database. Stocks no longer in any
+   * watchlist are dropped. The browser copy stays until every save succeeds, so a failure is retried next time.
+   */
+  private saveStoredFavorites(market: WatchlistMarket): void {
+    const stored = readStoredFavorites(market);
+    if (!stored.length) {
+      return;
+    }
+    const listed = new Set(this.watchlists.flatMap((list) => list.items.map((item) => item.symbol)));
+    const pending = stored.filter((symbol) => listed.has(symbol) && !this.favoriteSymbolsByMarket[market].has(symbol));
+    pending.forEach((symbol) => this.favoriteSymbolsByMarket[market].add(symbol));
+    from(pending).pipe(
+      concatMap((symbol) => this.watchlistsService.setStockFavorite(market, symbol, true, environment.currentUserId)),
+    ).subscribe({
+      complete: () => clearStoredFavorites(market),
+      error: (error: unknown) => {
+        console.error(`[Watchlists] Failed to move browser favorites (${market}) to the database`, error);
+        this.statusMessage = 'Some favorite stocks are not saved yet. They will be saved on a later visit.';
+      },
+    });
   }
 
   /** Delete is offered only on saved watchlists (not Favorites, which mixes lists, nor session-only lists). */
@@ -1500,7 +1332,7 @@ export class WatchlistsComponent implements OnDestroy {
       case 'fundamentalsAsOf':
       case 'pros':
       case 'cons':
-        return item.metrics?.[key] ?? this.profileMetric(item, key) ?? '—';
+        return item.metrics?.[key] ?? profileMetric(item, key) ?? '—';
     }
   }
 
@@ -1518,8 +1350,8 @@ export class WatchlistsComponent implements OnDestroy {
       return;
     }
     const watchlist = this.selectedWatchlist;
-    this.loadFinnhubData(this.usSymbols(watchlist.items));
-    const symbols = this.usSymbols(watchlist.items.filter((item) => !item.profileData));
+    this.loadFinnhubData(usSymbols(watchlist.items));
+    const symbols = usSymbols(watchlist.items.filter((item) => !item.profileData));
     if (!symbols.length) {
       return;
     }
@@ -1530,7 +1362,7 @@ export class WatchlistsComponent implements OnDestroy {
     this.fmpProfilesService.getProfiles(symbols).subscribe({
       next: (result) => {
         try {
-          const profiles = this.parseFmpProfiles(result);
+          const profiles = parseFmpProfiles(result);
           if (selectedMarket !== this.selectedMarket || selectedWatchlistId !== this.selectedWatchlistId) {
             // The selection changed mid-request; the new selection triggers its own profile load.
             return;
@@ -1552,7 +1384,7 @@ export class WatchlistsComponent implements OnDestroy {
               ...list,
               items: list.items.map((item) => {
                 const profile = profilesBySymbol.get(item.symbol.trim().toUpperCase());
-                return profile ? this.withFinnhubData(this.applyFmpProfile(item, profile)) : item;
+                return profile ? this.withFinnhubData(applyFmpProfile(item, profile)) : item;
               }),
             }
             : list);
@@ -1594,16 +1426,10 @@ export class WatchlistsComponent implements OnDestroy {
       },
       error: (error: unknown) => {
         console.error('[FMP Profiles] Unable to load profiles', error);
-        this.statusMessage = this.fmpProfileErrorMessage(error);
+        this.statusMessage = fmpProfileErrorMessage(error);
         this.isLoadingProfiles = false;
       },
     });
-  }
-
-  private usSymbols(items: readonly WatchlistItem[]): string[] {
-    return [...new Set(items
-      .map((item) => item.symbol.trim().toUpperCase())
-      .filter((symbol) => symbol && !/(\.NS|\.BO)$/i.test(symbol)))];
   }
 
   /**
@@ -1644,53 +1470,52 @@ export class WatchlistsComponent implements OnDestroy {
     });
   }
 
-  /**
-   * Finnhub's price and ratios replace FMP's saved ones. Market cap and company text from Finnhub only fill empty
-   * fields, which keeps FMP's values.
-   */
-  private withFinnhubData(item: WatchlistItem): WatchlistItem {
-    const data = this.finnhubData.get(item.symbol.trim().toUpperCase());
-    if (!data) {
-      return item;
-    }
-    const metrics: Partial<Record<WatchlistMetricKey, string | number>> = { ...item.metrics, priceSource: 'Finnhub' };
-    const current: Partial<Record<WatchlistMetricKey, number | null | undefined>> = {
-      changeAmount: data.change, open: data.open, dayHigh: data.dayHigh, dayLow: data.dayLow,
-      previousClose: data.previousClose, peRatio: data.peRatio, eps: data.eps, beta: data.beta,
-      week52High: data.week52High, week52Low: data.week52Low,
-    };
-    const details: Partial<Record<WatchlistMetricKey, string | number | null | undefined>> = {
-      marketCap: data.marketCap, exchange: data.exchange, industry: data.industry, website: data.website,
-    };
-    for (const [key, value] of Object.entries(current) as [WatchlistMetricKey, number | null | undefined][]) {
-      if (typeof value === 'number') {
-        metrics[key] = value;
-      }
-    }
-    for (const [key, value] of Object.entries(details) as [WatchlistMetricKey, string | number | null | undefined][]) {
-      if (value !== null && value !== undefined && value !== '') {
-        metrics[key] ??= value;
-      }
-    }
-    return {
-      ...item,
-      name: data.companyName && (!item.name || item.name === item.symbol) ? data.companyName : item.name,
-      price: data.price ?? item.price,
-      change: data.changePercentage ?? item.change,
-      metrics,
-    };
+  formatMarketCap(value: string | number): string {
+    return formatMoney(value, this.selectedWatchlist.currency);
   }
 
-  private parseFmpProfiles(result: unknown): FmpProfile[] {
-    if (!Array.isArray(result)) {
-      throw new Error('The profile service returned an unexpected response. Expected an array of profiles.');
+  /** The company's own website from its FMP (US) or Tapetide (India) profile; null until one is known. */
+  companyWebsite(item: WatchlistItem): string | null {
+    return websiteUrl(this.getColumnValue(item, 'website'));
+  }
+
+  researchSitesFor(item: WatchlistItem): readonly ResearchSite[] {
+    return researchSites(this.selectedMarket, this.selectedMarket === 'India' && this.isEtf(item));
+  }
+
+  researchUrl(site: ResearchSite, item: WatchlistItem): string {
+    return researchUrl(this.selectedMarket, site, item);
+  }
+
+  private sortByColumn(items: WatchlistItem[]): WatchlistItem[] {
+    const key = this.sortColumnKey;
+    return key ? sortRows(items, (item) => this.getColumnValue(item, key), this.sortDirection) : items;
+  }
+
+  private applyTapetideProfile(item: WatchlistItem, payload: TapetideProfilePayload, savedAt?: string): WatchlistItem {
+    const row = mapTapetideProfile(item, payload, savedAt);
+    const symbol = indiaApiSymbol(item.symbol);
+    if (row.priceTime !== undefined) {
+      this.tapetidePriceTimes.set(symbol, row.priceTime);
     }
-    return result.map((entry, index) => {
-      if (typeof entry !== 'object' || entry === null || !('symbol' in entry) || typeof entry.symbol !== 'string') {
-        throw new Error(`The profile service returned an invalid profile at position ${index + 1}.`);
-      }
-      return entry as FmpProfile;
-    });
+    if (row.savedTime !== undefined) {
+      this.tapetideSavedTimes.set(symbol, row.savedTime);
+    }
+    return row.item;
+  }
+
+  private withNewestIndiaPrice(item: WatchlistItem): WatchlistItem {
+    const symbol = indiaApiSymbol(item.symbol);
+    return withNewestIndiaPrice(item, this.indiaQuotes.get(symbol), this.tapetidePriceTimes.get(symbol));
+  }
+
+  private withUpstoxFundamentals(item: WatchlistItem): WatchlistItem {
+    const symbol = indiaApiSymbol(item.symbol);
+    return withUpstoxFundamentals(item, this.indiaFundamentals.get(symbol), this.tapetideSavedTimes.get(symbol));
+  }
+
+  private withFinnhubData(item: WatchlistItem): WatchlistItem {
+    return withFinnhubData(item, this.finnhubData.get(item.symbol.trim().toUpperCase()));
   }
 
   ngOnDestroy(): void {
@@ -1744,7 +1569,7 @@ export class WatchlistsComponent implements OnDestroy {
     }
     const symbols = [...new Set(this.selectedWatchlist.items
       .filter((item) => !item.profileData)
-      .map((item) => this.indiaApiSymbol(item.symbol))
+      .map((item) => indiaApiSymbol(item.symbol))
       .filter((symbol) => symbol && !this.indiaProfilesRequested.has(symbol)))];
     if (!symbols.length) {
       return;
@@ -1778,7 +1603,7 @@ export class WatchlistsComponent implements OnDestroy {
         // Tapetide may have been paused by one of these requests.
         this.loadTapetideStatus();
       }
-      const savedTime = this.timestamp(savedAt);
+      const savedTime = timestamp(savedAt);
       if (!payload?.data || savedTime === undefined || Date.now() - savedTime > TAPETIDE_STALE_AFTER_MS) {
         this.loadIndiaFundamentals(symbol);
       }
@@ -1790,7 +1615,7 @@ export class WatchlistsComponent implements OnDestroy {
       }
       this.watchlists = this.watchlists.map((list) => list.market !== 'India' ? list : {
         ...list,
-        items: list.items.map((item) => this.indiaApiSymbol(item.symbol) === symbol
+        items: list.items.map((item) => indiaApiSymbol(item.symbol) === symbol
           ? this.withUpstoxFundamentals(this.withNewestIndiaPrice(this.applyTapetideProfile(item, payload, savedAt)))
           : item),
       });
@@ -1803,7 +1628,7 @@ export class WatchlistsComponent implements OnDestroy {
       next: (quotes) => {
         const received = new Set<string>();
         for (const quote of quotes) {
-          const symbol = this.indiaApiSymbol(quote.symbol);
+          const symbol = indiaApiSymbol(quote.symbol);
           this.indiaQuotes.set(symbol, quote);
           received.add(symbol);
         }
@@ -1812,7 +1637,7 @@ export class WatchlistsComponent implements OnDestroy {
         }
         this.watchlists = this.watchlists.map((list) => list.market !== 'India' ? list : {
           ...list,
-          items: list.items.map((item) => received.has(this.indiaApiSymbol(item.symbol))
+          items: list.items.map((item) => received.has(indiaApiSymbol(item.symbol))
             ? this.withNewestIndiaPrice(item)
             : item),
         });
@@ -1834,7 +1659,7 @@ export class WatchlistsComponent implements OnDestroy {
         this.indiaFundamentals.set(symbol, fundamentals);
         this.watchlists = this.watchlists.map((list) => list.market !== 'India' ? list : {
           ...list,
-          items: list.items.map((item) => this.indiaApiSymbol(item.symbol) === symbol
+          items: list.items.map((item) => indiaApiSymbol(item.symbol) === symbol
             ? this.withUpstoxFundamentals(item)
             : item),
         });
@@ -1844,46 +1669,6 @@ export class WatchlistsComponent implements OnDestroy {
         this.statusMessage = 'Some Upstox fundamentals could not be loaded.';
       },
     }));
-  }
-
-  /**
-   * Merges Upstox ratios over the row's fundamentals when they are newer than the Tapetide profile (or there is none).
-   * Fields Upstox does not provide keep their Tapetide values; industry and description are only filled when empty.
-   */
-  private withUpstoxFundamentals(item: WatchlistItem): WatchlistItem {
-    const symbol = this.indiaApiSymbol(item.symbol);
-    const fundamentals = this.indiaFundamentals.get(symbol);
-    const upstoxTime = this.timestamp(fundamentals?.updatedDate);
-    const tapetideTime = this.tapetideSavedTimes.get(symbol);
-    if (!fundamentals || upstoxTime === undefined || (tapetideTime !== undefined && upstoxTime <= tapetideTime)) {
-      return item;
-    }
-    const metrics: Partial<Record<WatchlistMetricKey, string | number>> = { ...item.metrics };
-    const provided: string[] = [];
-    for (const { field, label } of UPSTOX_RATIOS) {
-      const value = this.profileNumber(fundamentals[field]);
-      if (value !== undefined) {
-        metrics[field] = value;
-        provided.push(label);
-      }
-    }
-    const industry = this.profileString(fundamentals.sector);
-    const description = this.profileString(fundamentals.companyProfile);
-    metrics.industry ??= industry;
-    metrics.description ??= description;
-    if (provided.length) {
-      const upstoxPart = `${this.formatIndiaDate(upstoxTime)} Upstox (${provided.join(', ')})`;
-      metrics.fundamentalsAsOf = tapetideTime === undefined
-        ? upstoxPart
-        : `${upstoxPart}; ${this.formatIndiaDate(tapetideTime)} Tapetide`;
-    }
-    return {
-      ...item,
-      metrics,
-      profileData: item.profileData?.['description'] || !description
-        ? item.profileData
-        : { ...item.profileData, description },
-    };
   }
 
   private loadTapetideStatus(): void {
@@ -1911,75 +1696,9 @@ export class WatchlistsComponent implements OnDestroy {
     if (this.selectedMarket !== 'India' || !status || status.available) {
       return '';
     }
-    const until = this.timestamp(status.pausedUntil);
-    return `Tapetide is paused${until === undefined ? '' : ` until ${this.formatIndiaTime(until)}`}`
+    const until = timestamp(status.pausedUntil);
+    return `Tapetide is paused${until === undefined ? '' : ` until ${formatIndiaTime(until)}`}`
       + `: ${status.reason ?? 'quota or plan limit reached'} See the "Fundamentals as of" column.`;
-  }
-
-  /**
-   * Puts the Upstox price, change, open/high/low, previous close and volume on the row when the quote is newer than
-   * the Tapetide price shown (or there is none). Upstox has no fundamentals, so nothing else changes.
-   */
-  private withNewestIndiaPrice(item: WatchlistItem): WatchlistItem {
-    const symbol = this.indiaApiSymbol(item.symbol);
-    const quote = this.indiaQuotes.get(symbol);
-    const price = this.profileNumber(quote?.lastPrice);
-    if (!quote || price === undefined) {
-      return item;
-    }
-    const quoteTime = this.timestamp(quote.quoteTimestamp) ?? this.timestamp(quote.updatedDate);
-    const tapetideTime = this.tapetidePriceTimes.get(symbol);
-    if (tapetideTime !== undefined && (quoteTime === undefined || quoteTime <= tapetideTime)) {
-      return item;
-    }
-    const netChange = this.profileNumber(quote.netChange);
-    const previousClose = netChange === undefined ? undefined : price - netChange;
-    const metrics: Partial<Record<WatchlistMetricKey, string | number>> = { ...item.metrics, priceSource: 'Upstox' };
-    const values: Partial<Record<WatchlistMetricKey, number | string | undefined>> = {
-      open: this.profileNumber(quote.open),
-      dayHigh: this.profileNumber(quote.high),
-      dayLow: this.profileNumber(quote.low),
-      previousClose,
-      changeAmount: netChange,
-      priceAsOf: quoteTime === undefined ? undefined : this.formatIndiaTime(quoteTime),
-    };
-    for (const [key, value] of Object.entries(values) as [WatchlistMetricKey, number | string | undefined][]) {
-      if (value !== undefined) {
-        metrics[key] = value;
-      }
-    }
-    const volume = this.profileNumber(quote.volume);
-    return {
-      ...item,
-      name: item.name || (this.profileString(quote.name) ?? item.name),
-      price,
-      change: netChange !== undefined && previousClose ? (netChange / previousClose) * 100 : item.change,
-      volume: volume === undefined ? item.volume : String(volume),
-      metrics,
-    };
-  }
-
-  /** Milliseconds since the epoch for an ISO date-time, or undefined when missing or unreadable. */
-  private timestamp(value: unknown): number | undefined {
-    if (typeof value !== 'string' || !value.trim()) {
-      return undefined;
-    }
-    const time = Date.parse(value);
-    return Number.isFinite(time) ? time : undefined;
-  }
-
-  /** e.g. "20 Nov 2026". */
-  private formatIndiaDate(time: number): string {
-    return new Date(time).toLocaleDateString('en-IN', {
-      day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
-    });
-  }
-
-  /** e.g. "20 Nov, 03:59 pm IST". */
-  private formatIndiaTime(time: number): string {
-    return `${new Date(time).toLocaleString('en-IN', {
-      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata',
-    })} IST`;
   }
 
   /** Explains why India stock data is missing, so a failure is visible on the page, not only in the console. */
@@ -1998,330 +1717,6 @@ export class WatchlistsComponent implements OnDestroy {
       return `${prefix} (HTTP ${first.status}). See the browser console for details.`;
     }
     return `${prefix}. See the browser console for details.`;
-  }
-
-  /** Research sites for the current page: Yahoo / TV / Finviz / GoogleFin on US, TV / SC / FIN on India. */
-  /**
-   * The company's own website from its FMP (US) or Tapetide (India) profile, as an absolute http(s) URL, or null
-   * until the profile loads or when it has none. A bare domain such as "apple.com" gets https:// added.
-   */
-  companyWebsite(item: WatchlistItem): string | null {
-    const value = this.getColumnValue(item, 'website');
-    const raw = typeof value === 'string' ? value.trim() : '';
-    if (!raw || raw === '—') {
-      return null;
-    }
-    try {
-      const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
-      return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname.includes('.') ? url.href : null;
-    } catch {
-      return null;
-    }
-  }
-
-  /** Research links for a row. India ETFs get ETF Screen instead of Finology (FIN); everything else is unchanged. */
-  researchSitesFor(item: WatchlistItem): readonly ResearchSite[] {
-    if (this.selectedMarket !== 'India') {
-      return US_RESEARCH_SITES;
-    }
-    return this.isEtf(item) ? INDIA_ETF_RESEARCH_SITES : INDIA_RESEARCH_SITES;
-  }
-
-  /**
-   * Research link for a row, using the ticker from the Symbol column (e.g. NVDA, RELIANCE) and, where the template
-   * has {name}, the Asset name column (e.g. the IMG search becomes "NVDA NVIDIA Corporation business products …").
-   * India tickers lose any .NS/.BO suffix; special characters such as & are URL-encoded.
-   */
-  researchUrl(site: ResearchSite, item: WatchlistItem): string {
-    const symbol = this.selectedMarket === 'India'
-      ? this.indiaApiSymbol(item.symbol)
-      : item.symbol.trim().toUpperCase();
-    const name = item.name?.trim().replace(/\s+/g, ' ') ?? '';
-    const url = site.urlTemplate.replace('{symbol}', encodeURIComponent(symbol));
-    return name && name.toUpperCase() !== symbol
-      ? url.replace('{name}', encodeURIComponent(name))
-      : url.replace(/\+?\{name\}/, '');
-  }
-
-  /** Tapetide expects the bare NSE symbol, e.g. RELIANCE rather than RELIANCE.NS. */
-  private indiaApiSymbol(symbol: string): string {
-    return symbol.trim().toUpperCase().replace(/\.(NS|BO)$/, '');
-  }
-
-  /**
-   * Maps a Tapetide profile (with ratings and peers) onto a watchlist row. `savedAt` is when folio-market-feed-svc
-   * saved it; it dates the fundamentals and stands in for the price time when the payload has none.
-   */
-  private applyTapetideProfile(item: WatchlistItem, payload: TapetideProfilePayload, savedAt?: string): WatchlistItem {
-    const data = payload.data ?? {};
-    const company = data.company ?? {};
-    const fundamentals = data.fundamentals ?? {};
-    const priceMetrics = data.price_metrics ?? {};
-    const quote = data.quote ?? {};
-    const quarterly = data.quarterly_growth ?? {};
-    const growth = data.growth_metrics ?? {};
-    const unified = data.unified_growth_rates ?? {};
-    const ratings = payload.ratings?.data ?? {};
-    const peers = payload.peers?.data ?? {};
-    const selfPeer = peers.rows?.find((row) => row.is_self)
-      ?? peers.rows?.find((row) => row.symbol?.toUpperCase() === this.indiaApiSymbol(item.symbol));
-
-    const num = (...values: unknown[]): number | undefined => {
-      for (const value of values) {
-        const parsed = this.profileNumber(typeof value === 'string' ? value.replace('%', '') : value);
-        if (parsed !== undefined) {
-          return parsed;
-        }
-      }
-      return undefined;
-    };
-    const text = (...values: unknown[]): string | undefined =>
-      values.map((value) => this.profileString(value)).find((value) => value !== undefined);
-    const crore = (value: unknown): number | undefined => {
-      const amount = num(value);
-      return amount === undefined ? undefined : amount * RUPEES_PER_CRORE;
-    };
-    const yesNo = (value: boolean | null | undefined): string | undefined =>
-      value === true ? 'Yes' : value === false ? 'No' : undefined;
-    const ratingsSummary = ratings.total_ratings
-      ? `${ratings.buy ?? 0} Buy / ${ratings.hold ?? 0} Hold / ${ratings.sell ?? 0} Sell`
-      : undefined;
-
-    const mapped: Partial<Record<WatchlistMetricKey, string | number | undefined>> = {
-      // Market data
-      open: num(quote.open),
-      previousClose: num(quote.prev_close),
-      dayHigh: num(quote.high),
-      dayLow: num(quote.low),
-      changeAmount: num(quote.change),
-      marketCap: crore(fundamentals.market_cap ?? priceMetrics.market_cap),
-      // Fundamentals
-      peRatio: num(fundamentals.stock_pe, priceMetrics.pe_ttm),
-      eps: num(fundamentals.eps, priceMetrics.eps_ttm),
-      priceToBook: num(fundamentals.price_to_book, priceMetrics.pb),
-      dividendYield: num(fundamentals.dividend_yield),
-      roe: num(fundamentals.roe),
-      roa: num(selfPeer?.roa),
-      debtToEquity: num(fundamentals.debt_to_equity),
-      revenueGrowth: num(fundamentals.revenue_growth_1y, unified['revenue_growth']?.['1Y']),
-      earningsGrowth: num(unified['net_income_growth']?.['1Y']),
-      // Technical
-      week52High: num(fundamentals.high_52w, priceMetrics.high_52w),
-      week52Low: num(fundamentals.low_52w, priceMetrics.low_52w),
-      rsi14: num(fundamentals.day_rsi14),
-      // Profile
-      currency: 'INR',
-      country: 'India',
-      exchange: text(company.exchange),
-      industry: text(company.industry),
-      description: text(company.about),
-      updatedAt: text(quote.updated_at, priceMetrics.as_of, company.updated_at),
-      isin: text(company.isin),
-      website: text(company.website),
-      ceo: text(company.ceo)?.replace(/\s+/g, ' '),
-      fullTimeEmployees: num(company.employees),
-      ipoDate: text(company.listing_date),
-      activelyTrading: yesNo(company.is_active),
-      // India market
-      nseSymbol: text(company.nse_symbol, company.symbol),
-      bseCode: text(company.bse_code),
-      basicIndustry: text(company.basic_industry),
-      macroSector: text(company.macro_sector),
-      marketCapCategory: text(fundamentals.company_classification),
-      fnoListed: yesNo(company.is_fno),
-      faceValue: num(company.face_value),
-      bookValue: num(fundamentals.book_value, priceMetrics.book_value),
-      sharesOutstanding: num(priceMetrics.shares_outstanding),
-      promoterHolding: num(selfPeer?.promoter_holding),
-      roce: num(fundamentals.roce),
-      salesTtm: crore(selfPeer?.sales_ttm),
-      netProfitTtm: crore(selfPeer?.net_profit_ttm),
-      peerMedianPE: num(peers.median?.pe),
-      // India growth
-      latestQuarter: text(quarterly.latest_quarter),
-      salesGrowthQoQ: num(quarterly.sales_qoq),
-      salesGrowthYoY: num(quarterly.sales_yoy),
-      profitGrowthQoQ: num(quarterly.net_profit_qoq),
-      profitGrowthYoY: num(quarterly.net_profit_yoy, fundamentals.yoy_quarterly_profit_growth),
-      salesCagr3y: num(growth['Compounded Sales Growth']?.['3 Years']),
-      salesCagr5y: num(growth['Compounded Sales Growth']?.['5 Years']),
-      profitCagr3y: num(growth['Compounded Profit Growth']?.['3 Years']),
-      profitCagr5y: num(growth['Compounded Profit Growth']?.['5 Years']),
-      roe3y: num(growth['Return on Equity']?.['3 Years']),
-      priceCagr1y: num(growth['Stock Price CAGR']?.['1 Year']),
-      priceCagr3y: num(growth['Stock Price CAGR']?.['3 Years']),
-      priceCagr5y: num(growth['Stock Price CAGR']?.['5 Years']),
-      // India analysts
-      analystRatings: ratingsSummary,
-      analystBuyPercent: num(ratings.percent_buy),
-      analystCount: num(ratings.total_ratings),
-      pros: company.pros?.length ? company.pros.join(' • ') : undefined,
-      cons: company.cons?.length ? company.cons.join(' • ') : undefined,
-    };
-    const metrics: Partial<Record<WatchlistMetricKey, string | number>> = { ...item.metrics };
-    for (const [key, value] of Object.entries(mapped) as [WatchlistMetricKey, string | number | undefined][]) {
-      if (value !== undefined) {
-        metrics[key] = value;
-      }
-    }
-
-    const price = num(quote.price, priceMetrics.price);
-    const volume = num(quote.volume, fundamentals.volume);
-    const symbol = this.indiaApiSymbol(item.symbol);
-    const priceTime = this.timestamp(quote.updated_at) ?? this.timestamp(priceMetrics.as_of) ?? this.timestamp(savedAt);
-    if (price !== undefined && priceTime !== undefined) {
-      this.tapetidePriceTimes.set(symbol, priceTime);
-    }
-    if (price !== undefined) {
-      metrics.priceSource = 'Tapetide';
-      if (priceTime !== undefined) {
-        metrics.priceAsOf = this.formatIndiaTime(priceTime);
-      }
-    }
-    const savedTime = this.timestamp(savedAt);
-    if (savedTime !== undefined) {
-      this.tapetideSavedTimes.set(symbol, savedTime);
-      metrics.fundamentalsAsOf = this.formatIndiaDate(savedTime);
-    }
-    const stockType = text(company.stock_type);
-    return {
-      ...item,
-      name: text(company.name, company.display_name) ?? item.name,
-      price: price ?? item.price,
-      change: num(quote.change_pct) ?? item.change,
-      sector: text(company.sector) ?? item.sector,
-      assetType: stockType ? stockType.charAt(0) + stockType.slice(1).toLowerCase() : item.assetType,
-      volume: volume === undefined ? item.volume : String(volume),
-      metrics,
-      // Marks the row as loaded and feeds the description dialog.
-      profileData: { description: text(company.about) ?? '' },
-    };
-  }
-
-  private applyFmpProfile(item: WatchlistItem, profile: FmpProfile): WatchlistItem {
-    const rawData = this.parseRawProfilePayload(profile.rawPayload, profile.symbol);
-    const profileValues = Object.fromEntries(Object.entries(profile).filter(([, value]) =>
-      value !== null && value !== undefined && value !== ''));
-    const profileData = this.flattenProfileData({ ...rawData, ...profileValues });
-    const metricAliases: Partial<Record<WatchlistMetricKey, string[]>> = {
-      marketCap: ['marketcap', 'mktcap'],
-      changeAmount: ['change'],
-      currency: ['currency'],
-      exchange: ['exchange', 'exchangeshortname'],
-      country: ['country'],
-      industry: ['industry'],
-      description: ['description'],
-      updatedAt: ['updatedat'],
-      profileId: ['id'],
-      averageVolume: ['averagevolume', 'volavg'],
-      beta: ['beta'],
-    };
-    const metrics: Partial<Record<WatchlistMetricKey, string | number>> = { ...item.metrics };
-    for (const [metric, aliases] of Object.entries(metricAliases) as [WatchlistMetricKey, string[]][]) {
-      const match = Object.entries(profileData).find(([key]) => aliases.includes(this.normalizeProfileKey(key)));
-      if (match) {
-        metrics[metric] = match[1];
-      }
-    }
-    const price = this.profileNumber(profile.price ?? rawData['price']);
-    const changePercentage = this.profileNumber(profile.changePercentage ?? rawData['changesPercentage'] ?? rawData['changePercentage']);
-    const companyName = this.profileString(profile.companyName ?? rawData['companyName']);
-    const sector = this.profileString(profile.sector ?? rawData['sector']);
-    const volume = this.profileNumber(profile.volume ?? rawData['volume']);
-    return {
-      ...item,
-      symbol: profile.symbol.toUpperCase(),
-      name: companyName ?? item.name,
-      price: price ?? item.price,
-      change: changePercentage ?? item.change,
-      sector: sector ?? item.sector,
-      volume: volume === undefined ? item.volume : String(volume),
-      assetType: profile.etf === true ? 'ETF' : item.assetType,
-      metrics,
-      profileData,
-    };
-  }
-
-  private parseRawProfilePayload(rawPayload: unknown, symbol: string): Record<string, unknown> {
-    if (typeof rawPayload === 'string') {
-      try {
-        const parsed: unknown = JSON.parse(rawPayload);
-        return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-          ? parsed as Record<string, unknown>
-          : {};
-      } catch (error) {
-        console.warn(`[FMP Profiles] Could not parse rawPayload for ${symbol}`, error);
-        return {};
-      }
-    }
-    return typeof rawPayload === 'object' && rawPayload !== null && !Array.isArray(rawPayload)
-      ? rawPayload as Record<string, unknown>
-      : {};
-  }
-
-  private flattenProfileData(value: Record<string, unknown>, prefix = ''): Record<string, string | number> {
-    const data: Record<string, string | number> = {};
-    for (const [key, entry] of Object.entries(value)) {
-      if (key === 'rawPayload' || entry === null || entry === undefined) {
-        continue;
-      }
-      const path = prefix ? `${prefix}.${key}` : key;
-      if (typeof entry === 'string' || typeof entry === 'number') {
-        data[path] = entry;
-      } else if (typeof entry === 'boolean') {
-        data[path] = entry ? 'Yes' : 'No';
-      } else if (typeof entry === 'object' && !Array.isArray(entry)) {
-        Object.assign(data, this.flattenProfileData(entry as Record<string, unknown>, path));
-      }
-    }
-    return data;
-  }
-
-  private normalizeProfileKey(key: string): string {
-    return key.split('.').pop()?.replace(/[^a-z0-9]/gi, '').toLowerCase() ?? '';
-  }
-
-  private profileMetric(item: WatchlistItem, key: WatchlistMetricKey): string | number | undefined {
-    const aliases: Partial<Record<WatchlistMetricKey, string[]>> = {
-      marketCap: ['mktcap'],
-      averageVolume: ['volavg'],
-      analystTarget: ['analysttargetprice'],
-      nextEarnings: ['earningsannouncement'],
-    };
-    const acceptedKeys = [this.normalizeProfileKey(key), ...(aliases[key] ?? [])];
-    const entry = Object.entries(item.profileData ?? {}).find(([profileKey]) =>
-      acceptedKeys.includes(this.normalizeProfileKey(profileKey)));
-    return entry?.[1];
-  }
-
-  private profileNumber(value: unknown): number | undefined {
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      return value;
-    }
-    if (typeof value === 'string' && value.trim()) {
-      const parsed = Number(value);
-      return Number.isFinite(parsed) ? parsed : undefined;
-    }
-    return undefined;
-  }
-
-  private profileString(value: unknown): string | undefined {
-    return typeof value === 'string' && value.trim() ? value : undefined;
-  }
-
-  private fmpProfileErrorMessage(error: unknown): string {
-    if (!(error instanceof HttpErrorResponse)) {
-      return error instanceof Error ? error.message : 'Unable to load FMP profiles.';
-    }
-    switch (error.status) {
-      case 0: return 'Could not reach the FMP profile service. Check the backend on port 8082.';
-      case 400: return 'The profile request contains an invalid or unsupported symbol. Only US-exchange symbols are supported.';
-      case 404: return 'The profile service did not find a profile for one or more requested symbols.';
-      case 429: return 'The FMP daily request quota has been exhausted. Try again after the quota resets.';
-      case 502: return 'The profile backend could not retrieve data from FMP. Try again later.';
-      case 503: return 'The FMP profile service is not configured on the backend.';
-      default: return `Unable to load FMP profiles (HTTP ${error.status}).`;
-    }
   }
 
   /**
@@ -2518,14 +1913,11 @@ export class WatchlistsComponent implements OnDestroy {
         name: item.name,
       })),
     }));
-    const apiFavoriteSymbols = response.flatMap((watchlist) =>
-      watchlist.items.filter((item) => item.isFavorite).map((item) => item.symbol));
-    this.favoriteSymbolsByMarket[market] = new Set([
-      ...this.favoriteSymbolsByMarket[market],
-      ...apiFavoriteSymbols,
-    ]);
+    this.favoriteSymbolsByMarket[market] = new Set(response.flatMap((watchlist) =>
+      watchlist.items.filter((item) => item.isFavorite).map((item) => item.symbol)));
     // Keep the server's order (favorites first, then the rest).
     this.watchlists = watchlists;
+    this.saveStoredFavorites(market);
     // USA preselects the hardcoded default (TOP) wherever it sits in the list; otherwise the first watchlist.
     const defaultWatchlist = market === 'US'
       ? this.watchlists.find((watchlist) => this.isDefaultWatchlist(watchlist))
@@ -2541,14 +1933,6 @@ export class WatchlistsComponent implements OnDestroy {
     return [...watchlists].sort((first, second) =>
       Number(second.isFavorite === true) - Number(first.isFavorite === true)
       || Number(first.id) - Number(second.id));
-  }
-
-  private loadFavorites(): void {
-    const storedSymbols = this.readStoredRecord(FAVORITE_SYMBOLS_STORAGE_KEY);
-    this.favoriteSymbolsByMarket = {
-      US: new Set(storedSymbols.US ?? []),
-      India: new Set(storedSymbols.India ?? []),
-    };
   }
 
   /**
@@ -2582,40 +1966,4 @@ export class WatchlistsComponent implements OnDestroy {
     const validKeys = new Set<string>(this.availableColumns.map((column) => column.key));
     return [...new Set(keys)].filter((key): key is WatchlistColumnKey => validKeys.has(key));
   }
-
-  private readStoredRecord(key: string): Partial<Record<WatchlistMarket, string[]>> {
-    const value = localStorage.getItem(key);
-    if (!value) {
-      return {};
-    }
-    try {
-      const parsed: unknown = JSON.parse(value);
-      if (typeof parsed !== 'object' || parsed === null) {
-        return {};
-      }
-      const record = parsed as Record<string, unknown>;
-      return {
-        US: Array.isArray(record['US']) && record['US'].every((item) => typeof item === 'string') ? record['US'] as string[] : [],
-        India: Array.isArray(record['India']) && record['India'].every((item) => typeof item === 'string') ? record['India'] as string[] : [],
-      };
-    } catch (error) {
-      if (error instanceof SyntaxError) {
-        return {};
-      }
-      throw error;
-    }
-  }
-
-  private persistFavorites(): void {
-    localStorage.setItem(FAVORITE_SYMBOLS_STORAGE_KEY, JSON.stringify({
-      US: [...this.favoriteSymbolsByMarket.US],
-      India: [...this.favoriteSymbolsByMarket.India],
-    }));
-  }
-
-  /**
-   * Same rules as the server export: a cell starting with =, +, -, @, tab or carriage return gets a leading
-   * apostrophe so spreadsheets show it as plain text rather than a formula or hyperlink (the import removes it),
-   * then RFC 4180 quoting is applied.
-   */
 }

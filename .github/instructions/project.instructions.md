@@ -12,14 +12,18 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - `folio-portfolio-api` (8081): monthly portfolio entries, stock holdings, watchlists, favorites, CSV import,
   column preferences. URLs
   come from `environment.apiBaseUrl`.
-- `folio-market-feed-svc` (8082): FMP (US) and Tapetide/Upstox (India) market data, US symbol search and digests under the relative
+- `folio-market-feed-svc` (8082): Finnhub and FMP (US), Tapetide and Upstox (India) market data, US symbol search and digests under the relative
   `/api/fmp`, `/api/india`, `/api/us` and `/api/digest` paths served by the dev proxy (`proxy.conf.json`). `SectorsService` calls
   `/api/sectors` and `/api/stocks` at `environment.marketFeedBaseUrl`; its Swagger link uses
   `environment.marketFeedDocsBaseUrl`.
+- US page and dashboard holdings: Finnhub first for prices and ratios (`FinnhubMarketDataService`, one request per
+  symbol), FMP (`/api/fmp/profiles`) for company details and as the fallback. FMP data may be up to 21 days old.
+- India fundamentals: when the Tapetide profile is missing or older than a day, newer Upstox ratios
+  (`UpstoxFundamentalsService`) are merged over it; "Fundamentals as of" names the sources.
 - There is no authentication; the user ID is `environment.currentUserId` (1).
 - India page: fundamentals from Tapetide (`/api/india/tapetide/profile`), prices from Upstox
   (`/api/india/upstox/quotes`, `UpstoxQuotesService`) or Tapetide, whichever is newer
-  (`withNewestIndiaPrice`). `/api/india/tapetide/status` reports when the backend has paused Tapetide.
+  (`withNewestIndiaPrice` in `india-market-data.ts`). `/api/india/tapetide/status` reports when the backend has paused Tapetide.
 - Dashboard: US and India amounts are never converted or added together. Stock holdings are valued in the browser
   (`holding-calculations.ts`) and stay out of the monthly net worth.
 - The dashboard and the US and India watchlist pages use real backend data. All other screens use mock data from
@@ -48,9 +52,19 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - After changing container files, check `docker compose config` and, when Docker is available,
   `docker compose up --build -d` and http://localhost:8080.
 
+## Local dev environment
+
+- Docker Desktop Kubernetes, namespace `dev`: app on 8090, logs on 3000. A push to `main` redeploys that repository
+  through the self-hosted runner. The README "Quick start" table lists the commands and URLs; keep it current.
+- `scripts/deploy-local-k8s.sh` tags every run with the date and time (the cluster may cache a reused tag) and
+  removes older timestamped images after its smoke tests. Its smoke test sends an `Origin` header.
+- `docker/nginx.conf.template` must not send `X-Forwarded-Proto`: the backends then reject browser requests with 403.
+
 ## Components
 
+
 - Reuse `ShellComponent` for product pages.
+- Load large pages with `loadComponent` (dashboard and watchlists do) to stay within the 500 kB initial budget.
 - `main.ts` enables `provideZoneChangeDetection`. Components that update plain fields
   asynchronously set `changeDetection: ChangeDetectionStrategy.Eager`, as `AppComponent`,
   `AdminComponent` and `WatchlistsComponent` do.
@@ -60,13 +74,17 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 ## Models and watchlist tables
 
 - Typed models live in `core/models/wealth.models.ts`.
-- A new watchlist table column needs a `WatchlistMetricKey`, an entry in `availableColumns` and a
-  `getColumnValue` case.
+- A new watchlist table column needs a `WatchlistMetricKey`, an entry in `WATCHLIST_COLUMNS`
+  (`features/watchlists/watchlist-columns.ts`) and a `getColumnValue` case.
+- Keep provider mapping, sorting, formatting and links as pure functions in the files next to
+  `watchlists.component.ts`; the component holds state and calls services.
+- Favorite stocks are saved by `WatchlistsService.setStockFavorite`; `stored-favorites.ts` only migrates old
+  browser values.
 
 ## Tests and verification
 
-- `npm test` does not work yet (no spec files). Verify with `npx ng build` and the strict `tsc`
-  check.
+- `npm test` runs the Vitest specs (`@angular/build:unit-test`, `src/test-setup.ts`); CI runs it. Add specs for
+  changed logic, then verify with `npx ng build` and the strict `tsc` check.
 - For watchlist changes, load `/watchlists/us` and `/watchlists/india` with all three services
   running.
 

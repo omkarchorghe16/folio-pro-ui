@@ -120,7 +120,7 @@ ensure_kubernetes() {
   step 'Docker Desktop Kubernetes'
   command -v kubectl >/dev/null 2>&1 || fail 'kubectl was not found. Docker Desktop installs it when Kubernetes is enabled.'
   kubernetes_available || fail 'Kubernetes is not enabled. In Docker Desktop: Settings > Kubernetes > Enable Kubernetes
-(cluster type kubeadm) > Apply & restart. Then run this again.'
+(kubeadm or kind) > Apply & restart. Then run this again.'
   local current
   current="$(kubectl config current-context 2>/dev/null || true)"
   if [[ "$current" != "$K8S_CONTEXT" ]]; then

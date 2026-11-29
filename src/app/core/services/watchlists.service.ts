@@ -58,6 +58,15 @@ export class WatchlistsService {
     return `${this.watchlistsUrl}/${market === 'US' ? 'us' : 'india'}/${watchlistId}/items`;
   }
 
+  /** Stars or un-stars a stock in all of the user's watchlists of the market. 404 when none of them has it. */
+  setStockFavorite(market: WatchlistMarket, symbol: string, isFavorite: boolean, userId: number): Observable<void> {
+    const params = new HttpParams().set('userId', userId);
+    const marketPath = market === 'US' ? 'us' : 'india';
+    return this.http.put<void>(
+      `${this.watchlistsUrl}/${marketPath}/favorite-symbols/${encodeURIComponent(symbol)}`, { isFavorite }, { params },
+    );
+  }
+
   /** Stars or un-stars a USA or India watchlist for the given user. */
   setFavorite(watchlistId: string | number, isFavorite: boolean, userId: number): Observable<ApiWatchlist> {
     const params = new HttpParams().set('userId', userId);

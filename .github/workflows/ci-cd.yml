@@ -50,6 +50,9 @@ jobs:
       - name: Strict type check
         run: npx tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 
+      - name: Unit tests
+        run: npm test
+
   image:
     name: Docker image
     runs-on: ubuntu-latest
@@ -146,6 +149,28 @@ jobs:
             | kubectl --context "$KUBE_CONTEXT" apply -f -
           kubectl --context "$KUBE_CONTEXT" rollout status --namespace "$KUBE_NAMESPACE" \
             deployment/folio-pro-ui --timeout=300s
+
+      # The same requests as scripts/deploy-local-k8s.sh: the UI, then one read-only call through nginx to each
+      # backend, with the Origin header a browser sends. The retries cover a backend that is being redeployed.
+      - name: Check the app through the UI
+        run: |
+          base=http://localhost:8090
+          for path in / '/api/v1/watchlists?market=USA' /api/digest/health; do
+            passed=false
+            for _ in {1..36}; do
+              if curl --connect-timeout 2 --max-time 10 --fail --silent --output /dev/null \
+                --header "Origin: ${base}" "${base}${path}"; then
+                passed=true
+                break
+              fi
+              sleep 5
+            done
+            if [ "$passed" != true ]; then
+              echo "::error::${base}${path} did not answer after the deploy. Both backends must be running; see the dev logs."
+              exit 1
+            fi
+            echo "Passed: ${path}"
+          done
 
       # Keep the Mac's disk in check: drop images from earlier deploys (an image still in use is kept).
       - name: Remove older deploy images

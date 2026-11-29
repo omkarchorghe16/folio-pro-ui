@@ -1,6 +1,7 @@
 # Folio Pro Angular app — guide for Claude Code
 
-`README.md` describes the screens, the three-service setup, and the known gaps.
+`README.md` starts with a table of the URLs and commands, then describes the screens, the three-service setup, and the
+known gaps.
 
 ## Rules
 
@@ -30,22 +31,28 @@ Before any code change, use the `angular-coding-standards` skill
 ```bash
 npm start                                   # ng serve on 4200 with proxy.conf.json
 npx ng build                                # production build; must have no errors or budget warnings
+npm test                                    # unit tests
 npx tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 docker compose up --build -d                # UI + both backends in Docker, http://localhost:8080
 bash scripts/deploy-local-k8s.sh            # all three to Docker Desktop Kubernetes, http://localhost:8090
 bash scripts/folio-pro.sh start k8s|docker  # one-click start (IntelliJ: Start All ...); stop k8s|docker
+bash scripts/folio-pro.sh logs k8s|docker   # follow all logs; add "errors" for warnings and failures only
+bash scripts/deploy-local-logging.sh        # dev log viewer, http://localhost:3000 (admin / admin by default)
 ```
 
-`npm test` does not work yet (no spec files).
+`npm test` runs the unit tests (Vitest).
 
 ## Related repositories (siblings in ../)
 
 - `folio-portfolio-api` (8081): portfolio entries, stock holdings, watchlists, favorites, CSV import, column preferences. Flyway
   migrations; keep its H2 `test-schema.sql` in step.
-- `folio-market-feed-svc` (8082): FMP (US) and Tapetide/Upstox (India) market data under `/api/fmp` and
-  `/api/india`.
+- `folio-market-feed-svc` (8082): Finnhub and FMP (US) and Tapetide/Upstox (India) market data under `/api/us`,
+  `/api/fmp` and `/api/india`, plus sectors and news digests.
 
 ## Before debugging "no data" problems
+
+On the dev environment, start with the logs: http://localhost:3000/d/folio-logs, and search for the failed request's
+`X-Request-ID`. Provider limits (FMP, Tapetide, Finnhub, Upstox) show there as warnings.
 
 Check that each process was started after the relevant change (`lsof -nP -iTCP:<port> -sTCP:LISTEN`,
 then `ps -o lstart= -p <pid>`). `ng serve` loads `proxy.conf.json` only at startup, and the backends
