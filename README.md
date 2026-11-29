@@ -8,6 +8,24 @@ The **dashboard** and the **US and India watchlist pages** use real backend data
 `core/services/wealth.service.ts`. Login is a UI prototype only; there is no authentication, and every
 backend call acts as user `1`. Nothing on any screen is investment advice.
 
+## Quick start
+
+One command starts the database, the UI and both APIs on Docker Desktop Kubernetes, then opens
+http://localhost:8090. In IntelliJ, click ▶ beside the command below, or run **Start All (Kubernetes)** from the run
+configuration list. GitHub shows no run button, so copy the command into a terminal in this folder.
+
+```bash
+bash scripts/folio-pro.sh start k8s
+```
+
+Run it again after code changes; it rebuilds and redeploys all three. To stop the app:
+
+```bash
+bash scripts/folio-pro.sh stop k8s
+```
+
+A new machine needs the [one-time setup](#start-everything-with-one-click) first.
+
 ## Screens
 
 | Route | Screen | Data |
@@ -252,15 +270,19 @@ Enable Kubernetes in Docker Desktop (Settings → Kubernetes), then create each 
 
 ```bash
 kubectl config use-context docker-desktop
-bash scripts/deploy-local-k8s.sh            # optional image tag, default "local"
+bash scripts/deploy-local-k8s.sh            # optional image tag, default "local-<date and time>"
 kubectl get pods,services -n dev
 kubectl logs -n dev deployment/folio-pro-ui
 ```
 
+Every run tags the images with the date and time, because the cluster can keep running its cached copy of a reused
+tag. If you pass a tag, use a new one each time. Earlier images stay on the Mac; list them with `docker images`.
+
 The script builds the three images, deploys each backend with its own `scripts/deploy-local-k8s.sh` (secret,
 rollout, readiness check), deploys `k8s/` (namespace `dev`, Deployment, `LoadBalancer` Service on port 8090, which
 Docker Desktop publishes on localhost, so no ingress controller is needed) and checks one call to each backend
-through nginx. It refuses to run unless the kubectl context is `docker-desktop`. Remove everything with
+through nginx, sending an `Origin` header as a browser does. It refuses to run unless the kubectl context is
+`docker-desktop`. Remove everything with
 `kubectl delete namespace dev`.
 
 The Admin page's folio-market-feed-svc Swagger link opens `http://localhost:8082`; on Kubernetes run

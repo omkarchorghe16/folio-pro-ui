@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Builds and deploys all of Folio Pro (both backends and this UI) to Docker Desktop Kubernetes, namespace "dev".
 #
-#   bash scripts/deploy-local-k8s.sh [image-tag]     # tag defaults to "local"
+#   bash scripts/deploy-local-k8s.sh [image-tag]     # tag defaults to "local-<date and time>"
+#
+# Each run needs a new tag: the manifests pull only missing images (IfNotPresent), so the cluster can keep running
+# its cached copy of a reused tag instead of the new build.
 #
 # Needs the sibling repositories ../folio-portfolio-api and ../folio-market-feed-svc, and their ignored secret
 # files: ../folio-portfolio-api/application-k8s.env and ../folio-market-feed-svc/application-secrets.yml.
@@ -9,7 +12,7 @@
 # http://localhost:8090 (LoadBalancer service).
 set -euo pipefail
 
-tag="${1:-local}"
+tag="${1:-local-$(date +%Y%m%d%H%M%S)}"
 if [[ $# -gt 1 || ! $tag =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
   printf 'Usage: bash scripts/deploy-local-k8s.sh [local-image-tag]\n' >&2
   exit 2
@@ -101,11 +104,13 @@ for _ in {1..30}; do
   sleep 1
 done
 
-# The UI, then one read-only call through nginx to each backend.
+# The UI, then one read-only call through nginx to each backend. The Origin header makes the backends apply their
+# CORS check, as they do for the browser's requests.
 for path in / /api/v1/watchlists?market=USA /api/digest/health; do
   passed=false
   for _ in {1..15}; do
-    if curl --connect-timeout 2 --max-time 10 --fail --silent --output /dev/null "http://127.0.0.1:18090${path}"; then
+    if curl --connect-timeout 2 --max-time 10 --fail --silent --output /dev/null \
+      --header 'Origin: http://127.0.0.1:18090' "http://127.0.0.1:18090${path}"; then
       passed=true
       break
     fi
