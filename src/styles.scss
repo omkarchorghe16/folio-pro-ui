@@ -220,6 +220,11 @@ app-dashboard {
   .industry-list li.research-error { margin:4px 0; font-size:.72rem; }
   .breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; color:var(--muted); font-size:.8rem; }
   .breadcrumb strong { color:var(--text); }
+  .ticker-check { display:inline-flex; align-items:center; gap:4px; margin-left:6px; color:var(--check,#4cd197); font-size:.72rem; font-weight:700; text-transform:none; }
+  .ticker-check[data-status="OTHER_COMPANY"] { --check:#f2ca63; }
+  .ticker-check[data-status="NOT_LISTED"] { --check:#b9b9c3; }
+  .ticker-note { margin:10px 0 0; }
+  .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .industry-link { padding:0; border:0; background:transparent; color:#9dc0ff; font:inherit; text-align:left; }
   .industry-link:hover { text-decoration:underline; }
   .list-heading { padding:8px 7px 3px; color:var(--accent); font-size:.64rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
@@ -389,7 +394,7 @@ app-dashboard {
     .level i:first-child,.level[data-level="MEDIUM"] i:nth-child(2),.level[data-level="HIGH"] i { background:currentColor; }
     .players { color:#1d4f9c; }
     .group-title,.group-title[data-group="competition"] { color:#3d3a8c; }
-    .swot-grid h4,.level,.effect,.outlook,.age-badge { filter:brightness(.7); }
+    .swot-grid h4,.level,.effect,.outlook,.age-badge,.ticker-check { filter:brightness(.7); }
     .ticker,.position,.rating,.industry-link { color:#16161a; }
     app-donut-chart text { fill:#16161a; }
   }

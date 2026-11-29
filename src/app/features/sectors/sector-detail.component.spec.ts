@@ -138,6 +138,24 @@ describe('SectorDetailComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.industry-link')).toHaveLength(1);
   });
 
+  it('warns about a ticker that belongs to another company', () => {
+    const companies = [
+      { name: 'SkyWater', symbol: 'SKYW', role: null }, { name: 'GlobalFoundries', symbol: 'GFS', role: null },
+    ];
+    const tickerChecks = [
+      { name: 'SkyWater', symbol: 'SKYW', status: 'OTHER_COMPANY' as const, listedName: 'SkyWest, Inc.' },
+      { name: 'GlobalFoundries', symbol: 'GFS', status: 'MATCH' as const, listedName: 'GlobalFoundries Inc.' },
+    ];
+    http.expectOne(READ).flush(state({
+      analyses: [{ ...analysis, content: { ...analysis.content, companies }, tickerChecks }],
+    }));
+    fixture.detectChanges();
+
+    const badges = Array.from(fixture.nativeElement.querySelectorAll('.ticker-check'),
+      (badge) => (badge as Element).textContent!.replace(/\s+/g, ' ').trim());
+    expect(badges).toEqual(['⚠Listed as SkyWest, Inc.', '✓Matches the symbol list']);
+  });
+
   it('does not ask again by itself after a failure', () => {
     http.expectOne(READ).flush(state({ failures: [{ provider: 'GEMINI', message: 'Gemini request failed' }] }));
     fixture.detectChanges();

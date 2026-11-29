@@ -1,7 +1,10 @@
-import { SectorAnalysisContent, SectorCompetition, SectorOutlook } from '../../core/models/sector-research.models';
+import {
+  SectorAnalysisContent, SectorCompetition, SectorOutlook, TickerCheck,
+} from '../../core/models/sector-research.models';
 import {
   BUCKET_NAMES, CYCLE_NAMES, FORCE_NAMES, LEVELS, LEVEL_NAMES, NATURE_NAMES, POSITION_NAMES, STAGE_NAMES,
 } from './sector-labels';
+import { findTickerCheck, tickerVerdict } from './ticker-badge.component';
 
 /** Browsers may stop in the middle of a long text, so it is spoken in pieces no longer than this. */
 export const MAX_CHUNK_LENGTH = 220;
@@ -14,7 +17,13 @@ type Part = string | null | undefined;
  * What is read aloud: the text and tables of an analysis, in page order. Charts and the value chain diagram are left
  * out.
  */
-export function toNarration(sectorName: string, content: SectorAnalysisContent): string[] {
+export function toNarration(
+  sectorName: string, content: SectorAnalysisContent, tickerChecks: readonly TickerCheck[] = [],
+): string[] {
+  const warningFor = (name: string, symbol: string | null) => {
+    const check = findTickerCheck(tickerChecks, name, symbol ?? '');
+    return check && check.status !== 'MATCH' && `Ticker warning: ${tickerVerdict(check)}`;
+  };
   const lines = [
     sentence(`${sectorName} analysis. These are AI-generated estimates and can be wrong`),
     ...section('Overview', [content.summary]),
@@ -23,7 +32,8 @@ export function toNarration(sectorName: string, content: SectorAnalysisContent):
     ...section('Industries in this sector', content.industries.map((industry) =>
       join(industry.name, industry.description, `Outlook: ${OUTLOOK_WORDS[industry.outlook]}`))),
     ...section('Leading companies', content.companies.map((company) =>
-      join(company.name, company.symbol && `Ticker ${company.symbol}`, company.role))),
+      join(company.name, company.symbol && `Ticker ${company.symbol}`, warningFor(company.name, company.symbol),
+        company.role))),
     ...section('Growth drivers', content.growthDrivers.map((point) => join(point.title, point.detail))),
     ...section('Risks', content.risks.map((point) => join(point.title, point.detail))),
     ...section('Strengths', content.swot.strengths),
@@ -32,13 +42,15 @@ export function toNarration(sectorName: string, content: SectorAnalysisContent):
     ...section('Threats', content.swot.threats),
     ...section('Policy and developments', content.developments.map((event) =>
       join(event.period, event.title, event.detail))),
-    ...(content.competition ? narrateCompetition(content.competition) : []),
+    ...(content.competition ? narrateCompetition(content.competition, warningFor) : []),
     ...(content.outlook ? narrateOutlook(content.outlook) : []),
   ];
   return lines.flatMap(toChunks);
 }
 
-function narrateCompetition(data: SectorCompetition): string[] {
+function narrateCompetition(
+  data: SectorCompetition, warningFor: (name: string, symbol: string | null) => string | false | undefined,
+): string[] {
   return [
     ...section('Global landscape', [data.globalComparison, ...data.countries.map((country) => join(
       country.country,
@@ -53,6 +65,7 @@ function narrateCompetition(data: SectorCompetition): string[] {
       join(`${FORCE_NAMES[force.force]}: ${LEVEL_NAMES[force.rating]}`, force.reason))]),
     ...section('Competitive positions', data.competitors.map((company) => join(
       company.name,
+      warningFor(company.name, company.symbol) || null,
       company.position && `Position: ${POSITION_NAMES[company.position]}`,
       company.marketSharePercent !== null && `Estimated market share ${company.marketSharePercent} percent`,
       company.businessModel && `Business model: ${company.businessModel}`,

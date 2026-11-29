@@ -173,7 +173,19 @@ export interface SectorOutlook {
   } | null;
 }
 
+/** Whether a company and ticker written by the AI agree with the official symbol list. */
+export interface TickerCheck {
+  /** As the analysis writes them. */
+  name: string;
+  symbol: string;
+  status: 'MATCH' | 'OTHER_COMPANY' | 'NOT_LISTED';
+  /** The list's name for the ticker; null when it is not listed. */
+  listedName: string | null;
+}
+
 export interface SectorAnalysis {
+  /** Absent from an older service. */
+  tickerChecks?: TickerCheck[];
   provider: AiProvider;
   model: string;
   generatedAt: string;

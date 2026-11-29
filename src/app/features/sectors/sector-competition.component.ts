@@ -1,15 +1,16 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { SectorCompetition } from '../../core/models/sector-research.models';
+import { SectorCompetition, TickerCheck } from '../../core/models/sector-research.models';
 import { DonutChartComponent } from './donut-chart.component';
 import { FORCE_NAMES, LEVEL_NAMES, POSITION_NAMES } from './sector-labels';
 import { toCostSegments, toCountryBars } from './sector-charts';
+import { TickerBadgeComponent } from './ticker-badge.component';
 
 /** Global landscape, competition, profitability and costs. Styles: styles.scss. */
 @Component({
   selector: 'app-sector-competition',
   standalone: true,
-  imports: [DecimalPipe, DonutChartComponent],
+  imports: [DecimalPipe, DonutChartComponent, TickerBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p id="section-competition" class="group-title wide" data-group="competition">Competition and global landscape</p>
@@ -74,7 +75,10 @@ import { toCostSegments, toCountryBars } from './sector-charts';
             <th scope="col">Negative</th></tr></thead>
           <tbody>
             @for (company of data().competitors; track $index) {
-              <tr><th scope="row">{{ company.name }}<small>{{ company.symbol }}</small></th>
+              <tr><th scope="row">{{ company.name }}
+                <small>@if (company.symbol) {
+                  <app-ticker-badge [name]="company.name" [symbol]="company.symbol" [checks]="tickerChecks()" />
+                }</small></th>
                 <td>@if (company.position) {
                   <span class="position" [attr.data-position]="company.position">{{ positionNames[company.position] }}</span>
                 } @else { — }</td>
@@ -112,6 +116,7 @@ import { toCostSegments, toCountryBars } from './sector-charts';
 })
 export class SectorCompetitionComponent {
   readonly data = input.required<SectorCompetition>();
+  readonly tickerChecks = input<readonly TickerCheck[]>([]);
   readonly forceNames = FORCE_NAMES;
   readonly levelNames = LEVEL_NAMES;
   readonly positionNames = POSITION_NAMES;

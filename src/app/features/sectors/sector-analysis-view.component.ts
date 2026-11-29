@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { SectorAnalysisContent } from '../../core/models/sector-research.models';
+import { SectorAnalysisContent, TickerCheck } from '../../core/models/sector-research.models';
 import { SectorChartsComponent } from './sector-charts.component';
 import { SectorCompetitionComponent } from './sector-competition.component';
 import { SectorOutlookComponent } from './sector-outlook.component';
+import { TickerBadgeComponent } from './ticker-badge.component';
 
 const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '▼ Negative' } as const;
 
@@ -10,7 +11,7 @@ const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '
 @Component({
   selector: 'app-sector-analysis-view',
   standalone: true,
-  imports: [SectorChartsComponent, SectorCompetitionComponent, SectorOutlookComponent],
+  imports: [SectorChartsComponent, SectorCompetitionComponent, SectorOutlookComponent, TickerBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section id="section-overview" class="card research-card wide overview">
@@ -61,10 +62,14 @@ const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '
           <thead><tr><th scope="col">Company</th><th scope="col">Ticker</th><th scope="col">Role</th></tr></thead>
           <tbody>
             @for (company of content().companies; track $index) {
-              <tr><td>{{ company.name }}</td><td>@if (company.symbol) { <span class="ticker">{{ company.symbol }}</span> } @else { — }</td><td>{{ company.role || '—' }}</td></tr>
+              <tr><td>{{ company.name }}</td><td><app-ticker-badge [name]="company.name" [symbol]="company.symbol" [checks]="tickerChecks()" /></td><td>{{ company.role || '—' }}</td></tr>
             }
           </tbody>
         </table></div>
+        @if (tickerChecks().length) {
+          <p class="research-note ticker-note">Tickers are compared with the official symbol list: ✓ matches, ⚠ belongs to
+            another company, ? not listed. Only the name and ticker are checked, not the figures.</p>
+        }
       </section>
     }
     @for (list of pointLists(); track list.title) {
@@ -95,13 +100,16 @@ const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '
         </ol>
       </section>
     }
-    @if (content().competition; as competition) { <app-sector-competition [data]="competition" /> }
+    @if (content().competition; as competition) {
+      <app-sector-competition [data]="competition" [tickerChecks]="tickerChecks()" />
+    }
     @if (content().outlook; as outlook) { <app-sector-outlook [data]="outlook" /> }
   `,
 })
 export class SectorAnalysisViewComponent {
   readonly content = input.required<SectorAnalysisContent>();
   readonly industryNames = input<readonly string[]>([]);
+  readonly tickerChecks = input<readonly TickerCheck[]>([]);
   readonly openIndustry = output<string>();
   readonly outlooks = OUTLOOKS;
 

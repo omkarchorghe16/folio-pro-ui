@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
-import { ResearchMarket, SectorAnalysisContent } from '../../core/models/sector-research.models';
+import { ResearchMarket, SectorAnalysisContent, TickerCheck } from '../../core/models/sector-research.models';
 import { toNarration } from './sector-narration';
 
 type Playback = 'idle' | 'playing' | 'paused';
@@ -52,6 +52,7 @@ export class SectorAudioComponent {
   readonly market = input.required<ResearchMarket>();
   readonly sectorName = input.required<string>();
   readonly content = input.required<SectorAnalysisContent>();
+  readonly tickerChecks = input<readonly TickerCheck[]>([]);
 
   readonly isSupported = typeof globalThis.speechSynthesis !== 'undefined'
     && typeof globalThis.SpeechSynthesisUtterance !== 'undefined';
@@ -59,7 +60,7 @@ export class SectorAudioComponent {
   readonly error = signal('');
   readonly rates = SPEECH_RATES;
   readonly rate = signal(readSavedRate());
-  private readonly chunks = computed(() => toNarration(this.sectorName(), this.content()));
+  private readonly chunks = computed(() => toNarration(this.sectorName(), this.content(), this.tickerChecks()));
   private readonly position = signal(0);
   readonly progress = computed(() => Math.round((this.position() / Math.max(this.chunks().length, 1)) * 100));
 

@@ -52,7 +52,8 @@ export type SavedAnalyses = Pick<ResearchSector, 'savedProviders' | 'lastGenerat
       </div>
       <div class="detail-actions">
         @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
-          <app-sector-audio [market]="market()" [sectorName]="subject().name" [content]="analysis.content" />
+          <app-sector-audio [market]="market()" [sectorName]="subject().name" [content]="analysis.content"
+            [tickerChecks]="analysis.tickerChecks ?? []" />
         }
         <div role="group" aria-label="AI provider of the analysis">
           @for (provider of providers; track provider) {
@@ -92,6 +93,7 @@ export type SavedAnalyses = Pick<ResearchSector, 'savedProviders' | 'lastGenerat
       <app-sector-menu class="section-menu" [sections]="sections()" />
       <div class="analysis-grid">
         <app-sector-analysis-view [content]="analysis.content" [industryNames]="industryNames()"
+          [tickerChecks]="analysis.tickerChecks ?? []"
           (openIndustry)="openIndustry.emit($event)" />
       </div>
     } @else if (state() && !isWriting()) {

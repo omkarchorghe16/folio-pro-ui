@@ -172,6 +172,10 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 - **⬇ Download PDF** opens the browser's print dialog; choose **Save as PDF** as the destination. The PDF holds only the
   report, on white, with the sector, market, age and AI notice; the suggested file name is
   `Sector_Market_Provider_Date`.
+- Each company ticker is compared with the official US or NSE symbol list: **✓** matches, **⚠ Listed as …** when the
+  ticker belongs to another company, **? Not in the symbol list**. Only the name and ticker are checked, not figures.
+  Foreign listings show as not listed, and an unusual spelling of a name can raise a false warning. Listen reads the
+  warnings too.
 - **🔊 Listen** at the top reads the shown analysis aloud, with **Pause**, **Resume**, **Stop**, a speed of 1×, 1.25× or 1.5× (kept in the browser) and the share read so far.
   It reads the text and tables; charts and the value chain diagram are skipped. The browser's own voice is used (Indian
   English for India when the device has it), so it costs nothing; depending on the chosen voice, the browser may send the
