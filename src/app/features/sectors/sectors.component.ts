@@ -2,15 +2,16 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, of, switchMap } from 'rxjs';
+import { catchError, concatMap, map, of, Subject, switchMap } from 'rxjs';
 import { ResearchIndustry, ResearchMarket, ResearchSector } from '../../core/models/sector-research.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { FavoriteSectorsService } from '../../core/services/favorite-sectors.service';
+import { SectorOrderService } from '../../core/services/sector-order.service';
 import { SectorResearchService, researchErrorMessage } from '../../core/services/sector-research.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
 import { SectorDetailComponent } from './sector-detail.component';
-import { moveWithinGroup, orderSectors, readSectorOrder, saveSectorOrder } from './sector-order';
+import { moveWithinGroup, orderSectors } from './sector-order';
 
 const DRAG_SCROLL_EDGE_PIXELS = 36;
 const DRAG_SCROLL_STEP_PIXELS = 12;
@@ -52,14 +53,17 @@ const DRAG_SCROLL_STEP_PIXELS = 12;
                   <button type="button" class="research-button" (click)="loadFavorites()">Try again</button>
                 }</p>
             }
-            @if (customOrder().length) {
+            @if (customOrder()?.length) {
               <button type="button" class="research-button" (click)="resetOrder()">Reset to A–Z</button>
             }
             <p id="reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to move
               a sector within its group.</p>
             <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
             @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange sectors.</p> }
-            @if (orderError()) { <p class="research-error" role="alert">{{ orderError() }}</p> }
+            @if (orderError()) {
+              <p class="research-error" role="alert">{{ orderError() }}
+                <button type="button" class="research-button" (click)="retryOrder()">Try again</button></p>
+            }
             <ul>
               @for (sector of shownSectors(); track sector.id; let index = $index) {
                 @if (shownFavoriteCount() && (index === 0 || index === shownFavoriteCount())) {
@@ -67,7 +71,7 @@ const DRAG_SCROLL_STEP_PIXELS = 12;
                 }
                 <li class="sector-row" [attr.data-row-id]="sector.id" [class.dragging]="sector.id === draggingId()">
                   <button type="button" class="drag-handle" [attr.data-move-id]="sector.id"
-                    [attr.aria-label]="'Move ' + sector.name" aria-describedby="reorder-help" [disabled]="isFiltering()"
+                    [attr.aria-label]="'Move ' + sector.name" aria-describedby="reorder-help" [disabled]="!canReorder()"
                     (pointerdown)="startDrag($event, sector)" (keydown)="moveWithKey($event, sector)">⠿</button>
                   <button type="button" class="favorite-star" [attr.data-sector-id]="sector.id"
                     [attr.aria-label]="'Favorite ' + sector.name" [attr.aria-pressed]="isFavorite(sector.id)"
@@ -152,15 +156,17 @@ export class SectorsComponent implements OnInit {
     const text = this.filter().trim().toLowerCase();
     return this.sectors().filter((sector) => sector.name.toLowerCase().includes(text));
   });
-  /** The ids in the order the user arranged; empty for A to Z. */
-  readonly customOrder = signal<number[]>(readSectorOrder('US'));
+  /** The ids in the order the user arranged, empty for A to Z; null until the saved order is loaded. */
+  readonly customOrder = signal<number[] | null>(null);
   readonly draggingId = signal<number | null>(null);
   readonly announcement = signal('');
   readonly orderError = signal('');
   readonly isFiltering = computed(() => !!this.filter().trim());
+  /** Moving before the saved order is loaded would overwrite it. */
+  readonly canReorder = computed(() => !!this.customOrder() && !this.isFiltering());
   /** Favorites first; each group is in the user's order. */
   readonly shownSectors = computed(() => {
-    const ordered = orderSectors(this.matchingSectors(), this.customOrder());
+    const ordered = orderSectors(this.matchingSectors(), this.customOrder() ?? []);
     return [
       ...ordered.filter((sector) => this.isFavorite(sector.id)),
       ...ordered.filter((sector) => !this.isFavorite(sector.id)),
@@ -174,6 +180,9 @@ export class SectorsComponent implements OnInit {
   private readonly load$ = new Subject<ResearchMarket>();
   private readonly favoriteSectorsService = inject(FavoriteSectorsService);
   private readonly favorites$ = new Subject<ResearchMarket>();
+  private readonly sectorOrderService = inject(SectorOrderService);
+  private readonly order$ = new Subject<ResearchMarket>();
+  private readonly orderSaves$ = new Subject<{ market: ResearchMarket; sectorIds: number[] }>();
   private readonly industries$ = new Subject<{ sectorId: number; market: ResearchMarket } | null>();
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly injector = inject(Injector);
@@ -205,6 +214,27 @@ export class SectorsComponent implements OnInit {
       )),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((sectorIds) => this.favoriteIds.set(sectorIds && new Set(sectorIds)));
+    this.order$.pipe(
+      switchMap((market) => this.sectorOrderService.getSectorOrder(market).pipe(
+        catchError((error: unknown) => {
+          this.orderError.set(apiErrorMessage(error, 'Your sector order could not be loaded.'));
+          return of(null);
+        }),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((sectorIds) => this.customOrder.set(sectorIds));
+    // One save at a time, so the last move wins. Not ended with the page: a move made just before leaving is still saved.
+    this.orderSaves$.pipe(
+      concatMap(({ market, sectorIds }) => this.sectorOrderService.saveSectorOrder(market, sectorIds).pipe(
+        map(() => ({ market, failure: '' })),
+        catchError((error: unknown) =>
+          of({ market, failure: apiErrorMessage(error, 'The sector order could not be saved.') })),
+      )),
+    ).subscribe(({ market, failure }) => {
+      if (market === this.market()) {
+        this.orderError.set(failure);
+      }
+    });
     this.industries$.pipe(
       // Picking another sector replaces a list that is still loading.
       switchMap((wanted) => !wanted ? of(null) : this.sectorResearchService
@@ -218,6 +248,7 @@ export class SectorsComponent implements OnInit {
     ).subscribe((industries) => this.industries.set(industries ?? []));
     this.loadSectors();
     this.loadFavorites();
+    this.loadOrder();
   }
 
   /** Opens the sector's report, from one of its industries too, and lists its industries. */
@@ -295,8 +326,6 @@ export class SectorsComponent implements OnInit {
     }
     this.endDrag?.(false);
     this.market.set(market);
-    this.customOrder.set(readSectorOrder(market));
-    this.orderError.set('');
     this.announcement.set('');
     this.selected.set(null);
     this.selectedIndustry.set(null);
@@ -306,6 +335,7 @@ export class SectorsComponent implements OnInit {
     this.sectors.set([]);
     this.loadSectors();
     this.loadFavorites();
+    this.loadOrder();
   }
 
   updateFilter(event: Event): void {
@@ -321,7 +351,7 @@ export class SectorsComponent implements OnInit {
 
   /** The mouse, pen or finger drags a sector by its handle; Escape puts it back. */
   startDrag(event: PointerEvent, sector: ResearchSector): void {
-    if (event.button !== 0 || this.isFiltering() || this.endDrag) {
+    if (event.button !== 0 || !this.canReorder() || this.endDrag) {
       return;
     }
     // Keeps the page from selecting text or scrolling under the pointer.
@@ -360,7 +390,7 @@ export class SectorsComponent implements OnInit {
     const group = this.groupOf(sector.id);
     const place = group.findIndex((member) => member.id === sector.id);
     const target = { ArrowUp: place - 1, ArrowDown: place + 1, Home: 0, End: group.length - 1 }[event.key];
-    if (target === undefined || this.isFiltering() || this.endDrag) {
+    if (target === undefined || !this.canReorder() || this.endDrag) {
       return;
     }
     // The keys move the sector instead of scrolling the list.
@@ -374,8 +404,28 @@ export class SectorsComponent implements OnInit {
 
   resetOrder(): void {
     this.customOrder.set([]);
-    this.orderError.set(saveSectorOrder(this.market(), []) ? '' : 'The order could not be saved in this browser.');
+    this.saveOrder();
     this.announcement.set('Sectors are listed from A to Z again.');
+  }
+
+  /** Saves the order shown again, or loads the saved one if that is what failed. */
+  retryOrder(): void {
+    if (this.customOrder()) {
+      this.saveOrder();
+    } else {
+      this.loadOrder();
+    }
+  }
+
+  private loadOrder(): void {
+    this.orderError.set('');
+    this.customOrder.set(null);
+    this.order$.next(this.market());
+  }
+
+  private saveOrder(): void {
+    this.orderError.set('');
+    this.orderSaves$.next({ market: this.market(), sectorIds: this.customOrder() ?? [] });
   }
 
   /** Puts the dragged sector before the first row of its group whose middle is below the pointer. */
@@ -397,7 +447,7 @@ export class SectorsComponent implements OnInit {
   }
 
   private moveSector(sectorId: number, place: number): void {
-    const order = orderSectors(this.sectors(), this.customOrder()).map((sector) => sector.id);
+    const order = orderSectors(this.sectors(), this.customOrder() ?? []).map((sector) => sector.id);
     const group = new Set(this.groupOf(sectorId).map((sector) => sector.id));
     this.customOrder.set(moveWithinGroup(order, group, sectorId, place));
   }
@@ -406,8 +456,7 @@ export class SectorsComponent implements OnInit {
     const group = this.groupOf(sector.id);
     const place = group.findIndex((member) => member.id === sector.id) + 1;
     this.announcement.set(`${sector.name} moved to position ${place} of ${group.length}.`);
-    this.orderError.set(saveSectorOrder(this.market(), this.customOrder())
-      ? '' : 'The order could not be saved in this browser.');
+    this.saveOrder();
   }
 
   /** Scrolls the list while the pointer is near its top or bottom edge. */

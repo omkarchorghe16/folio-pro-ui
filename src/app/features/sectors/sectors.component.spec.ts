@@ -5,11 +5,11 @@ import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { ResearchSector } from '../../core/models/sector-research.models';
-import { readSectorOrder } from './sector-order';
 import { SectorsComponent } from './sectors.component';
 
 const SECTORS = '/api/research/sectors?market=US';
 const FAVORITES = `${environment.apiBaseUrl}/api/v1/users/${environment.currentUserId}/favorite-sectors/us`;
+const ORDER = `${environment.apiBaseUrl}/api/v1/users/${environment.currentUserId}/sector-order/us`;
 
 const sectors: ResearchSector[] = ['Aviation', 'Banking', 'Chemicals']
   .map((name, index) => ({ id: index + 1, name, description: null, builtIn: true, savedProviders: [] }));
@@ -27,7 +27,6 @@ describe('SectorsComponent', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
@@ -49,8 +48,20 @@ describe('SectorsComponent', () => {
     return fixture.nativeElement.querySelector(`button[aria-label="Favorite ${sector}"]`);
   }
 
-  function loadFavorites(sectorIds: number[]): void {
+  function loadFavorites(sectorIds: number[], order: number[] = []): void {
     http.expectOne(FAVORITES).flush({ userId: 1, market: 'US', sectorIds });
+    loadOrder(order);
+  }
+
+  function loadOrder(sectorIds: number[]): void {
+    http.expectOne(ORDER).flush({ userId: 1, market: 'US', sectorIds });
+  }
+
+  /** Answers the save that is under way and returns the order it sent. */
+  function savedOrder(): number[] {
+    const request = http.expectOne({ method: 'PUT', url: ORDER });
+    request.flush(request.request.body);
+    return request.request.body.sectorIds;
   }
 
   it('lists favorite sectors first', () => {
@@ -84,6 +95,7 @@ describe('SectorsComponent', () => {
 
   it('keeps the list usable and the stars off when favorites cannot be loaded', () => {
     http.expectOne(FAVORITES).flush(null, { status: 500, statusText: 'Server Error' });
+    loadOrder([]);
 
     expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
     expect(star('Banking').disabled).toBe(true);
@@ -122,9 +134,45 @@ describe('SectorsComponent', () => {
     pressKey('Chemicals', 'ArrowUp');
     pressKey('Aviation', 'End');
 
+    expect(savedOrder()).toEqual([1, 3, 2]);
+    expect(savedOrder()).toEqual([3, 2, 1]);
     expect(names()).toEqual(['Chemicals', 'Banking', 'Aviation']);
-    expect(readSectorOrder('US')).toEqual([3, 2, 1]);
     expect(fixture.nativeElement.textContent).toContain('Aviation moved to position 3 of 3.');
+  });
+
+  it('shows the saved order, favorites first', () => {
+    loadFavorites([1], [3, 1, 2]);
+
+    expect(names()).toEqual(['Aviation', 'Chemicals', 'Banking']);
+  });
+
+  it('does not rearrange before the saved order is loaded, and can load it again', () => {
+    http.expectOne(FAVORITES).flush({ userId: 1, market: 'US', sectorIds: [] });
+    http.expectOne(ORDER).flush(null, { status: 500, statusText: 'Server Error' });
+
+    expect(handle('Banking').disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Your sector order could not be loaded');
+
+    press('.sector-list button', 'Try again');
+    loadOrder([2]);
+
+    expect(names()).toEqual(['Banking', 'Aviation', 'Chemicals']);
+    expect(handle('Banking').disabled).toBe(false);
+  });
+
+  it('keeps the order shown when saving fails and saves it again on request', () => {
+    loadFavorites([]);
+
+    pressKey('Chemicals', 'Home');
+    http.expectOne({ method: 'PUT', url: ORDER }).flush(null, { status: 500, statusText: 'Server Error' });
+
+    expect(names()).toEqual(['Chemicals', 'Aviation', 'Banking']);
+    expect(fixture.nativeElement.textContent).toContain('could not be saved');
+
+    press('.sector-list button', 'Try again');
+    expect(savedOrder()).toEqual([3, 1, 2]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('could not be saved');
   });
 
   it('keeps favorites and other sectors in their own groups', () => {
@@ -133,6 +181,7 @@ describe('SectorsComponent', () => {
     pressKey('Chemicals', 'Home');
     pressKey('Aviation', 'ArrowUp');
 
+    savedOrder();
     expect(names()).toEqual(['Chemicals', 'Banking', 'Aviation']);
   });
 
@@ -145,7 +194,7 @@ describe('SectorsComponent', () => {
     window.dispatchEvent(pointer('pointerup', 5));
 
     expect(names()).toEqual(['Chemicals', 'Aviation', 'Banking']);
-    expect(readSectorOrder('US')).toEqual([3, 1, 2]);
+    expect(savedOrder()).toEqual([3, 1, 2]);
     expect(fixture.componentInstance.selected()).toBeNull();
   });
 
@@ -160,14 +209,15 @@ describe('SectorsComponent', () => {
     window.dispatchEvent(pointer('pointermove', 80));
 
     expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
-    expect(readSectorOrder('US')).toEqual([]);
   });
 
   it('returns to A to Z on request and cannot rearrange a filtered list', () => {
     loadFavorites([]);
     pressKey('Chemicals', 'Home');
+    savedOrder();
 
     press('.sector-list button', 'Reset to A–Z');
+    expect(savedOrder()).toEqual([]);
     expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
 
     fixture.componentInstance.filter.set('a');

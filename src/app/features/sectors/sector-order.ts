@@ -1,35 +1,3 @@
-import { environment } from '../../../environments/environment';
-import { ResearchMarket } from '../../core/models/sector-research.models';
-
-/** The user's own order of the sector list, kept in this browser per user and market. */
-export function sectorOrderKey(market: ResearchMarket): string {
-  return `folio.sector-order.${environment.currentUserId}.${market}`;
-}
-
-/** Empty when nothing usable is saved or the browser blocks its storage. */
-export function readSectorOrder(market: ResearchMarket): number[] {
-  try {
-    const saved: unknown = JSON.parse(globalThis.localStorage?.getItem(sectorOrderKey(market)) ?? '[]');
-    return Array.isArray(saved) ? saved.filter((id): id is number => Number.isInteger(id)) : [];
-  } catch {
-    return [];
-  }
-}
-
-/** An empty order removes the saved one. False when the browser did not keep it. */
-export function saveSectorOrder(market: ResearchMarket, order: readonly number[]): boolean {
-  try {
-    if (order.length) {
-      globalThis.localStorage.setItem(sectorOrderKey(market), JSON.stringify(order));
-    } else {
-      globalThis.localStorage.removeItem(sectorOrderKey(market));
-    }
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** In the saved order; sectors it does not name, such as new ones, follow in the order given. */
 export function orderSectors<T extends { id: number }>(sectors: readonly T[], order: readonly number[]): T[] {
   const place = new Map(order.map((id, index) => [id, index]));
