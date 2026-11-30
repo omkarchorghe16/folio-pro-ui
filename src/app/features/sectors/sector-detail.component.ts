@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, output, signal, viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, of, switchMap, tap } from 'rxjs';
@@ -16,8 +16,6 @@ import { SectorAudioComponent } from './sector-audio.component';
 import { SectorMenuComponent } from './sector-menu.component';
 import { printAs, toPdfFileName } from './sector-pdf';
 import { listSections } from './sector-sections';
-
-export type SavedAnalyses = Pick<ResearchSector, 'savedProviders' | 'lastGeneratedAt'>;
 
 /**
  * One sector: shows the saved Gemini or Groq analysis. An AI provider is called only when the sector has no saved
@@ -52,8 +50,7 @@ export type SavedAnalyses = Pick<ResearchSector, 'savedProviders' | 'lastGenerat
       </div>
       <div class="detail-actions">
         @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
-          <app-sector-audio [market]="market()" [sectorName]="subject().name" [content]="analysis.content"
-            [tickerChecks]="analysis.tickerChecks ?? []" />
+          <app-sector-audio [market]="market()" [sectorName]="subject().name" [report]="reportElement()?.nativeElement" />
         }
         <div role="group" aria-label="AI provider of the analysis">
           @for (provider of providers; track provider) {
@@ -91,7 +88,7 @@ export type SavedAnalyses = Pick<ResearchSector, 'savedProviders' | 'lastGenerat
           : 'This analysis lacks the ' + extraSections() + ' sections. Fetch new to ask for them.' }}</p>
       }
       <app-sector-menu class="section-menu" [sections]="sections()" />
-      <div class="analysis-grid">
+      <div #report class="analysis-grid">
         <app-sector-analysis-view [content]="analysis.content" [industryNames]="industryNames()"
           [tickerChecks]="analysis.tickerChecks ?? []"
           (openIndustry)="openIndustry.emit($event)" />
@@ -109,8 +106,6 @@ export class SectorDetailComponent implements OnInit {
   readonly industry = input<ResearchIndustry | null>(null);
   /** The sector's saved industries: a report's industry cards with these names open their own report. */
   readonly industryNames = input<readonly string[]>([]);
-  /** The providers with a saved analysis, whenever that is known. */
-  readonly savedChange = output<SavedAnalyses>();
   readonly openIndustry = output<string>();
   readonly back = output<void>();
 
@@ -126,6 +121,8 @@ export class SectorDetailComponent implements OnInit {
   readonly shown = computed(() => this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
   readonly subject = computed(() => this.industry() ?? this.sector());
   readonly extraSections = computed(() => (this.industry() ? 'competition' : 'competition and outlook'));
+  /** What the Listen button reads. */
+  readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));
   readonly sections = computed(() => {
     const analysis = this.shown();
@@ -209,10 +206,5 @@ export class SectorDetailComponent implements OnInit {
 
   private show(state: SectorAnalyses): void {
     this.state.set(state);
-    this.savedChange.emit({
-      savedProviders: state.analyses.map((analysis) => analysis.provider),
-      lastGeneratedAt: state.analyses.map((analysis) => analysis.generatedAt)
-        .sort((first, second) => Date.parse(second) - Date.parse(first))[0] ?? null,
-    });
   }
 }

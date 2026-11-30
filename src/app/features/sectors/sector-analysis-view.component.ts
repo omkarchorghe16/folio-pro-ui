@@ -45,7 +45,7 @@ const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '
       </section>
     }
     @if (content().valueChain.length) {
-      <section id="section-value-chain" class="card research-card wide">
+      <section id="section-value-chain" class="card research-card wide" data-narration="skip">
         <h3>Value chain</h3>
         <ol class="value-chain">
           @for (stage of content().valueChain; track $index) {
@@ -67,7 +67,7 @@ const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '
           </tbody>
         </table></div>
         @if (tickerChecks().length) {
-          <p class="research-note ticker-note">Tickers are compared with the official symbol list: ✓ matches, ⚠ belongs to
+          <p class="research-note ticker-note" data-narration="skip">Tickers are compared with the official symbol list: ✓ matches, ⚠ belongs to
             another company, ? not listed. Only the name and ticker are checked, not the figures.</p>
         }
       </section>

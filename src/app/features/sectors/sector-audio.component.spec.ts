@@ -1,45 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SectorAnalysisContent } from '../../core/models/sector-research.models';
 import { SPEECH_RATE_KEY, SectorAudioComponent } from './sector-audio.component';
-import { MAX_CHUNK_LENGTH, toChunks, toNarration } from './sector-narration';
-
-const content: SectorAnalysisContent = {
-  summary: 'Banks lend money', businessModel: null, keyMetrics: [],
-  marketSize: { unit: 'USD bn', points: [{ year: 2025, value: 987, forecast: false }] },
-  segments: [{ name: 'Chart only segment', sharePercent: 40 }], industries: [],
-  valueChain: [{ stage: 'Diagram only stage', description: null, players: [] }],
-  companies: [{ name: 'Sample Bank', symbol: 'SMP', role: null }], growthDrivers: [], risks: [],
-  swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] }, developments: [], competition: null,
-  outlook: null,
-};
-
-describe('sector narration', () => {
-  it('reads text and tables but not charts or diagrams', () => {
-    const text = toNarration('Banking', content).join(' ');
-
-    expect(text).toContain('Overview. Banks lend money.');
-    expect(text).toContain('Sample Bank. Ticker SMP.');
-    expect(text).not.toContain('Chart only segment');
-    expect(text).not.toContain('Diagram only stage');
-    expect(text).not.toContain('987');
-    expect(text).not.toContain('Growth drivers');
-  });
-
-  it('cuts long text into short pieces without losing words', () => {
-    const long = `${'word '.repeat(60).trim()}. ${'next '.repeat(60).trim()}.`;
-
-    const chunks = toChunks(long);
-
-    expect(chunks.every((chunk) => chunk.length <= MAX_CHUNK_LENGTH)).toBe(true);
-    expect(chunks.join(' ')).toBe(long);
-  });
-});
+import { READING_CLASS, WORD_HIGHLIGHT } from './reading-highlight';
 
 class FakeUtterance {
   lang = '';
   rate = 1;
   onend: (() => void) | null = null;
+  onboundary: ((event: { name: string; charIndex: number; charLength?: number }) => void) | null = null;
   onerror: (() => void) | null = null;
   constructor(readonly text: string) {}
 }
@@ -47,6 +15,8 @@ class FakeUtterance {
 describe('SectorAudioComponent', () => {
   let fixture: ComponentFixture<SectorAudioComponent>;
   let spoken: FakeUtterance[];
+  let report: HTMLElement;
+  const highlights = new Map<string, { ranges: Range[] }>();
   const synthesis = { speak: vi.fn((utterance: FakeUtterance) => spoken.push(utterance)), cancel: vi.fn() };
 
   beforeEach(() => {
@@ -56,16 +26,28 @@ describe('SectorAudioComponent', () => {
     localStorage.removeItem(SPEECH_RATE_KEY);
     vi.stubGlobal('speechSynthesis', synthesis);
     vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
+    highlights.clear();
+    vi.stubGlobal('CSS', { highlights });
+    vi.stubGlobal('Highlight', class {
+      readonly ranges: Range[];
+      constructor(...ranges: Range[]) {
+        this.ranges = ranges;
+      }
+    });
+    report = document.createElement('div');
+    report.innerHTML = '<h3>Overview</h3><p>Banks lend money</p>';
+    document.body.append(report);
     fixture = TestBed.createComponent(SectorAudioComponent);
     fixture.componentRef.setInput('market', 'INDIA');
     fixture.componentRef.setInput('sectorName', 'Banking');
-    fixture.componentRef.setInput('content', content);
+    fixture.componentRef.setInput('report', report);
     fixture.detectChanges();
   });
 
   afterEach(() => {
     // Destroyed while the fake voice is still there.
     fixture.destroy();
+    report.remove();
     vi.unstubAllGlobals();
   });
 
@@ -130,6 +112,34 @@ describe('SectorAudioComponent', () => {
     click('Listen');
 
     expect(spoken[0].rate).toBe(1.25);
+  });
+
+  function highlightedWord(): string | undefined {
+    return highlights.get(WORD_HIGHLIGHT)?.ranges.map((range) => range.toString()).join('');
+  }
+
+  it('marks the paragraph being read and highlights each word the voice reports', () => {
+    click('Listen');
+    spoken[0].onend!();
+    spoken[1].onend!();
+
+    spoken[2].onboundary!({ name: 'word', charIndex: 6 });
+
+    expect(report.querySelector('p')!.classList).toContain(READING_CLASS);
+    expect(report.querySelector('h3')!.classList).not.toContain(READING_CLASS);
+    expect(highlightedWord()).toBe('lend');
+  });
+
+  it('keeps the highlight while paused and removes it on Stop', () => {
+    click('Listen');
+    spoken[0].onend!();
+    click('Pause');
+    expect(report.querySelector('h3')!.classList).toContain(READING_CLASS);
+
+    click('Stop');
+
+    expect(report.querySelector(`.${READING_CLASS}`)).toBeNull();
+    expect(highlights.size).toBe(0);
   });
 
   it('stops the voice when the analysis is closed', () => {

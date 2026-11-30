@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
-import { ResearchMarket, SectorAnalysisContent, TickerCheck } from '../../core/models/sector-research.models';
-import { toNarration } from './sector-narration';
+import { ResearchMarket } from '../../core/models/sector-research.models';
+import { ReadingHighlight } from './reading-highlight';
+import { ReadingChunk, collectReading } from './sector-reading';
 
 type Playback = 'idle' | 'playing' | 'paused';
 
@@ -9,9 +10,9 @@ export const SPEECH_RATES: readonly number[] = [1, 1.25, 1.5];
 export const SPEECH_RATE_KEY = 'folio.sector-audio-rate';
 
 /**
- * Reads an analysis aloud with the browser's own voice. Pausing stops the voice and resuming repeats the current piece,
- * because the browser's pause does not work with every voice. The parent creates one per analysis shown; leaving it
- * stops the voice.
+ * Reads the report on screen aloud with the browser's own voice and highlights the place being read. Pausing stops the
+ * voice and resuming repeats the current piece, because the browser's pause does not work with every voice. The parent
+ * creates one per analysis shown; leaving it stops the voice.
  */
 @Component({
   selector: 'app-sector-audio',
@@ -51,8 +52,8 @@ export const SPEECH_RATE_KEY = 'folio.sector-audio-rate';
 export class SectorAudioComponent {
   readonly market = input.required<ResearchMarket>();
   readonly sectorName = input.required<string>();
-  readonly content = input.required<SectorAnalysisContent>();
-  readonly tickerChecks = input<readonly TickerCheck[]>([]);
+  /** The element that holds the report; its text is what gets read. */
+  readonly report = input<Element | undefined>();
 
   readonly isSupported = typeof globalThis.speechSynthesis !== 'undefined'
     && typeof globalThis.SpeechSynthesisUtterance !== 'undefined';
@@ -60,9 +61,11 @@ export class SectorAudioComponent {
   readonly error = signal('');
   readonly rates = SPEECH_RATES;
   readonly rate = signal(readSavedRate());
-  private readonly chunks = computed(() => toNarration(this.sectorName(), this.content(), this.tickerChecks()));
+  /** Taken from the page when reading starts from the beginning. */
+  private readonly chunks = signal<ReadingChunk[]>([]);
   private readonly position = signal(0);
   readonly progress = computed(() => Math.round((this.position() / Math.max(this.chunks().length, 1)) * 100));
+  private readonly highlight = new ReadingHighlight();
 
   /**
    * The piece being spoken; events of any other are ignored. Holding it also stops a browser from dropping it and never
@@ -77,6 +80,7 @@ export class SectorAudioComponent {
       globalThis.addEventListener('pagehide', silence);
       inject(DestroyRef).onDestroy(() => {
         globalThis.removeEventListener('pagehide', silence);
+        this.highlight.clear();
         if (this.playback() !== 'idle') {
           this.silence();
         }
@@ -86,6 +90,13 @@ export class SectorAudioComponent {
 
   /** Starts at the beginning, or where it was paused. */
   play(): void {
+    const report = this.report();
+    if (!report) {
+      return;
+    }
+    if (this.playback() === 'idle') {
+      this.chunks.set(collectReading(this.sectorName(), report));
+    }
     this.error.set('');
     this.silence();
     this.playback.set('playing');
@@ -112,15 +123,22 @@ export class SectorAudioComponent {
   }
 
   private speakFrom(position: number): void {
-    const text = this.chunks()[position];
-    if (text === undefined) {
+    const chunk = this.chunks()[position];
+    if (chunk === undefined) {
       this.finish();
       return;
     }
     this.position.set(position);
-    const utterance = new SpeechSynthesisUtterance(text);
+    this.highlight.showChunk(chunk);
+    const utterance = new SpeechSynthesisUtterance(chunk.text);
     utterance.lang = this.market() === 'INDIA' ? 'en-IN' : 'en-US';
     utterance.rate = this.rate();
+    // Not every voice reports its words; the sentence stays highlighted then.
+    utterance.onboundary = (event) => {
+      if (this.current === utterance && event.name !== 'sentence') {
+        this.highlight.showWord(chunk, event.charIndex, event.charLength);
+      }
+    };
     utterance.onend = () => {
       if (this.current === utterance) {
         this.speakFrom(position + 1);
@@ -142,6 +160,7 @@ export class SectorAudioComponent {
   }
 
   private finish(): void {
+    this.highlight.clear();
     this.position.set(0);
     this.playback.set('idle');
   }

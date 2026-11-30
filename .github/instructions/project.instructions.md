@@ -27,8 +27,9 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   without one, or **Fetch new** may call AI. Show analysis values as text, never as HTML, and keep the notice that
   figures are AI estimates. Its shared styles are the "Sectors page" block in `styles.scss`; keep the order
   of the chart colors in `sector-charts.ts` (checked for color blindness) and never state something by color alone. A new
-  report section needs an `id` and an entry in `sector-sections.ts`, and must read well in the print rules. A new text or table section also needs
-  a place in `sector-narration.ts` (read aloud); charts and diagrams are left out.
+  report section needs an `id` and an entry in `sector-sections.ts`, and must read well in the print rules.
+  Listen reads the text on screen (`sector-reading.ts`) so it can be highlighted: mark charts and diagrams
+  `data-narration="skip"`.
 - There is no authentication; the user ID is `environment.currentUserId` (1).
 - Dashboard: US and India amounts are never converted or added together. Stock holdings are valued in the browser
   (`holding-calculations.ts`) and stay out of the monthly net worth.

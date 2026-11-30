@@ -164,9 +164,9 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 - An analysis has an overview, key figures, market size, segment shares and industry growth charts, industries, a value
   chain diagram, companies, growth drivers, risks, SWOT and developments. The service saves it as JSON and the app
   draws it; sections without data are left out.
-- Beside the sector name, and under it in the list, the age of the saved analysis is shown (such as *2 weeks old*):
-  green under 7 days, amber under 30, red from 30 days with *Fetch new recommended*. The header also gives the date it
-  was last updated; the list shows the age of the newest of a sector's saved analyses.
+- Beside the name of the shown report, the age of its saved analysis is shown (such as *2 weeks old*): green under 7
+  days, amber under 30, red from 30 days with *Fetch new recommended*, with the date it was last updated. The left list
+  shows names only.
 - A menu (*Overview*, *Charts*, *Industries*, … *Outlook*) stays on top while the report scrolls, marks the section being
   read and jumps to a picked one. The whole report is always shown, so scrolling alone works too.
 - **⬇ Download PDF** opens the browser's print dialog; choose **Save as PDF** as the destination. The PDF holds only the
@@ -176,7 +176,9 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   ticker belongs to another company, **? Not in the symbol list**. Only the name and ticker are checked, not figures.
   Foreign listings show as not listed, and an unusual spelling of a name can raise a false warning. Listen reads the
   warnings too.
-- **🔊 Listen** at the top reads the shown analysis aloud, with **Pause**, **Resume**, **Stop**, a speed of 1×, 1.25× or 1.5× (kept in the browser) and the share read so far.
+- **🔊 Listen** at the top reads the shown analysis aloud, highlighting where it is (an outline around the card or row,
+  a tint on the sentence and a marked, underlined word; the page scrolls along; voices that do not report words, such
+  as some online Chrome voices, show the sentence only), with **Pause**, **Resume**, **Stop**, a speed of 1×, 1.25× or 1.5× (kept in the browser) and the share read so far.
   It reads the text and tables; charts and the value chain diagram are skipped. The browser's own voice is used (Indian
   English for India when the device has it), so it costs nothing; depending on the chosen voice, the browser may send the
   text to its vendor. Switching sector, provider or page stops it.

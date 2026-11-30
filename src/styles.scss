@@ -228,14 +228,11 @@ app-dashboard {
   .industry-link { padding:0; border:0; background:transparent; color:#9dc0ff; font:inherit; text-align:left; }
   .industry-link:hover { text-decoration:underline; }
   .list-heading { padding:8px 7px 3px; color:var(--accent); font-size:.64rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
-  .sector-list small { color:var(--muted); font-size:.66rem; }
-  .sector-list .age-badge { justify-self:start; padding:1px 7px; font-size:.62rem; }
   .title-line { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
   .age-badge { border:1px solid color-mix(in srgb,var(--tone) 55%,transparent); border-radius:99px; padding:3px 10px; background:color-mix(in srgb,var(--tone) 14%,transparent); color:var(--tone); font-size:.72rem; font-weight:600; }
   .age-badge[data-freshness="fresh"] { --tone:#4cd197; }
   .age-badge[data-freshness="aging"] { --tone:#f2ca63; }
   .age-badge[data-freshness="old"] { --tone:#f28a92; }
-  .sector-list .age-badge[data-freshness] { color:var(--tone); }
   .detail-header .updated { font-size:.72rem; }
   .sector-detail { min-width:0; }
   .detail-header { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
@@ -399,3 +396,9 @@ app-dashboard {
     app-donut-chart text { fill:#16161a; }
   }
 }
+
+/* The place Listen is reading. */
+.sectors-page .is-being-read { outline:2px solid var(--accent); outline-offset:3px; border-radius:4px; }
+::highlight(narration-sentence) { background-color:#f2ca6338; }
+::highlight(narration-word) { background-color:#f2ca63; color:#16161a; text-decoration:underline; }
+@media print { .sectors-page .is-being-read { outline:0; } }

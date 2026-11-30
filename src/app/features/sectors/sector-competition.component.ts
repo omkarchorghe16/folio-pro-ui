@@ -15,7 +15,7 @@ import { TickerBadgeComponent } from './ticker-badge.component';
   template: `
     <p id="section-competition" class="group-title wide" data-group="competition">Competition and global landscape</p>
     @if (countryBars().length) {
-      <section class="card research-card wide">
+      <section class="card research-card wide" data-narration="skip">
         <h3>Share of the world sector by country</h3>
         <ul class="share-bars">
           @for (bar of countryBars(); track $index) {

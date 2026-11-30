@@ -3,14 +3,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, of, switchMap } from 'rxjs';
-import { AI_PROVIDER_NAMES, ResearchIndustry, ResearchMarket, ResearchSector } from '../../core/models/sector-research.models';
+import { ResearchIndustry, ResearchMarket, ResearchSector } from '../../core/models/sector-research.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { FavoriteSectorsService } from '../../core/services/favorite-sectors.service';
 import { SectorResearchService, researchErrorMessage } from '../../core/services/sector-research.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
-import { AnalysisAge, toAnalysisAge } from './analysis-age';
-import { SavedAnalyses, SectorDetailComponent } from './sector-detail.component';
+import { SectorDetailComponent } from './sector-detail.component';
 
 /** Sectors page: the US or India sector list beside the picked sector's AI analysis. Styles: styles.scss. */
 @Component({
@@ -62,12 +61,6 @@ import { SavedAnalyses, SectorDetailComponent } from './sector-detail.component'
                   <button type="button" class="sector-pick" (click)="select(sector)"
                     [attr.aria-current]="sector.id === selected()?.id && !selectedIndustry() ? 'true' : null">
                     <span class="sector-name">{{ sector.name }}</span>
-                    @if (sector.savedProviders.length) {
-                      <small>Saved: {{ savedNames(sector) }}</small>
-                      @if (ageOf(sector); as age) {
-                        <small class="age-badge" [attr.data-freshness]="age.freshness" [title]="age.advice">{{ age.label }}</small>
-                      }
-                    }
                   </button>
                 </li>
                 @if (sector.id === selected()?.id) {
@@ -77,9 +70,6 @@ import { SavedAnalyses, SectorDetailComponent } from './sector-detail.component'
                         <li><button type="button" class="sector-pick" (click)="selectedIndustry.set(industry)"
                           [attr.aria-current]="industry.id === selectedIndustry()?.id ? 'true' : null">
                           <span class="industry-name">{{ industry.name }}</span>
-                          @if (ageOf(industry); as age) {
-                            <small class="age-badge" [attr.data-freshness]="age.freshness" [title]="age.advice">{{ age.label }}</small>
-                          }
                         </button></li>
                       }
                       @if (industriesError()) {
@@ -97,7 +87,7 @@ import { SavedAnalyses, SectorDetailComponent } from './sector-detail.component'
           <div class="sector-detail">
             @for (report of reports(); track report.key) {
               <app-sector-detail [market]="market()" [sector]="report.sector" [industry]="report.industry"
-                [industryNames]="industryNames()" (savedChange)="markSaved(report.sector.id, $event)"
+                [industryNames]="industryNames()"
                 (openIndustry)="openIndustry($event)" (back)="selectedIndustry.set(null)" />
             } @empty {
               <div class="card research-card"><p class="research-note">Pick a sector. A saved analysis opens at once; a
@@ -295,26 +285,6 @@ export class SectorsComponent implements OnInit {
     this.isAdding.set(false);
     this.filter.set(sector.name);
     this.sectors.update((sectors) => [...sectors, sector].sort((first, second) => first.name.localeCompare(second.name)));
-  }
-
-  /** Notes what is saved for the report shown: the selected industry, else the sector. */
-  markSaved(sectorId: number, saved: SavedAnalyses): void {
-    const industryId = this.selectedIndustry()?.id;
-    if (industryId !== undefined) {
-      this.industries.update((industries) => industries.map((industry) =>
-        industry.id === industryId ? { ...industry, ...saved } : industry));
-      return;
-    }
-    this.sectors.update((sectors) => sectors.map((sector) =>
-      sector.id === sectorId ? { ...sector, ...saved } : sector));
-  }
-
-  ageOf(sector: ResearchSector): AnalysisAge | null {
-    return toAnalysisAge(sector.lastGeneratedAt);
-  }
-
-  savedNames(sector: ResearchSector): string {
-    return sector.savedProviders.map((provider) => AI_PROVIDER_NAMES[provider]).join(', ');
   }
 
   private markFavorite(sectorId: number, isFavorite: boolean): void {
