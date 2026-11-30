@@ -10,6 +10,10 @@ import { SectorResearchService, researchErrorMessage } from '../../core/services
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
 import { SectorDetailComponent } from './sector-detail.component';
+import { moveWithinGroup, orderSectors, readSectorOrder, saveSectorOrder } from './sector-order';
+
+const DRAG_SCROLL_EDGE_PIXELS = 36;
+const DRAG_SCROLL_STEP_PIXELS = 12;
 
 /** Sectors page: the US or India sector list beside the picked sector's AI analysis. Styles: styles.scss. */
 @Component({
@@ -48,12 +52,23 @@ import { SectorDetailComponent } from './sector-detail.component';
                   <button type="button" class="research-button" (click)="loadFavorites()">Try again</button>
                 }</p>
             }
+            @if (customOrder().length) {
+              <button type="button" class="research-button" (click)="resetOrder()">Reset to A–Z</button>
+            }
+            <p id="reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to move
+              a sector within its group.</p>
+            <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+            @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange sectors.</p> }
+            @if (orderError()) { <p class="research-error" role="alert">{{ orderError() }}</p> }
             <ul>
               @for (sector of shownSectors(); track sector.id; let index = $index) {
                 @if (shownFavoriteCount() && (index === 0 || index === shownFavoriteCount())) {
                   <li class="list-heading">{{ index === 0 ? 'Favorites' : 'Other sectors' }}</li>
                 }
-                <li class="sector-row">
+                <li class="sector-row" [attr.data-row-id]="sector.id" [class.dragging]="sector.id === draggingId()">
+                  <button type="button" class="drag-handle" [attr.data-move-id]="sector.id"
+                    [attr.aria-label]="'Move ' + sector.name" aria-describedby="reorder-help" [disabled]="isFiltering()"
+                    (pointerdown)="startDrag($event, sector)" (keydown)="moveWithKey($event, sector)">⠿</button>
                   <button type="button" class="favorite-star" [attr.data-sector-id]="sector.id"
                     [attr.aria-label]="'Favorite ' + sector.name" [attr.aria-pressed]="isFavorite(sector.id)"
                     [disabled]="!favoriteIds() || savingIds().has(sector.id)" (click)="toggleFavorite(sector)">
@@ -137,11 +152,20 @@ export class SectorsComponent implements OnInit {
     const text = this.filter().trim().toLowerCase();
     return this.sectors().filter((sector) => sector.name.toLowerCase().includes(text));
   });
-  /** Favorites first; each group keeps the A to Z order. */
-  readonly shownSectors = computed(() => [
-    ...this.matchingSectors().filter((sector) => this.isFavorite(sector.id)),
-    ...this.matchingSectors().filter((sector) => !this.isFavorite(sector.id)),
-  ]);
+  /** The ids in the order the user arranged; empty for A to Z. */
+  readonly customOrder = signal<number[]>(readSectorOrder('US'));
+  readonly draggingId = signal<number | null>(null);
+  readonly announcement = signal('');
+  readonly orderError = signal('');
+  readonly isFiltering = computed(() => !!this.filter().trim());
+  /** Favorites first; each group is in the user's order. */
+  readonly shownSectors = computed(() => {
+    const ordered = orderSectors(this.matchingSectors(), this.customOrder());
+    return [
+      ...ordered.filter((sector) => this.isFavorite(sector.id)),
+      ...ordered.filter((sector) => !this.isFavorite(sector.id)),
+    ];
+  });
   readonly shownFavoriteCount = computed(() =>
     this.matchingSectors().filter((sector) => this.isFavorite(sector.id)).length);
 
@@ -154,7 +178,11 @@ export class SectorsComponent implements OnInit {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly injector = inject(Injector);
 
+  /** Ends a drag that is under way, keeping the order shown or not. */
+  private endDrag: ((keep: boolean) => void) | null = null;
+
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.endDrag?.(false));
     this.load$.pipe(
       // A newer market replaces a list that is still loading.
       switchMap((market) => this.sectorResearchService.listSectors(market).pipe(
@@ -241,7 +269,7 @@ export class SectorsComponent implements OnInit {
     this.favoritesError.set('');
     this.markFavorite(sector.id, isFavorite);
     this.savingIds.update((ids) => withId(ids, sector.id, true));
-    this.keepFocus(sector.id);
+    this.keepFocus(`[data-sector-id="${sector.id}"]`);
     this.favoriteSectorsService.setSectorFavorite(market, sector.id, isFavorite).subscribe({
       next: () => this.finishSaving(sector.id),
       error: (error: unknown) => {
@@ -265,7 +293,11 @@ export class SectorsComponent implements OnInit {
     if (market === this.market()) {
       return;
     }
+    this.endDrag?.(false);
     this.market.set(market);
+    this.customOrder.set(readSectorOrder(market));
+    this.orderError.set('');
+    this.announcement.set('');
     this.selected.set(null);
     this.selectedIndustry.set(null);
     this.industries.set([]);
@@ -287,21 +319,126 @@ export class SectorsComponent implements OnInit {
     this.sectors.update((sectors) => [...sectors, sector].sort((first, second) => first.name.localeCompare(second.name)));
   }
 
+  /** The mouse, pen or finger drags a sector by its handle; Escape puts it back. */
+  startDrag(event: PointerEvent, sector: ResearchSector): void {
+    if (event.button !== 0 || this.isFiltering() || this.endDrag) {
+      return;
+    }
+    // Keeps the page from selecting text or scrolling under the pointer.
+    event.preventDefault();
+    const before = this.customOrder();
+    const move = (moved: PointerEvent) => this.dragTo(sector.id, moved.clientY);
+    const drop = () => this.endDrag?.(true);
+    const cancel = () => this.endDrag?.(false);
+    const escape = (key: KeyboardEvent) => {
+      if (key.key === 'Escape') {
+        cancel();
+      }
+    };
+    // On the window, so the drag goes on while the row moves under the pointer.
+    globalThis.addEventListener('pointermove', move);
+    globalThis.addEventListener('pointerup', drop);
+    globalThis.addEventListener('pointercancel', cancel);
+    globalThis.addEventListener('keydown', escape);
+    this.draggingId.set(sector.id);
+    this.endDrag = (keep) => {
+      globalThis.removeEventListener('pointermove', move);
+      globalThis.removeEventListener('pointerup', drop);
+      globalThis.removeEventListener('pointercancel', cancel);
+      globalThis.removeEventListener('keydown', escape);
+      this.endDrag = null;
+      this.draggingId.set(null);
+      if (!keep) {
+        this.customOrder.set(before);
+      } else if (this.customOrder() !== before) {
+        this.keepOrder(sector);
+      }
+    };
+  }
+
+  moveWithKey(event: KeyboardEvent, sector: ResearchSector): void {
+    const group = this.groupOf(sector.id);
+    const place = group.findIndex((member) => member.id === sector.id);
+    const target = { ArrowUp: place - 1, ArrowDown: place + 1, Home: 0, End: group.length - 1 }[event.key];
+    if (target === undefined || this.isFiltering() || this.endDrag) {
+      return;
+    }
+    // The keys move the sector instead of scrolling the list.
+    event.preventDefault();
+    if (target !== place && target >= 0 && target < group.length) {
+      this.moveSector(sector.id, target);
+      this.keepOrder(sector);
+      this.keepFocus(`[data-move-id="${sector.id}"]`);
+    }
+  }
+
+  resetOrder(): void {
+    this.customOrder.set([]);
+    this.orderError.set(saveSectorOrder(this.market(), []) ? '' : 'The order could not be saved in this browser.');
+    this.announcement.set('Sectors are listed from A to Z again.');
+  }
+
+  /** Puts the dragged sector before the first row of its group whose middle is below the pointer. */
+  private dragTo(sectorId: number, pointerY: number): void {
+    const others = this.groupOf(sectorId).filter((sector) => sector.id !== sectorId);
+    const place = others.filter((sector) => {
+      const box = this.host.nativeElement.querySelector(`[data-row-id="${sector.id}"]`)?.getBoundingClientRect();
+      return box && box.top + box.height / 2 < pointerY;
+    }).length;
+    if (place !== this.groupOf(sectorId).findIndex((sector) => sector.id === sectorId)) {
+      this.moveSector(sectorId, place);
+    }
+    this.scrollListNear(pointerY);
+  }
+
+  /** The shown sectors that share the sector's group: the favorites, or the others. */
+  private groupOf(sectorId: number): ResearchSector[] {
+    return this.shownSectors().filter((sector) => this.isFavorite(sector.id) === this.isFavorite(sectorId));
+  }
+
+  private moveSector(sectorId: number, place: number): void {
+    const order = orderSectors(this.sectors(), this.customOrder()).map((sector) => sector.id);
+    const group = new Set(this.groupOf(sectorId).map((sector) => sector.id));
+    this.customOrder.set(moveWithinGroup(order, group, sectorId, place));
+  }
+
+  private keepOrder(sector: ResearchSector): void {
+    const group = this.groupOf(sector.id);
+    const place = group.findIndex((member) => member.id === sector.id) + 1;
+    this.announcement.set(`${sector.name} moved to position ${place} of ${group.length}.`);
+    this.orderError.set(saveSectorOrder(this.market(), this.customOrder())
+      ? '' : 'The order could not be saved in this browser.');
+  }
+
+  /** Scrolls the list while the pointer is near its top or bottom edge. */
+  private scrollListNear(pointerY: number): void {
+    const list = this.host.nativeElement.querySelector<HTMLElement>('.sector-list');
+    const box = list?.getBoundingClientRect();
+    if (!list || !box?.height) {
+      return;
+    }
+    if (pointerY < box.top + DRAG_SCROLL_EDGE_PIXELS) {
+      list.scrollTop -= DRAG_SCROLL_STEP_PIXELS;
+    } else if (pointerY > box.bottom - DRAG_SCROLL_EDGE_PIXELS) {
+      list.scrollTop += DRAG_SCROLL_STEP_PIXELS;
+    }
+  }
+
   private markFavorite(sectorId: number, isFavorite: boolean): void {
     this.favoriteIds.update((ids) => ids && withId(ids, sectorId, isFavorite));
   }
 
   private finishSaving(sectorId: number): void {
     this.savingIds.update((ids) => withId(ids, sectorId, false));
-    this.keepFocus(sectorId);
+    this.keepFocus(`[data-sector-id="${sectorId}"]`);
   }
 
   /** Moving a row, or disabling its star while saving, takes the keyboard focus away. */
-  private keepFocus(sectorId: number): void {
+  private keepFocus(selector: string): void {
     afterNextRender(() => {
       const active = document.activeElement;
       if (!active || active === document.body) {
-        this.host.nativeElement.querySelector<HTMLButtonElement>(`[data-sector-id="${sectorId}"]`)?.focus();
+        this.host.nativeElement.querySelector<HTMLButtonElement>(selector)?.focus();
       }
     }, { injector: this.injector });
   }

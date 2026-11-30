@@ -151,6 +151,11 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 - The ☆ beside a sector marks it as your favorite (★). Favorites are listed first, then the other sectors, each A to Z.
   They are saved per user and market in folio-portfolio-api
   (`GET`/`PUT /api/v1/users/{userId}/favorite-sectors/{us|india}`); without it the list still works and the stars are off.
+- Drag a sector by its **⠿** handle (mouse, pen or finger), or focus the handle and press **↑**, **↓**, **Home** or
+  **End**, to arrange the list. Favorites and other sectors are arranged separately; the star moves a sector between
+  them. Escape cancels a drag. **Reset to A–Z** appears once the order is changed. The order is kept in this browser per
+  user and market (not on the server, so other browsers show A to Z), new sectors come last, and a filtered list cannot
+  be rearranged. Industries stay A to Z.
 - Picking a sector also lists its **industries** under it in the left list. An industry opens its own report in the same
   panel, with a *Sector › Industry* line and **← Back**; the sector name goes back too. Industry cards in a sector
   report open it when their name matches a listed industry (new analyses are asked to use those names). Industry reports

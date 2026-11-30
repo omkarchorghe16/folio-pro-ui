@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { ResearchSector } from '../../core/models/sector-research.models';
+import { readSectorOrder } from './sector-order';
 import { SectorsComponent } from './sectors.component';
 
 const SECTORS = '/api/research/sectors?market=US';
@@ -26,6 +27,7 @@ describe('SectorsComponent', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
@@ -86,6 +88,90 @@ describe('SectorsComponent', () => {
     expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
     expect(star('Banking').disabled).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Favorites could not be loaded');
+  });
+
+  function handle(sector: string): HTMLButtonElement {
+    fixture.detectChanges();
+    return fixture.nativeElement.querySelector(`button[aria-label="Move ${sector}"]`);
+  }
+
+  function pressKey(sector: string, key: string): void {
+    handle(sector).dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+    fixture.detectChanges();
+  }
+
+  /** Rows 30 pixels high in the order shown, as the browser would lay them out. */
+  function layOutRows(): void {
+    fixture.detectChanges();
+    const rows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.sector-row'));
+    for (const row of rows) {
+      row.getBoundingClientRect = () => {
+        const index = Array.from(fixture.nativeElement.querySelectorAll('.sector-row')).indexOf(row);
+        return { top: index * 30, height: 30 } as DOMRect;
+      };
+    }
+  }
+
+  function pointer(type: string, clientY: number): Event {
+    return new MouseEvent(type, { clientY, button: 0, cancelable: true });
+  }
+
+  it('moves a sector with the arrow keys and remembers the order', () => {
+    loadFavorites([]);
+
+    pressKey('Chemicals', 'ArrowUp');
+    pressKey('Aviation', 'End');
+
+    expect(names()).toEqual(['Chemicals', 'Banking', 'Aviation']);
+    expect(readSectorOrder('US')).toEqual([3, 2, 1]);
+    expect(fixture.nativeElement.textContent).toContain('Aviation moved to position 3 of 3.');
+  });
+
+  it('keeps favorites and other sectors in their own groups', () => {
+    loadFavorites([2, 3]);
+
+    pressKey('Chemicals', 'Home');
+    pressKey('Aviation', 'ArrowUp');
+
+    expect(names()).toEqual(['Chemicals', 'Banking', 'Aviation']);
+  });
+
+  it('drags a sector by its handle', () => {
+    loadFavorites([]);
+    layOutRows();
+
+    handle('Chemicals').dispatchEvent(pointer('pointerdown', 75));
+    window.dispatchEvent(pointer('pointermove', 5));
+    window.dispatchEvent(pointer('pointerup', 5));
+
+    expect(names()).toEqual(['Chemicals', 'Aviation', 'Banking']);
+    expect(readSectorOrder('US')).toEqual([3, 1, 2]);
+    expect(fixture.componentInstance.selected()).toBeNull();
+  });
+
+  it('puts a dragged sector back on Escape', () => {
+    loadFavorites([]);
+    layOutRows();
+
+    handle('Aviation').dispatchEvent(pointer('pointerdown', 15));
+    window.dispatchEvent(pointer('pointermove', 80));
+    expect(names()).toEqual(['Banking', 'Chemicals', 'Aviation']);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    window.dispatchEvent(pointer('pointermove', 80));
+
+    expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
+    expect(readSectorOrder('US')).toEqual([]);
+  });
+
+  it('returns to A to Z on request and cannot rearrange a filtered list', () => {
+    loadFavorites([]);
+    pressKey('Chemicals', 'Home');
+
+    press('.sector-list button', 'Reset to A–Z');
+    expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
+
+    fixture.componentInstance.filter.set('a');
+    expect(handle('Banking').disabled).toBe(true);
   });
 
   const INDUSTRIES = '/api/research/sectors/2/industries?market=US';
