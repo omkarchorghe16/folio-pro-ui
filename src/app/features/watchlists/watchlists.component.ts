@@ -1581,11 +1581,12 @@ export class WatchlistsComponent implements OnDestroy {
     });
   }
 
-  /** For example: "Imported into USA: 1 new watchlist, 1 existing watchlist updated; 3 symbols added, 2 already present." */
+  /** For example: "Imported into USA: 1 new watchlist, 1 existing watchlist updated; 3 symbols added, 2 already present, 1 invalid." */
   private importSummaryMessage(response: WatchlistImportResponse, market: WatchlistImportMarket): string {
     const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
     const updated = response.watchlistsUpdated ?? 0;
     const skipped = response.itemsSkipped ?? 0;
+    const invalid = response.itemsInvalid ?? 0;
     const watchlistParts = [`${plural(response.watchlistsCreated, 'new watchlist')}`];
     if (updated > 0) {
       watchlistParts.push(`${plural(updated, 'existing watchlist')} updated`);
@@ -1593,6 +1594,9 @@ export class WatchlistsComponent implements OnDestroy {
     const symbolParts = [`${plural(response.itemsCreated, 'symbol')} added`];
     if (skipped > 0) {
       symbolParts.push(`${skipped} already present`);
+    }
+    if (invalid > 0) {
+      symbolParts.push(`${invalid} invalid skipped`);
     }
     return `Imported into ${market}: ${watchlistParts.join(', ')}; ${symbolParts.join(', ')}.`;
   }

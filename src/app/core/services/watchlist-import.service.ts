@@ -14,7 +14,9 @@ export type WatchlistImportMarket = 'USA' | 'India';
 
 /**
  * Imports only add: CSV columns named like one of the user's existing watchlists in the same market
- * append their new symbols to it (symbols already present are skipped); other columns create new watchlists.
+ * append their new symbols to it; other columns create new watchlists. A user keeps each symbol in one
+ * watchlist per market, so repeats and symbols already in any of their watchlists are skipped, and so are
+ * invalid symbols. The rest of the file is still imported.
  */
 export interface WatchlistImportResponse {
   watchlistsCreated: number;
@@ -22,8 +24,10 @@ export interface WatchlistImportResponse {
   watchlistsUpdated?: number;
   /** Newly added symbols. */
   itemsCreated: number;
-  /** Symbols already in their watchlist, so not added again. Optional so older backends still parse. */
+  /** Repeated symbols (in the file, or already in one of the user's watchlists), not added again. Optional so older backends still parse. */
   itemsSkipped?: number;
+  /** Cells that are not a valid symbol. Optional so older backends still parse. */
+  itemsInvalid?: number;
   watchlistNames: string[];
 }
 
@@ -40,6 +44,7 @@ function isWatchlistImportResponse(value: unknown): value is WatchlistImportResp
     && isOptionalInteger(response['watchlistsUpdated'])
     && Number.isInteger(response['itemsCreated'])
     && isOptionalInteger(response['itemsSkipped'])
+    && isOptionalInteger(response['itemsInvalid'])
     && Array.isArray(response['watchlistNames'])
     && response['watchlistNames'].every((name) => typeof name === 'string');
 }
