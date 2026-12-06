@@ -9,9 +9,9 @@ export function orderSectors<T extends { id: number }>(sectors: readonly T[], or
  * Moves one member of a group to another place within the group. The ids outside the group keep their places in the
  * full order. The place is limited to the group's ends.
  */
-export function moveWithinGroup(
-  order: readonly number[], group: ReadonlySet<number>, id: number, place: number,
-): number[] {
+export function moveWithinGroup<Id>(
+  order: readonly Id[], group: ReadonlySet<Id>, id: Id, place: number,
+): Id[] {
   const members = order.filter((member) => group.has(member));
   if (!members.includes(id)) {
     return [...order];

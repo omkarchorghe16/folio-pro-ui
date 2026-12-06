@@ -79,7 +79,7 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
 | `/dashboard` | Dashboard | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/portfolio`, `/stocks`, `/crypto` | Portfolio, stock screener, crypto | mock |
-| `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India) |
+| `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
 | `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites and sector order in folio-portfolio-api |
@@ -228,7 +228,7 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   from Tapetide's last saved profile. ETFs have no company ratios.
 - While folio-market-feed-svc has paused Tapetide (quota used up, plan expired or token rejected;
   `GET /api/india/tapetide/status`), a short generic notice above the table says that company details show their last saved
-  values and when they refresh (the provider's own message is not shown). The optional **Price source**, **Price last updated** and **Fundamentals last updated (India)** columns ("Last updated" group in **Edit columns**) show when each row's numbers were saved. In **Edit columns**, drag a selected column by its ⠿ handle, or focus the handle and use the arrow keys, Home and End, to change the column order.
+  values and when they refresh (the provider's own message is not shown). The optional **Price source**, **Price last updated** and **Last updated** (India fundamentals) columns ("Last updated" group in **Edit columns**) show when each row's numbers were saved. In **Edit columns**, drag a selected column by its ⠿ handle, or focus the handle and use the arrow keys, Home and End, to change the column order.
 - India page: ETF rows have a soft violet tint and an **ETF** tag, and are always listed after the stocks
   (the column sort applies within each group). ETFs are recognised from NSE's ETF list
   (`GET /api/india/nse/symbols?type=ETF`, loaded once), a Tapetide stock type of ETF, or an ETF-style ticker.
@@ -239,13 +239,16 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   cap, largest first. Market cap is shown as T / B / M; Change % has two decimals.
 - The **Name** column links to the company's own website (from the FMP or Tapetide profile, new tab);
   it stays plain text until the profile loads or when the profile has no website.
-- **Company description** column: *View* opens the description, plus research links that open in a
-  new tab — US: Yahoo, TradingView, Finviz, Google Finance, IMG (Google search for the ticker plus the asset name, e.g.
-  `NVDA NVIDIA Corporation business products services images photos`); India: TradingView,
-  Screener, Finology, IMG (ETF rows show **ETF**, ETF Screen at `https://etfscreen.in/etf/{symbol}`, in place of Finology, plus **Zerodha**, `https://zerodha.com/markets/etf/NSE/{symbol}`; the five ETF buttons carry a small letter badge).
-- **52-week range** (Technical group in **Edit columns**, US and India, stocks and ETFs) is one bar instead of two
-  numbers: the red end is the 52-week low, the green end the high, and the white dot is today's price. Hover for the
-  numbers; screen readers read them. It sorts by where the price sits in the range, and shows — when the low, the high or
+- **Company description** column: *View* opens the description (not shown for ETFs, which have none worth opening), plus
+  research links that open in a new tab, each drawn as the site's own icon with its name as the tooltip, so the column
+  stays narrow. The icons are saved in `public/site-icons` and are the sites' favicons; the order is — US: Yahoo Finance,
+  TradingView, Finviz, Google Finance, Google image search (a search for the ticker plus the asset name, e.g.
+  `NVDA NVIDIA Corporation business products services images photos`); India: TradingView, Screener, Finology, Google
+  image search (ETF rows show ETF Screen, `https://etfscreen.in/etf/{symbol}`, in place of Finology, plus Zerodha,
+  `https://zerodha.com/markets/etf/NSE/{symbol}`). To change a site or its icon, edit `research-links.ts` and the file.
+- **52-week range** (Technical group in **Edit columns**, US and India, stocks and ETFs) is one line instead of two
+  numbers: a red dot at the left end is the 52-week low, a green dot at the right end the high, and the white dot is today's
+  price; the low and high figures are written under the ends in red and green. Hover for the sentence; screen readers read it. It sorts by where the price sits in the range, and shows — when the low, the high or
   the price is missing. The **52-week high** and **52-week low** number columns are still available.
 - **IPO Screen** (`/ipo`) is laid out like the Sectors page: **US** or **India**, the IPOs of the picked status on the left
   (US: Expected, Priced, Filed, Withdrawn from Finnhub's calendar; India: Upcoming, Open now, Closed, Listed from Upstox,
@@ -259,7 +262,15 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   analysis of the IPO (summary, how it earns, key numbers, use of proceeds, strengths, risks with levels, listed peers and
   valuation, red flags, a checklist for the prospectus, and a risk level). It never calls an AI provider by itself: pick
   Gemini or Groq, or **Fetch new**, to write one, which uses their free quota and takes a minute or two. The wording of the
-  question is the owner's file `research/ipo-analysis-prompt.txt` in `../folio-market-feed-svc`.
+  question is the owner's file `research/ipo-analysis-prompt.txt` in `../folio-market-feed-svc`. **Listen** reads the
+  saved analysis aloud with the browser's voice, highlighting the sentence and word, with the same speed choice, pause and
+  stop as on Sectors (the Sectors audio component is reused).
+  Each IPO row has a **star** and a **drag handle**, as on Sectors: favorites are listed first under their own heading, and
+  the order (drag the handle, or press the up and down arrow keys, Home or End on it) is kept within the favorites or the
+  others. Both are saved per user and market in folio-portfolio-api (`GET`/`PUT /api/v1/users/{userId}/favorite-ipos/{us|india}`
+  and `/ipo-order/{us|india}`, V19), by the IPO's id, so they apply in every status tab. Without a saved order the list is
+  by date. The order cannot be changed while a text filter is typed or while a status failed to load, and **Reset to date
+  order** removes it.
 - **＋ Add stocks** (next to the dropdown) opens a dialog to pick stocks. Typing searches tickers and names:
   NSE on the India page (`GET /api/india/nse/symbols`), the US symbol directory on the US page
   (`GET /api/us/nasdaq/symbols`), both on 8082. Picking a match puts it under *Stocks to add*; **Save**
@@ -528,6 +539,7 @@ src/
       stock-holdings.service.ts                held stocks and ETFs (8081)
       favorite-sectors.service.ts              favorite research sectors of the user (8081)
       sector-order.service.ts                  the user's order of the sector list (8081)
+      ipo-preferences.service.ts               favorite IPOs and the user's order of the IPO list (8081)
       sector-research.service.ts               sector research lists and AI analyses (8082)
       sectors.service.ts                       sector lists (8082) and the sectors of a stock
       holding-prices.service.ts                prices of holdings from the combined market data (8082)

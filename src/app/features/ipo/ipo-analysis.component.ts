@@ -1,5 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import { IpoAnalyses, IpoAnalysis, IpoListing } from '../../core/models/ipo.models';
@@ -9,6 +11,7 @@ import {
 import { IpoService } from '../../core/services/ipo.service';
 import { researchErrorMessage } from '../../core/services/sector-research.service';
 import { toAnalysisAge } from '../sectors/analysis-age';
+import { SectorAudioComponent } from '../sectors/sector-audio.component';
 
 interface Action {
   call: Observable<IpoAnalyses>;
@@ -22,7 +25,7 @@ interface Action {
 @Component({
   selector: 'app-ipo-analysis',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, SectorAudioComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ipo-ai" aria-labelledby="ipo-ai-title">
@@ -39,6 +42,10 @@ interface Action {
           }
         </div>
         <div class="detail-actions">
+          @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
+            <app-sector-audio [market]="listing().market === 'US' ? 'US' : 'INDIA'" [sectorName]="listing().name"
+              [report]="reportElement()?.nativeElement" />
+          }
           <div role="group" aria-label="AI provider of the analysis">
             @for (provider of providers; track provider) {
               <button type="button" class="research-button" [attr.aria-pressed]="provider === shownProvider()"
@@ -66,6 +73,7 @@ interface Action {
       @if (shown(); as analysis) {
         <p class="research-note">Model: {{ analysis.model }}. AI-generated from the model's training data and the
           facts above, not from the prospectus: figures can be outdated or wrong. Not investment advice.</p>
+        <div #report>
         <div class="ipo-cards">
           <section class="card research-card">
             <h4>Summary</h4>
@@ -90,8 +98,8 @@ interface Action {
                 <h4>Listed peers</h4>
                 <ul class="ipo-ai-list">
                   @for (peer of analysis.content.peers; track peer.name) {
-                    <li><span>{{ peer.name }}@if (peer.symbol) { <span class="tile-note">{{ peer.symbol }}</span> }</span>
-                      @if (peer.comparison) { <small>{{ peer.comparison }}</small> }</li>
+                    <li><div class="head">{{ peer.name }}@if (peer.symbol) { <span class="tile-note">{{ peer.symbol }}</span> }</div>
+                      @if (peer.comparison) { <div class="note">{{ peer.comparison }}</div> }</li>
                   }
                 </ul>
               }
@@ -112,8 +120,8 @@ interface Action {
               <h4>Use of proceeds</h4>
               <ul class="ipo-ai-list">
                 @for (item of analysis.content.useOfProceeds; track item.purpose) {
-                  <li><span>{{ item.purpose }}@if (item.sharePercent !== null) { <span class="tile-note">{{ item.sharePercent }}%</span> }</span>
-                    @if (item.detail) { <small>{{ item.detail }}</small> }</li>
+                  <li><div class="head">{{ item.purpose }}@if (item.sharePercent !== null) { <span class="tile-note">{{ item.sharePercent }}%</span> }</div>
+                    @if (item.detail) { <div class="note">{{ item.detail }}</div> }</li>
                 }
               </ul>
             </section>
@@ -123,7 +131,7 @@ interface Action {
               <h4>Strengths</h4>
               <ul class="ipo-ai-list">
                 @for (item of analysis.content.strengths; track item.title) {
-                  <li><span>{{ item.title }}</span>@if (item.detail) { <small>{{ item.detail }}</small> }</li>
+                  <li><div class="head">{{ item.title }}</div>@if (item.detail) { <div class="note">{{ item.detail }}</div> }</li>
                 }
               </ul>
             </section>
@@ -133,8 +141,8 @@ interface Action {
               <h4>Risks</h4>
               <ul class="ipo-ai-list">
                 @for (item of analysis.content.risks; track item.title) {
-                  <li><span>{{ item.title }}<span class="ipo-level" [attr.data-level]="item.level">{{ item.level }}</span></span>
-                    @if (item.detail) { <small>{{ item.detail }}</small> }</li>
+                  <li><div class="head">{{ item.title }}<span class="ipo-level" [attr.data-level]="item.level">{{ item.level }}</span></div>
+                    @if (item.detail) { <div class="note">{{ item.detail }}</div> }</li>
                 }
               </ul>
             </section>
@@ -157,6 +165,7 @@ interface Action {
           }
         </div>
         @if (analysis.content.notes) { <p class="research-note">{{ analysis.content.notes }}</p> }
+        </div>
       } @else if (state() && !isWriting()) {
         <p class="research-note">No {{ names[shownProvider()] }} analysis is saved for this IPO. Choose
           {{ names[shownProvider()] }} or the button to write one; it uses the provider's free quota.</p>
@@ -166,6 +175,8 @@ interface Action {
 })
 export class IpoAnalysisComponent {
   readonly listing = input.required<IpoListing>();
+  /** What the Listen button reads. */
+  readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
   readonly providers = AI_PROVIDERS;
   readonly names = AI_PROVIDER_NAMES;

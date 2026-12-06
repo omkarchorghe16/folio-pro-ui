@@ -93,6 +93,13 @@ export function sortIpos(items: readonly IpoListing[], status: string): IpoListi
   });
 }
 
+/** In the saved order; IPOs it does not name, such as new ones, follow in the order given. */
+export function orderIpos(items: readonly IpoListing[], order: readonly string[]): IpoListing[] {
+  const place = new Map(order.map((id, index) => [id, index]));
+  const placeOf = (ipo: IpoListing) => place.get(ipo.id) ?? order.length;
+  return [...items].sort((first, second) => placeOf(first) - placeOf(second));
+}
+
 /** Rows whose name, symbol or industry contains the text (any case); all rows for an empty text. */
 export function filterIpos(items: readonly IpoListing[], text: string): IpoListing[] {
   const needle = text.trim().toLowerCase();

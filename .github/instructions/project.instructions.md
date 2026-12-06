@@ -29,6 +29,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   `IpoService.getAnalyses/requestAnalysis/watchPending`) works like the sector detail: saved analyses show at once, and a
   provider is called only when the user picks one without a saved analysis or chooses Fetch new (never on opening an IPO,
   because each call uses free quota). The prompt is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
+  The Listen button is the Sectors `SectorAudioComponent`, reused with the IPO's name; keep the analysis markup in blocks
+  (`h4`, `p`, `li`, `div`, `dt`, `dd`) so `collectReading` reads each as its own sentence. Favorites and the order of the
+  list are saved by `IpoPreferencesService` (8081, per user and market, by IPO id) and arranged like the sectors
+  (`moveWithinGroup`, `orderIpos`); the order saved is of every loaded IPO, so reordering is off while a status failed.
 - Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
   market). Only a sector without a saved analysis, a provider button

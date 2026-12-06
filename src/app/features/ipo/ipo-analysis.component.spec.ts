@@ -113,4 +113,19 @@ describe('IpoAnalysisComponent', () => {
     expect(text(page)).toContain('Groq is busy.');
     expect(text(page)).toContain('A maker of pumps.');
   });
+
+  it('offers to read a saved analysis aloud, and not before there is one', () => {
+    const page = render();
+    expect(text(page)).not.toContain('Listen');
+    expect(page.querySelector('app-sector-audio')).toBeNull();
+
+    TestBed.resetTestingModule();
+    getAnalyses.mockReturnValue(of(state({ analyses: [analysis('GEMINI')] })));
+    const withAnalysis = render();
+
+    expect(withAnalysis.querySelector('app-sector-audio')).not.toBeNull();
+    // The report the voice reads holds the analysis, and only that.
+    const report = withAnalysis.querySelector('app-sector-audio')!.closest('section')!.querySelector('[class="ipo-cards"]')!;
+    expect(report.textContent).toContain('A maker of pumps.');
+  });
 });

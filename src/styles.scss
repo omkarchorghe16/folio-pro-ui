@@ -35,12 +35,20 @@
   .description-view-button:hover:not(:disabled) { border-color:var(--primary); }
   .description-view-button:disabled { cursor:not-allowed; color:var(--muted); opacity:.6; }
   .description-actions { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
-  .research-link { display:inline-block; text-decoration:none; font-weight:600; }
-  /* 52-week range: red end = low, green end = high, the dot is the current price. */
-  .range-bar { position:relative; display:inline-block; width:112px; height:8px; border-radius:99px; vertical-align:middle; background:linear-gradient(90deg,#eb707b,#f2ca63 50%,#4cd197); }
-  .range-dot { position:absolute; top:50%; width:12px; height:12px; border:2px solid var(--panel); border-radius:50%; background:#fff; box-shadow:0 0 0 1px #0007; transform:translate(-50%,-50%); }
-  .research-link:hover { border-color:var(--primary); }
-  .research-link .site-mark { display:inline-grid; place-items:center; width:15px; height:15px; margin-right:5px; border-radius:50%; background:var(--tone); color:var(--panel); font-size:.6rem; font-weight:800; line-height:1; vertical-align:-2px; }
+  /* A research link is the site's own icon; its name is the tooltip. */
+  .site-icon-link { display:inline-grid; place-items:center; width:28px; height:28px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); }
+  .site-icon-link:hover, .site-icon-link:focus-visible { border-color:var(--primary); background:#4b8cff1f; }
+  .site-icon-link img { width:18px; height:18px; border-radius:4px; object-fit:contain; }
+  /* 52-week range: a line from the low (red dot) to the high (green dot); the white dot is today's price. */
+  .week-range { display:inline-grid; gap:3px; width:124px; vertical-align:middle; }
+  .range-bar { position:relative; display:block; height:4px; margin:5px 6px; border-radius:99px; background:linear-gradient(90deg,#eb707b66,#9aa0ad55 50%,#4cd19766); }
+  .range-end { position:absolute; top:50%; width:10px; height:10px; border-radius:50%; transform:translate(-50%,-50%); }
+  .range-end.low { left:0; background:#eb707b; }
+  .range-end.high { left:100%; background:#4cd197; }
+  .range-dot { position:absolute; top:50%; z-index:1; width:12px; height:12px; border:2px solid var(--panel); border-radius:50%; background:#fff; box-shadow:0 0 0 1px #0007; transform:translate(-50%,-50%); }
+  .range-values { display:flex; justify-content:space-between; font-size:.62rem; font-variant-numeric:tabular-nums; line-height:1; }
+  .range-values .low { color:#eb707b; }
+  .range-values .high { color:#4cd197; }
   /* Coloured action buttons: text, border and a faint fill all come from --tone. */
   .tone-blue { --tone:#78a9ff; } .tone-teal { --tone:#4dd0c4; } .tone-purple { --tone:#b48cff; }
   .tone-amber { --tone:#f2ca63; } .tone-orange { --tone:#f5a35c; } .tone-green { --tone:#5fd38d; }
@@ -296,8 +304,8 @@ app-dashboard {
   .ipo-ai { margin-top:22px; }
   .ipo-ai-list { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
   .ipo-ai-list li { display:grid; gap:2px; padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--panel-raised); font-size:.8rem; }
-  .ipo-ai-list li > span:first-child { display:flex; justify-content:space-between; align-items:center; gap:10px; font-weight:600; }
-  .ipo-ai-list small { color:var(--muted); font-size:.74rem; line-height:1.45; }
+  .ipo-ai-list .head { display:flex; justify-content:space-between; align-items:center; gap:10px; font-weight:600; }
+  .ipo-ai-list .note { color:var(--muted); font-size:.74rem; line-height:1.45; }
   .ipo-ai-check { margin:0; padding-left:18px; font-size:.8rem; line-height:1.6; }
   .ipo-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; margin-top:14px; }
   .ipo-timeline { display:grid; gap:0; margin:0; padding:0; list-style:none; }

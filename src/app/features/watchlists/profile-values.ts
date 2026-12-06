@@ -19,6 +19,13 @@ export function formatIndiaDate(time: number): string {
   });
 }
 
+/** e.g. "7 December 2026". */
+export function formatIndiaLongDate(time: number): string {
+  return new Date(time).toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata',
+  });
+}
+
 /** e.g. "20 Nov, 03:59 pm IST". */
 export function formatIndiaTime(time: number): string {
   return `${new Date(time).toLocaleString('en-IN', {

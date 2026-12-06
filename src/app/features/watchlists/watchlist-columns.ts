@@ -23,7 +23,7 @@ export const WATCHLIST_COLUMNS: readonly WatchlistColumn[] = [
   { key: 'name', label: 'Asset name', group: 'Overview' },
   { key: 'assetType', label: 'Asset type', group: 'Overview' },
   { key: 'priceAsOf', label: 'Price last updated', group: 'Last updated' },
-  { key: 'fundamentalsAsOf', label: 'Fundamentals last updated (India)', group: 'Last updated' },
+  { key: 'fundamentalsAsOf', label: 'Last updated', group: 'Last updated' },
   { key: 'price', label: 'Price', group: 'Market data' },
   { key: 'change', label: 'Change %', group: 'Market data' },
   { key: 'trend', label: 'Trend', group: 'Technical' },

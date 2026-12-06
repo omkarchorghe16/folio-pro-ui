@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { WatchlistItem } from '../../core/models/wealth.models';
 import { IndiaMarketRow } from '../../core/services/india-market.service';
 import { Metrics, addCompanyFacts } from './market-row-cells';
-import { formatIndiaDate, formatIndiaTime, indiaApiSymbol, timestamp } from './profile-values';
+import { formatIndiaLongDate, formatIndiaTime, indiaApiSymbol, timestamp } from './profile-values';
 
 /** Row values shown in a column of the same name. */
 const METRIC_FIELDS = [
@@ -65,20 +65,12 @@ export function applyIndiaMarketRow(item: WatchlistItem, row: IndiaMarketRow): W
   };
 }
 
-/** e.g. "29 Nov 2026 Upstox (P/E, ROE); 21 Nov 2026 Tapetide": the sources of the figures, newest first. */
+/** e.g. "7 December 2026": the newest day any fundamentals figure of the row was saved; empty when none is known. */
 function describeFundamentals(row: IndiaMarketRow): string {
   const upstox = RATIOS.filter(({ field }) => row[field]?.source === 'Upstox');
-  const upstoxTime = timestamp(upstox.length ? row[upstox[0].field]?.asOf : undefined);
-  const tapetideTime = timestamp(row.company?.asOf);
-  const parts: { time: number; text: string }[] = [];
-  if (upstoxTime !== undefined) {
-    const names = upstox.map(({ label }) => label).join(', ');
-    parts.push({ time: upstoxTime, text: `${formatIndiaDate(upstoxTime)} Upstox (${names})` });
-  }
-  if (tapetideTime !== undefined) {
-    parts.push({ time: tapetideTime, text: `${formatIndiaDate(tapetideTime)} Tapetide` });
-  }
-  return parts.sort((first, second) => second.time - first.time).map((part) => part.text).join('; ');
+  const times = [timestamp(upstox.length ? row[upstox[0].field]?.asOf : undefined), timestamp(row.company?.asOf)]
+    .filter((time): time is number => time !== undefined);
+  return times.length ? formatIndiaLongDate(Math.max(...times)) : '';
 }
 
 export function indiaSymbols(items: readonly WatchlistItem[]): string[] {

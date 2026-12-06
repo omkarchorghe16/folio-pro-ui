@@ -1,7 +1,7 @@
 import { IndiaIpoDetail, IpoListing } from '../../core/models/ipo.models';
 import {
   changeFrom, daysFromToday, describeTiming, filterIpos, formatOfferSize, formatPriceRange, formatDay, minimumInvestment,
-  parseDay, sortIpos,
+  orderIpos, parseDay, sortIpos,
 } from './ipo-view';
 
 const TODAY = new Date(2026, 11, 6);
@@ -41,6 +41,19 @@ describe('describeTiming', () => {
     expect(describeTiming(ipo({ market: 'US', status: 'expected', date: '2026-12-01' }), TODAY))
       .toBe('Pricing was expected 5 days ago; not priced yet');
     expect(describeTiming(ipo({ market: 'US', status: 'priced', date: '2026-12-02' }), TODAY)).toBe('Priced 4 days ago');
+  });
+});
+
+describe('orderIpos', () => {
+  const rows = ['a', 'b', 'c', 'd'].map((id) => ({ market: 'US', id, name: id, status: 'expected', date: '2099-01-01', currency: 'USD' }) as IpoListing);
+
+  it('follows the saved order and leaves the others after it in their own order', () => {
+    expect(orderIpos(rows, ['c', 'a']).map((ipo) => ipo.id)).toEqual(['c', 'a', 'b', 'd']);
+  });
+
+  it('ignores saved ids that are no longer listed and keeps the list when nothing is saved', () => {
+    expect(orderIpos(rows, ['gone', 'b']).map((ipo) => ipo.id)).toEqual(['b', 'a', 'c', 'd']);
+    expect(orderIpos(rows, []).map((ipo) => ipo.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 });
 

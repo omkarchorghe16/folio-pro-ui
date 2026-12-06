@@ -32,7 +32,9 @@ describe('WatchlistsComponent', () => {
     }));
   });
 
-  function render(lists: ApiWatchlist[] = watchlists, extra: Record<string, unknown> = {}): HTMLElement {
+  function render(
+    lists: ApiWatchlist[] = watchlists, extra: Record<string, unknown> = {}, columnKeys: string[] = [],
+  ): HTMLElement {
     TestBed.configureTestingModule({
       imports: [WatchlistsComponent],
       providers: [
@@ -43,7 +45,9 @@ describe('WatchlistsComponent', () => {
         { provide: UsMarketService, useValue: { watchMarketData } },
         { provide: IndiaMarketService, useValue: { watchMarketData: vi.fn() } },
         { provide: WatchlistsService, useValue: { getWatchlists: () => of(lists), setStockFavorite, ...extra } },
-        { provide: WatchlistColumnPreferencesService, useValue: { getPreferences: () => of({ columns: [] }) } },
+        { provide: WatchlistColumnPreferencesService, useValue: { getPreferences: () => of({
+          columns: columnKeys.map((columnKey, index) => ({ columnKey, displayOrder: index + 1 })),
+        }) } },
       ],
     });
     const fixture = TestBed.createComponent(WatchlistsComponent);
@@ -192,6 +196,58 @@ describe('WatchlistsComponent', () => {
 
       expect(rows(root)).toEqual(['One', 'Two', '★ Three']);
       expect(saveWatchlistOrder).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('company description and 52-week columns', () => {
+    const rows = [
+      { id: 1, symbol: 'AAPL', name: 'Apple', isFavorite: false },
+      { id: 2, symbol: 'SPY', name: 'SPDR S&P 500 ETF', isFavorite: false },
+    ];
+    const lists: ApiWatchlist[] = [{ ...watchlists[0], items: rows }];
+
+    beforeEach(() => {
+      watchMarketData.mockReturnValue(of({
+        rows: [
+          { symbol: 'AAPL', price: { value: 150, source: 'Finnhub' },
+            week52Low: { value: 100, source: 'Finnhub' }, week52High: { value: 200, source: 'Finnhub' } },
+          { symbol: 'SPY', price: { value: 500, source: 'Finnhub' }, etf: { value: true, source: 'FMP' } },
+        ],
+        refreshing: [],
+      }));
+    });
+
+    it('shows each research link as the site icon, with its name only as the tooltip', () => {
+      const page = render(lists, {}, ['symbol', 'description']);
+      const links = [...page.querySelectorAll<HTMLAnchorElement>('.site-icon-link')];
+
+      expect(links.length).toBeGreaterThan(0);
+      expect(links.every((link) => link.querySelector('img')?.getAttribute('src')?.startsWith('site-icons/'))).toBe(true);
+      expect(links.every((link) => !link.textContent!.trim())).toBe(true);
+      expect(links.map((link) => link.title)).toContain('TradingView');
+      expect(links[0].getAttribute('aria-label')).toContain('in a new tab');
+    });
+
+    it('leaves out the View button for an ETF and keeps it for a stock', () => {
+      const page = render(lists, {}, ['symbol', 'description']);
+      const rowOf = (symbol: string) => [...page.querySelectorAll('tbody tr')]
+        .find((row) => row.textContent!.includes(symbol))!;
+
+      expect(rowOf('AAPL').querySelector('.description-view-button')?.textContent).toContain('View');
+      expect(rowOf('SPY').querySelector('.description-view-button')).toBeNull();
+      expect(rowOf('SPY').querySelectorAll('.site-icon-link').length).toBeGreaterThan(0);
+    });
+
+    it('draws the 52-week range as one line with a low, a high and a price marker', () => {
+      const page = render(lists, {}, ['symbol', 'week52Range']);
+      const range = page.querySelector('.week-range')!;
+
+      expect(range.querySelector('.range-end.low')).not.toBeNull();
+      expect(range.querySelector('.range-end.high')).not.toBeNull();
+      expect(range.querySelector<HTMLElement>('.range-dot')!.style.left).toBe('50%');
+      expect(range.querySelector('.range-values .low')!.textContent).toContain('100.00');
+      expect(range.querySelector('.range-values .high')!.textContent).toContain('200.00');
+      expect(range.getAttribute('aria-label')).toContain('52-week range');
     });
   });
 });

@@ -2,8 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { IndiaIpoDetail, IpoListing } from '../../core/models/ipo.models';
+import { IpoPreferencesService } from '../../core/services/ipo-preferences.service';
 import { IpoService } from '../../core/services/ipo.service';
 import { IpoComponent } from './ipo.component';
 
@@ -17,13 +18,18 @@ describe('IpoComponent', () => {
   const listIndiaIpos = vi.fn();
   const getIndiaDetail = vi.fn();
   const getAnalyses = vi.fn();
+  const listFavoriteIds = vi.fn();
+  const setFavorite = vi.fn();
+  const getOrder = vi.fn();
+  const saveOrder = vi.fn();
   let fixture: ComponentFixture<IpoComponent>;
 
   function render(): HTMLElement {
     TestBed.configureTestingModule({
       imports: [IpoComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
-        { provide: IpoService, useValue: { listUsIpos, getUsDetail, listIndiaIpos, getIndiaDetail, getAnalyses } }],
+        { provide: IpoService, useValue: { listUsIpos, getUsDetail, listIndiaIpos, getIndiaDetail, getAnalyses } },
+        { provide: IpoPreferencesService, useValue: { listFavoriteIds, setFavorite, getOrder, saveOrder } }],
     });
     fixture = TestBed.createComponent(IpoComponent);
     fixture.detectChanges();
@@ -37,6 +43,10 @@ describe('IpoComponent', () => {
   };
 
   beforeEach(() => {
+    listFavoriteIds.mockReset().mockReturnValue(of([]));
+    setFavorite.mockReset().mockReturnValue(of(undefined));
+    getOrder.mockReset().mockReturnValue(of([]));
+    saveOrder.mockReset().mockReturnValue(of(undefined));
     getAnalyses.mockReset().mockReturnValue(of({ market: 'US', id: 'a', analyses: [], pending: [], failures: [], providers: [] }));
     listUsIpos.mockReset().mockReturnValue(of([
       ipo({ id: 'FBLLU', symbol: 'FBLLU', name: 'Football Manager SPAC', priceLow: 10, priceHigh: 10, offerSize: 115_000_000 }),
@@ -102,5 +112,108 @@ describe('IpoComponent', () => {
     listUsIpos.mockReturnValue(throwError(() => ({ status: 0 })));
 
     expect(text(render())).toContain('The US IPOs could not be loaded. The market data service (port 8082) is not reachable.');
+  });
+
+  describe('favorites and order', () => {
+    const three = () => listUsIpos.mockReturnValue(of([
+      ipo({ id: 'a', symbol: 'A', name: 'Alpha Corp', date: '2099-12-01' }),
+      ipo({ id: 'b', symbol: 'B', name: 'Beta Corp', date: '2099-12-02' }),
+      ipo({ id: 'c', symbol: 'C', name: 'Gamma Corp', date: '2099-12-03' }),
+      ipo({ id: 'd', symbol: 'D', name: 'Delta Corp', status: 'priced', date: '2026-12-02' }),
+    ]));
+    const names = (page: HTMLElement) => [...page.querySelectorAll('.ipo-pick .sector-name')].map((n) => n.textContent!.trim());
+    const key = (page: HTMLElement, id: string, name: string): void => {
+      page.querySelector(`[data-move-id="${id}"]`)!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+    };
+
+    it('lists the saved favorites first under their own heading', () => {
+      three();
+      listFavoriteIds.mockReturnValue(of(['c']));
+
+      const page = render();
+
+      expect(listFavoriteIds).toHaveBeenCalledWith('US');
+      expect(names(page)).toEqual(['Gamma Corp', 'Alpha Corp', 'Beta Corp']);
+      expect(text(page)).toContain('Favorites');
+      expect(text(page)).toContain('Other IPOs');
+      expect(page.querySelector('[data-ipo-id="c"]')!.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('saves a new favorite at once and puts the IPO back with the reason when saving fails', () => {
+      three();
+      const page = render();
+
+      (page.querySelector('[data-ipo-id="b"]') as HTMLElement).click();
+      fixture.detectChanges();
+
+      expect(setFavorite).toHaveBeenCalledWith('US', 'b', true);
+      expect(names(page)[0]).toBe('Beta Corp');
+
+      setFavorite.mockReturnValue(throwError(() => ({ status: 0 })));
+      (page.querySelector('[data-ipo-id="a"]') as HTMLElement).click();
+      fixture.detectChanges();
+
+      expect(page.querySelector('[data-ipo-id="a"]')!.getAttribute('aria-pressed')).toBe('false');
+      expect(text(page)).toContain('The favorite Alpha Corp could not be saved.');
+    });
+
+    it('shows the saved order, with new IPOs after the ones it names', () => {
+      three();
+      getOrder.mockReturnValue(of(['c', 'a']));
+
+      const page = render();
+
+      expect(names(page)).toEqual(['Gamma Corp', 'Alpha Corp', 'Beta Corp']);
+      expect(text(page)).toContain('Reset to date order');
+    });
+
+    it('moves an IPO with the arrow keys and saves the order of every loaded IPO', () => {
+      three();
+      const page = render();
+
+      key(page, 'a', 'ArrowDown');
+
+      expect(names(page)).toEqual(['Beta Corp', 'Alpha Corp', 'Gamma Corp']);
+      expect(saveOrder).toHaveBeenCalledWith('US', ['b', 'a', 'c', 'd']);
+      expect(text(page)).toContain('Alpha Corp moved to position 2 of 3.');
+      key(page, 'a', 'Home');
+      expect(names(page)[0]).toBe('Alpha Corp');
+    });
+
+    it('does not move an IPO within the filtered list or before the saved order is known', () => {
+      three();
+      getOrder.mockReturnValue(new Subject());
+      const page = render();
+
+      expect((page.querySelector('[data-move-id="a"]') as HTMLButtonElement).disabled).toBe(true);
+      key(page, 'a', 'ArrowDown');
+
+      expect(saveOrder).not.toHaveBeenCalled();
+    });
+
+    it('tells when the order cannot be saved and saves it again on request', () => {
+      three();
+      saveOrder.mockReturnValueOnce(throwError(() => ({ status: 0 })));
+      const page = render();
+
+      key(page, 'a', 'ArrowDown');
+
+      expect(text(page)).toContain('The IPO order could not be saved.');
+      click(page, '.research-button', 'Try again');
+      expect(saveOrder).toHaveBeenCalledTimes(2);
+    });
+
+    it('puts the list back to date order with Reset', () => {
+      three();
+      getOrder.mockReturnValue(of(['c', 'a']));
+      const page = render();
+
+      click(page, '.research-button', 'Reset to date order');
+
+      expect(saveOrder).toHaveBeenCalledWith('US', []);
+      expect(names(page)).toEqual(['Alpha Corp', 'Beta Corp', 'Gamma Corp']);
+    });
   });
 });

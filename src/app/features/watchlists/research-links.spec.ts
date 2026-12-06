@@ -2,24 +2,32 @@ import { researchSites, researchUrl, websiteUrl } from './research-links';
 
 describe('research links', () => {
   it('offers ETF Screen instead of Finology for an India ETF', () => {
-    expect(researchSites('India', true).map((site) => site.label)).toContain('ETF');
-    expect(researchSites('India', false).map((site) => site.label)).toContain('FIN');
-    expect(researchSites('US', false).map((site) => site.label)).toContain('Yahoo');
+    expect(researchSites('India', true).map((site) => site.name)).toContain('ETF Screen');
+    expect(researchSites('India', true).map((site) => site.name)).not.toContain('Finology');
+    expect(researchSites('India', false).map((site) => site.name)).toContain('Finology');
+    expect(researchSites('US', false).map((site) => site.name)).toContain('Yahoo Finance');
   });
 
-  it('adds Zerodha with the five badges to an India ETF only', () => {
+  it('adds Zerodha to an India ETF only', () => {
     const etf = researchSites('India', true);
 
-    expect(etf.map((site) => site.label)).toEqual(['TV', 'SC', 'ETF', 'Zerodha', 'IMG']);
-    expect(etf.every((site) => site.mark)).toBe(true);
+    expect(etf.map((site) => site.name)).toEqual(['TradingView', 'Screener', 'ETF Screen', 'Zerodha', 'Google image search']);
     expect(researchUrl('India', etf[3], { symbol: 'INTERNET.NS', name: 'Internet ETF' }))
       .toBe('https://zerodha.com/markets/etf/NSE/INTERNET');
-    expect(researchSites('India', false).map((site) => site.label)).not.toContain('Zerodha');
-    expect(researchSites('US', false).map((site) => site.label)).not.toContain('Zerodha');
+    expect(researchSites('India', false).map((site) => site.name)).not.toContain('Zerodha');
+    expect(researchSites('US', false).map((site) => site.name)).not.toContain('Zerodha');
+  });
+
+  it('gives every site its own saved icon, so a button needs no text', () => {
+    const sites = [...researchSites('US', false), ...researchSites('India', false), ...researchSites('India', true)];
+
+    expect(sites.every((site) => /^site-icons\/[a-z-]+\.png$/.test(site.icon))).toBe(true);
+    expect(new Set(researchSites('US', false).map((site) => site.icon)).size).toBe(5);
+    expect(new Set(researchSites('India', true).map((site) => site.icon)).size).toBe(5);
   });
 
   it('encodes the symbol, drops the exchange suffix and leaves out a name equal to the symbol', () => {
-    const site = { label: 'X', name: 'X', urlTemplate: 'https://example.test/{symbol}?q=a+{name}+b', tone: '' };
+    const site = { name: 'X', urlTemplate: 'https://example.test/{symbol}?q=a+{name}+b', icon: 'site-icons/x.png' };
 
     expect(researchUrl('India', site, { symbol: 'M&M.NS', name: 'M&M' })).toBe('https://example.test/M%26M?q=a+b');
     expect(researchUrl('US', site, { symbol: 'nvda', name: 'NVIDIA  Corp' }))

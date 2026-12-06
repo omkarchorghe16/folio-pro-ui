@@ -30,8 +30,8 @@ describe('India market data', () => {
     expect(result.metrics?.['marketCap']).toBe(5);
     expect(result.metrics?.['currency']).toBe('INR');
     expect(result.metrics?.['priceSource']).toBe('Upstox');
-    expect(result.metrics?.['fundamentalsAsOf'])
-      .toBe('29 Nov 2026 Upstox (P/E); 21 Nov 2026 Tapetide');
+    // Only the newest day, in words, with no source names after it.
+    expect(result.metrics?.['fundamentalsAsOf']).toBe('29 November 2026');
   });
 
   it('keeps the saved name when only Upstox has one', () => {

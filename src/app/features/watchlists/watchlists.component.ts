@@ -365,23 +365,30 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
                     </span>
                     <span *ngSwitchCase="'marketCap'">{{ formatMarketCap(getColumnValue(item, column.key)) }}</span>
                     <ng-container *ngSwitchCase="'week52Range'">
-                      <span *ngIf="weekRange(item) as range; else noWeekRange" class="range-bar" role="img"
+                      <span *ngIf="weekRange(item) as range; else noWeekRange" class="week-range" role="img"
                         [attr.aria-label]="range.description" [title]="range.description">
-                        <span class="range-dot" [style.left.%]="range.percent"></span>
+                        <span class="range-bar">
+                          <span class="range-end low"></span><span class="range-end high"></span>
+                          <span class="range-dot" [style.left.%]="range.percent"></span>
+                        </span>
+                        <span class="range-values" aria-hidden="true">
+                          <span class="low">{{ range.low | number:'1.2-2' }}</span>
+                          <span class="high">{{ range.high | number:'1.2-2' }}</span>
+                        </span>
                       </span>
                       <ng-template #noWeekRange>—</ng-template>
                     </ng-container>
                     <span *ngSwitchCase="'trend'" class="badge"
                       [ngClass]="item.trend === 'Bullish' ? 'up' : item.trend === 'Bearish' ? 'down' : 'neutral'">{{ item.trend ?? '—' }}</span>
                     <span *ngSwitchCase="'description'" class="description-actions">
-                      <button type="button" class="description-view-button tone-blue"
+                      <button *ngIf="!isEtf(item)" type="button" class="description-view-button tone-blue"
                         [disabled]="!item.profileData?.['description']"
                         [attr.aria-label]="'View description for ' + item.name"
                         (click)="openDescriptionDialog(item)">View</button>
-                      <a *ngFor="let site of researchSitesFor(item)" class="description-view-button research-link" [ngClass]="site.tone"
+                      <a *ngFor="let site of researchSitesFor(item)" class="site-icon-link"
                         [href]="researchUrl(site, item)" target="_blank" rel="noopener noreferrer"
-                        [title]="'Open ' + item.symbol + ' on ' + site.name"
-                        [attr.aria-label]="'Open ' + item.symbol + ' on ' + site.name + ' in a new tab'"><span class="site-mark" *ngIf="site.mark" aria-hidden="true">{{ site.mark }}</span>{{ site.label }}</a>
+                        [title]="site.name"
+                        [attr.aria-label]="'Open ' + item.symbol + ' on ' + site.name + ' in a new tab'"><img [src]="site.icon" alt="" width="18" height="18"></a>
                     </span>
                     <span *ngSwitchDefault>{{ formatCell(item, column.key) }}</span>
                   </td>
@@ -1682,7 +1689,7 @@ export class WatchlistsComponent implements OnDestroy {
     const until = timestamp(status.pausedUntil);
     const refresh = until === undefined ? 'later' : `after ${formatIndiaDate(until)}`;
     return `Company details such as ratios and profiles are showing the last saved values and will refresh ${refresh}. `
-      + 'Add the "Fundamentals last updated" column (Edit columns) to see the date.';
+      + 'Add the "Last updated" column (Edit columns) to see the date.';
   }
 
   /**
