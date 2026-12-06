@@ -23,6 +23,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   like the column. `/api/india/tapetide/status` reports when the backend has paused Tapetide.
 - The user's sector order is saved by `SectorOrderService` (8081, per user and market); `sector-order.ts` only arranges
   the list. Do not allow moves before the saved order is loaded.
+- IPO page (`features/ipo`, `IpoService`, `/api/ipo` on 8082): US calendar from Finnhub, India lists and details from
+  Upstox. It reuses the Sectors page layout (`sectors-page ipo-page` styles). Pure helpers (timing text, sorting,
+  formatting) are in `ipo-view.ts`; keep the provider text out of the screen. No AI analysis yet: it needs the owner's
+  prompt file.
 - Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
   market). Only a sector without a saved analysis, a provider button

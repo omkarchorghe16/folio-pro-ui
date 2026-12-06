@@ -6,7 +6,7 @@
 
 ## 0. What is built today
 
-The dashboard and the watchlist feature are connected to backends. Other screens use mock data.
+The dashboard, the watchlists, the Sectors page and the IPO page are connected to backends. Other screens use mock data.
 
 ```mermaid
 flowchart LR
@@ -299,3 +299,4 @@ Until these are decided, label relevant functionality as prototype/sample and av
 | 2026-11-29 | Favorite stocks are saved in `watchlist_items_*.is_favorite` for every list of the market, replacing browser storage. Watchlist logic moved into tested modules; unit tests run with Vitest in CI; the UI deploy checks both backends through nginx. | Implemented |
 | 2026-11-29 | US market data is merged in folio-market-feed-svc (`POST /api/market/us`): saved values with source and time, stale ones refreshed in the background. Dashboard holdings and both watchlists use `/api/market/us` and `/api/market/india`; the UI merges no providers. | Implemented |
 | 2026-11-29 | Sector research uses the free tiers of Gemini, then Groq, without live web search; analyses are saved as structured JSON per market, sector and provider and drawn by the app (no AI-written HTML). Industry-level analysis comes after sectors. | Agreed with project owner |
+| 2026-12-06 | The IPO page uses the Finnhub IPO calendar (US) and Upstox IPO lists and details (India) through `/api/ipo` in folio-market-feed-svc, reusing the keys already configured and caching answers for 15 minutes. AI analysis of an IPO waits for the owner's prompt. | Implemented |

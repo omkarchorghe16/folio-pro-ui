@@ -3,7 +3,6 @@ import { LoginComponent } from './features/login/login.component';
 import { RegisterComponent } from './features/register/register.component';
 import { PortfolioComponent } from './features/portfolio/portfolio.component';
 import { StocksComponent } from './features/stocks/stocks.component';
-import { IpoComponent } from './features/ipo/ipo.component';
 import { CryptoComponent } from './features/crypto/crypto.component';
 import { ProfileComponent } from './features/profile/profile.component';
 import { SettingsComponent } from './features/settings/settings.component';
@@ -25,7 +24,12 @@ export const routes: Routes = [
   },
   { path: 'portfolio', component: PortfolioComponent },
   { path: 'stocks', component: StocksComponent },
-  { path: 'ipo', component: IpoComponent },
+  {
+    // Loaded on demand to keep the initial bundle within its budget.
+    path: 'ipo',
+    loadComponent: () => import('./features/ipo/ipo.component').then((module) => module.IpoComponent),
+    title: 'IPO Screen',
+  },
   { path: 'crypto', component: CryptoComponent },
   { path: 'watchlists', redirectTo: 'watchlists/us', pathMatch: 'full' },
   { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist' },

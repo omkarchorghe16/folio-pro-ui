@@ -78,7 +78,8 @@ These terminal commands show only the running pods' logs; the log page keeps old
 |---|---|---|
 | `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
 | `/dashboard` | Dashboard | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
-| `/portfolio`, `/stocks`, `/ipo`, `/crypto` | Portfolio, stock screener, IPO pipeline, crypto | mock |
+| `/portfolio`, `/stocks`, `/crypto` | Portfolio, stock screener, crypto | mock |
+| `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India) |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
 | `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites and sector order in folio-portfolio-api |
@@ -246,6 +247,15 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   numbers: the red end is the 52-week low, the green end the high, and the white dot is today's price. Hover for the
   numbers; screen readers read them. It sorts by where the price sits in the range, and shows — when the low, the high or
   the price is missing. The **52-week high** and **52-week low** number columns are still available.
+- **IPO Screen** (`/ipo`) is laid out like the Sectors page: **US** or **India**, the IPOs of the picked status on the left
+  (US: Expected, Priced, Filed, Withdrawn from Finnhub's calendar; India: Upcoming, Open now, Closed, Listed from Upstox,
+  filterable to Mainboard or SME), the picked IPO on the right. It opens on the first status that has IPOs, and a filter
+  box narrows a status by name, symbol or industry. The detail shows a plain-words timing line ("Bidding opens in 2 days"),
+  price range, issue size, subscription, lot size and the least you must invest (India), the listing price and gain, the
+  latest price of a listed IPO, the bidding and allotment timeline, the registrar, the company profile and latest quote
+  (US), and links to the prospectus (RHP and DRHP for India, SEC filings for the US). The calls are
+  `GET /api/ipo/us`, `/api/ipo/us/{symbol}`, `/api/ipo/india?status=` and `/api/ipo/india/{id}`; a status that
+  fails to load is named and the others still show. There is no AI analysis of an IPO yet.
 - **＋ Add stocks** (next to the dropdown) opens a dialog to pick stocks. Typing searches tickers and names:
   NSE on the India page (`GET /api/india/nse/symbols`), the US symbol directory on the US page
   (`GET /api/us/nasdaq/symbols`), both on 8082. Picking a match puts it under *Stocks to add*; **Save**
