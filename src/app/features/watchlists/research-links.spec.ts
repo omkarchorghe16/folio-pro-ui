@@ -7,6 +7,17 @@ describe('research links', () => {
     expect(researchSites('US', false).map((site) => site.label)).toContain('Yahoo');
   });
 
+  it('adds Zerodha with the five badges to an India ETF only', () => {
+    const etf = researchSites('India', true);
+
+    expect(etf.map((site) => site.label)).toEqual(['TV', 'SC', 'ETF', 'Zerodha', 'IMG']);
+    expect(etf.every((site) => site.mark)).toBe(true);
+    expect(researchUrl('India', etf[3], { symbol: 'INTERNET.NS', name: 'Internet ETF' }))
+      .toBe('https://zerodha.com/markets/etf/NSE/INTERNET');
+    expect(researchSites('India', false).map((site) => site.label)).not.toContain('Zerodha');
+    expect(researchSites('US', false).map((site) => site.label)).not.toContain('Zerodha');
+  });
+
   it('encodes the symbol, drops the exchange suffix and leaves out a name equal to the symbol', () => {
     const site = { label: 'X', name: 'X', urlTemplate: 'https://example.test/{symbol}?q=a+{name}+b', tone: '' };
 

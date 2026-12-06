@@ -30,6 +30,7 @@ import {
 } from './watchlist-columns';
 import { ResearchSite, researchSites, researchUrl, websiteUrl } from './research-links';
 import { arrangeLike, moveKey } from './list-order';
+import { WeekRange, weekRange } from './week-range';
 import { formatIndiaDate, formatMoney, indiaApiSymbol, timestamp } from './profile-values';
 import { sortRows } from './table-sorting';
 import { clearStoredFavorites, readStoredFavorites } from './stored-favorites';
@@ -363,6 +364,13 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
                       {{ item.change === undefined ? '—' : (item.change > 0 ? '+' : '') + (item.change | number:'1.2-2') + '%' }}
                     </span>
                     <span *ngSwitchCase="'marketCap'">{{ formatMarketCap(getColumnValue(item, column.key)) }}</span>
+                    <ng-container *ngSwitchCase="'week52Range'">
+                      <span *ngIf="weekRange(item) as range; else noWeekRange" class="range-bar" role="img"
+                        [attr.aria-label]="range.description" [title]="range.description">
+                        <span class="range-dot" [style.left.%]="range.percent"></span>
+                      </span>
+                      <ng-template #noWeekRange>—</ng-template>
+                    </ng-container>
                     <span *ngSwitchCase="'trend'" class="badge"
                       [ngClass]="item.trend === 'Bullish' ? 'up' : item.trend === 'Bearish' ? 'down' : 'neutral'">{{ item.trend ?? '—' }}</span>
                     <span *ngSwitchCase="'description'" class="description-actions">
@@ -373,7 +381,7 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
                       <a *ngFor="let site of researchSitesFor(item)" class="description-view-button research-link" [ngClass]="site.tone"
                         [href]="researchUrl(site, item)" target="_blank" rel="noopener noreferrer"
                         [title]="'Open ' + item.symbol + ' on ' + site.name"
-                        [attr.aria-label]="'Open ' + item.symbol + ' on ' + site.name + ' in a new tab'">{{ site.label }}</a>
+                        [attr.aria-label]="'Open ' + item.symbol + ' on ' + site.name + ' in a new tab'"><span class="site-mark" *ngIf="site.mark" aria-hidden="true">{{ site.mark }}</span>{{ site.label }}</a>
                     </span>
                     <span *ngSwitchDefault>{{ formatCell(item, column.key) }}</span>
                   </td>
@@ -1384,6 +1392,8 @@ export class WatchlistsComponent implements OnDestroy {
       case 'price': return item.price ?? '—';
       case 'change': return item.change ?? '—';
       case 'trend': return item.trend ?? '—';
+      // Sorts by where the price sits between the low and the high.
+      case 'week52Range': return weekRange(item)?.percent ?? '—';
       case 'sector': return item.sector ?? '—';
       case 'score': return item.score ?? '—';
       case 'volume': return item.volume ?? '—';
@@ -1582,6 +1592,11 @@ export class WatchlistsComponent implements OnDestroy {
   /** The company's own website from its market data; null until one is known. */
   companyWebsite(item: WatchlistItem): string | null {
     return websiteUrl(this.getColumnValue(item, 'website'));
+  }
+
+  /** The price's place between the 52-week low and high, for the range bar. */
+  weekRange(item: WatchlistItem): WeekRange | null {
+    return weekRange(item);
   }
 
   researchSitesFor(item: WatchlistItem): readonly ResearchSite[] {

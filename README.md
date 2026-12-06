@@ -241,7 +241,11 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 - **Company description** column: *View* opens the description, plus research links that open in a
   new tab — US: Yahoo, TradingView, Finviz, Google Finance, IMG (Google search for the ticker plus the asset name, e.g.
   `NVDA NVIDIA Corporation business products services images photos`); India: TradingView,
-  Screener, Finology, IMG (ETF rows show **ETF**, ETF Screen at `https://etfscreen.in/etf/{symbol}`, in place of Finology).
+  Screener, Finology, IMG (ETF rows show **ETF**, ETF Screen at `https://etfscreen.in/etf/{symbol}`, in place of Finology, plus **Zerodha**, `https://zerodha.com/markets/etf/NSE/{symbol}`; the five ETF buttons carry a small letter badge).
+- **52-week range** (Technical group in **Edit columns**, US and India, stocks and ETFs) is one bar instead of two
+  numbers: the red end is the 52-week low, the green end the high, and the white dot is today's price. Hover for the
+  numbers; screen readers read them. It sorts by where the price sits in the range, and shows — when the low, the high or
+  the price is missing. The **52-week high** and **52-week low** number columns are still available.
 - **＋ Add stocks** (next to the dropdown) opens a dialog to pick stocks. Typing searches tickers and names:
   NSE on the India page (`GET /api/india/nse/symbols`), the US symbol directory on the US page
   (`GET /api/us/nasdaq/symbols`), both on 8082. Picking a match puts it under *Stocks to add*; **Save**

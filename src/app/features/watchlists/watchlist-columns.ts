@@ -1,6 +1,6 @@
 import { WatchlistMetricKey } from '../../core/models/wealth.models';
 
-export type WatchlistColumnKey = 'symbol' | 'name' | 'assetType' | 'price' | 'change' | 'trend' | 'sector' | 'score' | 'volume' | WatchlistMetricKey;
+export type WatchlistColumnKey = 'symbol' | 'name' | 'assetType' | 'price' | 'change' | 'trend' | 'sector' | 'score' | 'volume' | 'week52Range' | WatchlistMetricKey;
 
 export interface WatchlistColumn {
   key: WatchlistColumnKey;
@@ -55,6 +55,7 @@ export const WATCHLIST_COLUMNS: readonly WatchlistColumn[] = [
   { key: 'earningsGrowth', label: 'Earnings growth', group: 'Fundamentals' },
   { key: 'freeCashFlow', label: 'Free cash flow', group: 'Fundamentals' },
   { key: 'analystTarget', label: 'Analyst target', group: 'Fundamentals' },
+  { key: 'week52Range', label: '52-week range', group: 'Technical' },
   { key: 'week52High', label: '52-week high', group: 'Technical' },
   { key: 'week52Low', label: '52-week low', group: 'Technical' },
   { key: 'movingAverage50', label: '50-day moving average', group: 'Technical' },

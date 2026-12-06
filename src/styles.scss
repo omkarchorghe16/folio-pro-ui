@@ -36,11 +36,15 @@
   .description-view-button:disabled { cursor:not-allowed; color:var(--muted); opacity:.6; }
   .description-actions { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
   .research-link { display:inline-block; text-decoration:none; font-weight:600; }
+  /* 52-week range: red end = low, green end = high, the dot is the current price. */
+  .range-bar { position:relative; display:inline-block; width:112px; height:8px; border-radius:99px; vertical-align:middle; background:linear-gradient(90deg,#eb707b,#f2ca63 50%,#4cd197); }
+  .range-dot { position:absolute; top:50%; width:12px; height:12px; border:2px solid var(--panel); border-radius:50%; background:#fff; box-shadow:0 0 0 1px #0007; transform:translate(-50%,-50%); }
   .research-link:hover { border-color:var(--primary); }
+  .research-link .site-mark { display:inline-grid; place-items:center; width:15px; height:15px; margin-right:5px; border-radius:50%; background:var(--tone); color:var(--panel); font-size:.6rem; font-weight:800; line-height:1; vertical-align:-2px; }
   /* Coloured action buttons: text, border and a faint fill all come from --tone. */
   .tone-blue { --tone:#78a9ff; } .tone-teal { --tone:#4dd0c4; } .tone-purple { --tone:#b48cff; }
   .tone-amber { --tone:#f2ca63; } .tone-orange { --tone:#f5a35c; } .tone-green { --tone:#5fd38d; }
-  .tone-pink { --tone:#f07fb4; } .tone-indigo { --tone:#9a93ff; }
+  .tone-pink { --tone:#f07fb4; } .tone-indigo { --tone:#9a93ff; } .tone-sky { --tone:#5aa2f0; }
   .tool-button[class*="tone-"],.description-view-button[class*="tone-"] {
     border-color:color-mix(in srgb, var(--tone) 45%, transparent);
     background:color-mix(in srgb, var(--tone) 10%, transparent);
