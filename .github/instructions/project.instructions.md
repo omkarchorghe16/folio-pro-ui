@@ -34,7 +34,9 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   list are saved by `IpoPreferencesService` (8081, per user and market, by IPO id) and arranged like the sectors
   (`moveWithinGroup`, `orderIpos`); the order saved is of every loaded IPO, so reordering is off while a status failed.
 - ETF page (`features/etf`, `EtfCatalogService`, `/api/v1/etf-catalog/{us|india}` on 8081): it reuses the Sectors page
-  layout and styles (`sectors-page etf-page`). Types, sectors, ETFs, their order and favorites are saved in the portfolio
+  layout and styles (`sectors-page etf-page`). It shows ETF types only (the owner's two "ETFs by Type" files, imported with
+  Import CSV: type names in the first row, symbols below); there is no add-ETF or sector button on purpose. The API
+  still knows the kind `SECTOR`, the UI ignores it. Types, ETFs, their order and favorites are saved in the portfolio
   API's own `etf_*` tables; do not reuse the watchlist or research tables for it. Reordering and favorites go through one
   save queue (`saves$`, one at a time, so the last move wins); a failed order save loads the catalog again, a failed star
   puts the star back. Pure helpers (`viewGroups`, `moveItem`, `placeForKey`) are in `etf-view.ts`, the pointer drag in

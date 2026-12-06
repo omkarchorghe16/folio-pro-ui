@@ -4,13 +4,13 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, Subject, catchError, concatMap, map, of, switchMap } from 'rxjs';
-import { Etf, EtfCatalog, EtfGroup, EtfGroupKind, EtfMarket } from '../../core/models/etf.models';
+import { Etf, EtfCatalog, EtfGroup, EtfMarket } from '../../core/models/etf.models';
 import { apiErrorMessage } from '../../core/services/api-error';
 import { EtfCatalogService } from '../../core/services/etf-catalog.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { EtfDialogComponent, EtfDialogMode } from './etf-dialog.component';
+import { EtfDialogComponent } from './etf-dialog.component';
 import { startPointerDrag } from './etf-drag';
-import { KIND_LABELS, matchesEtf, moveItem, placeForKey, viewGroups } from './etf-view';
+import { matchesEtf, moveItem, placeForKey, viewGroups } from './etf-view';
 
 const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -24,7 +24,7 @@ interface QueuedSave {
 }
 
 /**
- * ETF page: the ETFs of the US or India grouped by type (Large cap, Index, Hybrid…) and by sector, laid out like the
+ * ETF page: the ETFs of the US or India grouped by type (S&P 500, Nifty 50, Gold…), laid out like the
  * Sectors page. Groups, ETFs, order and favorites are saved by folio-portfolio-api. Styles: styles.scss.
  */
 @Component({
@@ -36,7 +36,7 @@ interface QueuedSave {
     <app-shell>
       <div class="page-shell sectors-page etf-page">
         <div class="page-header">
-          <div><h1>ETFs</h1><p>ETFs of the US and India by type and by sector.</p></div>
+          <div><h1>ETFs</h1><p>ETFs of the US and India by type.</p></div>
           <div role="group" aria-label="Market">
             @for (option of markets; track option.value) {
               <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
@@ -46,12 +46,10 @@ interface QueuedSave {
         </div>
         <div class="sectors-layout">
           <nav class="card sector-list" aria-label="ETFs">
-            <input type="search" aria-label="Filter ETFs" placeholder="Filter by ETF name, symbol, type or sector"
+            <input type="search" aria-label="Filter ETFs" placeholder="Filter by ETF symbol, name or type"
               [value]="filter()" (input)="filter.set(textOf($event))">
-            <div class="etf-actions" role="group" aria-label="Add and move ETFs">
-              <button type="button" class="research-button" (click)="openDialog('ETF')">Add ETF</button>
-              <button type="button" class="research-button" (click)="openDialog('TYPE')">Add type</button>
-              <button type="button" class="research-button" (click)="openDialog('SECTOR')">Add sector</button>
+            <div class="etf-actions" role="group" aria-label="Add, import and export">
+              <button type="button" class="research-button" (click)="dialog.set(true)">Add ETF type</button>
               <button type="button" class="research-button" [disabled]="isBusy()" (click)="csvInput.click()">Import CSV</button>
               <button type="button" class="research-button" [disabled]="isBusy()" (click)="exportCsv()">Export CSV</button>
               <input #csvInput type="file" hidden accept=".csv,text/csv" aria-label="Choose ETF CSV to import"
@@ -88,7 +86,7 @@ interface QueuedSave {
               </ul>
             }
 
-            @for (section of sections(); track section.kind) {
+            @for (section of sections(); track section.heading) {
               <p class="list-heading">{{ section.heading }}</p>
               <ul>
                 @for (view of section.views; track view.group.id) {
@@ -104,8 +102,6 @@ interface QueuedSave {
                         <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
                         <span class="ipo-line">{{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }}</span>
                       </button>
-                      <button type="button" class="favorite-star add-in-group" [attr.aria-label]="'Add an ETF to ' + view.group.name"
-                        (click)="openDialog('ETF', view.group.id)">+</button>
                     </div>
                     @if (isExpanded(view.group)) {
                       <ul class="industry-list">
@@ -126,13 +122,13 @@ interface QueuedSave {
                             </button>
                           </li>
                         } @empty {
-                          <li class="research-note">No ETF here yet.</li>
+                          <li class="research-note">No ETF here yet. Import a CSV to add ETFs.</li>
                         }
                       </ul>
                     }
                   </li>
                 } @empty {
-                  <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : 'None yet. Add one, or import a CSV.' }}</li>
+                  <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : 'None yet. Import a CSV, or add an ETF type.' }}</li>
                 }
               </ul>
             }
@@ -145,22 +141,21 @@ interface QueuedSave {
                 <h3>In</h3>
                 <ul class="ipo-links">
                   @for (group of selectedGroups(); track group.id) {
-                    <li>{{ group.name }} <small>{{ kindWord(group.kind) }}</small></li>
+                    <li>{{ group.name }}</li>
                   }
                 </ul>
                 @if (etf.notes) { <h3>Notes</h3><p>{{ etf.notes }}</p> }
               </section>
             } @else {
               <div class="card research-card">
-                <p class="research-note">Pick an ETF to see it here. Drag the handle to change the order of types, sectors
+                <p class="research-note">Pick an ETF to see it here. Drag the handle to change the order of types
                   and ETFs, and use the star for favorites.</p>
               </div>
             }
           </div>
         </div>
-        @if (dialog(); as open) {
-          <app-etf-dialog [market]="market()" [mode]="open.mode" [groups]="allGroups()" [presetGroupId]="open.groupId"
-            (closed)="dialog.set(null)" (added)="afterAdd()" />
+        @if (dialog()) {
+          <app-etf-dialog [market]="market()" (closed)="dialog.set(false)" (added)="afterAdd()" />
         }
       </div>
     </app-shell>
@@ -183,18 +178,19 @@ export class EtfComponent implements OnInit {
   private readonly opened = signal<ReadonlySet<number>>(new Set());
   readonly draggingKey = signal<string | null>(null);
   readonly announcement = signal('');
-  readonly dialog = signal<{ mode: EtfDialogMode; groupId: number | null } | null>(null);
+  /** Whether the dialog to add an ETF type is open. */
+  readonly dialog = signal(false);
 
   readonly isFiltering = computed(() => !!this.filter().trim());
   /** Moving rows of a filtered list would save only the rows shown. */
   readonly canReorder = computed(() => !!this.catalog() && !this.isFiltering() && !this.isLoading());
-  readonly allGroups = computed(() => this.catalog()?.categories ?? []);
+  /** The ETF types; the page has no other groups. */
+  readonly allGroups = computed(() => (this.catalog()?.categories ?? []).filter((group) => group.kind === 'TYPE'));
   private readonly etfById = computed(() => new Map((this.catalog()?.etfs ?? []).map((etf) => [etf.id, etf])));
-  readonly sections = computed(() => (['TYPE', 'SECTOR'] as const).map((kind) => ({
-    kind,
-    heading: KIND_LABELS[kind].heading,
-    views: viewGroups(this.groupsOf(kind), this.etfById(), this.filter()),
-  })));
+  readonly sections = computed(() => [{
+    heading: 'ETF types',
+    views: viewGroups(this.allGroups(), this.etfById(), this.filter()),
+  }]);
   readonly favoriteEtfs = computed(() =>
     (this.catalog()?.etfs ?? []).filter((etf) => etf.favorite && matchesEtf(etf, this.filter())));
   readonly selectedEtf = computed(() => this.etfById().get(this.selectedId() ?? -1) ?? null);
@@ -263,6 +259,7 @@ export class EtfComponent implements OnInit {
     this.isLoading.set(true);
     this.selectedId.set(null);
     this.filter.set('');
+    this.dialog.set(false);
     this.opened.set(new Set());
     this.saveError.set('');
     this.notice.set('');
@@ -276,10 +273,6 @@ export class EtfComponent implements OnInit {
 
   label(etf: Etf): string {
     return etf.name ? `${etf.symbol} ${etf.name}` : etf.symbol;
-  }
-
-  kindWord(kind: EtfGroupKind): string {
-    return KIND_LABELS[kind].one;
   }
 
   /** A filter opens every group it found something in. */
@@ -297,18 +290,10 @@ export class EtfComponent implements OnInit {
     });
   }
 
-  openDialog(mode: EtfDialogMode, groupId: number | null = null): void {
-    this.dialog.set({ mode, groupId });
-  }
-
-  /** Shows the new type, sector or ETF, and opens the group it went into. */
+  /** Shows the new type. */
   afterAdd(): void {
-    const open = this.dialog();
-    this.dialog.set(null);
+    this.dialog.set(false);
     this.notice.set('Added.');
-    if (open?.groupId !== null && open?.groupId !== undefined) {
-      this.opened.update((ids) => new Set(ids).add(open.groupId as number));
-    }
     this.load();
   }
 
@@ -335,7 +320,7 @@ export class EtfComponent implements OnInit {
 
   // ---- order ---------------------------------------------------------------------------------------------
 
-  /** The mouse, pen or finger drags a type or sector by its handle; Escape puts it back. */
+  /** The mouse, pen or finger drags a type by its handle; Escape puts it back. */
   startGroupDrag(event: PointerEvent, group: EtfGroup): void {
     if (event.button !== 0 || !this.canReorder() || this.endDrag) {
       return;
@@ -344,7 +329,7 @@ export class EtfComponent implements OnInit {
     this.draggingKey.set(`g${group.id}`);
     this.endDrag = startPointerDrag({
       event, id: group.id,
-      ids: () => this.groupsOf(group.kind).map((other) => other.id),
+      ids: () => this.allGroups().map((other) => other.id),
       rowOf: (id) => this.host.nativeElement.querySelector(`[data-group-head="${id}"]`),
       moveTo: (place) => this.moveGroup(group, place),
       scrollBox: () => this.host.nativeElement.querySelector<HTMLElement>('.sector-list'),
@@ -369,7 +354,7 @@ export class EtfComponent implements OnInit {
   }
 
   moveGroupWithKey(event: KeyboardEvent, group: EtfGroup): void {
-    const ids = this.groupsOf(group.kind).map((other) => other.id);
+    const ids = this.allGroups().map((other) => other.id);
     const place = placeForKey(event.key, ids.indexOf(group.id), ids.length);
     if (place === undefined || !this.canReorder() || this.endDrag) {
       return;
@@ -405,10 +390,6 @@ export class EtfComponent implements OnInit {
     }
   }
 
-  private groupsOf(kind: EtfGroupKind): EtfGroup[] {
-    return this.allGroups().filter((group) => group.kind === kind);
-  }
-
   private groupNow(groupId: number): EtfGroup | undefined {
     return this.allGroups().find((group) => group.id === groupId);
   }
@@ -418,13 +399,11 @@ export class EtfComponent implements OnInit {
       if (!catalog) {
         return catalog;
       }
-      const ofKind = catalog.categories.filter((other) => other.kind === group.kind);
-      const byId = new Map(ofKind.map((other) => [other.id, other]));
-      const reordered = moveItem(ofKind.map((other) => other.id), group.id, place)
+      const types = catalog.categories.filter((other) => other.kind === 'TYPE');
+      const byId = new Map(types.map((other) => [other.id, other]));
+      const reordered = moveItem(types.map((other) => other.id), group.id, place)
         .map((id, index) => ({ ...byId.get(id)!, sortOrder: index + 1 }));
-      const types = group.kind === 'TYPE' ? reordered : catalog.categories.filter((other) => other.kind === 'TYPE');
-      const sectors = group.kind === 'SECTOR' ? reordered : catalog.categories.filter((other) => other.kind === 'SECTOR');
-      return { ...catalog, categories: [...types, ...sectors] };
+      return { ...catalog, categories: [...reordered, ...catalog.categories.filter((other) => other.kind !== 'TYPE')] };
     });
   }
 
@@ -437,13 +416,13 @@ export class EtfComponent implements OnInit {
   }
 
   private keepGroupOrder(group: EtfGroup): void {
-    const ids = this.groupsOf(group.kind).map((other) => other.id);
+    const ids = this.allGroups().map((other) => other.id);
     this.announcement.set(`${group.name} moved to position ${ids.indexOf(group.id) + 1} of ${ids.length}.`);
     this.saveError.set('');
     this.saves$.next({
       market: this.market(),
-      request: this.etfCatalogService.saveGroupOrder(this.market(), group.kind, ids),
-      failure: `The order of the ${group.kind === 'TYPE' ? 'types' : 'sectors'} could not be saved.`,
+      request: this.etfCatalogService.saveGroupOrder(this.market(), 'TYPE', ids),
+      failure: 'The order of the ETF types could not be saved.',
     });
   }
 
@@ -495,9 +474,9 @@ export class EtfComponent implements OnInit {
       next: (result) => {
         this.isBusy.set(false);
         input.value = '';
-        const skipped = result.rowsSkipped ? ` ${result.rowsSkipped} ${result.rowsSkipped === 1 ? 'row was' : 'rows were'} skipped.` : '';
-        this.notice.set(`Imported: ${result.categoriesAdded} new types or sectors, ${result.etfsAdded} new ETFs, `
-          + `${result.membershipsAdded} ETFs placed in groups.${skipped}`);
+        const skipped = result.rowsSkipped ? ` ${result.rowsSkipped} ${result.rowsSkipped === 1 ? 'entry was' : 'entries were'} skipped.` : '';
+        this.notice.set(`Imported: ${result.categoriesAdded} new ETF types, ${result.etfsAdded} new ETFs, `
+          + `${result.membershipsAdded} ETFs placed in types.${skipped}`);
         if (market === this.market()) {
           this.load();
         }

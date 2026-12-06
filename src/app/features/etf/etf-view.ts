@@ -41,9 +41,3 @@ export function moveItem<T>(items: readonly T[], item: T, place: number): T[] {
 export function placeForKey(key: string, place: number, length: number): number | undefined {
   return ({ ArrowUp: place - 1, ArrowDown: place + 1, Home: 0, End: length - 1 } as Record<string, number>)[key];
 }
-
-/** "Large cap" ↔ "TYPE": the heading and words for each kind of group. */
-export const KIND_LABELS = {
-  TYPE: { heading: 'ETF types', one: 'type' },
-  SECTOR: { heading: 'Sectors', one: 'sector' },
-} as const;

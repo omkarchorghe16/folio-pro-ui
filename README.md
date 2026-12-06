@@ -273,19 +273,21 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   by date. The order cannot be changed while a text filter is typed or while a status failed to load, and **Reset to date
   order** removes it.
 - **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India**, and on the left a filter
-  that finds ETFs by name or symbol (and groups by name), then the user's favorites, then the **ETF types** (Large cap,
-  Mid cap, Flexi cap, ELSS, Sectoral/Thematic, Index, Hybrid, Multi-asset, Arbitrage… whatever the user adds) and the
-  **Sectors**. Each type or sector is a menu: click it to open its ETFs; a filter opens every group it found something in.
-  The picked ETF shows on the right with the groups it is in and its notes; what more it shows is to be decided. An ETF can
-  sit in several groups. **Add ETF**, **Add type** and **Add sector** open a dialog (the **+** on a group opens Add ETF with
-  that group ticked); nothing can be removed from the page yet. Every type, sector and ETF has a **drag handle** (or
-  the up and down arrow keys, Home and End): types move among types, sectors among sectors, and an ETF within its group;
-  the order is saved at once and put back, with the reason, if saving fails (not while a filter is typed). The **star** marks
-  a favorite per user. **Export CSV** downloads the market's groups and ETFs (`kind,group,description,symbol,name,notes`, one row
-  per ETF in a group); **Import CSV** reads the same file and only adds (new groups, new ETFs, ETFs in new groups; rows with
-  a wrong kind, no group or a bad symbol are skipped and counted). Everything is saved by folio-portfolio-api under
-  `/api/v1/etf-catalog/{us|india}` in its own tables `etf_categories`, `etf_funds`, `etf_category_members` and `etf_favorites`
-  (V20; not the watchlist or research tables). Groups, ETFs and their order are shared by all users, favorites are per user.
+  that finds ETFs by symbol or name (and types by name), then the user's favorites, then the **ETF types** (S&P 500, Nasdaq 100,
+  Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type
+  it found something in. The picked ETF shows on the right with the types it is in; what more it shows is to be decided.
+  An ETF can sit in several types. The only add button is **Add ETF type** (a name and an optional description); ETFs are
+  put in types by **Import CSV**. Every type and ETF has a **drag handle** (or the up and down arrow keys, Home and End): types
+  move among types and an ETF within its type; the order is saved at once and put back, with the reason, if saving fails
+  (not while a filter is typed). The **star** marks a favorite per user. Nothing can be removed from the page yet.
+  **Import CSV** reads the layout of the owner's files `USA ETFs by Type.csv` and `India ETFs by Type.csv`: the first row holds
+  the ETF type names and each column below lists that type's symbols, in the order they should show. It only adds (new types,
+  new ETFs, ETFs in types), so it can be run again or with another file; names are matched ignoring case, and a symbol that
+  is not valid is skipped and counted. A file with the columns `kind,group,symbol` (and optional `description,name,notes`)
+  is read too. **Export CSV** writes the market's types in the same column layout, so an exported file can be edited and
+  imported again. Everything is saved by folio-portfolio-api under `/api/v1/etf-catalog/{us|india}` in its own tables
+  `etf_categories`, `etf_funds`, `etf_category_members` and `etf_favorites` (V20; not the watchlist or research tables).
+  Types, ETFs and their order are shared by all users, favorites are per user.
 - **＋ Add stocks** (next to the dropdown) opens a dialog to pick stocks. Typing searches tickers and names:
   NSE on the India page (`GET /api/india/nse/symbols`), the US symbol directory on the US page
   (`GET /api/us/nasdaq/symbols`), both on 8082. Picking a match puts it under *Stocks to add*; **Save**

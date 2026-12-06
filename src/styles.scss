@@ -221,9 +221,6 @@ app-dashboard {
   label { color:var(--muted); font-size:.72rem; }
   input { min-height:38px; padding:0 10px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); color:var(--text); }
   footer { display:flex; justify-content:flex-end; gap:8px; }
-  .etf-group-choice { display:grid; gap:4px; max-height:180px; margin:0; padding:8px; overflow:auto; border:1px solid var(--border); border-radius:6px; color:var(--muted); font-size:.72rem; }
-  .etf-group-option { display:flex; align-items:center; gap:8px; color:var(--text); font-size:.8rem; }
-  .etf-group-option input { width:16px; min-height:0; height:16px; padding:0; }
 }
 .sectors-page {
   .sectors-layout { display:grid; grid-template-columns:260px minmax(0,1fr); align-items:start; gap:18px; }
@@ -257,7 +254,6 @@ app-dashboard {
   .sector-row.dragging .drag-handle { cursor:grabbing; }
   .etf-actions { display:flex; flex-wrap:wrap; gap:6px; }
   .etf-group-head .sector-name { font-weight:600; }
-  .sector-list .add-in-group { color:var(--muted); font-size:1.15rem; }
   .list-heading { padding:8px 7px 3px; color:var(--accent); font-size:.64rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
   .title-line { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
   .age-badge { border:1px solid color-mix(in srgb,var(--tone) 55%,transparent); border-radius:99px; padding:3px 10px; background:color-mix(in srgb,var(--tone) 14%,transparent); color:var(--tone); font-size:.72rem; font-weight:600; }
