@@ -30,6 +30,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/ipo/ipo.component').then((module) => module.IpoComponent),
     title: 'IPO Screen',
   },
+  {
+    // Loaded on demand to keep the initial bundle within its budget.
+    path: 'etfs',
+    loadComponent: () => import('./features/etf/etf.component').then((module) => module.EtfComponent),
+    title: 'ETFs',
+  },
   { path: 'crypto', component: CryptoComponent },
   { path: 'watchlists', redirectTo: 'watchlists/us', pathMatch: 'full' },
   { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist' },

@@ -33,6 +33,13 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   (`h4`, `p`, `li`, `div`, `dt`, `dd`) so `collectReading` reads each as its own sentence. Favorites and the order of the
   list are saved by `IpoPreferencesService` (8081, per user and market, by IPO id) and arranged like the sectors
   (`moveWithinGroup`, `orderIpos`); the order saved is of every loaded IPO, so reordering is off while a status failed.
+- ETF page (`features/etf`, `EtfCatalogService`, `/api/v1/etf-catalog/{us|india}` on 8081): it reuses the Sectors page
+  layout and styles (`sectors-page etf-page`). Types, sectors, ETFs, their order and favorites are saved in the portfolio
+  API's own `etf_*` tables; do not reuse the watchlist or research tables for it. Reordering and favorites go through one
+  save queue (`saves$`, one at a time, so the last move wins); a failed order save loads the catalog again, a failed star
+  puts the star back. Pure helpers (`viewGroups`, `moveItem`, `placeForKey`) are in `etf-view.ts`, the pointer drag in
+  `etf-drag.ts`. Rows cannot move while a filter is typed, because only the matching rows are shown. What a click on an
+  ETF opens beyond its card is not decided yet; ask the owner before adding it.
 - Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
   market). Only a sector without a saved analysis, a provider button

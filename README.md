@@ -79,6 +79,7 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
 | `/dashboard` | Dashboard | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/portfolio`, `/stocks`, `/crypto` | Portfolio, stock screener, crypto | mock |
+| `/etfs` | **ETFs**: US and India ETFs grouped by type and by sector | live: folio-portfolio-api (own tables `etf_*`, V20) |
 | `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
@@ -271,6 +272,20 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   and `/ipo-order/{us|india}`, V19), by the IPO's id, so they apply in every status tab. Without a saved order the list is
   by date. The order cannot be changed while a text filter is typed or while a status failed to load, and **Reset to date
   order** removes it.
+- **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India**, and on the left a filter
+  that finds ETFs by name or symbol (and groups by name), then the user's favorites, then the **ETF types** (Large cap,
+  Mid cap, Flexi cap, ELSS, Sectoral/Thematic, Index, Hybrid, Multi-asset, Arbitrage… whatever the user adds) and the
+  **Sectors**. Each type or sector is a menu: click it to open its ETFs; a filter opens every group it found something in.
+  The picked ETF shows on the right with the groups it is in and its notes; what more it shows is to be decided. An ETF can
+  sit in several groups. **Add ETF**, **Add type** and **Add sector** open a dialog (the **+** on a group opens Add ETF with
+  that group ticked); nothing can be removed from the page yet. Every type, sector and ETF has a **drag handle** (or
+  the up and down arrow keys, Home and End): types move among types, sectors among sectors, and an ETF within its group;
+  the order is saved at once and put back, with the reason, if saving fails (not while a filter is typed). The **star** marks
+  a favorite per user. **Export CSV** downloads the market's groups and ETFs (`kind,group,description,symbol,name,notes`, one row
+  per ETF in a group); **Import CSV** reads the same file and only adds (new groups, new ETFs, ETFs in new groups; rows with
+  a wrong kind, no group or a bad symbol are skipped and counted). Everything is saved by folio-portfolio-api under
+  `/api/v1/etf-catalog/{us|india}` in its own tables `etf_categories`, `etf_funds`, `etf_category_members` and `etf_favorites`
+  (V20; not the watchlist or research tables). Groups, ETFs and their order are shared by all users, favorites are per user.
 - **＋ Add stocks** (next to the dropdown) opens a dialog to pick stocks. Typing searches tickers and names:
   NSE on the India page (`GET /api/india/nse/symbols`), the US symbol directory on the US page
   (`GET /api/us/nasdaq/symbols`), both on 8082. Picking a match puts it under *Stocks to add*; **Save**
@@ -540,6 +555,7 @@ src/
       favorite-sectors.service.ts              favorite research sectors of the user (8081)
       sector-order.service.ts                  the user's order of the sector list (8081)
       ipo-preferences.service.ts               favorite IPOs and the user's order of the IPO list (8081)
+      etf-catalog.service.ts                   ETF groups, ETFs, order, favorites and CSV of the ETF page (8081)
       sector-research.service.ts               sector research lists and AI analyses (8082)
       sectors.service.ts                       sector lists (8082) and the sectors of a stock
       holding-prices.service.ts                prices of holdings from the combined market data (8082)
