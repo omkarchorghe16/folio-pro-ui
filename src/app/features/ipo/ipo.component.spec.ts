@@ -16,13 +16,14 @@ describe('IpoComponent', () => {
   const getUsDetail = vi.fn();
   const listIndiaIpos = vi.fn();
   const getIndiaDetail = vi.fn();
+  const getAnalyses = vi.fn();
   let fixture: ComponentFixture<IpoComponent>;
 
   function render(): HTMLElement {
     TestBed.configureTestingModule({
       imports: [IpoComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
-        { provide: IpoService, useValue: { listUsIpos, getUsDetail, listIndiaIpos, getIndiaDetail } }],
+        { provide: IpoService, useValue: { listUsIpos, getUsDetail, listIndiaIpos, getIndiaDetail, getAnalyses } }],
     });
     fixture = TestBed.createComponent(IpoComponent);
     fixture.detectChanges();
@@ -36,6 +37,7 @@ describe('IpoComponent', () => {
   };
 
   beforeEach(() => {
+    getAnalyses.mockReset().mockReturnValue(of({ market: 'US', id: 'a', analyses: [], pending: [], failures: [], providers: [] }));
     listUsIpos.mockReset().mockReturnValue(of([
       ipo({ id: 'FBLLU', symbol: 'FBLLU', name: 'Football Manager SPAC', priceLow: 10, priceHigh: 10, offerSize: 115_000_000 }),
       ipo({ id: 'racv', symbol: 'RACV', name: 'Research Alliance Corp V', status: 'priced', date: '2026-12-02', priceLow: 10, priceHigh: 10 }),

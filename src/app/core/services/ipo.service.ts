@@ -1,7 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
-import { IndiaIpoDetail, IpoListing, UsIpoDetail } from '../models/ipo.models';
+import { EMPTY, Observable, expand, map, switchMap, timer } from 'rxjs';
+import { IndiaIpoDetail, IpoAnalyses, IpoListing, UsIpoDetail } from '../models/ipo.models';
+import { AiProviderChoice } from '../models/sector-research.models';
+import { ANALYSIS_POLL_LIMIT, ANALYSIS_POLL_MILLISECONDS } from './sector-research.service';
 
 const IPO_URL = '/api/ipo';
 
@@ -28,4 +30,25 @@ export class IpoService {
   getIndiaDetail(id: string): Observable<IndiaIpoDetail> {
     return this.http.get<IndiaIpoDetail>(`${IPO_URL}/india/${encodeURIComponent(id)}`);
   }
+
+  /** The saved AI analyses of an IPO; never calls an AI provider. */
+  getAnalyses(listing: Pick<IpoListing, 'market' | 'id'>): Observable<IpoAnalyses> {
+    return this.http.get<IpoAnalyses>(analysisUrl(listing));
+  }
+
+  /** Uses the provider's quota. The answer arrives while the analysis is still being written. */
+  requestAnalysis(listing: Pick<IpoListing, 'market' | 'id'>, choice: AiProviderChoice): Observable<IpoAnalyses> {
+    return this.http.post<IpoAnalyses>(analysisUrl(listing), null, { params: new HttpParams().set('provider', choice) });
+  }
+
+  /** Emits newer states until no provider is writing. */
+  watchPending(state: IpoAnalyses): Observable<IpoAnalyses> {
+    const listing = { market: state.market === 'US' ? 'US' as const : 'India' as const, id: state.id };
+    const check$ = timer(ANALYSIS_POLL_MILLISECONDS).pipe(switchMap(() => this.getAnalyses(listing)));
+    return check$.pipe(expand((next, index) => next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY));
+  }
+}
+
+function analysisUrl(listing: Pick<IpoListing, 'market' | 'id'>): string {
+  return `${IPO_URL}/${listing.market === 'US' ? 'us' : 'india'}/${encodeURIComponent(listing.id)}/analysis`;
 }

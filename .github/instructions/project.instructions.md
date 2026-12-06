@@ -25,8 +25,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   the list. Do not allow moves before the saved order is loaded.
 - IPO page (`features/ipo`, `IpoService`, `/api/ipo` on 8082): US calendar from Finnhub, India lists and details from
   Upstox. It reuses the Sectors page layout (`sectors-page ipo-page` styles). Pure helpers (timing text, sorting,
-  formatting) are in `ipo-view.ts`; keep the provider text out of the screen. No AI analysis yet: it needs the owner's
-  prompt file.
+  formatting) are in `ipo-view.ts`; keep the provider text out of the screen. The AI analysis (`ipo-analysis.component.ts`,
+  `IpoService.getAnalyses/requestAnalysis/watchPending`) works like the sector detail: saved analyses show at once, and a
+  provider is called only when the user picks one without a saved analysis or chooses Fetch new (never on opening an IPO,
+  because each call uses free quota). The prompt is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
 - Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
   market). Only a sector without a saved analysis, a provider button

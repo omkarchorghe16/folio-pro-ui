@@ -4,6 +4,7 @@ import { Observable, Subject, catchError, of, startWith, switchMap, tap } from '
 import { IndiaIpoDetail, IpoListing, UsIpoDetail } from '../../core/models/ipo.models';
 import { IpoService } from '../../core/services/ipo.service';
 import { websiteUrl } from '../watchlists/research-links';
+import { IpoAnalysisComponent } from './ipo-analysis.component';
 import {
   changeFrom, describeTiming, formatDay, formatOfferSize, formatPercent, formatPrice, formatPriceRange, issuePrice,
   ipoErrorMessage, minimumInvestment, parseDay,
@@ -30,6 +31,7 @@ interface Link {
 @Component({
   selector: 'app-ipo-detail',
   standalone: true,
+  imports: [IpoAnalysisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="detail-header">
@@ -110,6 +112,7 @@ interface Link {
           exchange. For information only, not investment advice.</p>
       </section>
     </div>
+    <app-ipo-analysis [listing]="listing()" />
   `,
 })
 export class IpoDetailComponent {

@@ -255,7 +255,11 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   latest price of a listed IPO, the bidding and allotment timeline, the registrar, the company profile and latest quote
   (US), and links to the prospectus (RHP and DRHP for India, SEC filings for the US). The calls are
   `GET /api/ipo/us`, `/api/ipo/us/{symbol}`, `/api/ipo/india?status=` and `/api/ipo/india/{id}`; a status that
-  fails to load is named and the others still show. There is no AI analysis of an IPO yet.
+  fails to load is named and the others still show. Below the details, **AI analysis** shows the saved Gemini or Groq
+  analysis of the IPO (summary, how it earns, key numbers, use of proceeds, strengths, risks with levels, listed peers and
+  valuation, red flags, a checklist for the prospectus, and a risk level). It never calls an AI provider by itself: pick
+  Gemini or Groq, or **Fetch new**, to write one, which uses their free quota and takes a minute or two. The wording of the
+  question is the owner's file `research/ipo-analysis-prompt.txt` in `../folio-market-feed-svc`.
 - **＋ Add stocks** (next to the dropdown) opens a dialog to pick stocks. Typing searches tickers and names:
   NSE on the India page (`GET /api/india/nse/symbols`), the US symbol directory on the US page
   (`GET /api/us/nasdaq/symbols`), both on 8082. Picking a match puts it under *Stocks to add*; **Save**
