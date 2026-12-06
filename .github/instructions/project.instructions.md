@@ -9,7 +9,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 
 ## Backends
 
-- `folio-portfolio-api` (8081): monthly portfolio entries, stock holdings, watchlists, favorites (stocks, lists and research sectors), the research sector order, CSV import,
+- `folio-portfolio-api` (8081): monthly portfolio entries, stock holdings, watchlists (and the order of the watchlist dropdown, `watchlists_*.sort_order`), favorites (stocks, lists and research sectors), the research sector order, CSV import,
   column preferences. URLs
   come from `environment.apiBaseUrl`.
 - `folio-market-feed-svc` (8082): Finnhub and FMP (US), Tapetide and Upstox (India) market data, US symbol search and digests under the relative

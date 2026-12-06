@@ -201,7 +201,12 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 - The star in a table row marks a favorite **stock** for every list of that market
   (`PUT /api/v1/watchlists/{us|india}/favorite-symbols/{symbol}`); the **Favorites** view collects them. Favorites
   kept in the browser by earlier versions move to the database on the next visit.
-- Dropdown lists every watchlist, starred (favorite) lists first. The star saves to the backend. A filter box
+- Dropdown lists every watchlist in **your own order**. Drag a list by its ⠿ handle (mouse, pen or finger; Escape
+  cancels), or focus the handle and press ↑ ↓, Home or End. The order is saved per user and market in
+  folio-portfolio-api (`watchlists_*.sort_order`, `PUT /api/v1/watchlists/{us|india}/order`) and comes back the next time;
+  if saving fails the list goes back and says so. Until you arrange the lists, starred lists come first, and new lists
+  go last. Starring a list does not move it, so the dropdown stays where you are scrolled. The handles wait while the
+  filter box has text. The star saves to the backend. A filter box
   at the top of the open dropdown has focus, so typing narrows the list to names containing the text (any
   case); typing on the closed dropdown opens it with that letter. Enter opens the first match, Escape closes.
 - Table columns are chosen under **Edit columns** and saved per user (shared by both pages). The India
@@ -213,7 +218,7 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   folio-market-feed-svc from Finnhub (prices, ratios) and FMP (company details, volume, ETF data; saved profiles are
   reused for 21 days). Saved values show at once; the service refreshes stale ones in the background, the list you are
   viewing first, and the page asks every 5 seconds until it is done (up to about 15 minutes). The optional **Price
-  source** and **Price as of** columns (Market data group) show where each price comes from.
+  source** and **Price last updated** columns ("Last updated" group) show where each price comes from.
 - India data (watchlist and dashboard): one endpoint, `POST /api/market/india`, returns each stock already merged by
   folio-market-feed-svc from Upstox (live quotes, key ratios) and Tapetide (profiles). Saved values show at once; the
   service refreshes quotes older than 50 seconds, and Tapetide profiles and Upstox ratios older than a day, and the page
@@ -221,8 +226,8 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   ROE, ROA and ROCE from Upstox when saved after the Tapetide profile; market cap, growth, analyst ratings and so on
   from Tapetide's last saved profile. ETFs have no company ratios.
 - While folio-market-feed-svc has paused Tapetide (quota used up, plan expired or token rejected;
-  `GET /api/india/tapetide/status`), a notice above the table says so. The optional **Price source**, **Price as of**
-  (Market data group) and **Fundamentals as of** (India market group) columns show where each row's numbers come from.
+  `GET /api/india/tapetide/status`), a short generic notice above the table says that company details show their last saved
+  values and when they refresh (the provider's own message is not shown). The optional **Price source**, **Price last updated** and **Fundamentals last updated (India)** columns ("Last updated" group in **Edit columns**) show when each row's numbers were saved. In **Edit columns**, drag a selected column by its ⠿ handle, or focus the handle and use the arrow keys, Home and End, to change the column order.
 - India page: ETF rows have a soft violet tint and an **ETF** tag, and are always listed after the stocks
   (the column sort applies within each group). ETFs are recognised from NSE's ETF list
   (`GET /api/india/nse/symbols?type=ETF`, loaded once), a Tapetide stock type of ETF, or an ETF-style ticker.

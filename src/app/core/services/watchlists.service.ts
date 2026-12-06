@@ -72,4 +72,16 @@ export class WatchlistsService {
     const params = new HttpParams().set('userId', userId);
     return this.http.patch<ApiWatchlist>(`${this.watchlistsUrl}/${watchlistId}/favorite`, { isFavorite }, { params });
   }
+
+  /**
+   * Saves the order of the user's watchlists of the market, top of the dropdown first (sort_order 1, 2, ... in
+   * folio-portfolio-api). Watchlists left out are listed after the named ones.
+   */
+  saveWatchlistOrder(market: WatchlistMarket, watchlistIds: Array<string | number>, userId: number): Observable<void> {
+    const params = new HttpParams().set('userId', userId);
+    const marketPath = market === 'US' ? 'us' : 'india';
+    return this.http.put<void>(
+      `${this.watchlistsUrl}/${marketPath}/order`, { watchlistIds: watchlistIds.map(Number) }, { params },
+    );
+  }
 }

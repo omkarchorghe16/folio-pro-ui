@@ -29,7 +29,8 @@ import {
   AMOUNT_COLUMNS, PERCENT_COLUMNS, WATCHLIST_COLUMNS, WatchlistColumn, WatchlistColumnKey,
 } from './watchlist-columns';
 import { ResearchSite, researchSites, researchUrl, websiteUrl } from './research-links';
-import { formatIndiaTime, formatMoney, indiaApiSymbol, timestamp } from './profile-values';
+import { arrangeLike, moveKey } from './list-order';
+import { formatIndiaDate, formatMoney, indiaApiSymbol, timestamp } from './profile-values';
 import { sortRows } from './table-sorting';
 import { clearStoredFavorites, readStoredFavorites } from './stored-favorites';
 import { applyIndiaMarketRow, indiaMarketErrorMessage, indiaSymbols } from './india-market-data';
@@ -121,14 +122,14 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
               </div>
               <div class="column-order" *ngIf="draftColumnKeys.length">
                 <strong class="column-group-title">Selected column order</strong>
-                <div class="column-order-row" *ngFor="let key of draftColumnKeys; let index = index">
+                <p id="column-order-help" class="column-order-help">Drag a row by its handle, or focus the handle and press the up or down arrow key (Home or End for the ends).</p>
+                <div class="column-order-row" *ngFor="let key of draftColumnKeys; let index = index"
+                  [attr.data-column-key]="key" [class.dragging]="key === draggingColumnKey">
+                  <button type="button" class="column-drag-handle" [attr.data-move-key]="key"
+                    [attr.aria-label]="'Move ' + columnLabel(key) + ', position ' + (index + 1) + ' of ' + draftColumnKeys.length"
+                    aria-describedby="column-order-help"
+                    (pointerdown)="startColumnDrag($event, key)" (keydown)="moveColumnWithKey($event, key)">⠿</button>
                   <span>{{ columnLabel(key) }}</span>
-                  <div class="column-order-actions">
-                    <button type="button" [disabled]="index === 0" (click)="moveDraftColumn(index, -1)"
-                      [attr.aria-label]="'Move ' + columnLabel(key) + ' up'">↑</button>
-                    <button type="button" [disabled]="index === draftColumnKeys.length - 1" (click)="moveDraftColumn(index, 1)"
-                      [attr.aria-label]="'Move ' + columnLabel(key) + ' down'">↓</button>
-                  </div>
                 </div>
               </div>
               <p class="modal-error" *ngIf="columnEditorMessage" role="status">{{ columnEditorMessage }}</p>
@@ -167,7 +168,15 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
                     (click)="selectWatchlist(favoritesListId)">
                     <span class="option-name"><span class="favorite-star" aria-hidden="true">★</span> Favorites</span>
                   </button>
-                  <div class="watchlist-option-row" *ngFor="let watchlist of filteredWatchlists">
+                  <p id="watchlist-order-help" class="visually-hidden">Drag a watchlist by its handle, or focus the handle and press the up or down arrow key, Home or End, to change its place. The order is saved.</p>
+                  <div class="watchlist-option-row" *ngFor="let watchlist of filteredWatchlists; trackBy: trackWatchlist"
+                    [attr.data-watchlist-id]="watchlist.id" [class.dragging]="watchlist.id === draggingWatchlistId">
+                    <button type="button" class="watchlist-drag-handle" [attr.data-move-id]="watchlist.id"
+                      [disabled]="!canReorderWatchlists" aria-describedby="watchlist-order-help"
+                      [attr.title]="canReorderWatchlists ? 'Drag to change the order' : 'Clear the search to change the order'"
+                      [attr.aria-label]="'Move ' + watchlist.name"
+                      (pointerdown)="startWatchlistDrag($event, watchlist.id)"
+                      (keydown)="moveWatchlistWithKey($event, watchlist.id)">⠿</button>
                     <button type="button" class="watchlist-option" [class.active]="selectedWatchlistId === watchlist.id"
                       role="option" [attr.aria-selected]="selectedWatchlistId === watchlist.id"
                       (click)="selectWatchlist(watchlist.id)">
@@ -180,7 +189,7 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
                     <button type="button" class="dropdown-favorite-button"
                       [class.is-favorite]="isFavoriteWatchlist(watchlist)"
                       [attr.aria-pressed]="isFavoriteWatchlist(watchlist)"
-                      [disabled]="isFavoriteUpdating(watchlist)"
+                      [attr.aria-disabled]="isFavoriteUpdating(watchlist) ? 'true' : null"
                       [attr.aria-label]="isFavoriteWatchlist(watchlist) ? 'Remove ' + watchlist.name + ' from favorites' : 'Add ' + watchlist.name + ' to favorites'"
                        (click)="toggleFavoriteWatchlist(watchlist)">{{ isFavoriteWatchlist(watchlist) ? '★' : '☆' }}</button>
                   </div>
@@ -392,6 +401,12 @@ export class WatchlistsComponent implements OnDestroy {
   watchlists: WatchlistGroup[] = [];
   /** Watchlist IDs with a favorite PATCH in flight, so a double click cannot send conflicting updates. */
   private readonly favoriteUpdatesInFlight = new Set<string>();
+  /** The watchlist being dragged in the dropdown. */
+  draggingWatchlistId: string | null = null;
+  private endWatchlistDrag: ((keep: boolean) => void) | null = null;
+  /** The ids in the order the backend has saved (or listed) them; the dropdown goes back to it when saving fails. */
+  private savedWatchlistOrder: string[] = [];
+  private watchlistOrderSubscription?: Subscription;
   private favoriteSymbolsByMarket: Record<WatchlistMarket, Set<string>> = { US: new Set(), India: new Set() };
   /** Stocks with a favorite request in flight, so a double click cannot send conflicting updates. */
   private readonly favoriteSymbolsInFlight = new Set<string>();
@@ -426,6 +441,9 @@ export class WatchlistsComponent implements OnDestroy {
   newWatchlistName = '';
   newWatchlistMessage = '';
   columnEditorMessage = '';
+  /** The selected column being dragged in the column editor. */
+  draggingColumnKey: WatchlistColumnKey | null = null;
+  private endColumnDrag: ((keep: boolean) => void) | null = null;
   isSavingColumns = false;
   /** The selected list's market data, including the checks while the service refreshes it. */
   private marketSubscription?: Subscription;
@@ -458,6 +476,7 @@ export class WatchlistsComponent implements OnDestroy {
     private readonly nseSymbolsService: NseSymbolsService,
     private readonly usSymbolsService: UsSymbolsService,
     private readonly columnPreferencesService: WatchlistColumnPreferencesService,
+    private readonly host: ElementRef<HTMLElement>,
   ) {
     // Each route (/watchlists/us, /watchlists/india) fixes the market for its page.
     this.selectedMarket = route.snapshot.data['market'] === 'India' ? 'India' : 'US';
@@ -627,6 +646,104 @@ export class WatchlistsComponent implements OnDestroy {
     this.watchlistFilter = '';
   }
 
+  trackWatchlist(_index: number, watchlist: WatchlistGroup): string {
+    return watchlist.id;
+  }
+
+  /** Dragging a row of a filtered list would be ambiguous, so the handles wait until the search is cleared. */
+  get canReorderWatchlists(): boolean {
+    return !this.isLoadingWatchlists && !this.watchlistFilter.trim() && this.watchlists.length > 1;
+  }
+
+  /** The mouse, pen or finger drags a watchlist by its handle; Escape puts it back. */
+  startWatchlistDrag(event: PointerEvent, id: string): void {
+    if (event.button !== 0 || !this.canReorderWatchlists || this.endWatchlistDrag) {
+      return;
+    }
+    // Keeps the page from selecting text or scrolling under the pointer.
+    event.preventDefault();
+    const before = this.watchlists;
+    const move = (moved: PointerEvent) => this.dragWatchlistTo(id, moved.clientY);
+    const drop = () => this.endWatchlistDrag?.(true);
+    const cancel = () => this.endWatchlistDrag?.(false);
+    const escape = (pressed: KeyboardEvent) => {
+      if (pressed.key === 'Escape') {
+        // The first press only cancels the drag; it does not also close the dropdown.
+        pressed.stopPropagation();
+        cancel();
+      }
+    };
+    globalThis.addEventListener('pointermove', move);
+    globalThis.addEventListener('pointerup', drop);
+    globalThis.addEventListener('pointercancel', cancel);
+    globalThis.addEventListener('keydown', escape, true);
+    this.draggingWatchlistId = id;
+    this.endWatchlistDrag = (keep) => {
+      globalThis.removeEventListener('pointermove', move);
+      globalThis.removeEventListener('pointerup', drop);
+      globalThis.removeEventListener('pointercancel', cancel);
+      globalThis.removeEventListener('keydown', escape, true);
+      this.endWatchlistDrag = null;
+      this.draggingWatchlistId = null;
+      if (!keep) {
+        this.watchlists = before;
+      } else if (before !== this.watchlists) {
+        this.saveWatchlistOrder();
+      }
+    };
+  }
+
+  /** Arrow keys, Home and End move the focused handle's watchlist and save the new order. */
+  moveWatchlistWithKey(event: KeyboardEvent, id: string): void {
+    const ids = this.watchlists.map((watchlist) => watchlist.id);
+    const place = ids.indexOf(id);
+    const target = { ArrowUp: place - 1, ArrowDown: place + 1, Home: 0, End: ids.length - 1 }[event.key];
+    if (target === undefined || !this.canReorderWatchlists || this.endWatchlistDrag) {
+      return;
+    }
+    // The keys move the watchlist instead of scrolling the menu.
+    event.preventDefault();
+    if (target !== place && target >= 0 && target < ids.length) {
+      this.watchlists = arrangeLike(this.watchlists, moveKey(ids, id, target), (watchlist) => watchlist.id);
+      this.statusMessage = `${this.watchlists[target].name}: place ${target + 1} of ${ids.length}.`;
+      this.saveWatchlistOrder();
+      // Moving the row in the page can drop the keyboard focus.
+      setTimeout(() => this.host.nativeElement.querySelector<HTMLButtonElement>(`[data-move-id="${id}"]`)?.focus());
+    }
+  }
+
+  /** Puts the dragged watchlist before the first other row whose middle is below the pointer. */
+  private dragWatchlistTo(id: string, pointerY: number): void {
+    const ids = this.watchlists.map((watchlist) => watchlist.id);
+    const place = ids.filter((other) => {
+      if (other === id) {
+        return false;
+      }
+      const box = this.host.nativeElement.querySelector(`[data-watchlist-id="${other}"]`)?.getBoundingClientRect();
+      return box && box.top + box.height / 2 < pointerY;
+    }).length;
+    if (place !== ids.indexOf(id)) {
+      this.watchlists = arrangeLike(this.watchlists, moveKey(ids, id, place), (watchlist) => watchlist.id);
+    }
+  }
+
+  /** Saves the order shown; the latest order wins. If saving fails, the dropdown goes back to the saved order. */
+  private saveWatchlistOrder(): void {
+    this.watchlistOrderSubscription?.unsubscribe();
+    const ids = this.watchlists.map((watchlist) => watchlist.id);
+    this.watchlistOrderSubscription = this.watchlistsService
+      .saveWatchlistOrder(this.selectedMarket, ids, environment.currentUserId).subscribe({
+        next: () => {
+          this.savedWatchlistOrder = ids;
+        },
+        error: (error: unknown) => {
+          console.error('[Watchlists] Failed to save the watchlist order', error);
+          this.watchlists = arrangeLike(this.watchlists, this.savedWatchlistOrder, (watchlist) => watchlist.id);
+          this.statusMessage = 'The new watchlist order could not be saved.';
+        },
+      });
+  }
+
   /** Typing a letter or digit on the closed dropdown opens it with that text already in the filter box. */
   openWatchlistDropdownByTyping(event: KeyboardEvent): void {
     if (this.watchlistDropdownOpen || event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey
@@ -700,8 +817,8 @@ export class WatchlistsComponent implements OnDestroy {
   }
 
   private setWatchlistFavoriteLocally(watchlistId: string, isFavorite: boolean): void {
-    this.watchlists = this.sortFavoritesFirst(
-      this.watchlists.map((list) => list.id === watchlistId ? { ...list, isFavorite } : list));
+    // The row keeps its place: the dropdown must not jump under the pointer, and the user's own order wins.
+    this.watchlists = this.watchlists.map((list) => list.id === watchlistId ? { ...list, isFavorite } : list);
   }
 
   isDefaultWatchlist(watchlist: WatchlistGroup): boolean {
@@ -1145,14 +1262,71 @@ export class WatchlistsComponent implements OnDestroy {
     this.columnEditorMessage = '';
   }
 
-  moveDraftColumn(index: number, direction: -1 | 1): void {
-    const targetIndex = index + direction;
-    if (targetIndex < 0 || targetIndex >= this.draftColumnKeys.length) {
+  /** The mouse, pen or finger drags a selected column by its handle; Escape puts it back. */
+  startColumnDrag(event: PointerEvent, key: WatchlistColumnKey): void {
+    if (event.button !== 0 || this.endColumnDrag) {
       return;
     }
-    const reordered = [...this.draftColumnKeys];
-    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
-    this.draftColumnKeys = reordered;
+    // Keeps the page from selecting text or scrolling under the pointer.
+    event.preventDefault();
+    const before = this.draftColumnKeys;
+    const move = (moved: PointerEvent) => this.dragColumnTo(key, moved.clientY);
+    const drop = () => this.endColumnDrag?.(true);
+    const cancel = () => this.endColumnDrag?.(false);
+    const escape = (pressed: KeyboardEvent) => {
+      if (pressed.key === 'Escape') {
+        // The dialog also closes on Escape; the first press only cancels the drag.
+        pressed.stopPropagation();
+        cancel();
+      }
+    };
+    globalThis.addEventListener('pointermove', move);
+    globalThis.addEventListener('pointerup', drop);
+    globalThis.addEventListener('pointercancel', cancel);
+    globalThis.addEventListener('keydown', escape, true);
+    this.draggingColumnKey = key;
+    this.endColumnDrag = (keep) => {
+      globalThis.removeEventListener('pointermove', move);
+      globalThis.removeEventListener('pointerup', drop);
+      globalThis.removeEventListener('pointercancel', cancel);
+      globalThis.removeEventListener('keydown', escape, true);
+      this.endColumnDrag = null;
+      this.draggingColumnKey = null;
+      if (!keep) {
+        this.draftColumnKeys = before;
+      }
+    };
+  }
+
+  /** Arrow keys, Home and End move the focused handle's column. */
+  moveColumnWithKey(event: KeyboardEvent, key: WatchlistColumnKey): void {
+    const place = this.draftColumnKeys.indexOf(key);
+    const last = this.draftColumnKeys.length - 1;
+    const target = { ArrowUp: place - 1, ArrowDown: place + 1, Home: 0, End: last }[event.key];
+    if (target === undefined || this.endColumnDrag) {
+      return;
+    }
+    // The keys move the column instead of scrolling the list.
+    event.preventDefault();
+    if (target !== place && target >= 0 && target <= last) {
+      this.draftColumnKeys = moveKey(this.draftColumnKeys, key, target);
+      // Moving the row re-creates its button, which drops the keyboard focus.
+      setTimeout(() => this.host.nativeElement.querySelector<HTMLButtonElement>(`[data-move-key="${key}"]`)?.focus());
+    }
+  }
+
+  /** Puts the dragged column before the first other row whose middle is below the pointer. */
+  private dragColumnTo(key: WatchlistColumnKey, pointerY: number): void {
+    const place = this.draftColumnKeys.filter((other) => {
+      if (other === key) {
+        return false;
+      }
+      const box = this.host.nativeElement.querySelector(`[data-column-key="${other}"]`)?.getBoundingClientRect();
+      return box && box.top + box.height / 2 < pointerY;
+    }).length;
+    if (place !== this.draftColumnKeys.indexOf(key)) {
+      this.draftColumnKeys = moveKey(this.draftColumnKeys, key, place);
+    }
   }
 
   saveColumnPreferences(): void {
@@ -1197,6 +1371,7 @@ export class WatchlistsComponent implements OnDestroy {
   }
 
   cancelColumnEditor(): void {
+    this.endColumnDrag?.(false);
     this.columnsEditorOpen = false;
     this.columnEditorMessage = '';
   }
@@ -1423,6 +1598,9 @@ export class WatchlistsComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.endWatchlistDrag?.(false);
+    this.watchlistOrderSubscription?.unsubscribe();
+    this.endColumnDrag?.(false);
     this.marketSubscription?.unsubscribe();
     this.tapetideStatusSubscription?.unsubscribe();
     this.symbolSearchSubscription.unsubscribe();
@@ -1477,15 +1655,19 @@ export class WatchlistsComponent implements OnDestroy {
       : 'India data combined from Tapetide and Upstox.';
   }
 
-  /** Shown on the India page while the backend has paused Tapetide (quota used up, plan expired or token rejected). */
+  /**
+   * Shown on the India page while the backend has paused Tapetide. Deliberately generic: the provider's own message
+   * (plan, quota, links) stays in the status response (`reason`) and is not shown to the user.
+   */
   get tapetidePauseNotice(): string {
     const status = this.tapetideStatus;
     if (this.selectedMarket !== 'India' || !status || status.available) {
       return '';
     }
     const until = timestamp(status.pausedUntil);
-    return `Tapetide is paused${until === undefined ? '' : ` until ${formatIndiaTime(until)}`}`
-      + `: ${status.reason ?? 'quota or plan limit reached'} See the "Fundamentals as of" column.`;
+    const refresh = until === undefined ? 'later' : `after ${formatIndiaDate(until)}`;
+    return `Company details such as ratios and profiles are showing the last saved values and will refresh ${refresh}. `
+      + 'Add the "Fundamentals last updated" column (Edit columns) to see the date.';
   }
 
   /**
@@ -1690,6 +1872,7 @@ export class WatchlistsComponent implements OnDestroy {
       watchlist.items.filter((item) => item.isFavorite).map((item) => item.symbol)));
     // Keep the server's order (favorites first, then the rest).
     this.watchlists = watchlists;
+    this.savedWatchlistOrder = watchlists.map((watchlist) => watchlist.id);
     this.saveStoredFavorites(market);
     // USA preselects the hardcoded default (TOP) wherever it sits in the list; otherwise the first watchlist.
     const defaultWatchlist = market === 'US'
@@ -1699,13 +1882,6 @@ export class WatchlistsComponent implements OnDestroy {
     this.resetSortToMarketCap();
     this.isLoadingWatchlists = false;
     this.loadMarketData();
-  }
-
-  /** Same order as the backend: favorites first, then by id. */
-  private sortFavoritesFirst(watchlists: WatchlistGroup[]): WatchlistGroup[] {
-    return [...watchlists].sort((first, second) =>
-      Number(second.isFavorite === true) - Number(first.isFavorite === true)
-      || Number(first.id) - Number(second.id));
   }
 
   /**

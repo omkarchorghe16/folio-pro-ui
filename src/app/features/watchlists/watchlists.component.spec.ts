@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { WatchlistColumnPreferencesService } from '../../core/services/watchlist-column-preferences.service';
@@ -19,6 +19,7 @@ const watchlists: ApiWatchlist[] = [{
 }];
 
 describe('WatchlistsComponent', () => {
+  let page: ComponentFixture<WatchlistsComponent>;
   const setStockFavorite = vi.fn();
   const watchMarketData = vi.fn();
 
@@ -31,7 +32,7 @@ describe('WatchlistsComponent', () => {
     }));
   });
 
-  function render(): HTMLElement {
+  function render(lists: ApiWatchlist[] = watchlists, extra: Record<string, unknown> = {}): HTMLElement {
     TestBed.configureTestingModule({
       imports: [WatchlistsComponent],
       providers: [
@@ -41,12 +42,13 @@ describe('WatchlistsComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { data: { market: 'US' } }, data: of({ market: 'US' }) } },
         { provide: UsMarketService, useValue: { watchMarketData } },
         { provide: IndiaMarketService, useValue: { watchMarketData: vi.fn() } },
-        { provide: WatchlistsService, useValue: { getWatchlists: () => of(watchlists), setStockFavorite } },
+        { provide: WatchlistsService, useValue: { getWatchlists: () => of(lists), setStockFavorite, ...extra } },
         { provide: WatchlistColumnPreferencesService, useValue: { getPreferences: () => of({ columns: [] }) } },
       ],
     });
     const fixture = TestBed.createComponent(WatchlistsComponent);
     fixture.detectChanges();
+    page = fixture;
     return fixture.nativeElement as HTMLElement;
   }
 
@@ -64,6 +66,29 @@ describe('WatchlistsComponent', () => {
     watchMarketData.mockReturnValue(throwError(() => new Error('offline')));
 
     expect(render().textContent).toContain('US market data could not be loaded.');
+  });
+
+  it('shows a generic notice, not the provider message, while Tapetide is paused', () => {
+    TestBed.configureTestingModule({
+      imports: [WatchlistsComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { market: 'US' } }, data: of({ market: 'US' }) } },
+        { provide: UsMarketService, useValue: { watchMarketData } },
+        { provide: IndiaMarketService, useValue: { watchMarketData: vi.fn() } },
+        { provide: WatchlistsService, useValue: { getWatchlists: () => of(watchlists), setStockFavorite } },
+        { provide: WatchlistColumnPreferencesService, useValue: { getPreferences: () => of({ columns: [] }) } },
+      ],
+    });
+    const component = TestBed.createComponent(WatchlistsComponent).componentInstance;
+    component.selectedMarket = 'India';
+    component.tapetideStatus = {
+      available: false, pausedUntil: '2026-12-07T18:47:00Z', reason: 'Your free Tapetide access is now over.',
+    };
+
+    expect(component.tapetidePauseNotice).toContain('will refresh after 08 Dec 2026');
+    expect(component.tapetidePauseNotice).not.toContain('Tapetide');
+    expect(component.tapetidePauseNotice).not.toContain('free');
   });
 
   it('shows the favorites saved in the database', () => {
@@ -108,5 +133,65 @@ describe('WatchlistsComponent', () => {
     render();
 
     expect(localStorage.getItem(FAVORITE_SYMBOLS_STORAGE_KEY)).toContain('AAPL');
+  });
+
+  describe('watchlist dropdown order', () => {
+    const lists: ApiWatchlist[] = ['One', 'Two', 'Three'].map((name, index) => ({
+      id: index + 1, name, market: 'US', currency: 'USD', userId: 1, isFavorite: false, items: [],
+    }));
+    const saveWatchlistOrder = vi.fn();
+    const setFavorite = vi.fn();
+
+    const rows = (root: HTMLElement): string[] =>
+      [...root.querySelectorAll('.watchlist-option-row .option-name')].map((row) => row.textContent!.trim());
+
+    function openDropdown(): HTMLElement {
+      const root = render(lists, { saveWatchlistOrder, setFavorite });
+      page.componentInstance.watchlistDropdownOpen = true;
+      page.detectChanges();
+      return root;
+    }
+
+    const press = (root: HTMLElement, id: number, key: string): void => {
+      root.querySelector<HTMLElement>(`[data-move-id="${id}"]`)!
+        .dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      page.detectChanges();
+    };
+
+    beforeEach(() => {
+      saveWatchlistOrder.mockReset().mockReturnValue(of(undefined));
+      setFavorite.mockReset().mockImplementation((id: number, isFavorite: boolean) =>
+        of({ ...lists[id - 1], isFavorite }));
+    });
+
+    it('moves a watchlist with the keyboard and saves the order', () => {
+      const root = openDropdown();
+
+      press(root, 1, 'ArrowDown');
+
+      expect(rows(root)).toEqual(['Two', 'One', 'Three']);
+      expect(saveWatchlistOrder).toHaveBeenCalledWith('US', ['2', '1', '3'], 1);
+    });
+
+    it('puts the order back and says so when saving fails', () => {
+      saveWatchlistOrder.mockReturnValue(throwError(() => new Error('offline')));
+      const root = openDropdown();
+
+      press(root, 3, 'Home');
+      page.detectChanges();
+
+      expect(rows(root)).toEqual(['One', 'Two', 'Three']);
+      expect(root.textContent).toContain('The new watchlist order could not be saved.');
+    });
+
+    it('keeps every row where it is when a watchlist is starred', () => {
+      const root = openDropdown();
+
+      root.querySelector<HTMLButtonElement>('button[aria-label="Add Three to favorites"]')!.click();
+      page.detectChanges();
+
+      expect(rows(root)).toEqual(['One', 'Two', '★ Three']);
+      expect(saveWatchlistOrder).not.toHaveBeenCalled();
+    });
   });
 });
