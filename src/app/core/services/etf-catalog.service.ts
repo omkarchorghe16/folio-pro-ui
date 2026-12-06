@@ -38,6 +38,12 @@ export class EtfCatalogService {
       { params: { userId: environment.currentUserId } });
   }
 
+  /** Marks or unmarks an ETF type as the user's favorite. */
+  setGroupFavorite(market: EtfMarket, groupId: number, isFavorite: boolean): Observable<void> {
+    return this.http.put<void>(`${this.url(market)}/category-favorites/${groupId}`, { isFavorite },
+      { params: { userId: environment.currentUserId } });
+  }
+
   exportCsv(market: EtfMarket): Observable<Blob> {
     return this.http.get(`${this.url(market)}/export`, { responseType: 'blob' });
   }

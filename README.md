@@ -275,12 +275,17 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 - **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India**, and on the left a filter
   that finds ETFs by symbol or name (and types by name), then the user's favorites, then the **ETF types** (S&P 500, Nasdaq 100,
   Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type
-  it found something in. The picked ETF shows on the right with the types it is in; what more it shows is to be decided.
+  it found something in. Clicking a type also opens its **AI analysis** on the right (like the IPO analysis): saved Gemini and
+  Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), and **Listen** reads it aloud. It
+  is saved in the market feed service's table `etf_type_analyses` by market, type name and provider; the prompt is
+  `research/etf-type-analysis-prompt.txt` there. Groq writes the main sections, Gemini also the rest (life cycle, performance,
+  costs, tax…). The picked ETF shows on the right with the types it is in; what more it shows is to be decided.
   An ETF can sit in several types. The only add button is **Add ETF type** (a name and an optional description); ETFs are
   put in types by **Import CSV**. Every type and ETF has a **drag handle** (or the up and down arrow keys, Home and End): types
   move among types and an ETF within its type; the order is saved at once and put back, with the reason, if saving fails
-  (not while a filter is typed). The **star** marks a favorite per user. Nothing can be removed from the page yet.
-  **Import CSV** reads the layout of the owner's files `USA ETFs by Type.csv` and `India ETFs by Type.csv`: the first row holds
+  (not while a filter is typed). The **star** marks a favorite per user, on an ETF and on an ETF type: favorite types are listed
+  first under **Favorite ETF types** (and keep their filled star in the list), saved per user in `etf_category_favorites` (V21). Nothing can be removed from the page yet.
+  **Import CSV** (the import icon; **Export CSV** is the export icon, here and on the watchlists page, with the name as tooltip and screen-reader label) reads the layout of the owner's files `USA ETFs by Type.csv` and `India ETFs by Type.csv`: the first row holds
   the ETF type names and each column below lists that type's symbols, in the order they should show. It only adds (new types,
   new ETFs, ETFs in types), so it can be run again or with another file; names are matched ignoring case, and a symbol that
   is not valid is skipped and counted. A file with the columns `kind,group,symbol` (and optional `description,name,notes`)

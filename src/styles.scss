@@ -14,6 +14,7 @@
   .market-control button.selected { background:#4b8cff24; color:#9dc0ff; }
   .actions { justify-content:flex-end; flex-wrap:wrap; gap:7px; }
   .tool-button { border-color:var(--border); color:var(--text); }
+  .tool-button.icon-only,.research-button.icon-only { display:inline-grid; place-items:center; width:34px; height:34px; padding:0; }
   .tool-button:hover { background:#ffffff0b; }
   .file-input { display:none; }
   .favorite-strip { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:-5px 0 18px; }

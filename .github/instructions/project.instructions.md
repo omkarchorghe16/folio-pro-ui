@@ -42,6 +42,11 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   puts the star back. Pure helpers (`viewGroups`, `moveItem`, `placeForKey`) are in `etf-view.ts`, the pointer drag in
   `etf-drag.ts`. Rows cannot move while a filter is typed, because only the matching rows are shown. What a click on an
   ETF opens beyond its card is not decided yet; ask the owner before adding it.
+  Import and export are icon-only buttons (`icon-only` class, `title` and `aria-label` carry the name) on the ETF and watchlists
+  pages; keep any new import or export control icon-only too. Favorite types (`EtfGroup.favorite`, `setGroupFavorite`) go through
+  the same save queue as favorite ETFs.
+  Clicking a type shows `EtfTypeAnalysisComponent` (`EtfTypeAnalysisService`, `/api/etf-types/{us|india}/analysis` on 8082,
+  also listed in `proxy.conf.json`), built like `IpoAnalysisComponent`; `selectedTypeId` and `selectedId` replace each other.
 - Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
   market). Only a sector without a saved analysis, a provider button

@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { EtfCatalog } from '../../core/models/etf.models';
+import { EtfTypeAnalysisService } from '../../core/services/etf-type-analysis.service';
 import { EtfCatalogService } from '../../core/services/etf-catalog.service';
 import { EtfComponent } from './etf.component';
 
@@ -11,9 +12,9 @@ function catalog(): EtfCatalog {
   return {
     market: 'US',
     categories: [
-      { id: 1, kind: 'TYPE', name: 'S&P 500', sortOrder: 1, etfIds: [10, 11] },
-      { id: 2, kind: 'TYPE', name: 'Large Cap Growth', sortOrder: 2, etfIds: [11] },
-      { id: 3, kind: 'TYPE', name: 'Technology', sortOrder: 3, etfIds: [12] },
+      { id: 1, kind: 'TYPE', name: 'S&P 500', sortOrder: 1, etfIds: [10, 11], favorite: false },
+      { id: 2, kind: 'TYPE', name: 'Large Cap Growth', sortOrder: 2, etfIds: [11], favorite: true },
+      { id: 3, kind: 'TYPE', name: 'Technology', sortOrder: 3, etfIds: [12], favorite: false },
     ],
     etfs: [
       { id: 10, symbol: 'SPY', name: 'SPDR S&P 500', favorite: false },
@@ -30,6 +31,8 @@ describe('EtfComponent', () => {
   const setFavorite = vi.fn();
   const exportCsv = vi.fn();
   const importCsv = vi.fn();
+  const getAnalyses = vi.fn();
+  const setGroupFavorite = vi.fn();
   let fixture: ComponentFixture<EtfComponent>;
   let page: HTMLElement;
 
@@ -38,8 +41,9 @@ describe('EtfComponent', () => {
       imports: [EtfComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         { provide: EtfCatalogService, useValue: {
-          getCatalog, saveGroupOrder, saveEtfOrder, setFavorite, exportCsv, importCsv,
-          addGroup: vi.fn(), addEtf: vi.fn(), exportFileName: () => 'us-etfs.csv' } }],
+          getCatalog, saveGroupOrder, saveEtfOrder, setFavorite, setGroupFavorite, exportCsv, importCsv,
+          addGroup: vi.fn(), addEtf: vi.fn(), exportFileName: () => 'us-etfs.csv' } },
+        { provide: EtfTypeAnalysisService, useValue: { getAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } }],
     });
     fixture = TestBed.createComponent(EtfComponent);
     fixture.detectChanges();
@@ -64,8 +68,12 @@ describe('EtfComponent', () => {
     saveGroupOrder.mockReset().mockReturnValue(of(undefined));
     saveEtfOrder.mockReset().mockReturnValue(of(undefined));
     setFavorite.mockReset().mockReturnValue(of(undefined));
+    setGroupFavorite.mockReset().mockReturnValue(of(undefined));
     exportCsv.mockReset();
     importCsv.mockReset();
+    getAnalyses.mockReset().mockReturnValue(of({
+      market: 'US', name: 'x', analyses: [], pending: [], failures: [], providers: [],
+    }));
   });
 
   it('lists the ETF types of the market, with favorites on top and only the buttons for types and CSV', () => {
@@ -74,9 +82,12 @@ describe('EtfComponent', () => {
     expect(getCatalog).toHaveBeenCalledWith('US');
     expect(heads()).toEqual(['S&P 500', 'Large Cap Growth', 'Technology']);
     expect([...page.querySelectorAll('.list-heading')].map((heading) => heading.textContent!.trim()))
-      .toEqual(['Favorites', 'ETF types']);
-    expect([...page.querySelectorAll('.etf-actions button')].map((button) => button.textContent!.trim()))
+      .toEqual(['Favorite ETF types', 'Favorite ETFs', 'ETF types']);
+    const buttons = [...page.querySelectorAll<HTMLElement>('.etf-actions button')];
+    expect(buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent!.trim()))
       .toEqual(['Add ETF type', 'Import CSV', 'Export CSV']);
+    expect(buttons.slice(1).every((button) => button.querySelector('svg') && !button.textContent!.trim())).toBe(true);
+    expect(buttons[1].title).toBe('Import CSV');
     expect(page.querySelector('.add-in-group')).toBeNull();
   });
 
@@ -115,6 +126,65 @@ describe('EtfComponent', () => {
     expect(card).toContain('S&P 500');
     expect(card).toContain('Large Cap Growth');
     expect(card).not.toContain('Technology');
+  });
+
+  it('shows the AI analysis of a type when it is clicked, and the ETF card when an ETF is', () => {
+    render();
+
+    click('.etf-group-head .sector-pick', 'S&P 500');
+
+    expect(getAnalyses).toHaveBeenCalledWith('US', 'S&P 500');
+    expect(page.querySelector('app-etf-type-analysis')).not.toBeNull();
+    expect(page.querySelector('.etf-card')).toBeNull();
+
+    click('.industry-list .sector-pick', 'QQQ');
+
+    expect(page.querySelector('app-etf-type-analysis')).toBeNull();
+    expect(page.querySelector('.etf-card')).not.toBeNull();
+  });
+
+  it('shows the favorite types from the database on top and in the list, with the star filled', () => {
+    render();
+
+    expect([...page.querySelectorAll('[data-type-star="f-2"]')].length).toBe(1);
+    expect(page.querySelector('[data-type-star="2"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelector('[data-type-star="1"]')!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('saves a type star at once for the current user, and shows the type under favorites', () => {
+    render();
+
+    (page.querySelector('[data-type-star="3"]') as HTMLElement).click();
+    fixture.detectChanges();
+
+    expect(setGroupFavorite).toHaveBeenCalledWith('US', 3, true);
+    expect(page.querySelector('[data-type-star="f-3"]')).not.toBeNull();
+
+    (page.querySelector('[data-type-star="f-2"]') as HTMLElement).click();
+    fixture.detectChanges();
+
+    expect(setGroupFavorite).toHaveBeenCalledWith('US', 2, false);
+    expect(page.querySelector('[data-type-star="f-2"]')).toBeNull();
+  });
+
+  it('puts a type star back and says so when saving fails', () => {
+    setGroupFavorite.mockReturnValue(throwError(() => new Error('offline')));
+    render();
+
+    (page.querySelector('[data-type-star="1"]') as HTMLElement).click();
+    fixture.detectChanges();
+
+    expect(page.querySelector('[data-type-star="1"]')!.getAttribute('aria-pressed')).toBe('false');
+    expect(text()).toContain('The favorite type S&P 500 could not be saved.');
+  });
+
+  it('opens the analysis of a favorite type without opening its list', () => {
+    render();
+
+    click('[data-type-star="f-2"] + .sector-pick', 'Large Cap Growth');
+
+    expect(getAnalyses).toHaveBeenCalledWith('US', 'Large Cap Growth');
+    expect(symbols()).toEqual([]);
   });
 
   it('stars an ETF at once and puts the star back with the reason when saving fails', () => {

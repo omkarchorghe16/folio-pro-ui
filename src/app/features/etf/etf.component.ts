@@ -9,6 +9,7 @@ import { apiErrorMessage } from '../../core/services/api-error';
 import { EtfCatalogService } from '../../core/services/etf-catalog.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { EtfDialogComponent } from './etf-dialog.component';
+import { EtfTypeAnalysisComponent } from './etf-type-analysis.component';
 import { startPointerDrag } from './etf-drag';
 import { matchesEtf, moveItem, placeForKey, viewGroups } from './etf-view';
 
@@ -30,7 +31,7 @@ interface QueuedSave {
 @Component({
   selector: 'app-etf',
   standalone: true,
-  imports: [ShellComponent, EtfDialogComponent],
+  imports: [ShellComponent, EtfDialogComponent, EtfTypeAnalysisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-shell>
@@ -50,8 +51,10 @@ interface QueuedSave {
               [value]="filter()" (input)="filter.set(textOf($event))">
             <div class="etf-actions" role="group" aria-label="Add, import and export">
               <button type="button" class="research-button" (click)="dialog.set(true)">Add ETF type</button>
-              <button type="button" class="research-button" [disabled]="isBusy()" (click)="csvInput.click()">Import CSV</button>
-              <button type="button" class="research-button" [disabled]="isBusy()" (click)="exportCsv()">Export CSV</button>
+              <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="csvInput.click()"
+                title="Import CSV" aria-label="Import CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></button>
+              <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="exportCsv()"
+                title="Export CSV" aria-label="Export CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg></button>
               <input #csvInput type="file" hidden accept=".csv,text/csv" aria-label="Choose ETF CSV to import"
                 (change)="importCsv($event)">
             </div>
@@ -69,14 +72,31 @@ interface QueuedSave {
             <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
             @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange.</p> }
 
+            @if (favoriteTypes().length) {
+              <p class="list-heading">Favorite ETF types</p>
+              <ul>
+                @for (group of favoriteTypes(); track group.id) {
+                  <li class="sector-row">
+                    <button type="button" class="favorite-star" [attr.data-type-star]="'f-' + group.id"
+                      [attr.aria-label]="'Favorite type ' + group.name" aria-pressed="true"
+                      (click)="toggleGroupFavorite(group)">★</button>
+                    <button type="button" class="sector-pick" (click)="pickType(group)"
+                      [attr.aria-current]="group.id === selectedTypeId() ? 'true' : null">
+                      <span class="sector-name">{{ group.name }}</span>
+                      <span class="ipo-line">{{ group.etfIds.length }} {{ group.etfIds.length === 1 ? 'ETF' : 'ETFs' }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
             @if (favoriteEtfs().length) {
-              <p class="list-heading">Favorites</p>
+              <p class="list-heading">Favorite ETFs</p>
               <ul>
                 @for (etf of favoriteEtfs(); track etf.id) {
                   <li class="sector-row">
                     <button type="button" class="favorite-star" [attr.data-star]="'f-' + etf.id"
                       [attr.aria-label]="'Favorite ' + label(etf)" aria-pressed="true" (click)="toggleFavorite(etf)">★</button>
-                    <button type="button" class="sector-pick" (click)="selectedId.set(etf.id)"
+                    <button type="button" class="sector-pick" (click)="selectEtf(etf.id)"
                       [attr.aria-current]="etf.id === selectedId() ? 'true' : null">
                       <span class="sector-name">{{ etf.symbol }}</span>
                       @if (etf.name) { <span class="ipo-line">{{ etf.name }}</span> }
@@ -97,8 +117,11 @@ interface QueuedSave {
                         [attr.aria-label]="'Move ' + view.group.name" aria-describedby="etf-reorder-help"
                         [disabled]="!canReorder()" (pointerdown)="startGroupDrag($event, view.group)"
                         (keydown)="moveGroupWithKey($event, view.group)">⠿</button>
+                      <button type="button" class="favorite-star" [attr.data-type-star]="view.group.id"
+                        [attr.aria-label]="'Favorite type ' + view.group.name" [attr.aria-pressed]="view.group.favorite"
+                        (click)="toggleGroupFavorite(view.group)">{{ view.group.favorite ? '★' : '☆' }}</button>
                       <button type="button" class="sector-pick" [attr.aria-expanded]="isExpanded(view.group)"
-                        (click)="toggleGroup(view.group.id)">
+                        (click)="selectType(view.group)">
                         <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
                         <span class="ipo-line">{{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }}</span>
                       </button>
@@ -115,7 +138,7 @@ interface QueuedSave {
                             <button type="button" class="favorite-star" [attr.data-star]="view.group.id + '-' + etf.id"
                               [attr.aria-label]="'Favorite ' + label(etf)" [attr.aria-pressed]="etf.favorite"
                               (click)="toggleFavorite(etf)">{{ etf.favorite ? '★' : '☆' }}</button>
-                            <button type="button" class="sector-pick" (click)="selectedId.set(etf.id)"
+                            <button type="button" class="sector-pick" (click)="selectEtf(etf.id)"
                               [attr.aria-current]="etf.id === selectedId() ? 'true' : null">
                               <span class="sector-name">{{ etf.symbol }}</span>
                               @if (etf.name) { <span class="ipo-line">{{ etf.name }}</span> }
@@ -134,7 +157,9 @@ interface QueuedSave {
             }
           </nav>
           <div class="sector-detail">
-            @if (selectedEtf(); as etf) {
+            @if (selectedType(); as type) {
+              <app-etf-type-analysis [market]="market()" [name]="type.name" [symbols]="symbolsOf(type)" />
+            } @else if (selectedEtf(); as etf) {
               <section class="card research-card etf-card" aria-live="polite">
                 <h2>{{ etf.name || etf.symbol }}</h2>
                 <p>{{ etf.symbol }} · {{ market() === 'India' ? 'India' : 'US' }}</p>
@@ -148,7 +173,7 @@ interface QueuedSave {
               </section>
             } @else {
               <div class="card research-card">
-                <p class="research-note">Pick an ETF to see it here. Drag the handle to change the order of types
+                <p class="research-note">Pick an ETF type to see its AI analysis, or an ETF to see its details. Drag the handle to change the order of types
                   and ETFs, and use the star for favorites.</p>
               </div>
             }
@@ -175,6 +200,8 @@ export class EtfComponent implements OnInit {
   readonly isBusy = signal(false);
   readonly filter = signal('');
   readonly selectedId = signal<number | null>(null);
+  /** The ETF type whose analysis is shown; it replaces the selected ETF. */
+  readonly selectedTypeId = signal<number | null>(null);
   private readonly opened = signal<ReadonlySet<number>>(new Set());
   readonly draggingKey = signal<string | null>(null);
   readonly announcement = signal('');
@@ -191,8 +218,11 @@ export class EtfComponent implements OnInit {
     heading: 'ETF types',
     views: viewGroups(this.allGroups(), this.etfById(), this.filter()),
   }]);
+  readonly favoriteTypes = computed(() =>
+    this.allGroups().filter((group) => group.favorite && group.name.toLowerCase().includes(this.filter().trim().toLowerCase())));
   readonly favoriteEtfs = computed(() =>
     (this.catalog()?.etfs ?? []).filter((etf) => etf.favorite && matchesEtf(etf, this.filter())));
+  readonly selectedType = computed(() => this.allGroups().find((group) => group.id === this.selectedTypeId()) ?? null);
   readonly selectedEtf = computed(() => this.etfById().get(this.selectedId() ?? -1) ?? null);
   readonly selectedGroups = computed(() =>
     this.allGroups().filter((group) => group.etfIds.includes(this.selectedId() ?? -1)));
@@ -244,6 +274,29 @@ export class EtfComponent implements OnInit {
     this.load();
   }
 
+  /** Opens or closes the type and shows its analysis. */
+  selectType(group: EtfGroup): void {
+    this.pickType(group);
+    this.toggleGroup(group.id);
+  }
+
+  /** Shows the type's analysis without opening or closing its list. */
+  pickType(group: EtfGroup): void {
+    this.selectedTypeId.set(group.id);
+    this.selectedId.set(null);
+  }
+
+  selectEtf(id: number): void {
+    this.selectedId.set(id);
+    this.selectedTypeId.set(null);
+  }
+
+  /** The tickers kept in the type, in the saved order. */
+  symbolsOf(group: EtfGroup): string[] {
+    const etfs = this.etfById();
+    return group.etfIds.map((id) => etfs.get(id)?.symbol).filter((symbol): symbol is string => !!symbol);
+  }
+
   load(): void {
     this.loadError.set('');
     this.load$.next(this.market());
@@ -258,6 +311,7 @@ export class EtfComponent implements OnInit {
     this.catalog.set(null);
     this.isLoading.set(true);
     this.selectedId.set(null);
+    this.selectedTypeId.set(null);
     this.filter.set('');
     this.dialog.set(false);
     this.opened.set(new Set());
@@ -310,6 +364,24 @@ export class EtfComponent implements OnInit {
       failure: `The favorite ${this.label(etf)} could not be saved.`,
       undo: () => this.markFavorite(etf.id, !isFavorite),
     });
+  }
+
+  toggleGroupFavorite(group: EtfGroup): void {
+    const isFavorite = !group.favorite;
+    this.saveError.set('');
+    this.markGroupFavorite(group.id, isFavorite);
+    this.saves$.next({
+      market: this.market(),
+      request: this.etfCatalogService.setGroupFavorite(this.market(), group.id, isFavorite),
+      failure: `The favorite type ${group.name} could not be saved.`,
+      undo: () => this.markGroupFavorite(group.id, !isFavorite),
+    });
+  }
+
+  private markGroupFavorite(groupId: number, favorite: boolean): void {
+    this.catalog.update((catalog) => catalog && ({
+      ...catalog, categories: catalog.categories.map((group) => (group.id === groupId ? { ...group, favorite } : group)),
+    }));
   }
 
   private markFavorite(etfId: number, favorite: boolean): void {

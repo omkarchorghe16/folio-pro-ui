@@ -3,7 +3,7 @@ import { matchesEtf, moveItem, placeForKey, viewGroups } from './etf-view';
 
 const etf = (id: number, symbol: string, name: string): Etf => ({ id, symbol, name, favorite: false });
 const group = (id: number, name: string, etfIds: number[]): EtfGroup =>
-  ({ id, kind: 'TYPE', name, sortOrder: id, etfIds });
+  ({ id, kind: 'TYPE', name, sortOrder: id, etfIds, favorite: false });
 
 describe('etf-view', () => {
   const etfs = new Map([etf(1, 'NIFTYBEES', 'Nippon Nifty 50'), etf(2, 'GOLDBEES', 'Nippon Gold'), etf(3, 'BANKBEES', 'Nippon Bank')]

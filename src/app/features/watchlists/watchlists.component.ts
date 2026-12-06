@@ -77,11 +77,13 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
             <div class="actions">
               <input #fileInput class="file-input" type="file" accept=".csv,text/csv"
                 aria-label="Choose watchlist CSV to import" [disabled]="isImporting" (change)="importCsv($event)">
-              <button class="tool-button tone-teal" type="button" [disabled]="isImporting" (click)="fileInput.click()">
-                {{ isImporting ? 'Importing…' : 'Import CSV' }}
+              <button class="tool-button icon-only tone-teal" type="button" [disabled]="isImporting" (click)="fileInput.click()"
+                [title]="isImporting ? 'Importing…' : 'Import CSV'" [attr.aria-label]="isImporting ? 'Importing the CSV' : 'Import CSV'">
+                <svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>
               </button>
-              <button class="tool-button tone-purple" type="button" [disabled]="isExporting" (click)="exportCsv()">
-                {{ isExporting ? 'Exporting…' : 'Export CSV' }}
+              <button class="tool-button icon-only tone-purple" type="button" [disabled]="isExporting" (click)="exportCsv()"
+                [title]="isExporting ? 'Exporting…' : 'Export CSV'" [attr.aria-label]="isExporting ? 'Exporting the CSV' : 'Export CSV'">
+                <svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg>
               </button>
               <button class="tool-button tone-amber" type="button" [attr.aria-expanded]="columnsEditorOpen"
                 aria-controls="columns-editor" (click)="openColumnEditor()">Edit columns</button>

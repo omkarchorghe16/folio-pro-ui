@@ -27,6 +27,16 @@ describe('EtfCatalogService', () => {
     http.expectOne((candidate) => candidate.url === `${base}/us`).flush({ market: 'US', categories: [], etfs: [] });
   });
 
+  it('saves a favorite type for the current user', () => {
+    service.setGroupFavorite('India', 4, true).subscribe();
+
+    const request = http.expectOne((candidate) => candidate.url === `${base}/india/category-favorites/4`);
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ isFavorite: true });
+    expect(request.request.params.get('userId')).toBe(String(environment.currentUserId));
+    request.flush(null);
+  });
+
   it('adds a group and an ETF', () => {
     service.addGroup('US', { kind: 'TYPE', name: 'Large cap', description: null }).subscribe();
     const group = http.expectOne(`${base}/us/categories`);
