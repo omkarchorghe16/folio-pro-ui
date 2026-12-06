@@ -61,18 +61,27 @@ export function toSortableNumber(value: string | number): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-/** Formats a raw market cap as e.g. $3.25T, $812.40B, $45.10M. Non-numeric values are shown as-is. */
+const CRORE = 1e7;
+
+/**
+ * Formats a raw amount for a watchlist: US dollars as e.g. $3.25T, $812.40B, $45.10M; Indian rupees in crores with
+ * Indian digit grouping, e.g. ₹8,12,400 Cr or ₹45.20 Cr, never in trillions. Non-numeric values are shown as-is.
+ */
 export function formatMoney(value: string | number, currency: string): string {
   const amount = toSortableNumber(value);
   if (amount === null) {
     return String(value);
   }
-  const symbol = currency === 'INR' ? '₹' : '$';
   const sign = amount < 0 ? '-' : '';
   const absolute = Math.abs(amount);
+  if (currency === 'INR') {
+    const crores = absolute / CRORE;
+    const digits = crores >= 1000 ? 0 : 2;
+    return `${sign}₹${crores.toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits })} Cr`;
+  }
   const units: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
   const unit = units.find(([threshold]) => absolute >= threshold);
   return unit
-    ? `${sign}${symbol}${(absolute / unit[0]).toFixed(2)}${unit[1]}`
-    : `${sign}${symbol}${absolute.toFixed(2)}`;
+    ? `${sign}$${(absolute / unit[0]).toFixed(2)}${unit[1]}`
+    : `${sign}$${absolute.toFixed(2)}`;
 }

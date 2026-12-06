@@ -16,7 +16,11 @@ describe('profile values', () => {
 
   it('shortens money by currency', () => {
     expect(formatMoney(3.25e12, 'USD')).toBe('$3.25T');
-    expect(formatMoney(-8.124e11, 'INR')).toBe('-₹812.40B');
+    expect(formatMoney(8.124e12, 'INR')).toBe('₹8,12,400 Cr');
+    expect(formatMoney(-8.124e11, 'INR')).toBe('-₹81,240 Cr');
+    expect(formatMoney(4.52e8, 'INR')).toBe('₹45.20 Cr');
+    expect(formatMoney(2.5e5, 'INR')).toBe('₹0.03 Cr');
+    expect(formatMoney(4.52e8, 'USD')).toBe('$452.00M');
     expect(formatMoney('—', 'USD')).toBe('—');
   });
 

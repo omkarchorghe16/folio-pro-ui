@@ -233,7 +233,11 @@ describe('WatchlistsComponent', () => {
       const rowOf = (symbol: string) => [...page.querySelectorAll('tbody tr')]
         .find((row) => row.textContent!.includes(symbol))!;
 
-      expect(rowOf('AAPL').querySelector('.description-view-button')?.textContent).toContain('View');
+      const view = rowOf('AAPL').querySelector('.description-view-button')!;
+      expect(view.textContent!.trim()).toBe('');
+      expect(view.querySelector('svg')).not.toBeNull();
+      expect(view.getAttribute('aria-label')).toBe('View description for Apple');
+      expect((view as HTMLElement).title).toBe('View description');
       expect(rowOf('SPY').querySelector('.description-view-button')).toBeNull();
       expect(rowOf('SPY').querySelectorAll('.site-icon-link').length).toBeGreaterThan(0);
     });

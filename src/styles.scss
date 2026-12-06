@@ -34,6 +34,7 @@
   .description-view-button { padding:5px 10px; border:1px solid var(--border); border-radius:5px; background:var(--panel-raised); color:#9dc0ff; font-size:.72rem; }
   .description-view-button:hover:not(:disabled) { border-color:var(--primary); }
   .description-view-button:disabled { cursor:not-allowed; color:var(--muted); opacity:.6; }
+  .description-view-button.icon-only { display:inline-grid; place-items:center; width:28px; height:28px; padding:0; }
   .description-actions { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
   /* A research link is the site's own icon; its name is the tooltip. */
   .site-icon-link { display:inline-grid; place-items:center; width:28px; height:28px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); }

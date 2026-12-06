@@ -236,10 +236,10 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   recognised from the US symbol directory's ETF list (`GET /api/us/nasdaq/symbols?type=ETF`, loaded once) or
   FMP's `isEtf` profile flag, which also sets *Asset type* to ETF.
 - Every column header sorts (▲ ascending, ▼ descending, off). Each watchlist opens sorted by market
-  cap, largest first. Market cap is shown as T / B / M; Change % has two decimals.
+  cap, largest first. Market cap (and the other amount columns) is shown as T / B / M in dollars on the US list and in crores with Indian digit grouping on the India list (for example ₹8,12,400 Cr), never as rupee trillions; Change % has two decimals.
 - The **Name** column links to the company's own website (from the FMP or Tapetide profile, new tab);
   it stays plain text until the profile loads or when the profile has no website.
-- **Company description** column: *View* opens the description (not shown for ETFs, which have none worth opening), plus
+- **Company description** column: a document icon opens the description (tooltip "View description"; not shown for ETFs, which have none worth opening), plus
   research links that open in a new tab, each drawn as the site's own icon with its name as the tooltip, so the column
   stays narrow. The icons are saved in `public/site-icons` and are the sites' favicons; the order is — US: Yahoo Finance,
   TradingView, Finviz, Google Finance, Google image search (a search for the ticker plus the asset name, e.g.

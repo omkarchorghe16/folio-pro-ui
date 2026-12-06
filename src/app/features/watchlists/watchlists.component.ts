@@ -169,11 +169,10 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
                     (click)="selectWatchlist(favoritesListId)">
                     <span class="option-name"><span class="favorite-star" aria-hidden="true">★</span> Favorites</span>
                   </button>
-                  <p id="watchlist-order-help" class="visually-hidden">Drag a watchlist by its handle, or focus the handle and press the up or down arrow key, Home or End, to change its place. The order is saved.</p>
                   <div class="watchlist-option-row" *ngFor="let watchlist of filteredWatchlists; trackBy: trackWatchlist"
                     [attr.data-watchlist-id]="watchlist.id" [class.dragging]="watchlist.id === draggingWatchlistId">
                     <button type="button" class="watchlist-drag-handle" [attr.data-move-id]="watchlist.id"
-                      [disabled]="!canReorderWatchlists" aria-describedby="watchlist-order-help"
+                      [disabled]="!canReorderWatchlists" aria-keyshortcuts="ArrowUp ArrowDown Home End"
                       [attr.title]="canReorderWatchlists ? 'Drag to change the order' : 'Clear the search to change the order'"
                       [attr.aria-label]="'Move ' + watchlist.name"
                       (pointerdown)="startWatchlistDrag($event, watchlist.id)"
@@ -381,10 +380,13 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
                     <span *ngSwitchCase="'trend'" class="badge"
                       [ngClass]="item.trend === 'Bullish' ? 'up' : item.trend === 'Bearish' ? 'down' : 'neutral'">{{ item.trend ?? '—' }}</span>
                     <span *ngSwitchCase="'description'" class="description-actions">
-                      <button *ngIf="!isEtf(item)" type="button" class="description-view-button tone-blue"
-                        [disabled]="!item.profileData?.['description']"
+                      <button *ngIf="!isEtf(item)" type="button" class="description-view-button icon-only tone-blue"
+                        [disabled]="!item.profileData?.['description']" title="View description"
                         [attr.aria-label]="'View description for ' + item.name"
-                        (click)="openDescriptionDialog(item)">View</button>
+                        (click)="openDescriptionDialog(item)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+                          <path d="M14 3v5h5M9 13h6M9 17h6"/></svg></button>
                       <a *ngFor="let site of researchSitesFor(item)" class="site-icon-link"
                         [href]="researchUrl(site, item)" target="_blank" rel="noopener noreferrer"
                         [title]="site.name"
@@ -1642,7 +1644,7 @@ export class WatchlistsComponent implements OnDestroy {
     this.watchlistDropdownOpen = false;
   }
 
-  /** Table text for the generic columns: money as T/B/M, percentages with 2 decimals, other decimals rounded. */
+  /** Table text for the generic columns: money as T/B/M (rupees in Cr), percentages with 2 decimals, other decimals rounded. */
   formatCell(item: WatchlistItem, key: WatchlistColumnKey): string | number {
     const value = this.getColumnValue(item, key);
     if (typeof value !== 'number') {
