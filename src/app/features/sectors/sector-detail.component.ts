@@ -10,6 +10,7 @@ import {
   SectorAnalysis,
 } from '../../core/models/sector-research.models';
 import { SectorResearchService, researchErrorMessage } from '../../core/services/sector-research.service';
+import { AiProgressComponent } from './ai-progress.component';
 import { toAnalysisAge } from './analysis-age';
 import { SectorAnalysisViewComponent } from './sector-analysis-view.component';
 import { SectorAudioComponent } from './sector-audio.component';
@@ -24,7 +25,7 @@ import { listSections } from './sector-sections';
 @Component({
   selector: 'app-sector-detail',
   standalone: true,
-  imports: [DatePipe, SectorAnalysisViewComponent, SectorAudioComponent, SectorMenuComponent],
+  imports: [DatePipe, SectorAnalysisViewComponent, SectorAudioComponent, SectorMenuComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="print-only">Folio Pro {{ industry() ? sector().name + ' industry' : 'sector' }} report ·
@@ -55,23 +56,26 @@ import { listSections } from './sector-sections';
         <div role="group" aria-label="AI provider of the analysis">
           @for (provider of providers; track provider) {
             <button type="button" class="research-button" [attr.aria-pressed]="provider === shownProvider()"
-              [disabled]="!state()" (click)="pick(provider)">{{ names[provider] }} analysis{{ isSaved(provider) ? ' ✓' : '' }}</button>
+              [disabled]="!state() || busy()" (click)="pick(provider)">{{ names[provider] }} analysis{{ isSaved(provider) ? ' ✓' : '' }}</button>
           }
         </div>
         @if (shown(); as analysis) {
           <button type="button" class="research-button" title="Choose Save as PDF in the print dialog"
             (click)="downloadPdf(analysis)">⬇ Download PDF</button>
         }
-        <button type="button" class="research-button primary" [disabled]="!state() || isWriting()" (click)="fetchNew()">
+        <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">
           ↻ Fetch new</button>
       </div>
     </header>
-    <div role="status">
-      @if (!state() && !error()) { <p class="research-note">Loading the saved analysis…</p> }
-      @if (isWriting()) {
-        <p class="research-note">{{ writingNames() }} is writing the analysis. Gemini writes a long report in three steps, which can take several minutes.</p>
-      }
-    </div>
+    @if (!state() && !error()) { <app-ai-progress title="Loading the saved analysis…" /> }
+    @if (requesting() && !isWriting()) {
+      <app-ai-progress [title]="'Asking ' + names[shownProvider()] + ' to write the analysis…'"
+        hint="The request is being sent. Please keep this page open." />
+    }
+    @if (isWriting()) {
+      <app-ai-progress [title]="writingNames() + ' is writing the analysis…'"
+        hint="Gemini writes a long report in three steps, which can take several minutes. It appears here by itself when it is ready." />
+    }
     @for (failure of state()?.failures ?? []; track failure.provider) {
       <p class="research-error" role="alert">{{ failure.message }}.</p>
     }
@@ -113,6 +117,8 @@ export class SectorDetailComponent implements OnInit {
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<SectorAnalyses | null>(null);
   readonly error = signal('');
+  /** True from the click (or the first automatic request) until the backend has answered it. */
+  readonly requesting = signal(false);
   private readonly picked = signal<AiProvider | null>(null);
 
   /** The picked provider; else the first with a saved analysis, else the one writing, else Gemini. */
@@ -129,6 +135,7 @@ export class SectorDetailComponent implements OnInit {
     return analysis ? listSections(analysis.content) : [];
   });
   readonly isWriting = computed(() => !!this.state()?.pending.length);
+  readonly busy = computed(() => this.requesting() || this.isWriting());
   readonly writingNames = computed(() => (this.state()?.pending ?? []).map((provider) => this.names[provider]).join(' and '));
 
   private readonly sectorResearchService = inject(SectorResearchService);
@@ -140,8 +147,12 @@ export class SectorDetailComponent implements OnInit {
     this.actions$.pipe(
       switchMap(({ call, fallback, autoFetch }) => call.pipe(
         switchMap((state) => this.follow(state, autoFetch)),
-        tap((state) => this.show(state)),
+        tap((state) => {
+          this.requesting.set(false);
+          this.show(state);
+        }),
         catchError((error: unknown) => {
+          this.requesting.set(false);
           this.error.set(researchErrorMessage(error, fallback));
           return of(null);
         }),
@@ -163,7 +174,7 @@ export class SectorDetailComponent implements OnInit {
 
   pick(provider: AiProvider): void {
     this.picked.set(provider);
-    if (!this.isSaved(provider) && !this.isWriting()) {
+    if (!this.isSaved(provider) && !this.busy()) {
       this.request(provider);
     }
   }
@@ -180,6 +191,7 @@ export class SectorDetailComponent implements OnInit {
   }
 
   private request(choice: AiProviderChoice): void {
+    this.requesting.set(true);
     this.run(this.sectorResearchService.requestAnalysis(this.sector().id, this.market(), choice, this.industryId()),
       'A new analysis could not be requested.', false);
   }
@@ -198,6 +210,7 @@ export class SectorDetailComponent implements OnInit {
     const hasNothing = !state.analyses.length && !state.pending.length && !state.failures.length;
     if (autoFetch && hasNothing) {
       this.show(state);
+      this.requesting.set(true);
       return this.sectorResearchService.requestAnalysis(state.sectorId, state.market, 'AUTO', this.industryId())
         .pipe(switchMap((requested) => this.follow(requested, false)));
     }

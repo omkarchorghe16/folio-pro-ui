@@ -11,6 +11,7 @@ import {
 import { IpoService } from '../../core/services/ipo.service';
 import { researchErrorMessage } from '../../core/services/sector-research.service';
 import { toAnalysisAge } from '../sectors/analysis-age';
+import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
 
 interface Action {
@@ -25,7 +26,7 @@ interface Action {
 @Component({
   selector: 'app-ipo-analysis',
   standalone: true,
-  imports: [DatePipe, SectorAudioComponent],
+  imports: [DatePipe, SectorAudioComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ipo-ai" aria-labelledby="ipo-ai-title">
@@ -49,20 +50,23 @@ interface Action {
           <div role="group" aria-label="AI provider of the analysis">
             @for (provider of providers; track provider) {
               <button type="button" class="research-button" [attr.aria-pressed]="provider === shownProvider()"
-                [disabled]="!state() || isWriting()" (click)="pick(provider)">
+                [disabled]="!state() || busy()" (click)="pick(provider)">
                 {{ names[provider] }}{{ isSaved(provider) ? ' ✓' : '' }}</button>
             }
           </div>
-          <button type="button" class="research-button primary" [disabled]="!state() || isWriting()"
+          <button type="button" class="research-button primary" [disabled]="!state() || busy()"
             (click)="fetchNew()">{{ shown() ? '↻ Fetch new' : 'Analyse with ' + names[shownProvider()] }}</button>
         </div>
       </header>
-      <div role="status">
-        @if (!state() && !error()) { <p class="research-note">Loading the saved analysis…</p> }
-        @if (isWriting()) {
-          <p class="research-note">{{ writingNames() }} is writing the analysis. This can take a minute or two.</p>
-        }
-      </div>
+      @if (!state() && !error()) { <app-ai-progress title="Loading the saved analysis…" /> }
+      @if (requesting() && !isWriting()) {
+        <app-ai-progress [title]="'Asking ' + names[shownProvider()] + ' to write the analysis…'"
+          hint="The request is being sent. Please keep this page open." />
+      }
+      @if (isWriting()) {
+        <app-ai-progress [title]="writingNames() + ' is writing the analysis…'"
+          hint="This can take a minute or two. It appears here by itself when it is ready." />
+      }
       @for (failure of state()?.failures ?? []; track failure.provider) {
         <p class="research-error" role="alert">{{ failure.message }}.</p>
       }
@@ -182,6 +186,8 @@ export class IpoAnalysisComponent {
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<IpoAnalyses | null>(null);
   readonly error = signal('');
+  /** True from the click until the backend has answered the request. */
+  readonly requesting = signal(false);
   private readonly picked = signal<AiProvider | null>(null);
 
   /** The picked provider; else the first with a saved analysis, else the one writing, else Gemini. */
@@ -191,6 +197,7 @@ export class IpoAnalysisComponent {
     this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));
   readonly isWriting = computed(() => !!this.state()?.pending.length);
+  readonly busy = computed(() => this.requesting() || this.isWriting());
   readonly writingNames = computed(() => (this.state()?.pending ?? []).map((provider) => this.names[provider]).join(' and '));
 
   private readonly ipoService = inject(IpoService);
@@ -201,6 +208,7 @@ export class IpoAnalysisComponent {
     const opened$ = toObservable(this.listing).pipe(
       tap(() => {
         this.state.set(null);
+        this.requesting.set(false);
         this.error.set('');
         this.picked.set(null);
       }),
@@ -210,8 +218,12 @@ export class IpoAnalysisComponent {
       tap(() => this.error.set('')),
       switchMap(({ call, fallback }) => call.pipe(
         switchMap((state) => this.follow(state)),
-        tap((state) => this.state.set(state)),
+        tap((state) => {
+          this.requesting.set(false);
+          this.state.set(state);
+        }),
         catchError((failure: unknown) => {
+          this.requesting.set(false);
           this.error.set(researchErrorMessage(failure, fallback));
           return of(null);
         }),
@@ -230,7 +242,7 @@ export class IpoAnalysisComponent {
 
   pick(provider: AiProvider): void {
     this.picked.set(provider);
-    if (!this.isSaved(provider) && !this.isWriting()) {
+    if (!this.isSaved(provider) && !this.busy()) {
       this.request(provider);
     }
   }
@@ -241,6 +253,7 @@ export class IpoAnalysisComponent {
   }
 
   private request(choice: AiProviderChoice): void {
+    this.requesting.set(true);
     this.actions$.next({
       call: this.ipoService.requestAnalysis(this.listing(), choice),
       fallback: 'A new analysis could not be requested.',
