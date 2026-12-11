@@ -11,7 +11,16 @@ import { startPointerDrag } from '../etf/etf-drag';
 import { moveItem, placeForKey } from '../etf/etf-view';
 import { CryptoAnalysisComponent } from './crypto-analysis.component';
 import { CryptoDialogComponent } from './crypto-dialog.component';
-import { matchesCoin, viewGroups } from './crypto-view';
+import { viewGroups } from './crypto-view';
+
+/** The ids with one added, or removed when it is there. */
+function toggled(ids: ReadonlySet<number>, id: number): ReadonlySet<number> {
+  const next = new Set(ids);
+  if (!next.delete(id)) {
+    next.add(id);
+  }
+  return next;
+}
 
 /** One save waiting its turn: favorites and orders are saved one at a time, so the last move wins. */
 interface QueuedSave {
@@ -59,35 +68,37 @@ interface QueuedSave {
             <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
             @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange.</p> }
 
-            @if (favoriteGroups().length) {
+            @if (favoriteViews().length) {
               <p class="list-heading">Favorite groups</p>
               <ul>
-                @for (group of favoriteGroups(); track group.id) {
-                  <li class="sector-row">
-                    <button type="button" class="favorite-star" [attr.data-group-star]="'f-' + group.id"
-                      [attr.aria-label]="'Favorite group ' + group.name" aria-pressed="true"
-                      (click)="toggleGroupFavorite(group)">★</button>
-                    <button type="button" class="sector-pick" (click)="pickGroup(group)"
-                      [attr.aria-current]="group.id === selectedGroupId() ? 'true' : null">
-                      <span class="sector-name">{{ group.name }}</span>
-                      <span class="ipo-line">{{ group.coinIds.length }} {{ group.coinIds.length === 1 ? 'coin' : 'coins' }}</span>
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
-            @if (favoriteCoins().length) {
-              <p class="list-heading">Favorite coins</p>
-              <ul>
-                @for (coin of favoriteCoins(); track coin.id) {
-                  <li class="sector-row">
-                    <button type="button" class="favorite-star" [attr.data-star]="'f-' + coin.id"
-                      [attr.aria-label]="'Favorite ' + label(coin)" aria-pressed="true" (click)="toggleFavorite(coin)">★</button>
-                    <button type="button" class="sector-pick" (click)="selectCoin(coin.id)"
-                      [attr.aria-current]="coin.id === selectedCoinId() ? 'true' : null">
-                      <span class="sector-name">{{ coin.symbol }}</span>
-                      @if (coin.name) { <span class="ipo-line">{{ coin.name }}</span> }
-                    </button>
+                @for (view of favoriteViews(); track view.group.id) {
+                  <li>
+                    <div class="sector-row">
+                      <button type="button" class="favorite-star" [attr.data-group-star]="'f-' + view.group.id"
+                        [attr.aria-label]="'Favorite group ' + view.group.name" aria-pressed="true"
+                        (click)="toggleGroupFavorite(view.group)">★</button>
+                      <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isFavoriteExpanded(view.group)"
+                        (click)="selectFavoriteGroup(view.group)">
+                        <span class="sector-name">{{ isFavoriteExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
+                        <span class="ipo-line">({{ view.coins.length }} {{ view.coins.length === 1 ? 'coin' : 'coins' }})</span>
+                      </button>
+                    </div>
+                    @if (isFavoriteExpanded(view.group)) {
+                      <ul class="industry-list favorite-list">
+                        @for (coin of view.coins; track coin.id) {
+                          <li class="sector-row">
+                            <button type="button" class="favorite-star" [attr.data-star]="'f' + view.group.id + '-' + coin.id"
+                              [attr.aria-label]="'Favorite ' + label(coin)" [attr.aria-pressed]="coin.favorite"
+                              (click)="toggleFavorite(coin)">{{ coin.favorite ? '★' : '☆' }}</button>
+                            <button type="button" class="sector-pick" (click)="selectCoin(coin.id)"
+                              [attr.aria-current]="coin.id === selectedCoinId() ? 'true' : null">
+                              <span class="sector-name">{{ coin.symbol }}</span>
+                              @if (coin.name) { <span class="ipo-line">{{ coin.name }}</span> }
+                            </button>
+                          </li>
+                        }
+                      </ul>
+                    }
                   </li>
                 }
               </ul>
@@ -106,10 +117,10 @@ interface QueuedSave {
                     <button type="button" class="favorite-star" [attr.data-group-star]="view.group.id"
                       [attr.aria-label]="'Favorite group ' + view.group.name" [attr.aria-pressed]="view.group.favorite"
                       (click)="toggleGroupFavorite(view.group)">{{ view.group.favorite ? '★' : '☆' }}</button>
-                    <button type="button" class="sector-pick" [attr.aria-expanded]="isExpanded(view.group)"
+                    <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isExpanded(view.group)"
                       (click)="selectGroup(view.group)">
                       <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
-                      <span class="ipo-line">{{ view.coins.length }} {{ view.coins.length === 1 ? 'coin' : 'coins' }}</span>
+                      <span class="ipo-line">({{ view.coins.length }} {{ view.coins.length === 1 ? 'coin' : 'coins' }})</span>
                     </button>
                   </div>
                   @if (isExpanded(view.group)) {
@@ -174,6 +185,8 @@ export class CryptoComponent implements OnInit {
   /** The group whose analysis is shown. */
   readonly selectedGroupId = signal<number | null>(null);
   private readonly opened = signal<ReadonlySet<number>>(new Set());
+  /** Which favorite groups are open in the list on top; separate from the main list. */
+  private readonly openedFavorites = signal<ReadonlySet<number>>(new Set());
   readonly draggingKey = signal<string | null>(null);
   readonly announcement = signal('');
   /** Which dialog is open. */
@@ -185,10 +198,8 @@ export class CryptoComponent implements OnInit {
   readonly allGroups = computed(() => this.catalog()?.categories ?? []);
   private readonly coinById = computed(() => new Map((this.catalog()?.coins ?? []).map((coin) => [coin.id, coin])));
   readonly views = computed(() => viewGroups(this.allGroups(), this.coinById(), this.filter()));
-  readonly favoriteGroups = computed(() =>
-    this.allGroups().filter((group) => group.favorite && group.name.toLowerCase().includes(this.filter().trim().toLowerCase())));
-  readonly favoriteCoins = computed(() =>
-    (this.catalog()?.coins ?? []).filter((coin) => coin.favorite && matchesCoin(coin, this.filter())));
+  /** The favorite groups with their coins, for the list on top. A starred coin stays under its own group. */
+  readonly favoriteViews = computed(() => this.views().filter((view) => view.group.favorite));
   readonly selectedGroup = computed(() => this.allGroups().find((group) => group.id === this.selectedGroupId()) ?? null);
   readonly selectedCoin = computed(() => this.coinById().get(this.selectedCoinId() ?? -1) ?? null);
 
@@ -273,13 +284,17 @@ export class CryptoComponent implements OnInit {
   }
 
   toggleGroup(groupId: number): void {
-    this.opened.update((ids) => {
-      const next = new Set(ids);
-      if (!next.delete(groupId)) {
-        next.add(groupId);
-      }
-      return next;
-    });
+    this.opened.update((ids) => toggled(ids, groupId));
+  }
+
+  /** Opens or closes a favorite group in the list on top and shows its analysis. */
+  selectFavoriteGroup(group: CryptoGroup): void {
+    this.pickGroup(group);
+    this.openedFavorites.update((ids) => toggled(ids, group.id));
+  }
+
+  isFavoriteExpanded(group: CryptoGroup): boolean {
+    return this.isFiltering() || this.openedFavorites().has(group.id);
   }
 
   /** Shows what was added. */

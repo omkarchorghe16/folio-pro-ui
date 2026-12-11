@@ -61,7 +61,7 @@ describe('EtfComponent', () => {
     fixture.detectChanges();
   };
   const heads = () => [...page.querySelectorAll('.etf-group-head .sector-name')].map((n) => n.textContent!.replace(/[▾▸]/, '').trim());
-  const symbols = () => [...page.querySelectorAll('.industry-list .sector-pick .sector-name')].map((n) => n.textContent!.trim());
+  const symbols = () => [...page.querySelectorAll('.industry-list:not(.favorite-list) .sector-pick .sector-name')].map((n) => n.textContent!.trim());
 
   beforeEach(() => {
     getCatalog.mockReset().mockImplementation(() => of(catalog()));
@@ -82,7 +82,7 @@ describe('EtfComponent', () => {
     expect(getCatalog).toHaveBeenCalledWith('US');
     expect(heads()).toEqual(['S&P 500', 'Large Cap Growth', 'Technology']);
     expect([...page.querySelectorAll('.list-heading')].map((heading) => heading.textContent!.trim()))
-      .toEqual(['Favorite ETF types', 'Favorite ETFs', 'ETF types']);
+      .toEqual(['Favorite ETF types', 'ETF types']);
     const buttons = [...page.querySelectorAll<HTMLElement>('.etf-actions button')];
     expect(buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent!.trim()))
       .toEqual(['Add ETF type', 'Import CSV', 'Export CSV']);
@@ -119,7 +119,7 @@ describe('EtfComponent', () => {
   it('shows the picked ETF with the groups it is in', () => {
     render();
     click('.etf-group-head .sector-pick', 'Large Cap Growth');
-    click('.industry-list .sector-pick', 'QQQ');
+    click('.industry-list:not(.favorite-list) .sector-pick', 'QQQ');
 
     const card = page.querySelector('.etf-card')!.textContent!.replace(/\s+/g, ' ');
     expect(card).toContain('Invesco QQQ');
@@ -137,7 +137,7 @@ describe('EtfComponent', () => {
     expect(page.querySelector('app-etf-type-analysis')).not.toBeNull();
     expect(page.querySelector('.etf-card')).toBeNull();
 
-    click('.industry-list .sector-pick', 'QQQ');
+    click('.industry-list:not(.favorite-list) .sector-pick', 'QQQ');
 
     expect(page.querySelector('app-etf-type-analysis')).toBeNull();
     expect(page.querySelector('.etf-card')).not.toBeNull();
@@ -178,13 +178,28 @@ describe('EtfComponent', () => {
     expect(text()).toContain('The favorite type S&P 500 could not be saved.');
   });
 
-  it('opens the analysis of a favorite type without opening its list', () => {
+  it('opens a favorite type in the list on top to show all its ETFs and its analysis, leaving the main list closed', () => {
     render();
+    expect(page.querySelector('[data-type-star="f-2"] + .sector-pick')!.getAttribute('aria-expanded')).toBe('false');
 
     click('[data-type-star="f-2"] + .sector-pick', 'Large Cap Growth');
 
     expect(getAnalyses).toHaveBeenCalledWith('US', 'Large Cap Growth');
+    expect(page.querySelector('[data-type-star="f-2"] + .sector-pick')!.getAttribute('aria-expanded')).toBe('true');
+    expect([...page.querySelectorAll('.favorite-list .sector-name')].map((n) => n.textContent!.trim())).toEqual(['QQQ']);
     expect(symbols()).toEqual([]);
+
+    click('[data-type-star="f-2"] + .sector-pick', 'Large Cap Growth');
+    expect(page.querySelector('.favorite-list')).toBeNull();
+  });
+
+  it('keeps a starred ETF under its own type and has no separate list of favorite ETFs', () => {
+    render();
+    click('.etf-group-head .sector-pick', 'S&P 500');
+
+    expect(symbols()).toEqual(['SPY', 'QQQ']);
+    expect(page.querySelector('[data-star="1-11"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(text()).not.toContain('Favorite ETFs');
   });
 
   it('stars an ETF at once and puts the star back with the reason when saving fails', () => {

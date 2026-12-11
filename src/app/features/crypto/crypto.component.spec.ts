@@ -51,7 +51,7 @@ describe('CryptoComponent', () => {
     fixture.detectChanges();
   };
   const heads = () => [...page.querySelectorAll('.etf-group-head .sector-name')].map((n) => n.textContent!.replace(/[▾▸]/, '').trim());
-  const symbols = () => [...page.querySelectorAll('.industry-list .sector-pick .sector-name')].map((n) => n.textContent!.trim());
+  const symbols = () => [...page.querySelectorAll('.industry-list:not(.favorite-list) .sector-pick .sector-name')].map((n) => n.textContent!.trim());
 
   beforeEach(() => {
     getCatalog.mockReset().mockImplementation(() => of(catalog()));
@@ -64,12 +64,12 @@ describe('CryptoComponent', () => {
     }));
   });
 
-  it('lists the groups with favorites on top, and offers Add group and Add coin but no import or export', () => {
+  it('lists the groups with favorite groups on top, and offers Add group and Add coin but no import or export', () => {
     render();
 
     expect(heads()).toEqual(['Layer 1', 'DeFi']);
     expect(text()).toContain('Favorite groups');
-    expect(text()).toContain('Favorite coins');
+    expect(text()).not.toContain('Favorite coins');
     expect(text()).toContain('Add group');
     expect(text()).toContain('Add coin');
     expect(text()).not.toContain('Import');
@@ -90,9 +90,31 @@ describe('CryptoComponent', () => {
     render();
     click('.etf-group-head .sector-pick', 'Layer 1');
 
-    click('.industry-list .sector-pick', 'BTC');
+    click('.industry-list:not(.favorite-list) .sector-pick', 'BTC');
 
     expect(getAnalyses).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'COIN', name: 'Bitcoin', symbol: 'BTC' }));
+  });
+
+  it('opens a favorite group in the list on top to show all its coins and its analysis, leaving the main list closed', () => {
+    render();
+
+    click('[data-group-star="f-2"] + .sector-pick', 'DeFi');
+
+    expect(page.querySelector('[data-group-star="f-2"] + .sector-pick')!.getAttribute('aria-expanded')).toBe('true');
+    expect([...page.querySelectorAll('.favorite-list .sector-name')].map((n) => n.textContent!.trim())).toEqual(['UNI']);
+    expect(symbols()).toEqual([]);
+    expect(getAnalyses).toHaveBeenCalledWith(expect.objectContaining({ kind: 'GROUP', name: 'DeFi' }));
+
+    click('[data-group-star="f-2"] + .sector-pick', 'DeFi');
+    expect(page.querySelector('.favorite-list')).toBeNull();
+  });
+
+  it('keeps a starred coin under its own group and has no separate list of favorite coins', () => {
+    render();
+    click('.etf-group-head .sector-pick', 'Layer 1');
+
+    expect(symbols()).toEqual(['BTC', 'ETH']);
+    expect(page.querySelector('[data-star="1-11"]')!.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('saves a group moved with the keyboard', () => {

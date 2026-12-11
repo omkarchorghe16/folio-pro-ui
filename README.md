@@ -274,16 +274,16 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   by date. The order cannot be changed while a text filter is typed or while a status failed to load, and **Reset to date
   order** removes it.
 - **Crypto** (`/crypto`, **Crypto** in the top bar) is US only and laid out like the ETFs page: on the left a filter (coin symbol or
-  name, group name), the user's favorite groups and coins, then the **coin groups** (Layer 1 blockchains, DeFi, Stablecoins, Meme
+  name, group name), the user's **favorite groups** (each opens to show all its coins), then the **coin groups** (Layer 1 blockchains, DeFi, Stablecoins, Meme
   coins…), each a menu that opens its coins. Every group and coin has a **drag handle** (or the up and down arrow keys, Home and
-  End) and a **star**; order and favorites are the user's own and are saved at once (put back, with the reason, if saving fails).
+  End) and a **star** (a starred coin stays under its own group with a filled star); order and favorites are the user's own and are saved at once (put back, with the reason, if saving fails).
   **Add group** and **Add coin** (a ticker, an optional name, and the groups to put it in) are the only ways to add; there is no
   import or export. Clicking a group or a coin shows its **AI analysis** on the right, built like the ETF type analysis: saved
   Gemini and Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), a spinner and bar show
   while the request is sent and while the provider writes, and **Listen** reads it aloud. The starting list (12 groups, 74 coins for
   user 1) was written into the database by migration V22; it is not read from a market API. Prices are not shown.
 - **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India**, and on the left a filter
-  that finds ETFs by symbol or name (and types by name), then the user's favorites, then the **ETF types** (S&P 500, Nasdaq 100,
+  that finds ETFs by symbol or name (and types by name), then the user's **favorite ETF types** (each opens to show all its ETFs), then the **ETF types** (S&P 500, Nasdaq 100,
   Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type
   it found something in. Clicking a type also opens its **AI analysis** on the right (like the IPO analysis): saved Gemini and
   Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), and **Listen** reads it aloud. It
@@ -294,7 +294,7 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   put in types by **Import CSV**. Every type and ETF has a **drag handle** (or the up and down arrow keys, Home and End): types
   move among types and an ETF within its type; the order is saved at once and put back, with the reason, if saving fails
   (not while a filter is typed). The **star** marks a favorite per user, on an ETF and on an ETF type: favorite types are listed
-  first under **Favorite ETF types** (and keep their filled star in the list), saved per user in `etf_category_favorites` (V21). Nothing can be removed from the page yet.
+  first under **Favorite ETF types** (each can be opened and closed there, apart from the main list, and keeps its filled star in the list); a starred ETF is not moved, it stays under its own type with a filled star, saved per user in `etf_category_favorites` (V21). Nothing can be removed from the page yet.
   **Import CSV** (the import icon; **Export CSV** is the export icon, here and on the watchlists page, with the name as tooltip and screen-reader label) reads the layout of the owner's files `USA ETFs by Type.csv` and `India ETFs by Type.csv`: the first row holds
   the ETF type names and each column below lists that type's symbols, in the order they should show. It only adds (new types,
   new ETFs, ETFs in types), so it can be run again or with another file; names are matched ignoring case, and a symbol that

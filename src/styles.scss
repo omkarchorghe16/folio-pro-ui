@@ -235,6 +235,9 @@ app-dashboard {
   .sector-list .favorite-star[aria-pressed="true"] { color:var(--accent); }
   .sector-list .favorite-star:disabled { cursor:not-allowed; opacity:.5; }
   .sector-list .sector-pick { display:grid; flex:1; gap:2px; min-width:0; padding:8px 7px; color:var(--text); font-size:.78rem; text-align:left; }
+  .sector-list .sector-pick.type-pick { display:flex; align-items:baseline; gap:8px; }
+  .type-pick .sector-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .type-pick .ipo-line { flex:none; color:var(--muted); font-size:.68rem; white-space:nowrap; }
   .sector-list .sector-pick[aria-current="true"] { background:#4b8cff24; color:#d5e4ff; }
   .industry-list { margin:2px 0 6px 18px !important; padding-left:8px !important; border-left:2px solid var(--border); }
   .industry-list .sector-pick { padding:6px 7px; font-size:.74rem; }

@@ -11,9 +11,18 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { EtfDialogComponent } from './etf-dialog.component';
 import { EtfTypeAnalysisComponent } from './etf-type-analysis.component';
 import { startPointerDrag } from './etf-drag';
-import { matchesEtf, moveItem, placeForKey, viewGroups } from './etf-view';
+import { moveItem, placeForKey, viewGroups } from './etf-view';
 
 const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+
+/** The ids with one added, or removed when it is there. */
+function toggled(ids: ReadonlySet<number>, id: number): ReadonlySet<number> {
+  const next = new Set(ids);
+  if (!next.delete(id)) {
+    next.add(id);
+  }
+  return next;
+}
 
 /** One save waiting its turn: favorites and orders are saved one at a time, so the last move wins. */
 interface QueuedSave {
@@ -72,35 +81,37 @@ interface QueuedSave {
             <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
             @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange.</p> }
 
-            @if (favoriteTypes().length) {
+            @if (favoriteViews().length) {
               <p class="list-heading">Favorite ETF types</p>
               <ul>
-                @for (group of favoriteTypes(); track group.id) {
-                  <li class="sector-row">
-                    <button type="button" class="favorite-star" [attr.data-type-star]="'f-' + group.id"
-                      [attr.aria-label]="'Favorite type ' + group.name" aria-pressed="true"
-                      (click)="toggleGroupFavorite(group)">★</button>
-                    <button type="button" class="sector-pick" (click)="pickType(group)"
-                      [attr.aria-current]="group.id === selectedTypeId() ? 'true' : null">
-                      <span class="sector-name">{{ group.name }}</span>
-                      <span class="ipo-line">{{ group.etfIds.length }} {{ group.etfIds.length === 1 ? 'ETF' : 'ETFs' }}</span>
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
-            @if (favoriteEtfs().length) {
-              <p class="list-heading">Favorite ETFs</p>
-              <ul>
-                @for (etf of favoriteEtfs(); track etf.id) {
-                  <li class="sector-row">
-                    <button type="button" class="favorite-star" [attr.data-star]="'f-' + etf.id"
-                      [attr.aria-label]="'Favorite ' + label(etf)" aria-pressed="true" (click)="toggleFavorite(etf)">★</button>
-                    <button type="button" class="sector-pick" (click)="selectEtf(etf.id)"
-                      [attr.aria-current]="etf.id === selectedId() ? 'true' : null">
-                      <span class="sector-name">{{ etf.symbol }}</span>
-                      @if (etf.name) { <span class="ipo-line">{{ etf.name }}</span> }
-                    </button>
+                @for (view of favoriteViews(); track view.group.id) {
+                  <li>
+                    <div class="sector-row">
+                      <button type="button" class="favorite-star" [attr.data-type-star]="'f-' + view.group.id"
+                        [attr.aria-label]="'Favorite type ' + view.group.name" aria-pressed="true"
+                        (click)="toggleGroupFavorite(view.group)">★</button>
+                      <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isFavoriteExpanded(view.group)"
+                        (click)="selectFavoriteType(view.group)">
+                        <span class="sector-name">{{ isFavoriteExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
+                        <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
+                      </button>
+                    </div>
+                    @if (isFavoriteExpanded(view.group)) {
+                      <ul class="industry-list favorite-list">
+                        @for (etf of view.etfs; track etf.id) {
+                          <li class="sector-row">
+                            <button type="button" class="favorite-star" [attr.data-star]="'f' + view.group.id + '-' + etf.id"
+                              [attr.aria-label]="'Favorite ' + label(etf)" [attr.aria-pressed]="etf.favorite"
+                              (click)="toggleFavorite(etf)">{{ etf.favorite ? '★' : '☆' }}</button>
+                            <button type="button" class="sector-pick" (click)="selectEtf(etf.id)"
+                              [attr.aria-current]="etf.id === selectedId() ? 'true' : null">
+                              <span class="sector-name">{{ etf.symbol }}</span>
+                              @if (etf.name) { <span class="ipo-line">{{ etf.name }}</span> }
+                            </button>
+                          </li>
+                        }
+                      </ul>
+                    }
                   </li>
                 }
               </ul>
@@ -120,10 +131,10 @@ interface QueuedSave {
                       <button type="button" class="favorite-star" [attr.data-type-star]="view.group.id"
                         [attr.aria-label]="'Favorite type ' + view.group.name" [attr.aria-pressed]="view.group.favorite"
                         (click)="toggleGroupFavorite(view.group)">{{ view.group.favorite ? '★' : '☆' }}</button>
-                      <button type="button" class="sector-pick" [attr.aria-expanded]="isExpanded(view.group)"
+                      <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isExpanded(view.group)"
                         (click)="selectType(view.group)">
                         <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
-                        <span class="ipo-line">{{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }}</span>
+                        <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
                       </button>
                     </div>
                     @if (isExpanded(view.group)) {
@@ -203,6 +214,8 @@ export class EtfComponent implements OnInit {
   /** The ETF type whose analysis is shown; it replaces the selected ETF. */
   readonly selectedTypeId = signal<number | null>(null);
   private readonly opened = signal<ReadonlySet<number>>(new Set());
+  /** Which favorite types are open in the list on top; separate from the main list. */
+  private readonly openedFavorites = signal<ReadonlySet<number>>(new Set());
   readonly draggingKey = signal<string | null>(null);
   readonly announcement = signal('');
   /** Whether the dialog to add an ETF type is open. */
@@ -218,10 +231,8 @@ export class EtfComponent implements OnInit {
     heading: 'ETF types',
     views: viewGroups(this.allGroups(), this.etfById(), this.filter()),
   }]);
-  readonly favoriteTypes = computed(() =>
-    this.allGroups().filter((group) => group.favorite && group.name.toLowerCase().includes(this.filter().trim().toLowerCase())));
-  readonly favoriteEtfs = computed(() =>
-    (this.catalog()?.etfs ?? []).filter((etf) => etf.favorite && matchesEtf(etf, this.filter())));
+  /** The favorite types with their ETFs, for the list on top. A starred ETF stays under its own type. */
+  readonly favoriteViews = computed(() => this.sections()[0].views.filter((view) => view.group.favorite));
   readonly selectedType = computed(() => this.allGroups().find((group) => group.id === this.selectedTypeId()) ?? null);
   readonly selectedEtf = computed(() => this.etfById().get(this.selectedId() ?? -1) ?? null);
   readonly selectedGroups = computed(() =>
@@ -315,6 +326,7 @@ export class EtfComponent implements OnInit {
     this.filter.set('');
     this.dialog.set(false);
     this.opened.set(new Set());
+    this.openedFavorites.set(new Set());
     this.saveError.set('');
     this.notice.set('');
     this.announcement.set('');
@@ -335,13 +347,17 @@ export class EtfComponent implements OnInit {
   }
 
   toggleGroup(groupId: number): void {
-    this.opened.update((ids) => {
-      const next = new Set(ids);
-      if (!next.delete(groupId)) {
-        next.add(groupId);
-      }
-      return next;
-    });
+    this.opened.update((ids) => toggled(ids, groupId));
+  }
+
+  /** Opens or closes a favorite type in the list on top and shows its analysis. */
+  selectFavoriteType(group: EtfGroup): void {
+    this.pickType(group);
+    this.openedFavorites.update((ids) => toggled(ids, group.id));
+  }
+
+  isFavoriteExpanded(group: EtfGroup): boolean {
+    return this.isFiltering() || this.openedFavorites().has(group.id);
   }
 
   /** Shows the new type. */
