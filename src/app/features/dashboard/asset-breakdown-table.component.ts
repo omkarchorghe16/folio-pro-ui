@@ -21,7 +21,21 @@ interface BreakdownRow {
   subName: string;
   subCount: number;
   amounts: PortfolioAssetSummary | PortfolioSubAssetSummary;
+  /** Static icon of the asset type (relative path, so it works under any route). */
+  icon: string;
   share: number | null;
+}
+
+const ICON_DIR = 'asset-icons/';
+const ICON_FILES: Record<string, string> = {
+  STOCKS: 'stocks', MUTUAL_FUNDS: 'mutual-funds', ETFS: 'etfs', RESIDENTIAL_PROPERTY: 'residential-property',
+  COMMERCIAL_PROPERTY: 'commercial-property', LAND: 'land', REITS: 'reits', BONDS_FIXED_INCOME: 'bonds',
+  CASH: 'cash', CRYPTO: 'crypto', GOLD_COMMODITIES: 'gold-commodities',
+};
+
+/** The icon of an asset type code; user-made (CUSTOM_...) types use a generic one. */
+export function assetIcon(code: string): string {
+  return `${ICON_DIR}${ICON_FILES[code] ?? 'custom'}.svg`;
 }
 
 /** One country's asset types, each followed by its sub asset types. */
@@ -49,7 +63,8 @@ interface BreakdownRow {
                 <td></td>
                 <th scope="row"><span class="sub-arrow" aria-hidden="true">↳</span>{{ row.subName }}</th>
               } @else {
-                <th scope="row"><span class="asset-name">{{ row.assetName }}
+                <th scope="row"><span class="asset-name">
+                  <img class="asset-icon" [src]="row.icon" alt="" width="20" height="20" />{{ row.assetName }}
                   @if (row.subCount) { <span class="sub-count">{{ row.subCount }} sub {{ row.subCount === 1 ? 'type' : 'types' }}</span> }
                 </span></th>
                 <td></td>
@@ -89,6 +104,7 @@ interface BreakdownRow {
     .asset-row th { font-weight:700; }
     .sub-row > * { background:#ffffff05; }
     .sub-row td { color:var(--muted); }
+    .asset-icon { flex:none; width:20px; height:20px; }
     .sub-arrow { margin-right:8px; color:var(--muted); }
     .asset-name { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; }
     .sub-count { padding:3px 9px; border:1px solid var(--border); border-radius:99px; color:var(--muted); font-size:.7rem; font-weight:500; white-space:nowrap; }
@@ -119,11 +135,11 @@ export class AssetBreakdownTableComponent {
   readonly rows = computed<BreakdownRow[]>(() => this.assets().flatMap((asset) => [
     {
       code: asset.assetType, assetName: asset.name, subName: '', subCount: asset.subAssets.length, amounts: asset,
-      share: asset.allocationPercent ?? null,
+      icon: assetIcon(asset.assetType), share: asset.allocationPercent ?? null,
     },
     ...asset.subAssets.map((sub) => ({
       code: sub.subAssetType, assetName: asset.name, subName: sub.name, subCount: 0, amounts: sub,
-      share: this.shareOf(sub.currentValue),
+      icon: '', share: this.shareOf(sub.currentValue),
     })),
   ]));
 
