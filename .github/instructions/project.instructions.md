@@ -47,6 +47,17 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   the same save queue as favorite ETFs.
   Clicking a type shows `EtfTypeAnalysisComponent` (`EtfTypeAnalysisService`, `/api/etf-types/{us|india}/analysis` on 8082,
   also listed in `proxy.conf.json`), built like `IpoAnalysisComponent`; `selectedTypeId` and `selectedId` replace each other.
+- Crypto page (`features/crypto`, `CryptoCatalogService`, `/api/v1/crypto-catalog` on 8081): US only, so there is no market
+  switch. It reuses the Sectors page layout and styles (`sectors-page crypto-page`) and the ETF page's `etf-drag.ts` and
+  `etf-view.ts` helpers; its own helpers are in `crypto-view.ts`. Unlike the ETF page, groups, coins, their order and the stars all
+  belong to the user (`user_id` on `crypto_categories` and `crypto_coins`); there is no import or export on purpose, only
+  **Add group** and **Add coin** (a coin needs at least one group). Clicking a group or a coin shows `CryptoAnalysisComponent`
+  (`CryptoAnalysisService`, `/api/crypto/analysis` on 8082, in `proxy.conf.json`), built like `EtfTypeAnalysisComponent` but with
+  a `kind` of `COIN` (found by ticker) or `GROUP` (found by name); `selectedGroupId` and `selectedCoinId` replace each other.
+  Its prompt (`crypto-analysis-prompt.txt`) is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
+- AI analysis waits (Sectors, IPO, ETF types and Crypto): show `AiProgressComponent` (`features/sectors/ai-progress.component.ts`)
+  while the saved analysis loads, while the request is sent (`requesting`) and while a provider writes (`pending`), and keep the
+  provider buttons disabled meanwhile (`busy`).
 - Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
   market). Only a sector without a saved analysis, a provider button

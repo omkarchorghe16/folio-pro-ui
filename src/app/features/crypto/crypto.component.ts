@@ -1,67 +1,444 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { CryptoAsset } from '../../core/models/wealth.models';
-import { WealthService } from '../../core/services/wealth.service';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable, Subject, catchError, concatMap, map, of } from 'rxjs';
+import { CryptoCatalog, CryptoCoin, CryptoGroup } from '../../core/models/crypto.models';
+import { apiErrorMessage } from '../../core/services/api-error';
+import { CryptoCatalogService } from '../../core/services/crypto-catalog.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { startPointerDrag } from '../etf/etf-drag';
+import { moveItem, placeForKey } from '../etf/etf-view';
+import { CryptoAnalysisComponent } from './crypto-analysis.component';
+import { CryptoDialogComponent } from './crypto-dialog.component';
+import { matchesCoin, viewGroups } from './crypto-view';
 
+/** One save waiting its turn: favorites and orders are saved one at a time, so the last move wins. */
+interface QueuedSave {
+  request: Observable<unknown>;
+  failure: string;
+  /** Undoes the change shown; without it the saved catalog is loaded again. */
+  undo?: () => void;
+}
+
+/**
+ * Crypto page (US only): the user's coins grouped by type (Layer 1, DeFi, Meme coins…), laid out like the ETF and
+ * Sectors pages. Groups, coins, order and favorites are saved per user by folio-portfolio-api; the AI analysis of a
+ * coin or a group comes from folio-market-feed-svc. Styles: the "Sectors page" block in styles.scss.
+ */
 @Component({
   selector: 'app-crypto',
   standalone: true,
-  imports: [CommonModule, ShellComponent],
+  imports: [ShellComponent, CryptoDialogComponent, CryptoAnalysisComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-shell>
-      <div class="page-shell">
+      <div class="page-shell sectors-page crypto-page">
         <div class="page-header">
-          <div>
-            <h1>Crypto</h1>
-            <p>Track digital assets, market capitalization, and risk exposure.</p>
-          </div>
-          <div class="topbar-actions">
-            <span class="chip">4 assets</span>
-          </div>
+          <div><h1>Crypto</h1><p>Coins of the US market by type, with AI analysis.</p></div>
         </div>
+        <div class="sectors-layout">
+          <nav class="card sector-list" aria-label="Crypto">
+            <input type="search" aria-label="Filter coins" placeholder="Filter by coin symbol, name or group"
+              [value]="filter()" (input)="filter.set(textOf($event))">
+            <div class="etf-actions" role="group" aria-label="Add a group or a coin">
+              <button type="button" class="research-button" (click)="dialog.set('group')">Add group</button>
+              <button type="button" class="research-button" [disabled]="!catalog()" (click)="dialog.set('coin')">Add coin</button>
+            </div>
+            <div role="status">
+              @if (isLoading()) { <p class="research-note">Loading coins…</p> }
+              @else if (notice()) { <p class="research-note">{{ notice() }}</p> }
+            </div>
+            @if (loadError()) {
+              <p class="research-error" role="alert">{{ loadError() }}
+                <button type="button" class="research-button" (click)="load()">Try again</button></p>
+            }
+            @if (saveError()) { <p class="research-error" role="alert">{{ saveError() }}</p> }
+            <p id="crypto-reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to
+              move it within its list.</p>
+            <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+            @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange.</p> }
 
-        <div class="crypto-grid">
-          <section class="card panel-block" *ngFor="let asset of cryptoAssets">
-            <div class="ticker-row">
-              <div>
-                <span class="symbol">{{ asset.symbol }}</span>
-                <small>{{ asset.name }}</small>
+            @if (favoriteGroups().length) {
+              <p class="list-heading">Favorite groups</p>
+              <ul>
+                @for (group of favoriteGroups(); track group.id) {
+                  <li class="sector-row">
+                    <button type="button" class="favorite-star" [attr.data-group-star]="'f-' + group.id"
+                      [attr.aria-label]="'Favorite group ' + group.name" aria-pressed="true"
+                      (click)="toggleGroupFavorite(group)">★</button>
+                    <button type="button" class="sector-pick" (click)="pickGroup(group)"
+                      [attr.aria-current]="group.id === selectedGroupId() ? 'true' : null">
+                      <span class="sector-name">{{ group.name }}</span>
+                      <span class="ipo-line">{{ group.coinIds.length }} {{ group.coinIds.length === 1 ? 'coin' : 'coins' }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            @if (favoriteCoins().length) {
+              <p class="list-heading">Favorite coins</p>
+              <ul>
+                @for (coin of favoriteCoins(); track coin.id) {
+                  <li class="sector-row">
+                    <button type="button" class="favorite-star" [attr.data-star]="'f-' + coin.id"
+                      [attr.aria-label]="'Favorite ' + label(coin)" aria-pressed="true" (click)="toggleFavorite(coin)">★</button>
+                    <button type="button" class="sector-pick" (click)="selectCoin(coin.id)"
+                      [attr.aria-current]="coin.id === selectedCoinId() ? 'true' : null">
+                      <span class="sector-name">{{ coin.symbol }}</span>
+                      @if (coin.name) { <span class="ipo-line">{{ coin.name }}</span> }
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+
+            <p class="list-heading">Coin groups</p>
+            <ul>
+              @for (view of views(); track view.group.id) {
+                <li>
+                  <div class="sector-row etf-group-head" [attr.data-group-head]="view.group.id"
+                    [class.dragging]="draggingKey() === 'g' + view.group.id">
+                    <button type="button" class="drag-handle" [attr.data-move-group]="view.group.id"
+                      [attr.aria-label]="'Move ' + view.group.name" aria-describedby="crypto-reorder-help"
+                      [disabled]="!canReorder()" (pointerdown)="startGroupDrag($event, view.group)"
+                      (keydown)="moveGroupWithKey($event, view.group)">⠿</button>
+                    <button type="button" class="favorite-star" [attr.data-group-star]="view.group.id"
+                      [attr.aria-label]="'Favorite group ' + view.group.name" [attr.aria-pressed]="view.group.favorite"
+                      (click)="toggleGroupFavorite(view.group)">{{ view.group.favorite ? '★' : '☆' }}</button>
+                    <button type="button" class="sector-pick" [attr.aria-expanded]="isExpanded(view.group)"
+                      (click)="selectGroup(view.group)">
+                      <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
+                      <span class="ipo-line">{{ view.coins.length }} {{ view.coins.length === 1 ? 'coin' : 'coins' }}</span>
+                    </button>
+                  </div>
+                  @if (isExpanded(view.group)) {
+                    <ul class="industry-list">
+                      @for (coin of view.coins; track coin.id) {
+                        <li class="sector-row" [attr.data-coin-row]="view.group.id + '-' + coin.id"
+                          [class.dragging]="draggingKey() === 'c' + view.group.id + '-' + coin.id">
+                          <button type="button" class="drag-handle" [attr.data-move-coin]="view.group.id + '-' + coin.id"
+                            [attr.aria-label]="'Move ' + label(coin)" aria-describedby="crypto-reorder-help"
+                            [disabled]="!canReorder()" (pointerdown)="startCoinDrag($event, view.group, coin)"
+                            (keydown)="moveCoinWithKey($event, view.group, coin)">⠿</button>
+                          <button type="button" class="favorite-star" [attr.data-star]="view.group.id + '-' + coin.id"
+                            [attr.aria-label]="'Favorite ' + label(coin)" [attr.aria-pressed]="coin.favorite"
+                            (click)="toggleFavorite(coin)">{{ coin.favorite ? '★' : '☆' }}</button>
+                          <button type="button" class="sector-pick" (click)="selectCoin(coin.id)"
+                            [attr.aria-current]="coin.id === selectedCoinId() ? 'true' : null">
+                            <span class="sector-name">{{ coin.symbol }}</span>
+                            @if (coin.name) { <span class="ipo-line">{{ coin.name }}</span> }
+                          </button>
+                        </li>
+                      } @empty {
+                        <li class="research-note">No coin here yet. Use Add coin.</li>
+                      }
+                    </ul>
+                  }
+                </li>
+              } @empty {
+                <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : 'None yet. Add a group.' }}</li>
+              }
+            </ul>
+          </nav>
+          <div class="sector-detail">
+            @if (selectedGroup(); as group) {
+              <app-crypto-analysis kind="GROUP" [name]="group.name" [symbol]="null" [symbols]="symbolsOf(group)" />
+            } @else if (selectedCoin(); as coin) {
+              <app-crypto-analysis kind="COIN" [name]="coin.name || coin.symbol" [symbol]="coin.symbol" />
+            } @else {
+              <div class="card research-card">
+                <p class="research-note">Pick a coin or a group to see its AI analysis from Gemini or Groq. Drag the handle to
+                  change the order, and use the star for favorites.</p>
               </div>
-              <span class="badge" [ngClass]="asset.change >= 0 ? 'up' : 'down'">{{ asset.change > 0 ? '+' : '' }}{{ asset.change }}%</span>
-            </div>
-            <div class="price">&#36;{{ asset.price.toLocaleString() }}</div>
-            <div class="meta-row">
-              <span>Market cap</span><strong>{{ asset.marketCap }}</strong>
-            </div>
-            <div class="meta-row">
-              <span>24H volume</span><strong>{{ asset.volume }}</strong>
-            </div>
-          </section>
+            }
+          </div>
         </div>
+        @if (dialog(); as mode) {
+          <app-crypto-dialog [mode]="mode" [groups]="allGroups()" [preselected]="selectedGroupId()"
+            (closed)="dialog.set(null)" (added)="afterAdd()" />
+        }
       </div>
     </app-shell>
   `,
-  styles: [
-    `
-      .panel-block { padding: 22px; }
-      .ticker-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-      .symbol { display:block; font-size: 1.3rem; font-weight:800; }
-      .ticker-row small { color: var(--muted); }
-      .price { font-size: 2rem; font-weight: 800; margin: 8px 0 18px; }
-      .meta-row { display:flex; justify-content:space-between; align-items:center; padding: 10px 0; border-top: 1px solid rgba(148,163,184,.12); color: var(--muted); }
-      .meta-row strong { color: var(--text); }
-      .badge.up { background: rgba(52,211,153,.12); color: var(--primary); }
-      .badge.down { background: rgba(248,113,113,.12); color: var(--danger); }
-    `,
-  ],
 })
 export class CryptoComponent implements OnInit {
-  cryptoAssets: CryptoAsset[] = [];
+  readonly catalog = signal<CryptoCatalog | null>(null);
+  readonly isLoading = signal(true);
+  readonly loadError = signal('');
+  readonly saveError = signal('');
+  readonly notice = signal('');
+  readonly filter = signal('');
+  /** The coin whose analysis is shown; it replaces the selected group. */
+  readonly selectedCoinId = signal<number | null>(null);
+  /** The group whose analysis is shown. */
+  readonly selectedGroupId = signal<number | null>(null);
+  private readonly opened = signal<ReadonlySet<number>>(new Set());
+  readonly draggingKey = signal<string | null>(null);
+  readonly announcement = signal('');
+  /** Which dialog is open. */
+  readonly dialog = signal<'group' | 'coin' | null>(null);
 
-  constructor(private readonly wealthService: WealthService) {}
+  readonly isFiltering = computed(() => !!this.filter().trim());
+  /** Moving rows of a filtered list would save only the rows shown. */
+  readonly canReorder = computed(() => !!this.catalog() && !this.isFiltering() && !this.isLoading());
+  readonly allGroups = computed(() => this.catalog()?.categories ?? []);
+  private readonly coinById = computed(() => new Map((this.catalog()?.coins ?? []).map((coin) => [coin.id, coin])));
+  readonly views = computed(() => viewGroups(this.allGroups(), this.coinById(), this.filter()));
+  readonly favoriteGroups = computed(() =>
+    this.allGroups().filter((group) => group.favorite && group.name.toLowerCase().includes(this.filter().trim().toLowerCase())));
+  readonly favoriteCoins = computed(() =>
+    (this.catalog()?.coins ?? []).filter((coin) => coin.favorite && matchesCoin(coin, this.filter())));
+  readonly selectedGroup = computed(() => this.allGroups().find((group) => group.id === this.selectedGroupId()) ?? null);
+  readonly selectedCoin = computed(() => this.coinById().get(this.selectedCoinId() ?? -1) ?? null);
+
+  private readonly catalogService = inject(CryptoCatalogService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly saves$ = new Subject<QueuedSave>();
+  private endDrag: ((keep: boolean) => void) | null = null;
 
   ngOnInit(): void {
-    this.cryptoAssets = this.wealthService.getCryptoAssets();
+    this.destroyRef.onDestroy(() => this.endDrag?.(false));
+    // One save at a time, so the last move wins. Not ended with the page: a move made just before leaving is still saved.
+    this.saves$.pipe(
+      concatMap((save) => save.request.pipe(
+        map(() => ({ save, failed: false })),
+        catchError((error: unknown) => {
+          this.saveError.set(apiErrorMessage(error, save.failure));
+          return of({ save, failed: true });
+        }),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(({ save, failed }) => {
+      if (failed) {
+        if (save.undo) {
+          save.undo();
+        } else {
+          this.load();
+        }
+      }
+    });
+    this.load();
+  }
+
+  load(): void {
+    this.loadError.set('');
+    this.catalogService.getCatalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (catalog) => {
+        this.isLoading.set(false);
+        this.catalog.set(catalog);
+      },
+      error: (error: unknown) => {
+        this.isLoading.set(false);
+        this.loadError.set(apiErrorMessage(error, 'The coins could not be loaded.'));
+      },
+    });
+  }
+
+  /** Opens or closes the group and shows its analysis. */
+  selectGroup(group: CryptoGroup): void {
+    this.pickGroup(group);
+    this.toggleGroup(group.id);
+  }
+
+  /** Shows the group's analysis without opening or closing its list. */
+  pickGroup(group: CryptoGroup): void {
+    this.selectedGroupId.set(group.id);
+    this.selectedCoinId.set(null);
+  }
+
+  selectCoin(id: number): void {
+    this.selectedCoinId.set(id);
+    this.selectedGroupId.set(null);
+  }
+
+  /** The tickers kept in the group, in the saved order. */
+  symbolsOf(group: CryptoGroup): string[] {
+    const coins = this.coinById();
+    return group.coinIds.map((id) => coins.get(id)?.symbol).filter((symbol): symbol is string => !!symbol);
+  }
+
+  textOf(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
+
+  label(coin: CryptoCoin): string {
+    return coin.name ? `${coin.symbol} ${coin.name}` : coin.symbol;
+  }
+
+  /** A filter opens every group it found something in. */
+  isExpanded(group: CryptoGroup): boolean {
+    return this.isFiltering() || this.opened().has(group.id);
+  }
+
+  toggleGroup(groupId: number): void {
+    this.opened.update((ids) => {
+      const next = new Set(ids);
+      if (!next.delete(groupId)) {
+        next.add(groupId);
+      }
+      return next;
+    });
+  }
+
+  /** Shows what was added. */
+  afterAdd(): void {
+    this.dialog.set(null);
+    this.notice.set('Added.');
+    this.load();
+  }
+
+  // ---- favorites -----------------------------------------------------------------------------------------
+
+  /** Changes the star at once and puts it back, with the reason, if saving fails. */
+  toggleFavorite(coin: CryptoCoin): void {
+    const isFavorite = !coin.favorite;
+    this.saveError.set('');
+    this.markFavorite(coin.id, isFavorite);
+    this.saves$.next({
+      request: this.catalogService.setCoinFavorite(coin.id, isFavorite),
+      failure: `The favorite ${this.label(coin)} could not be saved.`,
+      undo: () => this.markFavorite(coin.id, !isFavorite),
+    });
+  }
+
+  toggleGroupFavorite(group: CryptoGroup): void {
+    const isFavorite = !group.favorite;
+    this.saveError.set('');
+    this.markGroupFavorite(group.id, isFavorite);
+    this.saves$.next({
+      request: this.catalogService.setGroupFavorite(group.id, isFavorite),
+      failure: `The favorite group ${group.name} could not be saved.`,
+      undo: () => this.markGroupFavorite(group.id, !isFavorite),
+    });
+  }
+
+  private markGroupFavorite(groupId: number, favorite: boolean): void {
+    this.catalog.update((catalog) => catalog && ({
+      ...catalog, categories: catalog.categories.map((group) => (group.id === groupId ? { ...group, favorite } : group)),
+    }));
+  }
+
+  private markFavorite(coinId: number, favorite: boolean): void {
+    this.catalog.update((catalog) => catalog && ({
+      ...catalog, coins: catalog.coins.map((coin) => (coin.id === coinId ? { ...coin, favorite } : coin)),
+    }));
+  }
+
+  // ---- order ---------------------------------------------------------------------------------------------
+
+  /** The mouse, pen or finger drags a group by its handle; Escape puts it back. */
+  startGroupDrag(event: PointerEvent, group: CryptoGroup): void {
+    if (event.button !== 0 || !this.canReorder() || this.endDrag) {
+      return;
+    }
+    const before = this.catalog();
+    this.draggingKey.set(`g${group.id}`);
+    this.endDrag = startPointerDrag({
+      event, id: group.id,
+      ids: () => this.allGroups().map((other) => other.id),
+      rowOf: (id) => this.host.nativeElement.querySelector(`[data-group-head="${id}"]`),
+      moveTo: (place) => this.moveGroup(group, place),
+      scrollBox: () => this.host.nativeElement.querySelector<HTMLElement>('.sector-list'),
+      done: (keep) => this.finishDrag(keep, before, () => this.keepGroupOrder(group)),
+    });
+  }
+
+  startCoinDrag(event: PointerEvent, group: CryptoGroup, coin: CryptoCoin): void {
+    if (event.button !== 0 || !this.canReorder() || this.endDrag) {
+      return;
+    }
+    const before = this.catalog();
+    this.draggingKey.set(`c${group.id}-${coin.id}`);
+    this.endDrag = startPointerDrag({
+      event, id: coin.id,
+      ids: () => this.groupNow(group.id)?.coinIds ?? [],
+      rowOf: (id) => this.host.nativeElement.querySelector(`[data-coin-row="${group.id}-${id}"]`),
+      moveTo: (place) => this.moveCoin(group, coin, place),
+      scrollBox: () => this.host.nativeElement.querySelector<HTMLElement>('.sector-list'),
+      done: (keep) => this.finishDrag(keep, before, () => this.keepCoinOrder(group, coin)),
+    });
+  }
+
+  moveGroupWithKey(event: KeyboardEvent, group: CryptoGroup): void {
+    const ids = this.allGroups().map((other) => other.id);
+    const place = placeForKey(event.key, ids.indexOf(group.id), ids.length);
+    if (place === undefined || !this.canReorder() || this.endDrag) {
+      return;
+    }
+    // The keys move the row instead of scrolling the list.
+    event.preventDefault();
+    if (place !== ids.indexOf(group.id) && place >= 0 && place < ids.length) {
+      this.moveGroup(group, place);
+      this.keepGroupOrder(group);
+    }
+  }
+
+  moveCoinWithKey(event: KeyboardEvent, group: CryptoGroup, coin: CryptoCoin): void {
+    const ids = this.groupNow(group.id)?.coinIds ?? [];
+    const place = placeForKey(event.key, ids.indexOf(coin.id), ids.length);
+    if (place === undefined || !this.canReorder() || this.endDrag) {
+      return;
+    }
+    event.preventDefault();
+    if (place !== ids.indexOf(coin.id) && place >= 0 && place < ids.length) {
+      this.moveCoin(group, coin, place);
+      this.keepCoinOrder(group, coin);
+    }
+  }
+
+  private finishDrag(keep: boolean, before: CryptoCatalog | null, save: () => void): void {
+    this.endDrag = null;
+    this.draggingKey.set(null);
+    if (!keep) {
+      this.catalog.set(before);
+    } else if (this.catalog() !== before) {
+      save();
+    }
+  }
+
+  private groupNow(groupId: number): CryptoGroup | undefined {
+    return this.allGroups().find((group) => group.id === groupId);
+  }
+
+  private moveGroup(group: CryptoGroup, place: number): void {
+    this.catalog.update((catalog) => {
+      if (!catalog) {
+        return catalog;
+      }
+      const byId = new Map(catalog.categories.map((other) => [other.id, other]));
+      const reordered = moveItem(catalog.categories.map((other) => other.id), group.id, place)
+        .map((id, index) => ({ ...byId.get(id)!, sortOrder: index + 1 }));
+      return { ...catalog, categories: reordered };
+    });
+  }
+
+  private moveCoin(group: CryptoGroup, coin: CryptoCoin, place: number): void {
+    this.catalog.update((catalog) => catalog && ({
+      ...catalog,
+      categories: catalog.categories.map((other) =>
+        other.id === group.id ? { ...other, coinIds: moveItem(other.coinIds, coin.id, place) } : other),
+    }));
+  }
+
+  private keepGroupOrder(group: CryptoGroup): void {
+    const ids = this.allGroups().map((other) => other.id);
+    this.announcement.set(`${group.name} moved to position ${ids.indexOf(group.id) + 1} of ${ids.length}.`);
+    this.saveError.set('');
+    this.saves$.next({
+      request: this.catalogService.saveGroupOrder(ids),
+      failure: 'The order of the groups could not be saved.',
+    });
+  }
+
+  private keepCoinOrder(group: CryptoGroup, coin: CryptoCoin): void {
+    const ids = this.groupNow(group.id)?.coinIds ?? [];
+    this.announcement.set(`${coin.symbol} moved to position ${ids.indexOf(coin.id) + 1} of ${ids.length}.`);
+    this.saveError.set('');
+    this.saves$.next({
+      request: this.catalogService.saveCoinOrder(group.id, ids),
+      failure: `The order of the coins in ${group.name} could not be saved.`,
+    });
   }
 }

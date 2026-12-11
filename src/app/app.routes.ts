@@ -3,7 +3,6 @@ import { LoginComponent } from './features/login/login.component';
 import { RegisterComponent } from './features/register/register.component';
 import { PortfolioComponent } from './features/portfolio/portfolio.component';
 import { StocksComponent } from './features/stocks/stocks.component';
-import { CryptoComponent } from './features/crypto/crypto.component';
 import { ProfileComponent } from './features/profile/profile.component';
 import { SettingsComponent } from './features/settings/settings.component';
 import { AdminComponent } from './features/admin/admin.component';
@@ -36,7 +35,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/etf/etf.component').then((module) => module.EtfComponent),
     title: 'ETFs',
   },
-  { path: 'crypto', component: CryptoComponent },
+  {
+    // Loaded on demand to keep the initial bundle within its budget.
+    path: 'crypto',
+    loadComponent: () => import('./features/crypto/crypto.component').then((module) => module.CryptoComponent),
+    title: 'Crypto',
+  },
   { path: 'watchlists', redirectTo: 'watchlists/us', pathMatch: 'full' },
   { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist' },
   { path: 'watchlists/india', loadComponent: loadWatchlists, data: { market: 'India' }, title: 'India Watchlist' },

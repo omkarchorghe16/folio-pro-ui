@@ -3,8 +3,8 @@
 Angular 22 front end for a personal wealth and market-research workspace: a dark, charcoal UI with blue
 highlights and warm-yellow accents.
 
-The **dashboard**, the **Sectors** page and the **US and India watchlist pages** use real backend data. Every other screen
-(portfolio, stock screener, IPO, crypto, profile, settings) still shows mock data from
+The **dashboard**, the **Sectors**, **ETFs** and **Crypto** pages and the **US and India watchlist pages** use real backend data. Every other screen
+(portfolio, stock screener, IPO, profile, settings) still shows mock data from
 `core/services/wealth.service.ts`. Login is a UI prototype only; there is no authentication, and every
 backend call acts as user `1`. Nothing on any screen is investment advice.
 
@@ -78,7 +78,8 @@ These terminal commands show only the running pods' logs; the log page keeps old
 |---|---|---|
 | `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
 | `/dashboard` | Dashboard | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
-| `/portfolio`, `/stocks`, `/crypto` | Portfolio, stock screener, crypto | mock |
+| `/portfolio`, `/stocks` | Portfolio, stock screener | mock |
+| `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved Gemini and Groq analyses from folio-market-feed-svc |
 | `/etfs` | **ETFs**: US and India ETFs grouped by type and by sector | live: folio-portfolio-api (own tables `etf_*`, V20) |
 | `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
@@ -272,6 +273,15 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
   and `/ipo-order/{us|india}`, V19), by the IPO's id, so they apply in every status tab. Without a saved order the list is
   by date. The order cannot be changed while a text filter is typed or while a status failed to load, and **Reset to date
   order** removes it.
+- **Crypto** (`/crypto`, **Crypto** in the top bar) is US only and laid out like the ETFs page: on the left a filter (coin symbol or
+  name, group name), the user's favorite groups and coins, then the **coin groups** (Layer 1 blockchains, DeFi, Stablecoins, Meme
+  coins…), each a menu that opens its coins. Every group and coin has a **drag handle** (or the up and down arrow keys, Home and
+  End) and a **star**; order and favorites are the user's own and are saved at once (put back, with the reason, if saving fails).
+  **Add group** and **Add coin** (a ticker, an optional name, and the groups to put it in) are the only ways to add; there is no
+  import or export. Clicking a group or a coin shows its **AI analysis** on the right, built like the ETF type analysis: saved
+  Gemini and Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), a spinner and bar show
+  while the request is sent and while the provider writes, and **Listen** reads it aloud. The starting list (12 groups, 74 coins for
+  user 1) was written into the database by migration V22; it is not read from a market API. Prices are not shown.
 - **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India**, and on the left a filter
   that finds ETFs by symbol or name (and types by name), then the user's favorites, then the **ETF types** (S&P 500, Nasdaq 100,
   Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type
