@@ -1,4 +1,4 @@
-import { Etf, EtfGroup } from '../../core/models/etf.models';
+import { Etf, EtfGroup } from '../../core/etf/etf.models';
 
 /** A group with the ETFs of it to show. */
 export interface GroupView {

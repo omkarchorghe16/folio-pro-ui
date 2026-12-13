@@ -2,8 +2,8 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, expand, switchMap, timer } from 'rxjs';
-import { MfSyncStatus } from '../../core/models/mutual-fund.models';
-import { MutualFundService } from '../../core/services/mutual-fund.service';
+import { MfSyncStatus } from '../../core/mutual-funds/mutual-fund.models';
+import { MutualFundService } from '../../core/mutual-funds/mutual-fund.service';
 
 const CHECK_WHILE_RUNNING_MILLISECONDS = 30_000;
 

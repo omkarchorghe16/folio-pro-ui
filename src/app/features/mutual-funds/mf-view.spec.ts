@@ -1,4 +1,4 @@
-import { MfGroup } from '../../core/models/mutual-fund.models';
+import { MfGroup } from '../../core/mutual-funds/mutual-fund.models';
 import { allCategoryKeys, crore, inSavedOrder, percent, rupees, trend, viewGroups } from './mf-view';
 
 const category = (key: string, group: string, name: string) =>

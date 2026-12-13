@@ -8,8 +8,8 @@ import {
   AI_PROVIDERS, AI_PROVIDER_NAMES, AiProvider, AiProviderChoice, ResearchIndustry, ResearchMarket, ResearchSector,
   SectorAnalyses,
   SectorAnalysis,
-} from '../../core/models/sector-research.models';
-import { SectorResearchService, researchErrorMessage } from '../../core/services/sector-research.service';
+} from '../../core/sectors/sector-research.models';
+import { SectorResearchService, researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { AiProgressComponent } from './ai-progress.component';
 import { toAnalysisAge } from './analysis-age';
 import { SectorAnalysisViewComponent } from './sector-analysis-view.component';
@@ -27,81 +27,7 @@ import { listSections } from './sector-sections';
   standalone: true,
   imports: [DatePipe, SectorAnalysisViewComponent, SectorAudioComponent, SectorMenuComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <p class="print-only">Folio Pro {{ industry() ? sector().name + ' industry' : 'sector' }} report ·
-      {{ market() === 'INDIA' ? 'India' : 'US' }} market</p>
-    @if (industry()) {
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <button type="button" class="research-button" (click)="back.emit()">← Back</button>
-        <span>{{ sector().name }} › <strong aria-current="page">{{ subject().name }}</strong></span>
-      </nav>
-    }
-    <header class="detail-header">
-      <div>
-        <div class="title-line">
-          <h2>{{ subject().name }}</h2>
-          @if (age(); as age) {
-            <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }} · {{ age.advice }}</span>
-          }
-        </div>
-        <p>{{ subject().description }}</p>
-        @if (shown(); as analysis) {
-          <p class="updated">Last updated {{ analysis.generatedAt | date:'medium' }} by {{ names[analysis.provider] }}</p>
-        }
-      </div>
-      <div class="detail-actions">
-        @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
-          <app-sector-audio [market]="market()" [sectorName]="subject().name" [report]="reportElement()?.nativeElement" />
-        }
-        <div role="group" aria-label="AI provider of the analysis">
-          @for (provider of providers; track provider) {
-            <button type="button" class="research-button" [attr.aria-pressed]="provider === shownProvider()"
-              [disabled]="!state() || busy()" (click)="pick(provider)">{{ names[provider] }} analysis{{ isSaved(provider) ? ' ✓' : '' }}</button>
-          }
-        </div>
-        @if (shown(); as analysis) {
-          <button type="button" class="research-button" title="Choose Save as PDF in the print dialog"
-            (click)="downloadPdf(analysis)">⬇ Download PDF</button>
-        }
-        <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">
-          ↻ Fetch new</button>
-      </div>
-    </header>
-    @if (!state() && !error()) { <app-ai-progress title="Loading the saved analysis…" /> }
-    @if (requesting() && !isWriting()) {
-      <app-ai-progress [title]="'Asking ' + names[shownProvider()] + ' to write the analysis…'"
-        hint="The request is being sent. Please keep this page open." />
-    }
-    @if (isWriting()) {
-      <app-ai-progress [title]="writingNames() + ' is writing the analysis…'"
-        hint="Gemini writes a long report in three steps, which can take several minutes. It appears here by itself when it is ready." />
-    }
-    @for (failure of state()?.failures ?? []; track failure.provider) {
-      <p class="research-error" role="alert">{{ failure.message }}.</p>
-    }
-    @if (error()) {
-      <p class="research-error" role="alert">{{ error() }}
-        <button type="button" class="research-button" (click)="load()">Check again</button></p>
-    }
-    @if (shown(); as analysis) {
-      <p class="research-note">Model: {{ analysis.model }}. AI-generated from the model's training data, not live market data:
-        figures can be outdated or wrong. Not investment advice.</p>
-      @if (!analysis.content.competition || (!industry() && !analysis.content.outlook)) {
-        <p class="research-note">{{ analysis.provider === 'GROQ'
-          ? 'Groq analyses cover the main sections only; Gemini adds ' + extraSections() + '.'
-          : 'This analysis lacks the ' + extraSections() + ' sections. Fetch new to ask for them.' }}</p>
-      }
-      <app-sector-menu class="section-menu" [sections]="sections()" />
-      <div #report class="analysis-grid">
-        <app-sector-analysis-view [content]="analysis.content" [industryNames]="industryNames()"
-          [tickerChecks]="analysis.tickerChecks ?? []"
-          (openIndustry)="openIndustry.emit($event)" />
-      </div>
-    } @else if (state() && !isWriting()) {
-      <p class="research-note">No {{ names[shownProvider()] }} analysis is saved. Choose
-        {{ names[shownProvider()] }} analysis or Fetch new to ask for one.</p>
-    }
-  `,
+  templateUrl: './sector-detail.component.html',
 })
 export class SectorDetailComponent implements OnInit {
   readonly market = input.required<ResearchMarket>();

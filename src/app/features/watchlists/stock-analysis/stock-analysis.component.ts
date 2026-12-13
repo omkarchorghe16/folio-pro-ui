@@ -1,0 +1,142 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
+import {
+  AI_PROVIDERS, AI_PROVIDER_NAMES, AiProvider, AiProviderChoice,
+} from '../../../core/sectors/sector-research.models';
+import { StockAnalyses, StockAnalysis, StockSubject } from '../../../core/watchlists/stock-analysis.models';
+import { StockAnalysisService } from '../../../core/watchlists/stock-analysis.service';
+import { researchErrorMessage } from '../../../core/sectors/sector-research.service';
+import { AiProgressComponent } from '../../sectors/ai-progress.component';
+import { toAnalysisAge } from '../../sectors/analysis-age';
+
+interface Action {
+  call: Observable<StockAnalyses>;
+  fallback: string;
+  /** Opening the popup: when nothing is saved, Gemini (then Groq) is asked once. */
+  opening?: boolean;
+}
+
+/**
+ * The AI analysis of one watchlist stock, in the popup of the Company description column's AI button. A saved
+ * analysis is read from the database and shown without calling a provider; only when none is saved is Gemini asked
+ * (Groq if Gemini fails), and the answer is saved for next time. Fetch new runs the prompt again on purpose.
+ */
+@Component({
+  selector: 'app-stock-analysis',
+  standalone: true,
+  imports: [DatePipe, AiProgressComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './stock-analysis.component.html',
+})
+export class StockAnalysisComponent {
+  readonly subject = input.required<StockSubject>();
+
+  readonly providers = AI_PROVIDERS;
+  readonly names = AI_PROVIDER_NAMES;
+  readonly state = signal<StockAnalyses | null>(null);
+  readonly error = signal('');
+  /** True from the click until the backend has answered the request. */
+  readonly requesting = signal(false);
+  private readonly picked = signal<AiProvider | null>(null);
+
+  /** The picked provider; else the first with a saved analysis, else the one writing, else Gemini. */
+  readonly shownProvider = computed<AiProvider>(() => this.picked()
+    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? 'GEMINI');
+  readonly shown = computed<StockAnalysis | undefined>(() =>
+    this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
+  readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));
+  readonly isWriting = computed(() => !!this.state()?.pending.length);
+  readonly busy = computed(() => this.requesting() || this.isWriting());
+  readonly writingNames = computed(() => (this.state()?.pending ?? []).map((provider) => this.names[provider]).join(' and '));
+  readonly noProvider = computed(() => {
+    const state = this.state();
+    return !!state && !state.analyses.length && !!state.providers.length
+      && state.providers.every((provider) => !provider.configured);
+  });
+
+  private readonly service = inject(StockAnalysisService);
+  /** A new action replaces the one being followed. */
+  private readonly actions$ = new Subject<Action>();
+
+  constructor() {
+    const opened$ = toObservable(this.subject).pipe(
+      tap(() => {
+        this.state.set(null);
+        this.requesting.set(false);
+        this.error.set('');
+        this.picked.set(null);
+      }),
+      map((subject): Action => ({
+        call: this.service.getAnalyses(subject), fallback: 'The analysis could not be loaded.', opening: true,
+      })),
+    );
+    merge(opened$, this.actions$).pipe(
+      tap(() => this.error.set('')),
+      switchMap(({ call, fallback, opening }) => call.pipe(
+        switchMap((state) => this.follow(state)),
+        tap((state) => {
+          this.requesting.set(false);
+          this.state.set(state);
+          if (opening && isEmpty(state)) {
+            this.request('AUTO');
+          }
+        }),
+        catchError((failure: unknown) => {
+          this.requesting.set(false);
+          this.error.set(researchErrorMessage(failure, fallback));
+          return of(null);
+        }),
+      )),
+      takeUntilDestroyed(),
+    ).subscribe();
+  }
+
+  text(value: string): string {
+    return value.replace(/_/g, ' ');
+  }
+
+  percent(value: number | null): string {
+    return value === null ? '—' : `${value}%`;
+  }
+
+  isSaved(provider: AiProvider): boolean {
+    return !!this.state()?.analyses.some((analysis) => analysis.provider === provider);
+  }
+
+  load(): void {
+    this.actions$.next({ call: this.service.getAnalyses(this.subject()), fallback: 'The analysis could not be loaded.' });
+  }
+
+  pick(provider: AiProvider): void {
+    this.picked.set(provider);
+    if (!this.isSaved(provider) && !this.busy()) {
+      this.request(provider);
+    }
+  }
+
+  fetchNew(): void {
+    this.picked.set(this.shownProvider());
+    this.request(this.shownProvider());
+  }
+
+  private request(choice: AiProviderChoice): void {
+    this.requesting.set(true);
+    this.actions$.next({
+      call: this.service.requestAnalysis(this.subject(), choice),
+      fallback: 'A new analysis could not be requested.',
+    });
+  }
+
+  /** The state, followed by newer ones while a provider is writing. */
+  private follow(state: StockAnalyses): Observable<StockAnalyses> {
+    return state.pending.length ? concat(of(state), this.service.watchPending(this.subject())) : of(state);
+  }
+}
+
+/** Nothing saved, nothing being written, no earlier failure to show, and a provider that can be asked. */
+function isEmpty(state: StockAnalyses): boolean {
+  return !state.analyses.length && !state.pending.length && !state.failures.length
+    && state.providers.some((provider) => provider.configured);
+}

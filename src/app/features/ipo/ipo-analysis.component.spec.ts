@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
-import { IpoAnalyses, IpoAnalysis, IpoListing } from '../../core/models/ipo.models';
-import { IpoService } from '../../core/services/ipo.service';
+import { IpoAnalyses, IpoAnalysis, IpoListing } from '../../core/ipo/ipo.models';
+import { IpoService } from '../../core/ipo/ipo.service';
 import { IpoAnalysisComponent } from './ipo-analysis.component';
 
 const LISTING: IpoListing = { market: 'India', id: 'acme-ipo', name: 'Acme Pumps', status: 'open', date: '2099-12-08', currency: 'INR' };

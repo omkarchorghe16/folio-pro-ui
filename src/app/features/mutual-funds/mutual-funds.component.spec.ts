@@ -4,10 +4,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NEVER, of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { MfFundDetail, MfFundRow, MfGroups, MfPreferences, MfSyncStatus } from '../../core/models/mutual-fund.models';
-import { MutualFundAnalysisService } from '../../core/services/mutual-fund-analysis.service';
-import { MutualFundPreferencesService } from '../../core/services/mutual-fund-preferences.service';
-import { MutualFundService } from '../../core/services/mutual-fund.service';
+import { MfFundDetail, MfFundRow, MfGroups, MfPreferences, MfSyncStatus } from '../../core/mutual-funds/mutual-fund.models';
+import { MutualFundAnalysisService } from '../../core/mutual-funds/mutual-fund-analysis.service';
+import { MutualFundPreferencesService } from '../../core/mutual-funds/mutual-fund-preferences.service';
+import { MutualFundService } from '../../core/mutual-funds/mutual-fund.service';
 import { MutualFundsComponent } from './mutual-funds.component';
 
 const category = (key: string, group: string, name: string, fundCount = 2) =>

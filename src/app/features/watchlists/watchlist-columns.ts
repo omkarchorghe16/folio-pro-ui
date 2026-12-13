@@ -1,4 +1,4 @@
-import { WatchlistMetricKey } from '../../core/models/wealth.models';
+import { WatchlistMetricKey } from '../../core/portfolio/wealth.models';
 
 export type WatchlistColumnKey = 'symbol' | 'name' | 'assetType' | 'price' | 'change' | 'trend' | 'sector' | 'score' | 'volume' | 'week52Range' | WatchlistMetricKey;
 

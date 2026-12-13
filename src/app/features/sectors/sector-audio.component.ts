@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
-import { ResearchMarket } from '../../core/models/sector-research.models';
+import { ResearchMarket } from '../../core/sectors/sector-research.models';
 import { ReadingHighlight } from './reading-highlight';
 import { ReadingChunk, collectReading } from './sector-reading';
 

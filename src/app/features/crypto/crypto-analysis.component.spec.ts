@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
-import { CryptoAnalyses, CryptoAnalysisContent } from '../../core/models/crypto.models';
-import { CryptoAnalysisService } from '../../core/services/crypto-analysis.service';
+import { CryptoAnalyses, CryptoAnalysisContent } from '../../core/crypto/crypto.models';
+import { CryptoAnalysisService } from '../../core/crypto/crypto-analysis.service';
 import { CryptoAnalysisComponent } from './crypto-analysis.component';
 
 const content: CryptoAnalysisContent = {

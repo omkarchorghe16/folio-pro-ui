@@ -57,7 +57,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   (`CryptoAnalysisService`, `/api/crypto/analysis` on 8082, in `proxy.conf.json`), built like `EtfTypeAnalysisComponent` but with
   a `kind` of `COIN` (found by ticker) or `GROUP` (found by name); `selectedGroupId` and `selectedCoinId` replace each other.
   Its prompt (`crypto-analysis-prompt.txt`) is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
-- Admin page logs links (`core/models/log-links.ts`, `environment.logsBaseUrl`): they use the Grafana dashboard's uid
+- Admin page logs links (`core/admin/log-links.ts`, `environment.logsBaseUrl`): they use the Grafana dashboard's uid
   `folio-logs`, its `app` and `search` variables and its panel ids (2 Errors, 3 Warnings, 4 All logs). Change them together
   with `k8s/logging/folio-logs-dashboard.json`.
 - Mutual Funds page (`features/mutual-funds`, India only): the catalog comes from folio-market-feed-svc
@@ -76,7 +76,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
   market). Only a sector without a saved analysis, a provider button
   without one, or **Fetch new** may call AI. Show analysis values as text, never as HTML, and keep the notice that
-  figures are AI estimates. Its shared styles are the "Sectors page" block in `styles.scss`; keep the order
+  figures are AI estimates. Its shared styles are the file `src/styles/_sectors.scss`; keep the order
   of the chart colors in `sector-charts.ts` (checked for color blindness) and never state something by color alone. A new
   report section needs an `id` and an entry in `sector-sections.ts`, and must read well in the print rules.
   Listen reads the text on screen (`sector-reading.ts`) so it can be highlighted: mark charts and diagrams
@@ -87,7 +87,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   the stocks & ETFs panels, reusing the components in `features/dashboard`. Stock holdings are valued in the browser
   (`holding-calculations.ts`) and stay out of the monthly net worth. The growth charts are hidden for now.
 - The dashboard, the Portfolio page, the Sectors page and the US and India watchlist pages use real backend data. All other screens use mock data from
-  `core/services/wealth.service.ts`.
+  `core/portfolio/wealth.service.ts`.
 
 ## Containers
 
@@ -130,16 +130,21 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - `main.ts` enables `provideZoneChangeDetection`. Components that update plain fields
   asynchronously set `changeDetection: ChangeDetectionStrategy.Eager`, as `AppComponent`,
   `AdminComponent` and `WatchlistsComponent` do.
-- Existing components use inline templates and styles, `@Input()` decorators, `*ngIf`/`*ngFor` and
-  constructor injection. Keep that style in existing files.
+- A template over about 40 lines goes in `<name>.component.html`, styles over about 6 lines in
+  `<name>.component.scss`; shorter ones stay inline. Keep `@Input()` decorators, `*ngIf`/`*ngFor` and constructor
+  injection in existing files.
+- Services and models live in `core/<area>/` (watchlists, market, portfolio, sectors, etf, crypto, ipo, mutual-funds,
+  admin, http). This replaces the shared rules' and skills' `core/services` and `core/models`.
+- Global styles are `src/styles/_<area>.scss`, loaded in order by `src/styles.scss`.
 
 ## Models and watchlist tables
 
-- Typed models live in `core/models/wealth.models.ts`.
+- Watchlist models live in `core/portfolio/wealth.models.ts`.
 - A new watchlist table column needs a `WatchlistMetricKey`, an entry in `WATCHLIST_COLUMNS`
-  (`features/watchlists/watchlist-columns.ts`) and a `getColumnValue` case.
-- Keep provider mapping, sorting, formatting and links as pure functions in the files next to
-  `watchlists.component.ts`; the component holds state and calls services.
+  (`features/watchlists/watchlist-columns.ts`); `columnValue` (`column-values.ts`) reads it from the item's metrics.
+- Keep provider mapping, sorting, formatting and links as pure functions (`features/watchlists/market-data/` and the
+  files beside `watchlists.component.ts`). The page holds state and saves; its parts (table, dropdown, popups) get
+  inputs and emit what the user did.
 - Favorite stocks are saved by `WatchlistsService.setStockFavorite`; `stored-favorites.ts` only migrates old
   browser values.
 - The Company description column's AI button (stocks only) opens `StockAnalysisComponent` in a popup

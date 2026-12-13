@@ -1,6 +1,6 @@
 import { ReadingChunk } from './sector-reading';
 
-/** Names of the highlights styled in styles.scss, and the class of the card or row being read. */
+/** Names of the highlights styled in src/styles, and the class of the card or row being read. */
 export const SENTENCE_HIGHLIGHT = 'narration-sentence';
 export const WORD_HIGHLIGHT = 'narration-word';
 export const READING_CLASS = 'is-being-read';

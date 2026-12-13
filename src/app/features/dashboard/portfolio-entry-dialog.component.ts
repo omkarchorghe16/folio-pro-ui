@@ -7,10 +7,10 @@ import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   PortfolioAssetType, PortfolioEntry, PortfolioMonth, PortfolioSubAssetType, currencyOf,
-} from '../../core/models/portfolio-entries.models';
-import { WatchlistMarket } from '../../core/models/wealth.models';
-import { apiErrorMessage } from '../../core/services/api-error';
-import { PortfolioEntriesService } from '../../core/services/portfolio-entries.service';
+} from '../../core/portfolio/portfolio-entries.models';
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { apiErrorMessage } from '../../core/http/api-error';
+import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.service';
 import { DeleteButtonComponent } from '../../shared/components/delete-button/delete-button.component';
 import { currencySymbol, currentMonth, formatMoney, formatSignedMoney, gainClass, parseDecimal } from './dashboard-format';
 
@@ -47,145 +47,8 @@ interface AssetRow extends AmountRow {
   standalone: true,
   imports: [NgTemplateOutlet, DeleteButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <dialog #dialog class="dashboard-dialog wide" aria-labelledby="entry-dialog-title" (cancel)="requestClose($event)"
-      (keydown.escape)="requestClose($event)" (close)="onNativeClose()">
-      <header class="dialog-header">
-        <div>
-          <span class="eyebrow">{{ market() }} · {{ currency() }}</span>
-          <h2 id="entry-dialog-title">Update {{ market() }} portfolio</h2>
-        </div>
-        <button type="button" class="dialog-close" aria-label="Close portfolio dialog" (click)="requestClose()">×</button>
-      </header>
-      <form (submit)="save($event)" novalidate>
-        <p class="dialog-note" role="status">{{ notice() }}</p>
-        <div class="dialog-scroll">
-          <table class="entry-table">
-            <thead>
-              <tr><th>Asset type</th><th>Sub asset type</th><th>Invested ({{ symbol() }})</th><th>Current value ({{ symbol() }})</th><th aria-label="Delete"></th></tr>
-            </thead>
-            @for (row of visibleRows(); track row.code) {
-              <tbody [class.is-hidden]="row.hidden">
-                <tr class="asset-row">
-                  <th scope="row">
-                    <ng-container *ngTemplateOutlet="nameField; context: { $implicit: row, label: 'Asset type' }"></ng-container>
-                  </th>
-                  <td>
-                    <button type="button" class="secondary-button" [disabled]="!ready() || saving()"
-                      [attr.aria-label]="'Add sub asset type to ' + (row.name || 'new asset type')" (click)="addSubAssetType(row)">＋ Sub asset type</button>
-                    <ng-container *ngTemplateOutlet="hideButton; context: { $implicit: row, label: row.name }"></ng-container>
-                  </td>
-                  @if (isSummed(row)) {
-                    <td class="sum" data-label="Invested">{{ money(sumOf(row).invested) }}</td>
-                    <td class="sum" data-label="Current value">{{ money(sumOf(row).value) }}</td>
-                  } @else {
-                    <ng-container *ngTemplateOutlet="amountFields; context: { $implicit: row, label: row.name }"></ng-container>
-                  }
-                  <ng-container *ngTemplateOutlet="deleteCell; context: { $implicit: row, label: row.name || 'new asset type', parent: null }"></ng-container>
-                </tr>
-                @for (sub of visibleSubs(row); track sub.code) {
-                  <tr class="sub-row" [class.is-hidden]="sub.hidden">
-                    <td class="indent" aria-hidden="true">↳</td>
-                    <th scope="row">
-                      <span class="sub-name">
-                        <ng-container *ngTemplateOutlet="nameField; context: { $implicit: sub, label: 'Sub asset type' }"></ng-container>
-                        <ng-container *ngTemplateOutlet="hideButton; context: { $implicit: sub, label: row.name + ', ' + sub.name }"></ng-container>
-                      </span>
-                    </th>
-                    <ng-container *ngTemplateOutlet="amountFields; context: { $implicit: sub, label: row.name + ', ' + sub.name }"></ng-container>
-                    <ng-container *ngTemplateOutlet="deleteCell; context: { $implicit: sub, label: row.name + ', ' + (sub.name || 'new sub asset type'), parent: row }"></ng-container>
-                  </tr>
-                }
-              </tbody>
-            }
-          </table>
-        </div>
-        <ng-template #hideButton let-item let-label="label">
-          @if (item.savedName) {
-            <button type="button" class="hide-button" [disabled]="!ready() || saving()"
-              [attr.aria-label]="(item.hidden ? 'Show ' : 'Hide ') + label" (click)="toggleHidden(item)">{{ item.hidden ? 'Show' : 'Hide' }}</button>
-          }
-        </ng-template>
-        <ng-template #deleteCell let-item let-label="label" let-parent="parent">
-          <td class="delete-cell">
-            @if (!isTuckedAway(item)) {
-              <app-delete-button [disabled]="!ready() || saving()" [label]="'Delete ' + label"
-                (pressed)="deleteRow(item, parent)"></app-delete-button>
-            }
-          </td>
-        </ng-template>
-        <ng-template #nameField let-item let-label="label">
-          <input type="text" class="name-input" autocomplete="off" [placeholder]="label + ' name'"
-            [id]="inputId(item.code, 'name')" [maxLength]="maxNameLength"
-            [attr.aria-label]="label + ' name' + (item.savedName ? ', ' + item.savedName : '')"
-            [attr.aria-invalid]="isNameInvalid(item)" [class.invalid]="isNameInvalid(item)"
-            [disabled]="!ready() || saving()" [value]="item.name" (input)="updateRow(item.code, 'name', $event)">
-        </ng-template>
-        <ng-template #amountFields let-item let-label="label">
-          @for (field of amountFieldNames; track field) {
-            <td [attr.data-label]="field === 'invested' ? 'Invested' : 'Current value'">
-              <span class="money-field"><span aria-hidden="true">{{ symbol() }}</span>
-              <input type="text" inputmode="decimal" autocomplete="off" placeholder="0" [id]="inputId(item.code, field)"
-                [attr.aria-label]="label + (field === 'invested' ? ' invested, ' : ' current value, ') + currency()"
-                [attr.aria-invalid]="isInvalid(item, field)" [class.invalid]="isInvalid(item, field)"
-                [disabled]="!ready() || saving()" [value]="item[field]" (input)="updateRow(item.code, field, $event)"></span>
-            </td>
-          }
-        </ng-template>
-        <button type="button" class="secondary-button add-type" id="entry-add-asset-type" [disabled]="!ready() || saving()" (click)="addAssetType()">＋ Add asset type</button>
-        @if (hiddenCount()) {
-          <button type="button" class="hide-button" [attr.aria-pressed]="showHidden()" (click)="showHidden.set(!showHidden())">
-            {{ showHidden() ? 'Hide hidden types' : 'Show hidden types (' + hiddenCount() + ')' }}</button>
-        }
-        <p class="dialog-totals">
-          Invested <strong>{{ money(totals().invested) }}</strong> ·
-          Value <strong>{{ money(totals().value) }}</strong> ·
-          Profit <strong [class]="gain(totals().value - totals().invested)">{{ signedMoney(totals().value - totals().invested) }}</strong>
-        </p>
-        <p class="dialog-hint">Invested is the total cost of what you still hold. Leave both amounts blank for assets you do not hold. With sub asset types, an asset type is their total. The trash icon deletes a type and its amounts when you save; Show hidden types brings the type back.</p>
-        @if (error()) { <p class="dialog-error" role="alert">{{ error() }}</p> }
-        @if (loadFailed()) {
-          <p class="dialog-hint">Amounts are locked until they load, so that saved data is not overwritten.
-            <button type="button" class="secondary-button" (click)="loadEntries()">Try again</button></p>
-        }
-        <footer class="dialog-actions">
-          <button type="button" class="secondary-button" (click)="requestClose()">Cancel</button>
-          <button type="submit" class="primary-button" [disabled]="!ready() || saving()">
-            {{ saving() ? 'Saving…' : 'Save' }}
-          </button>
-        </footer>
-      </form>
-    </dialog>
-  `,
-  styles: [`
-    .entry-table th,.entry-table td { padding:3px 8px; }
-    .entry-table tbody th { color:var(--text); font-size:.78rem; text-transform:none; letter-spacing:0; }
-    .entry-table input { width:100%; min-width:92px; text-align:right; }
-    .entry-table .name-input { min-width:120px; text-align:left; }
-    .add-type { margin-top:10px; }
-    .asset-row > * { border-top:1px solid var(--border); border-bottom:0; }
-    .sub-row > * { border-bottom:0; }
-    .sub-row .indent { color:var(--muted); text-align:right; }
-    .sub-name { display:flex; align-items:center; gap:4px; }
-    .delete-cell { width:44px; }
-    .hide-button { padding:6px 8px; border:0; background:transparent; color:var(--muted); font-size:.72rem; text-decoration:underline; text-underline-offset:3px; }
-    .hide-button:hover { color:var(--text); }
-    .is-hidden .name-input { color:var(--muted); font-style:italic; }
-    .sum { padding-right:18px !important; text-align:right; font-weight:700; }
-    /* Phone: names on one line, both amounts on the next. */
-    @media(max-width:620px) {
-      .entry-table thead,.sub-row .indent { display:none; }
-      .entry-table tr { display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; padding:6px 0; }
-      .entry-table th,.entry-table td { padding:0; }
-      .asset-row > * { border-top:0; }
-      .entry-table tbody { border-top:1px solid var(--border); }
-      .sub-row { margin-left:18px; }
-      .sub-row th,.delete-cell { grid-column:1 / -1; }
-      .delete-cell { width:auto; text-align:right; }
-      .entry-table input,.entry-table .name-input { min-width:0; }
-      td[data-label]::before { content:attr(data-label); display:block; color:var(--muted); font-size:.66rem; font-weight:400; text-align:left; }
-    }
-  `],
+  templateUrl: './portfolio-entry-dialog.component.html',
+  styleUrl: './portfolio-entry-dialog.component.scss',
 })
 export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly market = input.required<WatchlistMarket>();

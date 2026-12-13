@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
-import { ResearchSector } from '../../core/models/sector-research.models';
+import { ResearchSector } from '../../core/sectors/sector-research.models';
 import { SectorsComponent } from './sectors.component';
 
 const SECTORS = '/api/research/sectors?market=US';

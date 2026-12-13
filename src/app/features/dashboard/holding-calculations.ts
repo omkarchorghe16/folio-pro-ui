@@ -1,4 +1,4 @@
-import { HoldingPrice, StockHolding } from '../../core/models/stock-holdings.models';
+import { HoldingPrice, StockHolding } from '../../core/portfolio/stock-holdings.models';
 
 /** A holding joined with its price. Values that need a price or quantity are null while there is none. */
 export interface HoldingRow {

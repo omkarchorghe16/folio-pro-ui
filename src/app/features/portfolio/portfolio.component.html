@@ -1,0 +1,45 @@
+<app-shell [wideRail]="true">
+  <div class="page-shell">
+    <div class="page-header">
+      <div>
+        <h1>Portfolio</h1>
+        <p>Your US and India asset types and stock holdings, each in its own currency.</p>
+      </div>
+      <span class="data-note">Portfolio values as you entered them · stock prices from market data</span>
+    </div>
+
+    <section class="card panel-block portfolios-panel" aria-labelledby="portfolios-heading">
+      <div class="panel-header">
+        <span class="eyebrow">Asset types and sub asset types</span>
+        <h2 id="portfolios-heading">All portfolios</h2>
+      </div>
+      <div class="portfolio-table" *ngFor="let country of countries; trackBy: trackMarket">
+        <h3>{{ country.market }} portfolio <span class="eyebrow">{{ country.currency }}</span></h3>
+        <p class="state-note text-success" role="status" *ngIf="country.saved">Saved {{ country.market }} changes.</p>
+        <p class="dialog-error" role="alert" *ngIf="country.error">
+          {{ country.error }}
+          <button type="button" class="secondary-button" (click)="loadCountry(country.market)">Try again</button>
+        </p>
+        <app-asset-breakdown-table *ngIf="country.summary?.assets?.length; else noAssets"
+          [market]="country.market" [assets]="country.summary!.assets" [editable]="true"
+          [label]="country.market + ' portfolio table'"
+          (edit)="openEntryDialog(country.market, $event)"></app-asset-breakdown-table>
+        <ng-template #noAssets>
+          <p class="state-note">
+            {{ emptyText(country) }}
+            <button type="button" class="primary-button" *ngIf="country.summary && !country.summary.assets.length"
+              (click)="openEntryDialog(country.market)">Add entries</button>
+          </p>
+        </ng-template>
+      </div>
+    </section>
+
+    <app-sector-allocation [states]="holdings()"></app-sector-allocation>
+
+    <app-stock-holdings-panel *ngFor="let country of countries; trackBy: trackMarket" [market]="country.market"></app-stock-holdings-panel>
+  </div>
+
+  <app-portfolio-entry-dialog *ngIf="entryDialog as target"
+    [market]="target.market" [focusCode]="target.code"
+    (closed)="entryDialog = null" (saved)="onEntriesSaved(target.market)"></app-portfolio-entry-dialog>
+</app-shell>

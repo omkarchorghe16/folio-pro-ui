@@ -1,4 +1,4 @@
-import { Currency } from '../../core/models/portfolio-entries.models';
+import { Currency } from '../../core/portfolio/portfolio-entries.models';
 
 export const MISSING = '—';
 

@@ -7,7 +7,7 @@ export function toPdfFileName(sectorName: string, market: string, provider: stri
 }
 
 /**
- * Opens the browser's print dialog, where the report can be saved as a PDF. The print rules in styles.scss leave only
+ * Opens the browser's print dialog, where the report can be saved as a PDF. The print rules in src/styles/_report-print.scss leave only
  * the report on the page. The title is restored when the dialog closes.
  */
 export function printAs(fileName: string): void {

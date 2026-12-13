@@ -6,10 +6,10 @@ import {
   PortfolioAssetSummary,
   PortfolioEntriesSummary,
   currencyOf,
-} from '../../core/models/portfolio-entries.models';
-import { MetricCardModel, WatchlistMarket } from '../../core/models/wealth.models';
-import { apiErrorMessage } from '../../core/services/api-error';
-import { PortfolioEntriesService } from '../../core/services/portfolio-entries.service';
+} from '../../core/portfolio/portfolio-entries.models';
+import { MetricCardModel, WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { apiErrorMessage } from '../../core/http/api-error';
+import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.service';
 import { MetricCardComponent } from '../../shared/components/metric-card/metric-card.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { MISSING, formatMoney, formatSignedMoney, formatSignedPercent } from './dashboard-format';
@@ -41,128 +41,8 @@ interface EntryDialogTarget {
     CommonModule, ShellComponent, MetricCardComponent, PortfolioEntryDialogComponent, PortfolioViewDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `
-    <app-shell [wideRail]="true">
-      <div class="page-shell">
-        <div class="page-header">
-          <div>
-            <h1>Portfolio dashboard</h1>
-            <p>Your US and India portfolios, each in its own currency.</p>
-          </div>
-          <span class="data-note">Portfolio values as you entered them · stock prices from market data</span>
-        </div>
-
-        <section *ngFor="let country of countries; trackBy: trackMarket" [attr.aria-labelledby]="'summary-' + country.market">
-          <div class="section-heading">
-            <div>
-              <span class="eyebrow">{{ country.currency }}</span>
-              <h2 [id]="'summary-' + country.market">{{ country.market }} portfolio summary</h2>
-            </div>
-            <ng-container *ngTemplateOutlet="editButton; context: { $implicit: country.market, label: 'summary' }"></ng-container>
-          </div>
-          <div class="metric-grid" *ngIf="country.metrics.length">
-            <app-metric-card
-              *ngFor="let card of country.metrics"
-              [title]="card.title"
-              [value]="card.value"
-              [change]="card.change"
-              [detail]="card.detail"
-              [tone]="card.tone"
-              [valueTone]="card.valueTone"
-            ></app-metric-card>
-          </div>
-          <p class="state-note text-success" role="status" *ngIf="country.saved">Saved {{ country.market }} changes.</p>
-          <p class="state-note" role="status" *ngIf="country.loading && !country.summary">Loading {{ country.market }} portfolio…</p>
-          <p class="dialog-error" role="alert" *ngIf="country.error">
-            {{ country.error }}
-            <button type="button" class="secondary-button" (click)="loadCountry(country.market)">Try again</button>
-          </p>
-          <p class="state-note" *ngIf="isEmpty(country)">
-            No {{ country.market }} entries yet.
-            <button type="button" class="primary-button" (click)="openEntryDialog(country.market)">Add entries</button>
-          </p>
-        </section>
-
-        <section class="allocation-section" aria-labelledby="allocation-heading">
-          <div class="section-heading">
-            <div>
-              <span class="eyebrow">US and India</span>
-              <h2 id="allocation-heading">Portfolio allocation</h2>
-            </div>
-            <p>Share of each portfolio's current value, in its own currency.</p>
-          </div>
-          <div class="country-grid">
-            <section class="card country-card" *ngFor="let country of countries; trackBy: trackMarket">
-              <div class="country-header">
-                <div>
-                  <span class="eyebrow">{{ country.market }} · {{ country.currency }}</span>
-                  <h3>{{ money(country.summary?.totals?.currentValue, country.currency) }}</h3>
-                </div>
-                <div class="panel-side">
-                  <ng-container *ngTemplateOutlet="editButton; context: { $implicit: country.market, label: 'allocation' }"></ng-container>
-                  <button type="button" class="secondary-button view-button" *ngIf="country.summary?.assets?.length"
-                    [attr.aria-label]="'View ' + country.market + ' allocation'" (click)="viewedMarket = country.market">View</button>
-                </div>
-              </div>
-              <div class="allocation-list">
-                <div class="allocation-row" *ngFor="let asset of country.summary?.assets; trackBy: trackAsset">
-                  <span class="allocation-name">{{ asset.name }}</span>
-                  <div class="allocation-track" role="progressbar"
-                    [attr.aria-label]="asset.name + ' allocation'"
-                    [attr.aria-valuenow]="asset.allocationPercent ?? 0"
-                    aria-valuemin="0" aria-valuemax="100">
-                    <span [style.width.%]="asset.allocationPercent ?? 0"></span>
-                  </div>
-                  <strong>{{ allocation(asset) }}</strong>
-                </div>
-              </div>
-              <p class="state-note" *ngIf="!country.summary?.assets?.length">{{ emptyText(country) }}</p>
-            </section>
-          </div>
-        </section>
-      </div>
-
-      <ng-template #editButton let-market let-label="label">
-        <button type="button" class="edit-button" [attr.aria-label]="'Edit ' + market + ' ' + label"
-          (click)="openEntryDialog(market)">Edit</button>
-      </ng-template>
-
-      <app-portfolio-entry-dialog *ngIf="entryDialog as target"
-        [market]="target.market" [focusCode]="target.code"
-        (closed)="entryDialog = null" (saved)="onEntriesSaved(target.market)"></app-portfolio-entry-dialog>
-
-      <app-portfolio-view-dialog *ngIf="viewedSummary as summary" [summary]="summary" (closed)="viewedMarket = null"
-        (edit)="editFromView(summary.country, $event)" (changed)="loadCountry(summary.country)"></app-portfolio-view-dialog>
-    </app-shell>
-  `,
-  styles: [`
-    .data-note,.state-note { color:var(--muted); font-size:.75rem; }
-    .state-note { margin:0 0 18px; }
-    .section-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin:26px 0 14px; }
-    .section-heading h2 { margin:7px 0 0; font-size:1.2rem; }
-    .section-heading p { max-width:440px; margin:0; color:var(--muted); font-size:.78rem; text-align:right; }
-    .country-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-bottom:20px; }
-    .country-card { padding:20px; }
-    .country-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-    .country-header { margin-bottom:18px; }
-    .country-header h3 { margin:8px 0 0; font-size:1.45rem; }
-    .panel-side { display:flex; align-items:center; gap:12px; }
-    .allocation-list { display:grid; gap:11px; }
-    .allocation-row { display:grid; grid-template-columns:minmax(125px,1fr) minmax(70px,1.3fr) 48px; align-items:center; gap:10px; font-size:.76rem; }
-    .allocation-name { color:var(--muted); }
-    .allocation-row strong { text-align:right; font-size:.74rem; }
-    .allocation-track { height:6px; overflow:hidden; border-radius:99px; background:#ffffff12; }
-    .allocation-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--primary),var(--accent)); }
-    .view-button { border-color:color-mix(in srgb, var(--primary) 55%, transparent); background:color-mix(in srgb, var(--primary) 14%, transparent); color:color-mix(in srgb, var(--primary) 75%, white); font-weight:600; }
-    .view-button:hover:not(:disabled) { border-color:var(--primary); background:color-mix(in srgb, var(--primary) 26%, transparent); }
-    @media(max-width:900px) { .country-grid { grid-template-columns:1fr; } }
-    @media(max-width:620px) {
-      .section-heading p { text-align:left; }
-      .country-card { padding:15px; }
-      .allocation-section .section-heading { align-items:flex-start; flex-direction:column; }
-      .allocation-row { grid-template-columns:minmax(108px,1fr) minmax(45px,1fr) 44px; gap:7px; font-size:.68rem; }
-    }
-  `],
+  templateUrl: './dashboard.component.html',
+  styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
   countries: CountryView[] = [this.emptyCountry('US'), this.emptyCountry('India')];

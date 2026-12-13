@@ -1,0 +1,146 @@
+<app-shell>
+  <div class="page-shell sectors-page etf-page">
+    <div class="page-header">
+      <div><h1>ETFs</h1><p>ETFs of the US and India by type.</p></div>
+      <div role="group" aria-label="Market">
+        @for (option of markets; track option.value) {
+          <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
+            (click)="showMarket(option.value)">{{ option.label }}</button>
+        }
+      </div>
+    </div>
+    <div class="sectors-layout">
+      <nav class="card sector-list" aria-label="ETFs">
+        <input type="search" aria-label="Filter ETFs" placeholder="Filter by ETF symbol, name or type"
+          [value]="filter()" (input)="filter.set(textOf($event))">
+        <div class="etf-actions" role="group" aria-label="Add, import and export">
+          <button type="button" class="research-button" (click)="dialog.set(true)">Add ETF type</button>
+          <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="csvInput.click()"
+            title="Import CSV" aria-label="Import CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></button>
+          <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="exportCsv()"
+            title="Export CSV" aria-label="Export CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg></button>
+          <input #csvInput type="file" hidden accept=".csv,text/csv" aria-label="Choose ETF CSV to import"
+            (change)="importCsv($event)">
+        </div>
+        <div role="status">
+          @if (isLoading()) { <p class="research-note">Loading ETFs…</p> }
+          @else if (notice()) { <p class="research-note">{{ notice() }}</p> }
+        </div>
+        @if (loadError()) {
+          <p class="research-error" role="alert">{{ loadError() }}
+            <button type="button" class="research-button" (click)="load()">Try again</button></p>
+        }
+        @if (saveError()) { <p class="research-error" role="alert">{{ saveError() }}</p> }
+        <p id="etf-reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to
+          move it within its list.</p>
+        <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+        @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange.</p> }
+
+        @if (favoriteViews().length) {
+          <p class="list-heading">Favorite ETF types</p>
+          <ul>
+            @for (view of favoriteViews(); track view.group.id) {
+              <li>
+                <div class="sector-row">
+                  <button type="button" class="favorite-star" [attr.data-type-star]="'f-' + view.group.id"
+                    [attr.aria-label]="'Favorite type ' + view.group.name" aria-pressed="true"
+                    (click)="toggleGroupFavorite(view.group)">★</button>
+                  <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isFavoriteExpanded(view.group)"
+                    (click)="selectFavoriteType(view.group)">
+                    <span class="sector-name">{{ isFavoriteExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
+                    <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
+                  </button>
+                </div>
+                @if (isFavoriteExpanded(view.group)) {
+                  <ul class="industry-list favorite-list">
+                    @for (etf of view.etfs; track etf.id) {
+                      <li class="sector-row">
+                        <button type="button" class="favorite-star" [attr.data-star]="'f' + view.group.id + '-' + etf.id"
+                          [attr.aria-label]="'Favorite ' + label(etf)" [attr.aria-pressed]="etf.favorite"
+                          (click)="toggleFavorite(etf)">{{ etf.favorite ? '★' : '☆' }}</button>
+                        <button type="button" class="sector-pick" (click)="selectEtf(etf.id)"
+                          [attr.aria-current]="etf.id === selectedId() ? 'true' : null">
+                          <span class="sector-name">{{ etf.symbol }}</span>
+                          @if (etf.name) { <span class="ipo-line">{{ etf.name }}</span> }
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @for (section of sections(); track section.heading) {
+          <p class="list-heading">{{ section.heading }}</p>
+          <ul>
+            @for (view of section.views; track view.group.id) {
+              <li>
+                <div class="sector-row etf-group-head" [attr.data-group-head]="view.group.id"
+                  [class.dragging]="draggingKey() === 'g' + view.group.id">
+                  <button type="button" class="drag-handle" [attr.data-move-group]="view.group.id"
+                    [attr.aria-label]="'Move ' + view.group.name" aria-describedby="etf-reorder-help"
+                    [disabled]="!canReorder()" (pointerdown)="startGroupDrag($event, view.group)"
+                    (keydown)="moveGroupWithKey($event, view.group)">⠿</button>
+                  <button type="button" class="favorite-star" [attr.data-type-star]="view.group.id"
+                    [attr.aria-label]="'Favorite type ' + view.group.name" [attr.aria-pressed]="view.group.favorite"
+                    (click)="toggleGroupFavorite(view.group)">{{ view.group.favorite ? '★' : '☆' }}</button>
+                  <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isExpanded(view.group)"
+                    (click)="selectType(view.group)">
+                    <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
+                    <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
+                  </button>
+                </div>
+                @if (isExpanded(view.group)) {
+                  <ul class="industry-list">
+                    @for (etf of view.etfs; track etf.id) {
+                      <li class="sector-row" [attr.data-etf-row]="view.group.id + '-' + etf.id"
+                        [class.dragging]="draggingKey() === 'e' + view.group.id + '-' + etf.id">
+                        <button type="button" class="drag-handle" [attr.data-move-etf]="view.group.id + '-' + etf.id"
+                          [attr.aria-label]="'Move ' + label(etf)" aria-describedby="etf-reorder-help"
+                          [disabled]="!canReorder()" (pointerdown)="startEtfDrag($event, view.group, etf)"
+                          (keydown)="moveEtfWithKey($event, view.group, etf)">⠿</button>
+                        <button type="button" class="favorite-star" [attr.data-star]="view.group.id + '-' + etf.id"
+                          [attr.aria-label]="'Favorite ' + label(etf)" [attr.aria-pressed]="etf.favorite"
+                          (click)="toggleFavorite(etf)">{{ etf.favorite ? '★' : '☆' }}</button>
+                        <button type="button" class="sector-pick" (click)="selectEtf(etf.id)"
+                          [attr.aria-current]="etf.id === selectedId() ? 'true' : null">
+                          <span class="sector-name">{{ etf.symbol }}</span>
+                          @if (etf.name) { <span class="ipo-line">{{ etf.name }}</span> }
+                        </button>
+                      </li>
+                    } @empty {
+                      <li class="research-note">No ETF here yet. Import a CSV to add ETFs.</li>
+                    }
+                  </ul>
+                }
+              </li>
+            } @empty {
+              <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : 'None yet. Import a CSV, or add an ETF type.' }}</li>
+            }
+          </ul>
+        }
+      </nav>
+      <div class="sector-detail">
+        @if (selectedType(); as type) {
+          <app-etf-type-analysis [market]="market()" [name]="type.name" [symbols]="symbolsOf(type)" />
+        } @else if (selectedEtf(); as etf) {
+          <app-etf-analysis [market]="market()" [symbol]="etf.symbol" [name]="etf.name ?? null"
+            [types]="selectedTypeNames()" />
+          @if (etf.notes) {
+            <section class="card research-card etf-card"><h3>Your notes</h3><p>{{ etf.notes }}</p></section>
+          }
+        } @else {
+          <div class="card research-card">
+            <p class="research-note">Pick an ETF type or an ETF to see its AI analysis. Drag the handle to change the order of types
+              and ETFs, and use the star for favorites.</p>
+          </div>
+        }
+      </div>
+    </div>
+    @if (dialog()) {
+      <app-etf-dialog [market]="market()" (closed)="dialog.set(false)" (added)="afterAdd()" />
+    }
+  </div>
+</app-shell>

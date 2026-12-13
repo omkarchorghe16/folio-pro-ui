@@ -1,8 +1,8 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { environment } from '../../../environments/environment';
-import { PortfolioEntriesSummary } from '../../core/models/portfolio-entries.models';
-import { apiErrorMessage } from '../../core/services/api-error';
-import { PortfolioEntriesService } from '../../core/services/portfolio-entries.service';
+import { PortfolioEntriesSummary } from '../../core/portfolio/portfolio-entries.models';
+import { apiErrorMessage } from '../../core/http/api-error';
+import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.service';
 import { AssetBreakdownTableComponent, DeleteTarget } from './asset-breakdown-table.component';
 import { currentMonth, formatMoney, formatSignedMoney, gainClass } from './dashboard-format';
 

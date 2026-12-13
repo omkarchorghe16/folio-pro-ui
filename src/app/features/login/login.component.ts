@@ -40,39 +40,7 @@ import { RouterLink } from '@angular/router';
       </section>
     </main>
   `,
-  styles: [`
-    :host { display:block; min-height:100vh; }
-    .login-page { min-height:100vh; display:grid; grid-template-columns:1fr 1fr; background:#090c12; color:#e7ebf4; }
-    .brand-panel { position:relative; min-height:100vh; padding:48px 7.2%; display:flex; flex-direction:column; border-right:1px solid #293142; background:radial-gradient(ellipse at 82% 100%,rgba(0,177,150,.12),transparent 38%),linear-gradient(145deg,#172238,#101723 70%); }
-    .brand { display:flex; align-items:center; gap:9px; font-size:18px; font-weight:700; letter-spacing:-.4px; }
-    .brand b { color:#4b8cff; }
-    .brand-icon { display:grid; place-items:center; width:36px; height:36px; border-radius:7px; background:#4d8cff; }
-    .brand-icon svg,.feature-icon svg { width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
-    .brand-icon svg { color:white; }
-    .brand-copy { margin:auto 0; transform:translateY(-8px); }
-    h1 { margin:0 0 25px; font-size:clamp(2rem,3vw,2.4rem); line-height:1.18; letter-spacing:-1.1px; }
-    .feature-list { display:grid; gap:23px; margin:0; padding:0; list-style:none; color:#91a0b9; font-size:14px; }
-    .feature-list li { display:flex; align-items:center; gap:13px; }
-    .feature-icon { display:grid; place-items:center; flex:0 0 18px; color:#4b8cff; }
-    .prototype-note { color:#8694ac; font-size:12px; }
-    .form-panel { display:grid; place-items:center; padding:40px 8%; }
-    .login-form { width:min(100%,384px); }
-    .login-form h2 { margin:0 0 6px; font-size:24px; letter-spacing:-.5px; }
-    .login-form > p:not(.create-account):not(.demo-notice) { margin:0 0 27px; color:#8d9ab0; font-size:14px; }
-    label { display:block; margin:0 0 6px; color:#94a1b7; font-size:12px; }
-    input { width:100%; height:37px; margin-bottom:17px; padding:0 12px; border:1px solid #293448; border-radius:6px; outline:none; background:#0a0d13; color:#e7ebf4; font-size:14px; }
-    input:focus { border-color:#4b8cff; box-shadow:0 0 0 3px #4b8cff25; }
-    input::placeholder { color:#8190a9; }
-    button { width:100%; height:37px; border-radius:6px; font-size:14px; font-weight:600; cursor:pointer; }
-    .sign-in { border:0; background:#4b87f5; color:white; }
-    .sign-in:hover { background:#3977e9; }
-    .demo-button { margin-top:16px; border:1px solid #293448; background:transparent; color:#e7ebf4; font-weight:500; }
-    .demo-button:hover { background:#141a25; }
-    .create-account { margin:25px 0 0; text-align:center; color:#8d9ab0; font-size:14px; }
-    .create-account a { color:#4b8cff; }
-    .demo-notice { margin-top:14px; text-align:center; color:#87d9a8; font-size:12px; }
-    @media(max-width:760px) { .login-page{grid-template-columns:1fr}.brand-panel{min-height:auto;padding:28px 7% 24px;border-right:0;border-bottom:1px solid #293142}.brand-copy{margin:54px 0 30px;transform:none}h1{font-size:30px}.desktop-break{display:none}.feature-list{gap:15px}.feature-list li{align-items:flex-start;line-height:1.5}.prototype-note{display:none}.form-panel{padding:42px 7% 56px} }
-  `],
+  styleUrl: './login.component.scss',
 })
 export class LoginComponent {
   notice = '';

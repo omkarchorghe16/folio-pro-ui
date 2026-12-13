@@ -1,4 +1,4 @@
-import { IndiaIpoDetail, IpoListing } from '../../core/models/ipo.models';
+import { IndiaIpoDetail, IpoListing } from '../../core/ipo/ipo.models';
 import {
   changeFrom, daysFromToday, describeTiming, filterIpos, formatOfferSize, formatPriceRange, formatDay, minimumInvestment,
   orderIpos, parseDay, sortIpos,

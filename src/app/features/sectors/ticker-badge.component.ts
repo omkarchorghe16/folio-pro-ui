@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { TickerCheck } from '../../core/models/sector-research.models';
+import { TickerCheck } from '../../core/sectors/sector-research.models';
 
 /** The check of this company and ticker, if one was made. */
 export function findTickerCheck(
@@ -22,7 +22,7 @@ export function tickerVerdict(check: TickerCheck): string {
 
 const MARKS = { MATCH: '✓', OTHER_COMPANY: '⚠', NOT_LISTED: '?' } as const;
 
-/** A company's ticker with the result of comparing it with the symbol list. Styles: styles.scss. */
+/** A company's ticker with the result of comparing it with the symbol list. Styles: src/styles. */
 @Component({
   selector: 'app-ticker-badge',
   standalone: true,

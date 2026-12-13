@@ -1,0 +1,97 @@
+<app-shell>
+  <div class="page-shell watchlists-page">
+    <div class="page-header">
+      <div>
+        <h1>{{ selectedMarket === 'US' ? 'US Watchlist' : 'India Watchlist' }}</h1>
+        <p>Monitor {{ selectedMarket === 'US' ? 'US' : 'India' }} assets in your watchlists.</p>
+      </div>
+      <span class="sample-note">{{ marketDataNote }} Informational only, not investment advice.</span>
+    </div>
+
+    <section class="card watchlist-panel">
+      <div class="toolbar">
+        <div class="actions">
+          <app-watchlist-csv-actions [market]="selectedMarket" [watchlists]="watchlists"
+            (status)="statusMessage = $event" (imported)="reloadAfterImport()" />
+          <button class="tool-button tone-amber" type="button" [attr.aria-expanded]="columnsEditorOpen"
+            aria-controls="columns-editor" (click)="openColumnEditor()">Edit columns</button>
+        </div>
+      </div>
+
+      <div class="favorite-strip" aria-label="Favorite watchlists">
+        <span class="favorite-label">Favorites</span>
+        <button type="button" class="favorite-chip" *ngFor="let watchlist of favoriteWatchlists"
+          [class.selected]="selectedWatchlistId === watchlist.id" (click)="selectFavoriteWatchlist(watchlist.id)">
+          <span aria-hidden="true">★</span> {{ watchlist.name }}
+        </button>
+        <span class="favorite-empty" *ngIf="favoriteWatchlists.length === 0">Favorite a watchlist from the dropdown to pin it here.</span>
+      </div>
+
+      <app-column-editor *ngIf="columnsEditorOpen" [visibleKeys]="visibleColumnKeys" [saving]="isSavingColumns"
+        [saveError]="columnEditorMessage" (save)="saveColumnPreferences($event)" (cancelled)="cancelColumnEditor()" />
+
+      <div class="list-controls">
+        <app-watchlist-dropdown [market]="selectedMarket" [watchlists]="watchlists" [selectedId]="selectedWatchlistId"
+          [selectedName]="selectedWatchlist.name" [loading]="isLoadingWatchlists" [favoritesListId]="favoritesListId"
+          [hasFavoriteSymbols]="hasFavoriteSymbols" [updatingIds]="favoriteUpdatesInFlight" [open]="watchlistDropdownOpen"
+          (openChange)="watchlistDropdownOpen = $event" (selected)="selectWatchlist($event)"
+          (favoriteToggled)="toggleFavoriteWatchlist($event)" (orderChange)="showWatchlistOrder($event)"
+          (orderCommit)="saveWatchlistOrder()" (announce)="statusMessage = $event" (add)="openAddWatchlistDialog()" />
+        <button type="button" class="add-stocks-button" [disabled]="isFavoritesList"
+          (click)="openAddStocksDialog()" aria-haspopup="dialog">
+          <span aria-hidden="true">＋</span> Add stocks
+        </button>
+        <div class="list-summary">
+          <strong>{{ selectedWatchlist.items.length }}</strong>
+          <span>assets · {{ selectedWatchlist.currency }}</span>
+        </div>
+      </div>
+
+      <app-add-stocks-dialog *ngIf="addStocksDialogOpen" [market]="selectedMarket" [watchlist]="selectedWatchlist"
+        [watchlists]="watchlists" [saving]="isSavingStocks" [saveError]="addStocksMessage"
+        (save)="saveStagedStocks($event)" (closed)="closeAddStocksDialog()" />
+
+      <app-create-watchlist-dialog *ngIf="addWatchlistDialogOpen" [market]="selectedMarket" [existingNames]="watchlistNames"
+        (create)="createWatchlist($event)" (closed)="closeAddWatchlistDialog()" />
+
+      <div class="modal-backdrop" *ngIf="descriptionDialogItem" (click)="closeDescriptionDialog()">
+        <section class="columns-modal description-modal" role="dialog" aria-modal="true" tabindex="-1" autofocus
+          aria-labelledby="company-description-title" (click)="$event.stopPropagation()" (keydown.escape)="closeDescriptionDialog()">
+          <header class="modal-header">
+            <div>
+              <span class="eyebrow">{{ descriptionDialogItem.symbol }}</span>
+              <h2 id="company-description-title">{{ descriptionDialogItem.name }}</h2>
+            </div>
+            <button type="button" class="modal-close" aria-label="Close company description"
+              (click)="closeDescriptionDialog()">×</button>
+          </header>
+          <p class="description-content">{{ descriptionDialogItem.profileData?.['description'] || 'No company description is available.' }}</p>
+        </section>
+      </div>
+
+      <div class="modal-backdrop" *ngIf="aiDialogSubject" (click)="closeAiDialog()">
+        <section class="columns-modal ai-analysis-modal" role="dialog" aria-modal="true" tabindex="-1" autofocus
+          aria-labelledby="stock-ai-title" (click)="$event.stopPropagation()" (keydown.escape)="closeAiDialog()">
+          <header class="modal-header">
+            <div>
+              <span class="eyebrow">{{ aiDialogSubject.symbol }} · {{ aiDialogSubject.market === 'India' ? 'India' : 'United States' }} · AI analysis</span>
+              <h2 id="stock-ai-title">{{ aiDialogSubject.name || aiDialogSubject.symbol }}</h2>
+            </div>
+            <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
+          </header>
+          <div class="ai-analysis-body"><app-stock-analysis [subject]="aiDialogSubject" /></div>
+        </section>
+      </div>
+
+      <p class="status-message" role="status" aria-live="polite" *ngIf="tapetidePauseNotice">{{ tapetidePauseNotice }}</p>
+      <p class="status-message" role="status" aria-live="polite" *ngIf="statusMessage">{{ statusMessage }}</p>
+
+      <app-watchlist-table [market]="selectedMarket" [watchlist]="selectedWatchlist" [columns]="visibleColumns"
+        [items]="sortedItems" [loading]="isLoadingWatchlists" [sortKey]="sortColumnKey" [sortDirection]="sortDirection"
+        [favorites]="favoriteSymbols" [canDelete]="canDeleteStocks" [deletingSymbols]="deletingSymbols" [isEtf]="isEtf"
+        (sortToggled)="toggleSort($event)" (favoriteToggled)="toggleFavoriteSymbol($event)" (removed)="removeStock($event)"
+        (descriptionOpened)="openDescriptionDialog($event)" (analysisOpened)="openAiDialog($event)" />
+
+    </section>
+  </div>
+</app-shell>

@@ -1,0 +1,61 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <section class="columns-modal add-stocks-modal" role="dialog" aria-modal="true"
+    aria-labelledby="add-stocks-title" (click)="$event.stopPropagation()" (keydown.escape)="closed.emit()">
+    <header class="modal-header">
+      <div>
+        <span class="eyebrow">{{ watchlist.name }}</span>
+        <h2 id="add-stocks-title">Add stocks</h2>
+      </div>
+      <button type="button" class="modal-close" aria-label="Close add stocks dialog" (click)="closed.emit()">×</button>
+    </header>
+    <p class="modal-description">Search by company name or ticker, then add multiple stocks before saving.</p>
+    <form class="stock-entry" (submit)="addStockFromInput($event)">
+      <label for="stock-search">Stock name or ticker symbol</label>
+      <div class="stock-entry-row">
+        <input id="stock-search" name="stockSearch" type="text" autocomplete="off"
+          [placeholder]="market === 'India' ? 'e.g. Reliance or RELIANCE' : 'e.g. Apple or AAPL'"
+          [value]="stockSearchText"
+          (input)="updateStockSearch($event)">
+        <button type="submit" class="save-button" [disabled]="!stockSearchText.trim()">Add</button>
+      </div>
+    </form>
+    <p class="suggestion-status" *ngIf="isSearchingSymbols" role="status">Searching {{ symbolListLabel }} symbols…</p>
+    <p class="modal-error" *ngIf="symbolSearchMessage && !isSearchingSymbols" role="status">{{ symbolSearchMessage }}</p>
+    <p class="suggestion-status" role="status"
+      *ngIf="!isSearchingSymbols && !symbolSearchMessage && symbolSearchedQuery
+        && symbolSearchedQuery === stockSearchText.trim() && !stockSuggestions.length">
+      No {{ symbolListLabel }} symbols match “{{ symbolSearchedQuery }}”.
+    </p>
+    <div class="stock-suggestions" *ngIf="stockSuggestions.length">
+      <span class="suggestion-label">Matching {{ symbolListLabel }} symbols</span>
+      <button type="button" class="suggestion-item" *ngFor="let suggestion of stockSuggestions"
+        (click)="stageStock(suggestion)">
+        <span>
+          <strong>{{ suggestion.symbol }}</strong>
+          <small>{{ suggestion.name }}<ng-container *ngIf="suggestion.assetType === 'ETF'"> · ETF</ng-container></small>
+        </span>
+        <span class="suggestion-add">＋ Add</span>
+      </button>
+    </div>
+    <p class="sample-warning">
+      Saved to <strong>{{ watchlist.name }}</strong> for user {{ currentUserId }}. Market data loads after saving.
+    </p>
+    <div class="staged-heading"><strong>Stocks to add</strong><span>{{ stagedStocks.length }} selected</span></div>
+    <div class="staged-list" *ngIf="stagedStocks.length; else noStagedStocks">
+      <div class="staged-row" *ngFor="let stock of stagedStocks; let index = index">
+        <span><strong>{{ stock.symbol }}</strong><small>{{ stock.name }}</small></span>
+        <button type="button" class="remove-staged" [attr.aria-label]="'Remove ' + stock.symbol"
+          (click)="removeStagedStock(index)">Remove</button>
+      </div>
+    </div>
+    <ng-template #noStagedStocks><p class="empty-staged">No stocks added yet.</p></ng-template>
+    <p class="modal-error" *ngIf="message" role="status">{{ message }}</p>
+    <footer class="modal-actions">
+      <button type="button" class="tool-button" (click)="closed.emit()">Cancel</button>
+      <button type="button" class="save-button" [disabled]="stagedStocks.length === 0 || saving"
+        (click)="save.emit(stagedStocks)">
+        {{ saving ? 'Saving…' : 'Save ' + stagedStocks.length + ' ' + (stagedStocks.length === 1 ? 'stock' : 'stocks') }}
+      </button>
+    </footer>
+  </section>
+</div>

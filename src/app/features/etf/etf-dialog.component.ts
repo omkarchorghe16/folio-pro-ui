@@ -1,9 +1,9 @@
 import {
   AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild,
 } from '@angular/core';
-import { EtfMarket } from '../../core/models/etf.models';
-import { apiErrorMessage } from '../../core/services/api-error';
-import { EtfCatalogService } from '../../core/services/etf-catalog.service';
+import { EtfMarket } from '../../core/etf/etf.models';
+import { apiErrorMessage } from '../../core/http/api-error';
+import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
 
 /** Adds an ETF type (S&P 500, Gold…) to one market. The ETFs in it come from the CSV import. */
 @Component({

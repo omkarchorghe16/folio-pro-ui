@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SectorAnalysisContent } from '../../core/models/sector-research.models';
+import { SectorAnalysisContent } from '../../core/sectors/sector-research.models';
 import { SectorMenuComponent } from './sector-menu.component';
 import { printAs, toPdfFileName } from './sector-pdf';
 import { listSections } from './sector-sections';

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, of, startWith, switchMap, tap } from 'rxjs';
-import { IndiaIpoDetail, IpoListing, UsIpoDetail } from '../../core/models/ipo.models';
-import { IpoService } from '../../core/services/ipo.service';
-import { websiteUrl } from '../watchlists/research-links';
+import { IndiaIpoDetail, IpoListing, UsIpoDetail } from '../../core/ipo/ipo.models';
+import { IpoService } from '../../core/ipo/ipo.service';
+import { websiteUrl } from '../watchlists/market-data/research-links';
 import { IpoAnalysisComponent } from './ipo-analysis.component';
 import {
   changeFrom, describeTiming, formatDay, formatOfferSize, formatPercent, formatPrice, formatPriceRange, issuePrice,
@@ -33,87 +33,7 @@ interface Link {
   standalone: true,
   imports: [IpoAnalysisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="detail-header">
-      <div>
-        <div class="title-line">
-          <h2>{{ listing().name }}</h2>
-          <span class="ipo-status" [attr.data-status]="listing().status">{{ listing().status }}</span>
-          @if (listing().issueType === 'sme') { <span class="ipo-status" data-status="sme">SME</span> }
-        </div>
-        <p>{{ subtitle() }}</p>
-        <p class="ipo-timing">{{ timing() }}</p>
-      </div>
-    </div>
-
-    <dl class="metric-tiles">
-      @for (tile of tiles(); track tile.label) {
-        <div><dt>{{ tile.label }}</dt><dd>{{ tile.value }}
-          @if (tile.note) { <span class="tile-note">{{ tile.note }}</span> }</dd></div>
-      }
-    </dl>
-
-    <div role="status">
-      @if (isLoading()) { <p class="research-note">Loading details…</p> }
-    </div>
-    @if (error()) {
-      <p class="research-error" role="alert">{{ error() }}
-        <button type="button" class="research-button" (click)="retry()">Try again</button></p>
-    }
-
-    <div class="ipo-cards">
-      @if (steps().length) {
-        <section class="card research-card">
-          <h3>Timeline</h3>
-          <ol class="ipo-timeline">
-            @for (step of steps(); track step.label) {
-              <li [class.done]="step.done"><span>{{ step.label }}</span><strong>{{ step.day }}</strong></li>
-            }
-          </ol>
-        </section>
-      }
-      @if (company(); as profile) {
-        <section class="card research-card">
-          <h3>Company</h3>
-          @if (profile.logo) {
-            <img class="ipo-logo" [src]="profile.logo" alt="" width="48" height="48" referrerpolicy="no-referrer">
-          }
-          <dl class="ipo-facts">
-            @for (fact of profile.facts; track fact.label) {
-              <div><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
-            }
-          </dl>
-        </section>
-      }
-      @if (indiaDetail(); as detail) {
-        <section class="card research-card">
-          <h3>Offer</h3>
-          <dl class="ipo-facts">
-            @for (fact of offerFacts(); track fact.label) {
-              <div><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
-            }
-          </dl>
-          @if (detail.registrar?.name) {
-            <h4>Registrar</h4>
-            <p>{{ detail.registrar.name }}
-              @if (registrarSite(); as site) { · <a [href]="site" target="_blank" rel="noopener noreferrer">website</a> }
-              @if (detail.registrar.contactNumber) { · {{ detail.registrar.contactNumber }} }</p>
-          }
-        </section>
-      }
-      <section class="card research-card">
-        <h3>Research</h3>
-        <ul class="ipo-links">
-          @for (link of links(); track link.label) {
-            <li><a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }} ↗</a></li>
-          }
-        </ul>
-        <p class="research-note">Figures come from {{ listing().market === 'US' ? 'Finnhub' : 'Upstox' }} and can lag the
-          exchange. For information only, not investment advice.</p>
-      </section>
-    </div>
-    <app-ipo-analysis [listing]="listing()" />
-  `,
+  templateUrl: './ipo-detail.component.html',
 })
 export class IpoDetailComponent {
   readonly listing = input.required<IpoListing>();

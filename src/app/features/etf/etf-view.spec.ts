@@ -1,4 +1,4 @@
-import { Etf, EtfGroup } from '../../core/models/etf.models';
+import { Etf, EtfGroup } from '../../core/etf/etf.models';
 import { matchesEtf, moveItem, placeForKey, viewGroups } from './etf-view';
 
 const etf = (id: number, symbol: string, name: string): Etf => ({ id, symbol, name, favorite: false });

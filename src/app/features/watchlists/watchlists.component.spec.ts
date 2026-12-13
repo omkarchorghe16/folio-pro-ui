@@ -3,11 +3,11 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { WatchlistColumnPreferencesService } from '../../core/services/watchlist-column-preferences.service';
-import { IndiaMarketService } from '../../core/services/india-market.service';
-import { UsMarketService } from '../../core/services/us-market.service';
-import { ApiWatchlist, WatchlistsService } from '../../core/services/watchlists.service';
-import { StockAnalysisService } from '../../core/services/stock-analysis.service';
+import { WatchlistColumnPreferencesService } from '../../core/watchlists/watchlist-column-preferences.service';
+import { IndiaMarketService } from '../../core/market/india-market.service';
+import { UsMarketService } from '../../core/market/us-market.service';
+import { ApiWatchlist, WatchlistsService } from '../../core/watchlists/watchlists.service';
+import { StockAnalysisService } from '../../core/watchlists/stock-analysis.service';
 import { FAVORITE_SYMBOLS_STORAGE_KEY } from './stored-favorites';
 import { WatchlistsComponent } from './watchlists.component';
 

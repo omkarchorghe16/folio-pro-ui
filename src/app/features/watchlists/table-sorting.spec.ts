@@ -1,4 +1,4 @@
-import { WatchlistItem } from '../../core/models/wealth.models';
+import { WatchlistItem } from '../../core/portfolio/wealth.models';
 import { sortRows } from './table-sorting';
 
 const row = (symbol: string, price: number): WatchlistItem => ({ symbol, name: symbol, price });

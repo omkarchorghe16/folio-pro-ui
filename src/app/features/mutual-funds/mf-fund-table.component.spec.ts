@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { MutualFundService } from '../../core/services/mutual-fund.service';
+import { MutualFundService } from '../../core/mutual-funds/mutual-fund.service';
 import { MfFundTableComponent } from './mf-fund-table.component';
 
 describe('MfFundTableComponent', () => {

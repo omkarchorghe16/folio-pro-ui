@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { PortfolioHistoryPoint, currencyOf } from '../../core/models/portfolio-entries.models';
-import { WatchlistMarket } from '../../core/models/wealth.models';
+import { PortfolioHistoryPoint, currencyOf } from '../../core/portfolio/portfolio-entries.models';
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { formatMoney, formatMonth, shiftMonth } from './dashboard-format';
 
 const MONTHS_SHOWN = 12;
@@ -48,15 +48,7 @@ interface ChartPoint {
       }
     </div>
   `,
-  styles: [`
-    .growth-chart-wrap { height:210px; }
-    .growth-chart { display:block; width:100%; height:100%; overflow:visible; }
-    .chart-gridline { stroke:var(--border); stroke-width:1; stroke-dasharray:4 6; }
-    .chart-line { fill:none; stroke:var(--primary); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
-    .chart-point { fill:none; stroke:var(--accent); stroke-width:9; stroke-linecap:round; vector-effect:non-scaling-stroke; }
-    .chart-months { display:grid; grid-template-columns:repeat(12,1fr); gap:4px; margin-top:7px; color:var(--muted); font-size:.65rem; text-align:center; }
-    @media(max-width:620px) { .growth-chart-wrap { height:165px; } .chart-months { font-size:.56rem; } }
-  `],
+  styleUrl: './portfolio-growth-chart.component.scss',
 })
 export class PortfolioGrowthChartComponent {
   readonly market = input.required<WatchlistMarket>();

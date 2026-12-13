@@ -3,8 +3,8 @@ import {
   AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, input, output, signal,
   viewChild,
 } from '@angular/core';
-import { PromptDetail, PromptSummary } from '../../core/models/prompt.models';
-import { PromptService } from '../../core/services/prompt.service';
+import { PromptDetail, PromptSummary } from '../../core/admin/prompt.models';
+import { PromptService } from '../../core/admin/prompt.service';
 
 /** Matches the backend's limit on a saved prompt. */
 const MAX_CHARACTERS = 100_000;

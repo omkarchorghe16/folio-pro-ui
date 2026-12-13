@@ -3,9 +3,9 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
-import { IndiaIpoDetail, IpoListing } from '../../core/models/ipo.models';
-import { IpoPreferencesService } from '../../core/services/ipo-preferences.service';
-import { IpoService } from '../../core/services/ipo.service';
+import { IndiaIpoDetail, IpoListing } from '../../core/ipo/ipo.models';
+import { IpoPreferencesService } from '../../core/ipo/ipo-preferences.service';
+import { IpoService } from '../../core/ipo/ipo.service';
 import { IpoComponent } from './ipo.component';
 
 function ipo(extra: Partial<IpoListing>): IpoListing {

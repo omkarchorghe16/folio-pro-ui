@@ -4,12 +4,12 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, filter, interval } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { currencyOf } from '../../core/models/portfolio-entries.models';
-import { HoldingPrice, StockHolding } from '../../core/models/stock-holdings.models';
-import { WatchlistMarket } from '../../core/models/wealth.models';
-import { apiErrorMessage } from '../../core/services/api-error';
-import { HoldingPricesService } from '../../core/services/holding-prices.service';
-import { StockHoldingsService } from '../../core/services/stock-holdings.service';
+import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
+import { HoldingPrice, StockHolding } from '../../core/portfolio/stock-holdings.models';
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { apiErrorMessage } from '../../core/http/api-error';
+import { HoldingPricesService } from '../../core/portfolio/holding-prices.service';
+import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
 import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
 import { toHoldingRow, totalHoldings } from './holding-calculations';
 import { HoldingsState } from './sector-allocation-calculations';
@@ -23,107 +23,8 @@ const INDIA_REFRESH_MS = 60_000;
   standalone: true,
   imports: [StockHoldingDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="card holdings-panel" [attr.aria-labelledby]="headingId()">
-      <div class="holdings-header">
-        <div>
-          <span class="eyebrow">{{ currency() }} · detail view, not added to net worth</span>
-          <h2 [id]="headingId()">{{ market() }} stocks &amp; ETFs portfolio</h2>
-          <p class="price-note">{{ priceNote() }}</p>
-        </div>
-        <div class="holdings-actions">
-          <button type="button" class="secondary-button" [disabled]="!holdings().length || loadingPrices()"
-            [attr.aria-label]="'Refresh ' + market() + ' prices'" (click)="loadPrices()">
-            {{ loadingPrices() ? 'Refreshing…' : 'Refresh' }}
-          </button>
-          <button type="button" class="primary-button" [attr.aria-label]="'Add ' + market() + ' stock or ETF'"
-            (click)="openDialog(null)">＋ Add</button>
-        </div>
-      </div>
-
-      @if (error()) {
-        <p class="dialog-error" role="alert">{{ error() }}
-          <button type="button" class="secondary-button" (click)="loadHoldings()">Try again</button></p>
-      }
-      @if (priceError()) { <p class="dialog-error" role="status">{{ priceError() }}</p> }
-
-      @if (rows().length) {
-        <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="market() + ' stocks and ETFs table'">
-          <table>
-            <thead>
-              <tr>
-                <th>Symbol</th><th>Name</th><th>Type</th><th>Sector</th><th class="num">Quantity</th>
-                <th class="num">Avg buy price</th><th class="num">Invested</th><th class="num">{{ market() === 'India' ? 'Live price' : 'Price' }}</th><th class="num">Day change</th>
-                <th class="num">Current value</th><th class="num">Profit</th><th class="num">Profit %</th><th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.holding.id) {
-                <tr>
-                  <td><strong>{{ row.holding.symbol }}</strong></td>
-                  <td class="name">{{ row.holding.name }}</td>
-                  <td>{{ row.holding.assetType === 'ETF' ? 'ETF' : 'Stock' }}</td>
-                  <td>{{ row.holding.sector || missing }}</td>
-                  <td class="num">{{ quantity(row.holding.quantity) }}</td>
-                  <td class="num">{{ money(row.holding.averageCost) }}</td>
-                  <td class="num">{{ money(row.invested) }}</td>
-                  <td class="num">{{ money(row.price) }}<small class="as-of">{{ row.asOf ?? missing }}</small></td>
-                  <td class="num" [class]="gain(row.dayChangePercent)">{{ percent(row.dayChangePercent) }}</td>
-                  <td class="num">{{ money(row.currentValue) }}</td>
-                  <td class="num" [class]="gain(row.profit)">{{ signedMoney(row.profit) }}</td>
-                  <td class="num" [class]="gain(row.profitPercent)">{{ percent(row.profitPercent) }}</td>
-                  <td><div class="row-actions">
-                    <button type="button" class="edit-button" [attr.aria-label]="'Edit ' + row.holding.symbol"
-                      (click)="openDialog(row.holding)">Edit</button>
-                    <button type="button" class="secondary-button" [attr.aria-label]="'Remove ' + row.holding.symbol"
-                      [disabled]="removingId() === row.holding.id" (click)="remove(row.holding)">Remove</button>
-                  </div></td>
-                </tr>
-              }
-            </tbody>
-            @if (totals(); as total) {
-              <tfoot>
-                <tr>
-                  <td colspan="6"><strong>Total</strong>
-                    @if (total.valuedCount < total.count) {
-                      <span class="price-note"> · {{ total.count - total.valuedCount }} of {{ total.count }} have no price or quantity and are left out</span>
-                    }
-                  </td>
-                  <td class="num"><strong>{{ money(total.invested) }}</strong></td>
-                  <td colspan="2"></td>
-                  <td class="num"><strong>{{ money(total.currentValue) }}</strong></td>
-                  <td class="num" [class]="gain(total.profit)"><strong>{{ signedMoney(total.profit) }}</strong></td>
-                  <td class="num" [class]="gain(total.profit)"><strong>{{ percent(total.profitPercent) }}</strong></td>
-                  <td></td>
-                </tr>
-              </tfoot>
-            }
-          </table>
-        </div>
-      } @else if (loading()) {
-        <p class="price-note" role="status">Loading {{ market() }} holdings…</p>
-      } @else if (!error()) {
-        <p class="price-note">No {{ market() }} stocks or ETFs yet. Use Add to enter what you hold.</p>
-      }
-    </section>
-
-    @if (dialogOpen()) {
-      <app-stock-holding-dialog [market]="market()" [holding]="editedHolding()"
-        (closed)="dialogOpen.set(false)" (saved)="onSaved()"></app-stock-holding-dialog>
-    }
-  `,
-  styles: [`
-    .holdings-panel { padding:20px; margin-bottom:18px; }
-    .holdings-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:16px; }
-    .holdings-header h2 { margin:7px 0 0; font-size:1.2rem; }
-    .holdings-actions,.row-actions { display:flex; gap:7px; }
-    .price-note { margin:6px 0 0; color:var(--muted); font-size:.74rem; }
-    .num { text-align:right; white-space:nowrap; }
-    .name { min-width:105px; }
-    .as-of { display:block; margin-top:3px; color:var(--muted); font-size:.64rem; }
-    th,td { padding:11px 6px; }
-    @media(max-width:620px) { .holdings-panel { padding:15px; } .holdings-header { flex-direction:column; } }
-  `],
+  templateUrl: './stock-holdings-panel.component.html',
+  styleUrl: './stock-holdings-panel.component.scss',
 })
 export class StockHoldingsPanelComponent implements OnInit {
   readonly market = input.required<WatchlistMarket>();

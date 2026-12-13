@@ -1,4 +1,4 @@
-import { CryptoCoin, CryptoGroup } from '../../core/models/crypto.models';
+import { CryptoCoin, CryptoGroup } from '../../core/crypto/crypto.models';
 
 /** A group with the coins of it to show. */
 export interface CryptoGroupView {

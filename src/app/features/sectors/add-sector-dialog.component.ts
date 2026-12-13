@@ -1,8 +1,8 @@
 import {
   AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild,
 } from '@angular/core';
-import { ResearchMarket, ResearchSector } from '../../core/models/sector-research.models';
-import { SectorResearchService, researchErrorMessage } from '../../core/services/sector-research.service';
+import { ResearchMarket, ResearchSector } from '../../core/sectors/sector-research.models';
+import { SectorResearchService, researchErrorMessage } from '../../core/sectors/sector-research.service';
 
 /** Adds a missing sector to one market, or an industry to a sector. Shared by all users; it cannot be changed. */
 @Component({

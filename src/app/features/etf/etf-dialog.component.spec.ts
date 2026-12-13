@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { EtfCatalogService } from '../../core/services/etf-catalog.service';
+import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
 import { EtfDialogComponent } from './etf-dialog.component';
 
 describe('EtfDialogComponent', () => {

@@ -2,8 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SectorAnalyses, SectorAnalysis } from '../../core/models/sector-research.models';
-import { ANALYSIS_POLL_MILLISECONDS } from '../../core/services/sector-research.service';
+import { SectorAnalyses, SectorAnalysis } from '../../core/sectors/sector-research.models';
+import { ANALYSIS_POLL_MILLISECONDS } from '../../core/sectors/sector-research.service';
 import { SectorDetailComponent } from './sector-detail.component';
 
 const URL = '/api/research/sectors/7/analyses';

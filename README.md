@@ -5,7 +5,7 @@ highlights and warm-yellow accents.
 
 The **dashboard**, the **Portfolio** page, the **Sectors**, **ETFs**, **Crypto** and **Mutual Funds** pages and the **US and India watchlist pages** use real backend data. Every other screen
 (stock screener, IPO, profile, settings) still shows mock data from
-`core/services/wealth.service.ts`. Login is a UI prototype only; there is no authentication, and every
+`core/portfolio/wealth.service.ts`. Login is a UI prototype only; there is no authentication, and every
 backend call acts as user `1`. Nothing on any screen is investment advice.
 
 ## Quick start
@@ -103,12 +103,12 @@ the prompts. **Logs (Grafana)** opens the [dev logs](#logs) in a new tab:
 for all apps the whole dashboard, **Errors only**, **Warnings only**, **Normal logs (all lines)**, errors of the last 24
 hours and the last 7 days; the same links for each app (`folio-pro-ui`, `folio-pro-api`, `folio-market-feed-svc`); a
 **Search logs** box for a request ID (`X-Request-ID`) or any text; and the terminal commands (`folio-pro.sh logs …`,
-also for Docker Compose, whose logs Grafana does not collect). The links are built in `src/app/core/models/log-links.ts`
+also for Docker Compose, whose logs Grafana does not collect). The links are built in `src/app/core/admin/log-links.ts`
 from `environment.logsBaseUrl` (`http://localhost:3000`) and the dashboard's `app` and `search` variables and panel ids
 (`k8s/logging/folio-logs-dashboard.json`); keep them in step. **API documentation** below links each service's Swagger UI
 (`http://localhost:8081/swagger-ui.html`, `http://localhost:8082/swagger-ui.html`) and OpenAPI JSON
 (`/v3/api-docs`). They open in a new tab on the service's own host, not through the dev proxy, so "Try it out"
-sends requests straight to that service. The links are in `API_DOCS` (`src/app/core/models/api-docs.ts`) and
+sends requests straight to that service. The links are in `API_DOCS` (`src/app/core/admin/api-docs.ts`) and
 use `environment.apiBaseUrl` and `environment.marketFeedDocsBaseUrl`.
 
 Below that, each card runs one backend call and shows the HTTP status, time
@@ -116,7 +116,7 @@ and response body. Scheduled jobs (all in folio-market-feed-svc; folio-portfolio
 digest (`POST /api/digest/run`, asks for confirmation), NSE symbol sync (`POST /api/india/nse/sync`), US symbol
 sync (`POST /api/us/nasdaq/sync`), mutual fund sync from Groww (`POST /api/mutual-funds/sync`, asks for
 confirmation). Other actions: mutual fund sync status, health checks for both services. To add a call, add an entry
-to `ADMIN_ACTIONS` in `src/app/core/models/admin-actions.ts` (and its path prefix to `proxy.conf.json` if it
+to `ADMIN_ACTIONS` in `src/app/core/admin/admin-actions.ts` (and its path prefix to `proxy.conf.json` if it
 is a new 8082 path).
 
 ### Dashboard and Portfolio page
@@ -594,40 +594,25 @@ src/
   environments/           apiBaseUrl (8081) and currentUserId (1); environment.container.ts for the image
   app/
     app.routes.ts         routes, including /watchlists/us and /watchlists/india
-    core/models/          wealth.models.ts (WatchlistItem, WatchlistMetricKey, …)
-    core/services/
-      watchlists.service.ts                    list watchlists, star lists and stocks (8081)
-      watchlist-import.service.ts              CSV import (8081)
-      watchlist-export.service.ts              CSV export (8081)
-      watchlist-column-preferences.service.ts  saved table columns (8081)
-      fmp-profiles.service.ts                  US sector of a stock, via /api/fmp (8082)
-      tapetide-profile.service.ts              India sector of a stock and Tapetide pause status (8082)
-      us-market.service.ts                     combined US market data, merged by the service (8082)
-      india-market.service.ts                  combined India market data, merged by the service (8082)
-      market-polling.ts                        asks a combined endpoint until its refresh is done
-      nse-symbols.service.ts                   NSE ticker/name search via /api/india (8082)
-      us-symbols.service.ts                    US ticker/name search via /api/us (8082)
-      portfolio-entries.service.ts             monthly portfolio entries and summary (8081)
-      stock-holdings.service.ts                held stocks and ETFs (8081)
-      favorite-sectors.service.ts              favorite research sectors of the user (8081)
-      sector-order.service.ts                  the user's order of the sector list (8081)
-      ipo-preferences.service.ts               favorite IPOs and the user's order of the IPO list (8081)
-      etf-catalog.service.ts                   ETF groups, ETFs, order, favorites and CSV of the ETF page (8081)
-      etf-analysis.service.ts                  AI analysis of a single ETF (8082, /api/etfs)
-      mutual-fund.service.ts                   mutual fund catalog and sync status (8082, /api/mutual-funds)
-      mutual-fund-analysis.service.ts          AI analysis of a mutual fund category or fund (8082)
-      mutual-fund-preferences.service.ts       favorite mutual funds and categories, and their order (8081)
-      sector-research.service.ts               sector research lists and AI analyses (8082)
-      sectors.service.ts                       sector lists (8082) and the sectors of a stock
-      holding-prices.service.ts                prices of holdings from the combined market data (8082)
-      wealth.service.ts                        mock data for the other screens
+    core/                 typed services (all HTTP) and their models, one folder per area:
+      watchlists/         lists, CSV import and export, saved columns (8081); AI analysis of a stock (8082)
+      market/             combined US and India market data, symbol search, FMP and Tapetide (8082)
+      portfolio/          monthly entries, stock holdings and their prices (8081, 8082), mock data (wealth.service.ts)
+      sectors/            sector research and lists (8082), favorite sectors and sector order (8081)
+      etf/  crypto/       catalog (8081) and AI analyses (8082)
+      ipo/                IPO screen (8082), favorites and order (8081)
+      mutual-funds/       catalog, sync status and AI analysis (8082), favorites and order (8081)
+      admin/              admin actions, Swagger and log links, the AI prompt editor (8082)
+      http/               api-error.ts
     features/             one standalone component per screen
       sectors/            sector list, one sector's analysis, its charts and the add dialog
       mutual-funds/       Mutual Funds page: fund table, fund detail, landing view, sync status, AI analysis, mf-view helpers
-      watchlists/         watchlists.component.ts with its logic in separate, tested files: watchlist-columns,
-                          table-sorting, research-links, profile-values, us-market-data, india-market-data, market-row-cells,
-                          stored-favorites
+      watchlists/         the page (watchlists.component) and its parts: watchlist-table/, watchlist-dropdown/,
+                          column-editor/, add-stocks-dialog/, create-watchlist-dialog/, watchlist-csv-actions/,
+                          stock-analysis/, market-data/ (provider rows to table values, links, 52-week range)
     shared/components/    ShellComponent (top nav + rail), auth shell, metric card
+    shared/utils/         list reordering and pointer dragging
+  styles.scss, styles/    global styles, one file per area
 proxy.conf.json           dev-server proxy for the folio-market-feed-svc (8082) path prefixes
 Dockerfile                UI image: Angular production build served by nginx
 docker/nginx.conf.template  nginx routing for the image (replaces proxy.conf.json in containers)
@@ -645,7 +630,7 @@ WealthManagement.drawio   system diagram
 ## Known gaps
 
 - Unit tests cover the watchlist logic, favorite stocks and a few services; most components have none.
-- `watchlists.component.ts` is still ~1,900 lines, mostly its template and dialog handling.
+- `watchlists.component.ts` is still ~800 lines: loading lists and market data, favorites, sorting and saving.
 - There is no authentication, and ports 8090 and 3000 are open to the local network.
 - No production environment yet. The dev environment is Docker Desktop Kubernetes on one Mac (deployed by the
   self-hosted runner); there is no always-on cluster, shared database or ingress host.

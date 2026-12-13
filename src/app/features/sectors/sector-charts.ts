@@ -1,4 +1,4 @@
-import { MarketSizePoint, SectorCost, SectorCountry, SectorIndustry, SectorSegment } from '../../core/models/sector-research.models';
+import { MarketSizePoint, SectorCost, SectorCountry, SectorIndustry, SectorSegment } from '../../core/sectors/sector-research.models';
 
 /** Passes the color-blindness and contrast checks on the dark panel in this order; keep the order. */
 const SEGMENT_COLORS = [

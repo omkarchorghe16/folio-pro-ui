@@ -2,9 +2,9 @@ import {
   AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild,
 } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CryptoGroup } from '../../core/models/crypto.models';
-import { apiErrorMessage } from '../../core/services/api-error';
-import { CryptoCatalogService } from '../../core/services/crypto-catalog.service';
+import { CryptoGroup } from '../../core/crypto/crypto.models';
+import { apiErrorMessage } from '../../core/http/api-error';
+import { CryptoCatalogService } from '../../core/crypto/crypto-catalog.service';
 
 /** Adds a group of coins (Layer 1, DeFi…), or a coin with the groups it belongs to. */
 @Component({

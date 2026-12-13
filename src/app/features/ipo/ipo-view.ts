@@ -1,4 +1,4 @@
-import { IndiaIpoDetail, IpoCurrency, IpoListing, IpoMarket } from '../../core/models/ipo.models';
+import { IndiaIpoDetail, IpoCurrency, IpoListing, IpoMarket } from '../../core/ipo/ipo.models';
 
 export interface IpoStatusTab {
   status: string;

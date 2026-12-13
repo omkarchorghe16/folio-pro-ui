@@ -1,6 +1,6 @@
 import {
   CompetitorPosition, CycleStage, EconomicCycle, Effect, ForceName, Level, OpportunityBucket, SectorNature,
-} from '../../core/models/sector-research.models';
+} from '../../core/sectors/sector-research.models';
 
 export const LEVELS: readonly Level[] = ['LOW', 'MEDIUM', 'HIGH'];
 export const LEVEL_NAMES: Readonly<Record<Level, string>> = { LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High' };

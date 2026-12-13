@@ -1,4 +1,4 @@
-import { SectorAnalysisContent } from '../../core/models/sector-research.models';
+import { SectorAnalysisContent } from '../../core/sectors/sector-research.models';
 
 export interface ReportSection {
   /** The id of the element where the section starts. */

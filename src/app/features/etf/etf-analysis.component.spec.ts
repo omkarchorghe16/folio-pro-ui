@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
-import { EtfAnalyses, EtfAnalysisContent } from '../../core/models/etf.models';
-import { EtfAnalysisService } from '../../core/services/etf-analysis.service';
+import { EtfAnalyses, EtfAnalysisContent } from '../../core/etf/etf.models';
+import { EtfAnalysisService } from '../../core/etf/etf-analysis.service';
 import { EtfAnalysisComponent } from './etf-analysis.component';
 
 const content: EtfAnalysisContent = {

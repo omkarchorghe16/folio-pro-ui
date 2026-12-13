@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { PromptSummary } from '../../core/models/prompt.models';
-import { PromptService } from '../../core/services/prompt.service';
+import { PromptSummary } from '../../core/admin/prompt.models';
+import { PromptService } from '../../core/admin/prompt.service';
 import { PromptDialogComponent } from './prompt-dialog.component';
 
 /** Admin page section: one button per AI analysis prompt, opening it in a popup. */
@@ -33,15 +33,7 @@ import { PromptDialogComponent } from './prompt-dialog.component';
       }
     </section>
   `,
-  styles: [`
-    section { margin-bottom:28px; }
-    h2 { margin:0 0 5px; font-size:1.05rem; }
-    ul { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; margin:0; padding:0; list-style:none; }
-    li { display:grid; }
-    button.card { display:grid; gap:6px; align-content:start; padding:16px; color:var(--text); text-align:left; }
-    button.card:hover { border-color:var(--primary); }
-    span { color:var(--muted); font-size:.76rem; }
-  `],
+  styleUrl: './admin-prompts.component.scss',
 })
 export class AdminPromptsComponent implements OnInit {
   readonly prompts = signal<PromptSummary[]>([]);

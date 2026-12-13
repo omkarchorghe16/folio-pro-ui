@@ -1,0 +1,171 @@
+<app-shell>
+  <div class="page-shell sectors-page mf-page">
+    <div class="page-header">
+      <div><h1>Mutual Funds</h1>
+        <p>India's mutual funds by type and category, with fund details and AI analysis.@if (groups()?.dataAsOf; as asOf) {
+          Data as of {{ asOf | date:'d MMM y' }}. }</p></div>
+    </div>
+    <app-mf-sync-status (finished)="load()" />
+    <div class="sectors-layout">
+      <nav class="card sector-list" aria-label="Mutual fund categories">
+        <input type="search" aria-label="Filter categories" placeholder="Filter by category or type"
+          [value]="filter()" (input)="filter.set(textOf($event))">
+        <button type="button" class="research-button" [attr.aria-current]="view().kind === 'landing' ? 'true' : null"
+          (click)="show({ kind: 'landing' })">Top funds and fund houses</button>
+        <div role="status">@if (isLoading()) { <p class="research-note">Loading categories…</p> }</div>
+        @if (loadError()) {
+          <p class="research-error" role="alert">{{ loadError() }}
+            <button type="button" class="research-button" (click)="load()">Try again</button></p>
+        }
+        @if (saveError()) { <p class="research-error" role="alert">{{ saveError() }}</p> }
+        <p id="mf-reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to move
+          it within its list.</p>
+        <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+        @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange.</p> }
+
+        @if (favoriteCategories().length) {
+          <p class="list-heading">Favorite categories</p>
+          <ul>
+            @for (category of favoriteCategories(); track category.key) {
+              <li class="sector-row">
+                <button type="button" class="favorite-star" [attr.aria-label]="'Favorite category ' + category.name"
+                  aria-pressed="true" (click)="toggleCategoryFavorite(category)">★</button>
+                <button type="button" class="sector-pick" (click)="selectCategory(category)"
+                  [attr.aria-current]="isCurrentCategory(category.key) ? 'true' : null">
+                  <span class="sector-name">{{ category.name }}</span>
+                  <span class="ipo-line">{{ category.group }} · {{ category.fundCount }} funds</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @if (favoriteFunds().length) {
+          <p class="list-heading">Favorite funds</p>
+          <ul>
+            @for (fund of favoriteFunds(); track fund.schemeCode) {
+              <li class="sector-row">
+                <button type="button" class="favorite-star" [attr.aria-label]="'Favorite ' + fund.name"
+                  aria-pressed="true" (click)="toggleFundFavorite(fund.schemeCode)">★</button>
+                <button type="button" class="sector-pick" (click)="openFund(fund.schemeCode)"
+                  [attr.aria-current]="isCurrentFund(fund.schemeCode) ? 'true' : null">
+                  <span class="sector-name">{{ fund.name }}</span>
+                  <span class="ipo-line">{{ fund.categoryName }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+
+        <p class="list-heading">Fund types</p>
+        <ul>
+          @for (groupView of views(); track groupView.group.name) {
+            <li>
+              <div class="sector-row">
+                <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isGroupOpen(groupView.group.name)"
+                  (click)="toggleGroup(groupView.group.name)">
+                  <span class="sector-name">{{ isGroupOpen(groupView.group.name) ? '▾' : '▸' }} {{ groupView.group.name }}</span>
+                  <span class="ipo-line">({{ groupView.group.fundCount }} funds)</span>
+                </button>
+              </div>
+              @if (isGroupOpen(groupView.group.name)) {
+                <ul class="industry-list">
+                  @for (category of groupView.categories; track category.key) {
+                    <li>
+                      <div class="sector-row etf-group-head" [attr.data-category-row]="category.key"
+                        [class.dragging]="draggingKey() === 'c:' + category.key">
+                        <button type="button" class="drag-handle" [attr.aria-label]="'Move ' + category.name"
+                          aria-describedby="mf-reorder-help" [disabled]="!canReorder()"
+                          (pointerdown)="startCategoryDrag($event, groupView, category)"
+                          (keydown)="moveCategoryWithKey($event, groupView, category)">⠿</button>
+                        <button type="button" class="favorite-star" [attr.aria-label]="'Favorite category ' + category.name"
+                          [attr.aria-pressed]="isFavoriteCategory(category.key)" (click)="toggleCategoryFavorite(category)">{{ isFavoriteCategory(category.key) ? '★' : '☆' }}</button>
+                        <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isCategoryOpen(category.key)"
+                          [attr.aria-current]="isCurrentCategory(category.key) ? 'true' : null" (click)="selectCategory(category)">
+                          <span class="sector-name">{{ isCategoryOpen(category.key) ? '▾' : '▸' }} {{ category.name }}</span>
+                          <span class="ipo-line">({{ category.fundCount }})</span>
+                        </button>
+                      </div>
+                      @if (isCategoryOpen(category.key)) {
+                        <ul class="industry-list">
+                          @for (fund of fundsOf(category.key); track fund.schemeCode) {
+                            <li class="sector-row" [attr.data-fund-row]="fund.schemeCode"
+                              [class.dragging]="draggingKey() === 'f:' + fund.schemeCode">
+                              <button type="button" class="drag-handle" [attr.aria-label]="'Move ' + fund.name"
+                                aria-describedby="mf-reorder-help" [disabled]="!canReorder()"
+                                (pointerdown)="startFundDrag($event, category, fund)"
+                                (keydown)="moveFundWithKey($event, category, fund)">⠿</button>
+                              <button type="button" class="favorite-star" [attr.aria-label]="'Favorite ' + fund.name"
+                                [attr.aria-pressed]="isFavoriteFund(fund.schemeCode)" (click)="toggleFundFavorite(fund.schemeCode)">{{ isFavoriteFund(fund.schemeCode) ? '★' : '☆' }}</button>
+                              <button type="button" class="sector-pick" (click)="openFund(fund.schemeCode)"
+                                [attr.aria-current]="isCurrentFund(fund.schemeCode) ? 'true' : null">
+                                <span class="sector-name">{{ fund.name }}</span>
+                                <span class="ipo-line">{{ crore(fund.aumCrore) }}</span>
+                              </button>
+                            </li>
+                          } @empty {
+                            <li class="research-note">{{ categoryErrors()[category.key] || 'Loading funds…' }}</li>
+                          }
+                        </ul>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          } @empty {
+            @if (!isLoading() && !loadError()) {
+              <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : 'No categories saved yet.' }}</li>
+            }
+          }
+        </ul>
+      </nav>
+
+      <div class="sector-detail mf-main">
+        @switch (view().kind) {
+          @case ('landing') {
+            <app-mf-landing [favoriteFunds]="favoriteFunds()" [amcs]="amcs()" (fundOpened)="openFund($event)"
+              (amcOpened)="openAmc($event)" />
+          }
+          @case ('category') {
+            @if (currentCategory(); as category) {
+              <section class="card research-card mf-category-head">
+                <div class="title-line">
+                  <button type="button" class="favorite-star" [attr.aria-label]="'Favorite category ' + category.name"
+                    [attr.aria-pressed]="isFavoriteCategory(category.key)" (click)="toggleCategoryFavorite(category)">{{ isFavoriteCategory(category.key) ? '★' : '☆' }}</button>
+                  <h2>{{ category.name }} <span class="tile-note">{{ category.group }}</span></h2>
+                </div>
+                <p class="updated">{{ category.fundCount }} funds · {{ crore(category.aumCrore) }} together@if (category.helperText) { · {{ category.helperText }} }</p>
+              </section>
+              <app-mf-fund-table [categoryKey]="category.key" [title]="category.name + ' funds'" [amcs]="amcs()"
+                [favorites]="favoriteFundSet()" (opened)="openFund($event)" (favorite)="toggleFundFavorite($event.schemeCode)" />
+              <app-mf-analysis kind="CATEGORY" [key]="category.key" [name]="category.name + ' funds'" />
+            }
+          }
+          @case ('amc') {
+            @if (currentAmc(); as amc) {
+              <app-mf-fund-table [categoryKey]="null" [initialAmc]="amc.code" [title]="amc.name + ' funds'" [amcs]="amcs()"
+                [favorites]="favoriteFundSet()" (opened)="openFund($event)" (favorite)="toggleFundFavorite($event.schemeCode)" />
+            }
+          }
+          @case ('fund') {
+            @if (currentFundCode(); as code) {
+              @if (previous(); as back) {
+                <button type="button" class="research-button mf-back" (click)="show(back)">← Back</button>
+              }
+              <app-mf-fund-detail [schemeCode]="code" [favorite]="isFavoriteFund(code)"
+                (favoriteToggled)="toggleFundFavorite($event.schemeCode)" (loadedFund)="fundLoaded($event)" />
+              @if (openedFund(); as fund) {
+                @if (fund.schemeCode === code) {
+                  <app-mf-analysis kind="FUND" [key]="code" [name]="fund.name" />
+                }
+              }
+            }
+          }
+        }
+        <p class="research-note mf-disclaimer">Mutual fund investments are subject to market risks; read all scheme-related
+          documents carefully. Past performance does not guarantee future returns. Fund data comes from Groww and is
+          saved here (see "Data as of"); it is not investment advice.</p>
+      </div>
+    </div>
+  </div>
+</app-shell>

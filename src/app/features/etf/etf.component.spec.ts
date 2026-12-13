@@ -3,10 +3,10 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { EtfCatalog } from '../../core/models/etf.models';
-import { EtfAnalysisService } from '../../core/services/etf-analysis.service';
-import { EtfTypeAnalysisService } from '../../core/services/etf-type-analysis.service';
-import { EtfCatalogService } from '../../core/services/etf-catalog.service';
+import { EtfCatalog } from '../../core/etf/etf.models';
+import { EtfAnalysisService } from '../../core/etf/etf-analysis.service';
+import { EtfTypeAnalysisService } from '../../core/etf/etf-type-analysis.service';
+import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
 import { EtfComponent } from './etf.component';
 
 function catalog(): EtfCatalog {

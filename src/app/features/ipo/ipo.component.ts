@@ -3,10 +3,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, concatMap, forkJoin, map, of, switchMap } from 'rxjs';
-import { IpoListing, IpoMarket } from '../../core/models/ipo.models';
-import { apiErrorMessage } from '../../core/services/api-error';
-import { IpoPreferencesService } from '../../core/services/ipo-preferences.service';
-import { IpoService } from '../../core/services/ipo.service';
+import { IpoListing, IpoMarket } from '../../core/ipo/ipo.models';
+import { apiErrorMessage } from '../../core/http/api-error';
+import { IpoPreferencesService } from '../../core/ipo/ipo-preferences.service';
+import { IpoService } from '../../core/ipo/ipo.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { moveWithinGroup } from '../sectors/sector-order';
 import { IpoDetailComponent } from './ipo-detail.component';
@@ -26,106 +26,13 @@ interface Loaded {
   failures: string[];
 }
 
-/** IPO page: US calendar (Finnhub) and India lists (Upstox) from folio-market-feed-svc. Styles: styles.scss. */
+/** IPO page: US calendar (Finnhub) and India lists (Upstox) from folio-market-feed-svc. Styles: src/styles. */
 @Component({
   selector: 'app-ipo',
   standalone: true,
   imports: [ShellComponent, IpoDetailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <app-shell>
-      <div class="page-shell sectors-page ipo-page">
-        <div class="page-header">
-          <div><h1>IPO Screen</h1><p>Upcoming, open and recently listed IPOs in the US and India.</p></div>
-          <div role="group" aria-label="Market">
-            @for (option of markets; track option.value) {
-              <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
-                (click)="showMarket(option.value)">{{ option.label }}</button>
-            }
-          </div>
-        </div>
-        <div class="sectors-layout">
-          <nav class="card sector-list" aria-label="IPOs">
-            <div role="tablist" class="ipo-tabs" [attr.aria-label]="market() + ' IPO status'">
-              @for (tab of tabs(); track tab.status) {
-                <button type="button" role="tab" class="ipo-tab" [attr.aria-selected]="tab.status === status()"
-                  (click)="status.set(tab.status)">{{ tab.label }}
-                  <span class="ipo-count">{{ countOf(tab.status) }}</span></button>
-              }
-            </div>
-            <p class="research-note">{{ activeTab().hint }}</p>
-            <input type="search" aria-label="Filter IPOs" placeholder="Filter by name, symbol or industry"
-              [value]="filter()" (input)="updateFilter($event)">
-            @if (market() === 'India') {
-              <div role="group" aria-label="Issue type" class="ipo-issue-types">
-                @for (option of issueTypes; track option.value) {
-                  <button type="button" class="research-button" [attr.aria-pressed]="issueFilter() === option.value"
-                    (click)="issueFilter.set(option.value)">{{ option.label }}</button>
-                }
-              </div>
-            }
-            <div role="status">
-              @if (isLoading()) { <p class="research-note">Loading IPOs…</p> }
-              @else if (!failures().length && !shown().length) { <p class="research-note">No IPO here.</p> }
-            </div>
-            @if (failures().length) {
-              <p class="research-error" role="alert">{{ failures()[0] }}
-                <button type="button" class="research-button" (click)="load()">Try again</button></p>
-            }
-            @if (favoritesError()) {
-              <p class="research-error" role="alert">{{ favoritesError() }}
-                @if (!favoriteIds()) {
-                  <button type="button" class="research-button" (click)="loadFavorites()">Try again</button>
-                }</p>
-            }
-            @if (customOrder()?.length) {
-              <button type="button" class="research-button" (click)="resetOrder()">Reset to date order</button>
-            }
-            <p id="ipo-reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to
-              move an IPO within its group.</p>
-            <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
-            @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange IPOs.</p> }
-            @if (orderError()) {
-              <p class="research-error" role="alert">{{ orderError() }}
-                <button type="button" class="research-button" (click)="retryOrder()">Try again</button></p>
-            }
-            <ul>
-              @for (ipo of shown(); track ipo.id; let index = $index) {
-                @if (shownFavoriteCount() && (index === 0 || index === shownFavoriteCount())) {
-                  <li class="list-heading">{{ index === 0 ? 'Favorites' : 'Other IPOs' }}</li>
-                }
-                <li class="sector-row" [attr.data-row-id]="ipo.id" [class.dragging]="ipo.id === draggingId()">
-                  <button type="button" class="drag-handle" [attr.data-move-id]="ipo.id"
-                    [attr.aria-label]="'Move ' + ipo.name" aria-describedby="ipo-reorder-help" [disabled]="!canReorder()"
-                    (pointerdown)="startDrag($event, ipo)" (keydown)="moveWithKey($event, ipo)">⠿</button>
-                  <button type="button" class="favorite-star" [attr.data-ipo-id]="ipo.id"
-                    [attr.aria-label]="'Favorite ' + ipo.name" [attr.aria-pressed]="isFavorite(ipo.id)"
-                    [disabled]="!favoriteIds() || savingIds().has(ipo.id)" (click)="toggleFavorite(ipo)">
-                    {{ isFavorite(ipo.id) ? '★' : '☆' }}</button>
-                  <button type="button" class="sector-pick ipo-pick" (click)="selected.set(ipo)"
-                    [attr.aria-current]="ipo.id === selected()?.id ? 'true' : null">
-                    <span class="sector-name">{{ ipo.name }}</span>
-                    <span class="ipo-line">{{ lineOf(ipo) }}</span>
-                  </button>
-                </li>
-              }
-            </ul>
-          </nav>
-          <div class="sector-detail">
-            @if (selected(); as ipo) {
-              <app-ipo-detail [listing]="ipo" />
-            } @else {
-              <div class="card research-card">
-                <p class="research-note">Pick an IPO to see its price range, size, timeline and links to its documents.
-                  {{ market() === 'US'
-                    ? 'The US calendar comes from Finnhub.' : 'The India lists come from Upstox.' }}</p>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
-    </app-shell>
-  `,
+  templateUrl: './ipo.component.html',
 })
 export class IpoComponent implements OnInit {
   readonly markets: readonly { value: IpoMarket; label: string }[] = [

@@ -1,0 +1,12 @@
+.holding-form { display:grid; gap:12px; }
+.holding-form label { display:grid; gap:5px; color:var(--muted); font-size:.72rem; }
+.chosen { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; font-size:.82rem; }
+.symbol-search { position:relative; }
+.symbol-search .dialog-note { margin:6px 0 0; }
+.symbol-options { position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:2; max-height:240px; padding:5px; overflow:auto; border:1px solid var(--border); border-radius:7px; background:var(--panel-raised); box-shadow:0 12px 30px #000a; }
+.symbol-search:has(.dialog-note:empty) .dialog-note { display:none; }
+.sector-note { margin:0; }
+.sector-note:empty { display:none; }
+.symbol-option { padding:8px 10px; border-radius:5px; color:var(--text); font-size:.8rem; cursor:pointer; }
+.symbol-option.active { background:color-mix(in srgb, var(--primary) 22%, transparent); }
+.symbol-option small { display:block; margin-top:3px; color:var(--muted); font-size:.68rem; }

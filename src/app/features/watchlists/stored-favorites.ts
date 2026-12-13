@@ -1,4 +1,4 @@
-import { WatchlistMarket } from '../../core/models/wealth.models';
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 
 /** Where favorite stocks were kept before they were saved in the database. */
 export const FAVORITE_SYMBOLS_STORAGE_KEY = 'folio-pro.favorite-symbols';

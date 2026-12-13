@@ -1,5 +1,5 @@
-import { MfCategory, MfGroup, MfShare } from '../../core/models/mutual-fund.models';
-import { SectorSegment } from '../../core/models/sector-research.models';
+import { MfCategory, MfGroup, MfShare } from '../../core/mutual-funds/mutual-fund.models';
+import { SectorSegment } from '../../core/sectors/sector-research.models';
 
 const INDIAN = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 const INDIAN_2 = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });

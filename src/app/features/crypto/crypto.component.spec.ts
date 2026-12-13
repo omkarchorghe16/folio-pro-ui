@@ -3,9 +3,9 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { CryptoCatalog } from '../../core/models/crypto.models';
-import { CryptoAnalysisService } from '../../core/services/crypto-analysis.service';
-import { CryptoCatalogService } from '../../core/services/crypto-catalog.service';
+import { CryptoCatalog } from '../../core/crypto/crypto.models';
+import { CryptoAnalysisService } from '../../core/crypto/crypto-analysis.service';
+import { CryptoCatalogService } from '../../core/crypto/crypto-catalog.service';
 import { CryptoComponent } from './crypto.component';
 
 function catalog(): CryptoCatalog {

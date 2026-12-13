@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
-import { WatchlistMarket } from '../../core/models/wealth.models';
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { SectorAllocationCardComponent } from './sector-allocation-card.component';
 import { AllocationBasis, HoldingsState } from './sector-allocation-calculations';
 
@@ -28,15 +28,7 @@ import { AllocationBasis, HoldingsState } from './sector-allocation-calculations
       </div>
     </section>
   `,
-  styles: [`
-    .heading { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:14px; margin:26px 0 14px; }
-    h2 { margin:7px 0 0; font-size:1.2rem; }
-    .basis { display:flex; gap:4px; padding:4px; border:1px solid var(--border); border-radius:8px; background:var(--panel-raised); }
-    .basis button { padding:7px 12px; border:0; border-radius:5px; background:transparent; color:var(--muted); font-size:.74rem; }
-    .basis button[aria-pressed=true] { background:color-mix(in srgb, var(--primary) 22%, transparent); color:var(--text); font-weight:600; }
-    .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-bottom:20px; }
-    @media(max-width:900px) { .cards { grid-template-columns:1fr; } }
-  `],
+  styleUrl: './sector-allocation.component.scss',
 })
 export class SectorAllocationComponent {
   readonly states = input.required<Partial<Record<WatchlistMarket, HoldingsState>>>();

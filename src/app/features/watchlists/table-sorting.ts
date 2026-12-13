@@ -1,5 +1,5 @@
-import { WatchlistItem } from '../../core/models/wealth.models';
-import { toSortableNumber } from './profile-values';
+import { WatchlistItem } from '../../core/portfolio/wealth.models';
+import { toSortableNumber } from './market-data/profile-values';
 
 export type SortDirection = 'asc' | 'desc';
 type SortValue = number | string | null;

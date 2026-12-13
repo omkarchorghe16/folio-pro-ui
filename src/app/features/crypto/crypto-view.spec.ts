@@ -1,4 +1,4 @@
-import { CryptoCoin, CryptoGroup } from '../../core/models/crypto.models';
+import { CryptoCoin, CryptoGroup } from '../../core/crypto/crypto.models';
 import { matchesCoin, viewGroups } from './crypto-view';
 
 const coins = new Map<number, CryptoCoin>([

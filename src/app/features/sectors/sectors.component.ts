@@ -3,11 +3,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, concatMap, map, of, Subject, switchMap } from 'rxjs';
-import { ResearchIndustry, ResearchMarket, ResearchSector } from '../../core/models/sector-research.models';
-import { apiErrorMessage } from '../../core/services/api-error';
-import { FavoriteSectorsService } from '../../core/services/favorite-sectors.service';
-import { SectorOrderService } from '../../core/services/sector-order.service';
-import { SectorResearchService, researchErrorMessage } from '../../core/services/sector-research.service';
+import { ResearchIndustry, ResearchMarket, ResearchSector } from '../../core/sectors/sector-research.models';
+import { apiErrorMessage } from '../../core/http/api-error';
+import { FavoriteSectorsService } from '../../core/sectors/favorite-sectors.service';
+import { SectorOrderService } from '../../core/sectors/sector-order.service';
+import { SectorResearchService, researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
 import { SectorDetailComponent } from './sector-detail.component';
@@ -16,114 +16,13 @@ import { moveWithinGroup, orderSectors } from './sector-order';
 const DRAG_SCROLL_EDGE_PIXELS = 36;
 const DRAG_SCROLL_STEP_PIXELS = 12;
 
-/** Sectors page: the US or India sector list beside the picked sector's AI analysis. Styles: styles.scss. */
+/** Sectors page: the US or India sector list beside the picked sector's AI analysis. Styles: src/styles. */
 @Component({
   selector: 'app-sectors',
   standalone: true,
   imports: [ShellComponent, AddSectorDialogComponent, SectorDetailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <app-shell>
-      <div class="page-shell sectors-page">
-        <div class="page-header">
-          <div><h1>Sectors</h1><p>US and India sectors with saved AI analysis.</p></div>
-          <div role="group" aria-label="Market">
-            @for (option of markets; track option.value) {
-              <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
-                (click)="showMarket(option.value)">{{ option.label }}</button>
-            }
-          </div>
-        </div>
-        <div class="sectors-layout">
-          <nav class="card sector-list" aria-label="Sectors">
-            <input type="search" aria-label="Filter sectors" placeholder="Filter sectors" [value]="filter()"
-              (input)="updateFilter($event)">
-            <button type="button" class="research-button" (click)="isAdding.set(true)">＋ Add sector</button>
-            <div role="status">
-              @if (isLoading()) { <p class="research-note">Loading sectors…</p> }
-              @else if (!error() && !shownSectors().length) { <p class="research-note">No sector matches.</p> }
-            </div>
-            @if (error()) {
-              <p class="research-error" role="alert">{{ error() }}
-                <button type="button" class="research-button" (click)="loadSectors()">Try again</button></p>
-            }
-            @if (favoritesError()) {
-              <p class="research-error" role="alert">{{ favoritesError() }}
-                @if (!favoriteIds()) {
-                  <button type="button" class="research-button" (click)="loadFavorites()">Try again</button>
-                }</p>
-            }
-            @if (customOrder()?.length) {
-              <button type="button" class="research-button" (click)="resetOrder()">Reset to A–Z</button>
-            }
-            <p id="reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to move
-              a sector within its group.</p>
-            <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
-            @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange sectors.</p> }
-            @if (orderError()) {
-              <p class="research-error" role="alert">{{ orderError() }}
-                <button type="button" class="research-button" (click)="retryOrder()">Try again</button></p>
-            }
-            <ul>
-              @for (sector of shownSectors(); track sector.id; let index = $index) {
-                @if (shownFavoriteCount() && (index === 0 || index === shownFavoriteCount())) {
-                  <li class="list-heading">{{ index === 0 ? 'Favorites' : 'Other sectors' }}</li>
-                }
-                <li class="sector-row" [attr.data-row-id]="sector.id" [class.dragging]="sector.id === draggingId()">
-                  <button type="button" class="drag-handle" [attr.data-move-id]="sector.id"
-                    [attr.aria-label]="'Move ' + sector.name" aria-describedby="reorder-help" [disabled]="!canReorder()"
-                    (pointerdown)="startDrag($event, sector)" (keydown)="moveWithKey($event, sector)">⠿</button>
-                  <button type="button" class="favorite-star" [attr.data-sector-id]="sector.id"
-                    [attr.aria-label]="'Favorite ' + sector.name" [attr.aria-pressed]="isFavorite(sector.id)"
-                    [disabled]="!favoriteIds() || savingIds().has(sector.id)" (click)="toggleFavorite(sector)">
-                    {{ isFavorite(sector.id) ? '★' : '☆' }}</button>
-                  <button type="button" class="sector-pick" (click)="select(sector)"
-                    [attr.aria-current]="sector.id === selected()?.id && !selectedIndustry() ? 'true' : null">
-                    <span class="sector-name">{{ sector.name }}</span>
-                  </button>
-                </li>
-                @if (sector.id === selected()?.id) {
-                  <li>
-                    <ul class="industry-list" [attr.aria-label]="'Industries of ' + sector.name">
-                      @for (industry of industries(); track industry.id) {
-                        <li><button type="button" class="sector-pick" (click)="selectedIndustry.set(industry)"
-                          [attr.aria-current]="industry.id === selectedIndustry()?.id ? 'true' : null">
-                          <span class="industry-name">{{ industry.name }}</span>
-                        </button></li>
-                      }
-                      @if (industriesError()) {
-                        <li class="research-error" role="alert">{{ industriesError() }}
-                          <button type="button" class="research-button" (click)="loadIndustries()">Try again</button></li>
-                      } @else {
-                        <li><button type="button" class="research-button" (click)="isAddingIndustry.set(true)">＋ Add industry</button></li>
-                      }
-                    </ul>
-                  </li>
-                }
-              }
-            </ul>
-          </nav>
-          <div class="sector-detail">
-            @for (report of reports(); track report.key) {
-              <app-sector-detail [market]="market()" [sector]="report.sector" [industry]="report.industry"
-                [industryNames]="industryNames()"
-                (openIndustry)="openIndustry($event)" (back)="selectedIndustry.set(null)" />
-            } @empty {
-              <div class="card research-card"><p class="research-note">Pick a sector. A saved analysis opens at once; a
-                sector without one is sent to Gemini, or to Groq if Gemini gives nothing.</p></div>
-            }
-          </div>
-        </div>
-      </div>
-      @if (isAdding()) {
-        <app-add-sector-dialog [market]="market()" (closed)="isAdding.set(false)" (added)="showAdded($event)" />
-      }
-      @if (isAddingIndustry() && selected(); as sector) {
-        <app-add-sector-dialog [market]="market()" [sector]="sector" (closed)="isAddingIndustry.set(false)"
-          (added)="showAddedIndustry($event)" />
-      }
-    </app-shell>
-  `,
+  templateUrl: './sectors.component.html',
 })
 export class SectorsComponent implements OnInit {
   readonly markets: readonly { value: ResearchMarket; label: string }[] = [

@@ -5,14 +5,14 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, finalize, map, of, switchMap, tap, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { currencyOf } from '../../core/models/portfolio-entries.models';
-import { StockHolding, StockHoldingAssetType } from '../../core/models/stock-holdings.models';
-import { WatchlistMarket } from '../../core/models/wealth.models';
-import { apiErrorMessage } from '../../core/services/api-error';
-import { NseSymbolsService } from '../../core/services/nse-symbols.service';
-import { SectorsService } from '../../core/services/sectors.service';
-import { StockHoldingsService } from '../../core/services/stock-holdings.service';
-import { UsSymbolsService } from '../../core/services/us-symbols.service';
+import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
+import { StockHolding, StockHoldingAssetType } from '../../core/portfolio/stock-holdings.models';
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { apiErrorMessage } from '../../core/http/api-error';
+import { NseSymbolsService } from '../../core/market/nse-symbols.service';
+import { SectorsService } from '../../core/sectors/sectors.service';
+import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
+import { UsSymbolsService } from '../../core/market/us-symbols.service';
 import { currencySymbol, parseDecimal } from './dashboard-format';
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -35,93 +35,8 @@ interface SymbolChoice {
   selector: 'app-stock-holding-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <dialog #dialog class="dashboard-dialog narrow" aria-labelledby="holding-dialog-title" (cancel)="requestClose($event)"
-      (keydown.escape)="requestClose($event)" (close)="onNativeClose()">
-      <header class="dialog-header">
-        <div>
-          <span class="eyebrow">{{ market() }} · {{ currency() }}</span>
-          <h2 id="holding-dialog-title">{{ holding() ? 'Edit ' + holding()?.symbol : 'Add stock or ETF' }}</h2>
-        </div>
-        <button type="button" class="dialog-close" aria-label="Close holding dialog" (click)="requestClose()">×</button>
-      </header>
-      <form class="holding-form" (submit)="save($event)" novalidate>
-        @if (choice(); as chosen) {
-          <p class="chosen">
-            <span><strong>{{ chosen.symbol }}</strong> {{ chosen.name }} · {{ chosen.assetType === 'ETF' ? 'ETF' : 'Stock' }}</span>
-            @if (!holding()) { <button type="button" class="secondary-button" (click)="clearChoice()">Change</button> }
-          </p>
-        } @else {
-          <div class="symbol-search">
-            <label>Ticker symbol or company name
-              <input #searchInput type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="symbol-options"
-                [attr.aria-expanded]="isListOpen()" [attr.aria-activedescendant]="isListOpen() && activeIndex() >= 0 ? 'symbol-option-' + activeIndex() : null"
-                [value]="searchText()" (input)="updateSearch($event)" (keydown)="onSearchKey($event)"
-                (focus)="listClosed.set(false)" (blur)="listClosed.set(true)"
-                [placeholder]="market() === 'India' ? 'e.g. RELIANCE or Tata' : 'e.g. AAPL or Apple'">
-            </label>
-            <!-- mousedown is prevented so that the input keeps the focus until the click picks an option. -->
-            <div class="symbol-options" id="symbol-options" role="listbox" aria-label="Matching symbols" [hidden]="!isListOpen()"
-              (mousedown)="$event.preventDefault()">
-              @for (suggestion of suggestions(); track suggestion.symbol; let index = $index) {
-                <div class="symbol-option" role="option" [id]="'symbol-option-' + index" [class.active]="index === activeIndex()"
-                  [attr.aria-selected]="index === activeIndex()" (mouseenter)="activeIndex.set(index)" (click)="choose(suggestion)">
-                  <strong>{{ suggestion.symbol }}</strong>
-                  <small>{{ suggestion.name }} · {{ suggestion.assetType === 'ETF' ? 'ETF' : 'Stock' }}</small>
-                </div>
-              }
-            </div>
-            <p class="dialog-note" role="status">{{ searchStatus() }}</p>
-          </div>
-        }
-        <label>Sector
-          <select (change)="pickSector($event)">
-            <option value="" [selected]="!sector()">No sector</option>
-            @if (suggestedSectors().length) {
-              <optgroup [label]="'Suggested for ' + choice()?.symbol">
-                @for (name of suggestedSectors(); track name) { <option [value]="name" [selected]="name === sector()">{{ name }}</option> }
-              </optgroup>
-            }
-            <optgroup label="All sectors">
-              @for (name of otherSectors(); track name) { <option [value]="name" [selected]="name === sector()">{{ name }}</option> }
-            </optgroup>
-          </select>
-        </label>
-        <p class="dialog-note sector-note" role="status">{{ sectorLookup() }}</p>
-        @if (sectorError()) {
-          <p class="dialog-error" role="status">{{ sectorError() }}
-            <button type="button" class="secondary-button" (click)="loadSectors()">Try again</button></p>
-        }
-        <label>Quantity (optional)
-          <input type="text" inputmode="decimal" autocomplete="off" [value]="quantity()" (input)="quantity.set(textOf($event))">
-        </label>
-        <label>Average buy price per share ({{ currency() }})
-          <span class="money-field"><span aria-hidden="true">{{ symbol() }}</span>
-          <input type="text" inputmode="decimal" autocomplete="off" [value]="averageCost()" (input)="averageCost.set(textOf($event))"></span>
-        </label>
-        <p class="dialog-hint">For several purchases, enter the total quantity and the average price. Without a quantity, value and profit are shown as —.</p>
-        @if (error()) { <p class="dialog-error" role="alert">{{ error() }}</p> }
-        <footer class="dialog-actions">
-          <button type="button" class="secondary-button" (click)="requestClose()">Cancel</button>
-          <button type="submit" class="primary-button" [disabled]="saving() || lookingUpSector()">{{ saving() ? 'Saving…' : 'Save' }}</button>
-        </footer>
-      </form>
-    </dialog>
-  `,
-  styles: [`
-    .holding-form { display:grid; gap:12px; }
-    .holding-form label { display:grid; gap:5px; color:var(--muted); font-size:.72rem; }
-    .chosen { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; font-size:.82rem; }
-    .symbol-search { position:relative; }
-    .symbol-search .dialog-note { margin:6px 0 0; }
-    .symbol-options { position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:2; max-height:240px; padding:5px; overflow:auto; border:1px solid var(--border); border-radius:7px; background:var(--panel-raised); box-shadow:0 12px 30px #000a; }
-    .symbol-search:has(.dialog-note:empty) .dialog-note { display:none; }
-    .sector-note { margin:0; }
-    .sector-note:empty { display:none; }
-    .symbol-option { padding:8px 10px; border-radius:5px; color:var(--text); font-size:.8rem; cursor:pointer; }
-    .symbol-option.active { background:color-mix(in srgb, var(--primary) 22%, transparent); }
-    .symbol-option small { display:block; margin-top:3px; color:var(--muted); font-size:.68rem; }
-  `],
+  templateUrl: './stock-holding-dialog.component.html',
+  styleUrl: './stock-holding-dialog.component.scss',
 })
 export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
   readonly market = input.required<WatchlistMarket>();
