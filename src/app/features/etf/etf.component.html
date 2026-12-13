@@ -15,25 +15,20 @@
           [value]="filter()" (input)="filter.set(textOf($event))">
         <div class="etf-actions" role="group" aria-label="Add, import and export">
           <button type="button" class="research-button" (click)="dialog.set(true)">Add ETF type</button>
-          <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="csvInput.click()"
-            title="Import CSV" aria-label="Import CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></button>
-          <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="exportCsv()"
-            title="Export CSV" aria-label="Export CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg></button>
-          <input #csvInput type="file" hidden accept=".csv,text/csv" aria-label="Choose ETF CSV to import"
-            (change)="importCsv($event)">
+          <app-etf-csv-actions [market]="market()" (notice)="notice.set($event)" (imported)="afterImport($event)" />
         </div>
         <div role="status">
-          @if (isLoading()) { <p class="research-note">Loading ETFs…</p> }
+          @if (store.isLoading()) { <p class="research-note">Loading ETFs…</p> }
           @else if (notice()) { <p class="research-note">{{ notice() }}</p> }
         </div>
-        @if (loadError()) {
-          <p class="research-error" role="alert">{{ loadError() }}
-            <button type="button" class="research-button" (click)="load()">Try again</button></p>
+        @if (store.loadError()) {
+          <p class="research-error" role="alert">{{ store.loadError() }}
+            <button type="button" class="research-button" (click)="store.load()">Try again</button></p>
         }
-        @if (saveError()) { <p class="research-error" role="alert">{{ saveError() }}</p> }
+        @if (store.saveError()) { <p class="research-error" role="alert">{{ store.saveError() }}</p> }
         <p id="etf-reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to
           move it within its list.</p>
-        <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+        <p class="visually-hidden" aria-live="polite">{{ store.announcement() }}</p>
         @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange.</p> }
 
         @if (favoriteViews().length) {
@@ -44,7 +39,7 @@
                 <div class="sector-row">
                   <button type="button" class="favorite-star" [attr.data-type-star]="'f-' + view.group.id"
                     [attr.aria-label]="'Favorite type ' + view.group.name" aria-pressed="true"
-                    (click)="toggleGroupFavorite(view.group)">★</button>
+                    (click)="store.toggleGroupFavorite(view.group)">★</button>
                   <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isFavoriteExpanded(view.group)"
                     (click)="selectFavoriteType(view.group)">
                     <span class="sector-name">{{ isFavoriteExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
@@ -56,8 +51,8 @@
                     @for (etf of view.etfs; track etf.id) {
                       <li class="sector-row">
                         <button type="button" class="favorite-star" [attr.data-star]="'f' + view.group.id + '-' + etf.id"
-                          [attr.aria-label]="'Favorite ' + label(etf)" [attr.aria-pressed]="etf.favorite"
-                          (click)="toggleFavorite(etf)">{{ etf.favorite ? '★' : '☆' }}</button>
+                          [attr.aria-label]="'Favorite ' + store.label(etf)" [attr.aria-pressed]="etf.favorite"
+                          (click)="store.toggleFavorite(etf)">{{ etf.favorite ? '★' : '☆' }}</button>
                         <button type="button" class="sector-pick" (click)="selectEtf(etf.id)"
                           [attr.aria-current]="etf.id === selectedId() ? 'true' : null">
                           <span class="sector-name">{{ etf.symbol }}</span>
@@ -78,14 +73,14 @@
             @for (view of section.views; track view.group.id) {
               <li>
                 <div class="sector-row etf-group-head" [attr.data-group-head]="view.group.id"
-                  [class.dragging]="draggingKey() === 'g' + view.group.id">
+                  [class.dragging]="reorder.draggingKey() === 'g' + view.group.id">
                   <button type="button" class="drag-handle" [attr.data-move-group]="view.group.id"
                     [attr.aria-label]="'Move ' + view.group.name" aria-describedby="etf-reorder-help"
-                    [disabled]="!canReorder()" (pointerdown)="startGroupDrag($event, view.group)"
-                    (keydown)="moveGroupWithKey($event, view.group)">⠿</button>
+                    [disabled]="!canReorder()" (pointerdown)="reorder.startDrag($event, groupRow(view.group))"
+                    (keydown)="reorder.moveWithKey($event, groupRow(view.group))">⠿</button>
                   <button type="button" class="favorite-star" [attr.data-type-star]="view.group.id"
                     [attr.aria-label]="'Favorite type ' + view.group.name" [attr.aria-pressed]="view.group.favorite"
-                    (click)="toggleGroupFavorite(view.group)">{{ view.group.favorite ? '★' : '☆' }}</button>
+                    (click)="store.toggleGroupFavorite(view.group)">{{ view.group.favorite ? '★' : '☆' }}</button>
                   <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isExpanded(view.group)"
                     (click)="selectType(view.group)">
                     <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
@@ -96,14 +91,14 @@
                   <ul class="industry-list">
                     @for (etf of view.etfs; track etf.id) {
                       <li class="sector-row" [attr.data-etf-row]="view.group.id + '-' + etf.id"
-                        [class.dragging]="draggingKey() === 'e' + view.group.id + '-' + etf.id">
+                        [class.dragging]="reorder.draggingKey() === 'e' + view.group.id + '-' + etf.id">
                         <button type="button" class="drag-handle" [attr.data-move-etf]="view.group.id + '-' + etf.id"
-                          [attr.aria-label]="'Move ' + label(etf)" aria-describedby="etf-reorder-help"
-                          [disabled]="!canReorder()" (pointerdown)="startEtfDrag($event, view.group, etf)"
-                          (keydown)="moveEtfWithKey($event, view.group, etf)">⠿</button>
+                          [attr.aria-label]="'Move ' + store.label(etf)" aria-describedby="etf-reorder-help"
+                          [disabled]="!canReorder()" (pointerdown)="reorder.startDrag($event, etfRow(view.group, etf))"
+                          (keydown)="reorder.moveWithKey($event, etfRow(view.group, etf))">⠿</button>
                         <button type="button" class="favorite-star" [attr.data-star]="view.group.id + '-' + etf.id"
-                          [attr.aria-label]="'Favorite ' + label(etf)" [attr.aria-pressed]="etf.favorite"
-                          (click)="toggleFavorite(etf)">{{ etf.favorite ? '★' : '☆' }}</button>
+                          [attr.aria-label]="'Favorite ' + store.label(etf)" [attr.aria-pressed]="etf.favorite"
+                          (click)="store.toggleFavorite(etf)">{{ etf.favorite ? '★' : '☆' }}</button>
                         <button type="button" class="sector-pick" (click)="selectEtf(etf.id)"
                           [attr.aria-current]="etf.id === selectedId() ? 'true' : null">
                           <span class="sector-name">{{ etf.symbol }}</span>
