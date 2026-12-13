@@ -89,11 +89,17 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
 | `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites and sector order in folio-portfolio-api |
 | `/profile`, `/settings` | Profile and settings | mock |
-| `/admin` | Run scheduled jobs and other backend calls on demand | real (8081, 8082) |
+| `/admin` | Edit the AI prompts; run scheduled jobs and other backend calls on demand | real (8081, 8082) |
 
 ### Admin page
 
-Opened from **Admin** in the right-hand rail. **Logs (Grafana)** at the top opens the [dev logs](#logs) in a new tab:
+Opened from **Admin** in the right-hand rail. **AI prompts** at the top has one card per analysis prompt (sector, IPO,
+ETF, ETF type, stock, crypto, mutual fund category and fund). A card opens a popup with the prompt in use, to edit, save
+or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the
+service runs from its sources, to `src/main/resources/research/*-prompt.txt`; the database wins. In Docker and
+Kubernetes only the database is written. Delete removes the saved prompt and puts the file's earlier text back. A change
+applies to new analyses; saved ones change with **Fetch new**. There is no login, so anyone who reaches the app can edit
+the prompts. **Logs (Grafana)** opens the [dev logs](#logs) in a new tab:
 for all apps the whole dashboard, **Errors only**, **Warnings only**, **Normal logs (all lines)**, errors of the last 24
 hours and the last 7 days; the same links for each app (`folio-pro-ui`, `folio-pro-api`, `folio-market-feed-svc`); a
 **Search logs** box for a request ID (`X-Request-ID`) or any text; and the terminal commands (`folio-pro.sh logs …`,

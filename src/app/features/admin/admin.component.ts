@@ -6,6 +6,7 @@ import { ADMIN_ACTIONS, AdminAction, AdminActionGroup } from '../../core/models/
 import { LOG_APPS, LOG_COMMANDS, LOGS_DASHBOARD_URL, LogLinkOptions, logsUrl } from '../../core/models/log-links';
 import { AdminActionResult, AdminActionsService } from '../../core/services/admin-actions.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { AdminPromptsComponent } from './admin-prompts.component';
 
 const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
   { name: 'Scheduled jobs', description: 'Run a scheduled job now, for example when a scheduled run was missed or failed.' },
@@ -13,13 +14,13 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 ];
 
 /**
- * Admin page: links into the dev logs (Grafana, log-links.ts), Swagger links for each backend (API_DOCS), then one card
+ * Admin page: the AI prompt editor (AdminPromptsComponent), links into the dev logs (Grafana, log-links.ts), Swagger links for each backend (API_DOCS), then one card
  * per entry in ADMIN_ACTIONS, each with a Run button and the result of its last run.
  */
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, ShellComponent],
+  imports: [AdminPromptsComponent, CommonModule, ShellComponent],
   // Results arrive in HTTP callbacks, so the view must refresh without OnPush inputs changing.
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
@@ -28,9 +29,11 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
         <div class="page-header">
           <div>
             <h1>Admin</h1>
-            <p>Open the logs and each service's Swagger UI, and trigger scheduled jobs and other backend calls on demand.</p>
+            <p>Edit the AI prompts, open the logs and each service's Swagger UI, and trigger scheduled jobs and other backend calls on demand.</p>
           </div>
         </div>
+
+        <app-admin-prompts />
 
         <section class="admin-group" aria-labelledby="group-logs">
           <div class="group-heading">

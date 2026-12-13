@@ -122,6 +122,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 
 ## Components
 
+- The Admin page's AI prompt editor is `AdminPromptsComponent` with `PromptDialogComponent` (`PromptService`,
+  `/api/prompts` on 8082, in `proxy.conf.json`). The prompts stay the owner's: the app shows and saves what they type.
 
 - Reuse `ShellComponent` for product pages.
 - Load large pages with `loadComponent` (dashboard and watchlists do) to stay within the 500 kB initial budget.

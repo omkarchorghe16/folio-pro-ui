@@ -1,0 +1,156 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
+import {
+  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, input, output, signal,
+  viewChild,
+} from '@angular/core';
+import { PromptDetail, PromptSummary } from '../../core/models/prompt.models';
+import { PromptService } from '../../core/services/prompt.service';
+
+/** Matches the backend's limit on a saved prompt. */
+const MAX_CHARACTERS = 100_000;
+
+/** Popup that shows the prompt in use and saves or deletes it. */
+@Component({
+  selector: 'app-prompt-dialog',
+  standalone: true,
+  imports: [DatePipe, DecimalPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <dialog #dialog class="research-dialog prompt-dialog" aria-labelledby="prompt-dialog-title" (cancel)="requestClose($event)">
+      <h2 id="prompt-dialog-title">{{ summary().title }}</h2>
+      <p>{{ summary().description }}</p>
+      @if (prompt(); as current) {
+        <p class="research-note">
+          @if (current.saved) { Saved in the database on {{ current.updatedAt | date:'medium' }}. }
+          @else { Not saved yet: this is the text of the prompt file. }
+          @switch (current.fileStatus) {
+            @case ('IN_SYNC') { The file {{ current.fileName }} holds the same text. }
+            @case ('DIFFERENT') { The file {{ current.fileName }} differs; analyses use the text below. Save to write it to the file. }
+            @default { No prompt file can be written here, so changes are kept in the database only. }
+          }
+        </p>
+        <form (submit)="save($event)" novalidate>
+          <label for="prompt-content">Prompt</label>
+          <textarea id="prompt-content" spellcheck="false" aria-describedby="prompt-help" [attr.maxlength]="maxCharacters"
+            [value]="content()" (input)="edit($event)" [readOnly]="busy()"></textarea>
+          <p id="prompt-help" class="research-note">
+            {{ content().length | number }} characters. Placeholders filled in for each analysis:
+            <code>{{ current.placeholders.join(' ') }}</code>
+          </p>
+          @if (content().length > current.groqCharacterLimit) {
+            <p class="research-note">Over {{ current.groqCharacterLimit | number }} characters Groq gets only the fixed rules; Gemini gets the whole prompt.</p>
+          }
+          @if (message()) { <p class="research-note" role="status">{{ message() }}</p> }
+          @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+          <footer>
+            @if (current.saved) {
+              <button type="button" class="research-button delete" (click)="remove()" [disabled]="busy()">Delete saved prompt</button>
+            }
+            <button type="button" class="research-button" (click)="requestClose()">Close</button>
+            <button type="submit" class="research-button primary" [disabled]="busy() || !content().trim()">{{ busy() ? 'Working…' : 'Save' }}</button>
+          </footer>
+        </form>
+      } @else {
+        @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+        @else { <p role="status">Loading the prompt…</p> }
+        <footer><button type="button" class="research-button" (click)="requestClose()">Close</button></footer>
+      }
+    </dialog>
+  `,
+  styles: [`
+    .prompt-dialog { width:min(900px,94vw); max-height:92vh; }
+    textarea { width:100%; height:50vh; margin-top:6px; padding:12px; resize:vertical; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); color:var(--text); font:.78rem/1.5 ui-monospace,monospace; }
+    code { overflow-wrap:anywhere; color:var(--text); }
+    footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+    .delete { margin-right:auto; color:var(--negative); }
+  `],
+})
+export class PromptDialogComponent implements OnInit, AfterViewInit {
+  readonly summary = input.required<PromptSummary>();
+  readonly closed = output<void>();
+  /** A prompt was saved or deleted. */
+  readonly changed = output<void>();
+
+  readonly maxCharacters = MAX_CHARACTERS;
+  readonly prompt = signal<PromptDetail | null>(null);
+  readonly content = signal('');
+  readonly busy = signal(false);
+  readonly message = signal('');
+  readonly error = signal('');
+  private readonly edited = computed(() => this.prompt() !== null && this.content().trim() !== this.prompt()!.content);
+
+  private readonly promptService = inject(PromptService);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  ngOnInit(): void {
+    this.promptService.getPrompt(this.summary().key).subscribe({
+      next: (prompt) => this.show(prompt),
+      error: () => this.error.set('The prompt could not be loaded. Check that folio-market-feed-svc (port 8082) is running.'),
+    });
+  }
+
+  ngAfterViewInit(): void {
+    this.dialog().nativeElement.showModal?.();
+  }
+
+  edit(event: Event): void {
+    this.content.set((event.target as HTMLTextAreaElement).value);
+    this.message.set('');
+  }
+
+  save(event: Event): void {
+    event.preventDefault();
+    if (this.busy() || !this.content().trim()) {
+      return;
+    }
+    this.start();
+    this.promptService.savePrompt(this.summary().key, this.content()).subscribe({
+      next: (prompt) => this.finish(prompt, prompt.fileStatus === 'IN_SYNC'
+        ? 'Saved to the database and the prompt file.'
+        : 'Saved to the database. The prompt file was not written.'),
+      error: () => this.fail('The prompt could not be saved.'),
+    });
+  }
+
+  remove(): void {
+    if (this.busy() || !window.confirm(
+      'Delete the saved prompt? Analyses go back to the prompt file, restored to its text from before the first save.')) {
+      return;
+    }
+    this.start();
+    this.promptService.deletePrompt(this.summary().key).subscribe({
+      next: (prompt) => this.finish(prompt, 'Deleted. The text above is now in use.'),
+      error: () => this.fail('The saved prompt could not be deleted.'),
+    });
+  }
+
+  requestClose(event?: Event): void {
+    event?.preventDefault();
+    if (!this.busy() && (!this.edited() || window.confirm('Close without saving your changes?'))) {
+      this.closed.emit();
+    }
+  }
+
+  private show(prompt: PromptDetail): void {
+    this.prompt.set(prompt);
+    this.content.set(prompt.content);
+  }
+
+  private start(): void {
+    this.busy.set(true);
+    this.message.set('');
+    this.error.set('');
+  }
+
+  private finish(prompt: PromptDetail, message: string): void {
+    this.busy.set(false);
+    this.show(prompt);
+    this.message.set(message);
+    this.changed.emit();
+  }
+
+  private fail(message: string): void {
+    this.busy.set(false);
+    this.error.set(message);
+  }
+}
