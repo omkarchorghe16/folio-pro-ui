@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { API_DOCS } from '../../core/models/api-docs';
 import { ADMIN_ACTIONS, AdminAction, AdminActionGroup } from '../../core/models/admin-actions';
+import { LOG_APPS, LOG_COMMANDS, LOGS_DASHBOARD_URL, LogLinkOptions, logsUrl } from '../../core/models/log-links';
 import { AdminActionResult, AdminActionsService } from '../../core/services/admin-actions.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 
@@ -12,8 +13,8 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 ];
 
 /**
- * Admin page: Swagger links for each backend (API_DOCS), then one card per entry in ADMIN_ACTIONS, each with a
- * Run button and the result of its last run.
+ * Admin page: links into the dev logs (Grafana, log-links.ts), Swagger links for each backend (API_DOCS), then one card
+ * per entry in ADMIN_ACTIONS, each with a Run button and the result of its last run.
  */
 @Component({
   selector: 'app-admin',
@@ -27,9 +28,78 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
         <div class="page-header">
           <div>
             <h1>Admin</h1>
-            <p>Open each service's Swagger UI, and trigger scheduled jobs and other backend calls on demand.</p>
+            <p>Open the logs and each service's Swagger UI, and trigger scheduled jobs and other backend calls on demand.</p>
           </div>
         </div>
+
+        <section class="admin-group" aria-labelledby="group-logs">
+          <div class="group-heading">
+            <h2 id="group-logs">Logs (Grafana)</h2>
+            <p>The UI and both APIs in one Grafana dashboard, opened in a new tab. Sign in as <code>admin</code> (password
+              <code>admin</code> unless <code>GRAFANA_ADMIN_PASSWORD</code> is set in <code>.env</code>). Grafana shows the
+              Kubernetes setup (<code>folio-pro.sh start k8s</code>); for Docker Compose use the terminal commands below.</p>
+          </div>
+          <div class="action-grid">
+            <article class="card action-card">
+              <header class="action-header">
+                <div>
+                  <span class="service-badge service-logs">all apps</span>
+                  <h3>All logs and errors</h3>
+                </div>
+                <a class="run-button swagger-button" [href]="logLink({})" target="_blank" rel="noopener noreferrer"
+                  aria-label="Open the logs dashboard of all apps in a new tab">Open logs</a>
+              </header>
+              <p class="action-description">Warnings and errors over time, then the error, warning and full log lines of
+                all three apps for the last hour. Change the time range at the top right (up to 7 days).</p>
+              <nav class="log-links" aria-label="Logs of all apps">
+                <a [href]="logLink({ panel: 'errors' })" target="_blank" rel="noopener noreferrer">Errors only</a>
+                <a [href]="logLink({ panel: 'warnings' })" target="_blank" rel="noopener noreferrer">Warnings only</a>
+                <a [href]="logLink({ panel: 'all' })" target="_blank" rel="noopener noreferrer">Normal logs (all lines)</a>
+                <a [href]="logLink({ panel: 'errors', from: 'now-24h' })" target="_blank" rel="noopener noreferrer">Errors, last 24 hours</a>
+                <a [href]="logLink({ from: 'now-7d' })" target="_blank" rel="noopener noreferrer">Last 7 days</a>
+              </nav>
+              <form class="log-search" (submit)="searchLogs($event, searchInput.value)">
+                <label for="log-search-input">Find a request ID or any text</label>
+                <div>
+                  <input #searchInput id="log-search-input" type="search" placeholder="X-Request-ID, symbol, error text…">
+                  <button type="submit" class="run-button swagger-button">Search logs</button>
+                </div>
+              </form>
+              <dl class="action-meta">
+                <div><dt>Dashboard</dt><dd><code>{{ dashboardUrl }}</code></dd></div>
+              </dl>
+            </article>
+            <article class="card action-card" *ngFor="let item of logApps">
+              <header class="action-header">
+                <div>
+                  <span class="service-badge service-logs">{{ item.app }}</span>
+                  <h3>{{ item.app }} logs</h3>
+                </div>
+                <a class="run-button swagger-button" [href]="logLink({ app: item.app })" target="_blank" rel="noopener noreferrer"
+                  [attr.aria-label]="'Open the logs of ' + item.app + ' in a new tab'">Open logs</a>
+              </header>
+              <p class="action-description">{{ item.description }}</p>
+              <nav class="log-links" [attr.aria-label]="'Logs of ' + item.app">
+                <a [href]="logLink({ app: item.app, panel: 'errors' })" target="_blank" rel="noopener noreferrer">Errors only</a>
+                <a [href]="logLink({ app: item.app, panel: 'warnings' })" target="_blank" rel="noopener noreferrer">Warnings only</a>
+                <a [href]="logLink({ app: item.app, panel: 'all' })" target="_blank" rel="noopener noreferrer">Normal logs (all lines)</a>
+                <a [href]="logLink({ app: item.app, panel: 'errors', from: 'now-24h' })" target="_blank" rel="noopener noreferrer">Errors, last 24 hours</a>
+              </nav>
+            </article>
+            <article class="card action-card">
+              <header class="action-header">
+                <div>
+                  <span class="service-badge service-logs">terminal</span>
+                  <h3>Logs in a terminal</h3>
+                </div>
+              </header>
+              <p class="action-description">Run in the folio-pro-ui folder. Ctrl+C stops following.</p>
+              <dl class="action-meta commands">
+                <div *ngFor="let item of logCommands"><dt>{{ item.label }}</dt><dd><code>{{ item.command }}</code></dd></div>
+              </dl>
+            </article>
+          </div>
+        </section>
 
         <section class="admin-group" aria-labelledby="group-api-docs">
           <div class="group-heading">
@@ -107,6 +177,16 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
     .action-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
     .action-header h3 { margin:8px 0 0; font-size:1rem; }
     .service-badge { display:inline-block; padding:3px 8px; border:1px solid #4b8cff55; border-radius:99px; background:#4b8cff18; color:#9dc0ff; font-size:.66rem; font-weight:600; }
+    .service-badge.service-logs { border-color:#f2ca6355; background:#f2ca6318; color:#f2ca63; }
+    .log-links { display:flex; flex-wrap:wrap; gap:6px; }
+    .log-links a { padding:6px 10px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); color:var(--text); font-size:.74rem; text-decoration:none; }
+    .log-links a:hover { border-color:var(--primary); }
+    .log-search { display:grid; gap:6px; }
+    .log-search label { color:var(--muted); font-size:.72rem; }
+    .log-search div { display:flex; gap:6px; }
+    .log-search input { flex:1; min-width:0; min-height:36px; padding:0 10px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); color:var(--text); }
+    .group-heading code { color:var(--text); font-size:.74rem; }
+    .action-meta.commands div { grid-template-columns:minmax(0,1fr); gap:2px; }
     .service-badge.service-8081 { border-color:#4dd0c455; background:#4dd0c418; color:#4dd0c4; }
     .run-button { flex-shrink:0; min-height:36px; padding:0 14px; border:1px solid var(--positive); border-radius:6px; background:var(--positive); color:#0f2a1e; font-size:.76rem; font-weight:700; white-space:nowrap; }
     .run-button:hover:not(:disabled) { background:#46d196; border-color:#46d196; }
@@ -134,6 +214,9 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 export class AdminComponent implements OnDestroy {
   readonly groups = GROUPS;
   readonly apiDocs = API_DOCS;
+  readonly logApps = LOG_APPS;
+  readonly logCommands = LOG_COMMANDS;
+  readonly dashboardUrl = LOGS_DASHBOARD_URL;
   results: Record<string, AdminActionResult> = {};
   private readonly running = new Set<string>();
   private readonly subscriptions = new Subscription();
@@ -160,6 +243,16 @@ export class AdminComponent implements OnDestroy {
         console.error(`[Admin] ${action.name} failed`, result);
       }
     }));
+  }
+
+  logLink(options: LogLinkOptions): string {
+    return logsUrl(options);
+  }
+
+  /** Opens the logs of all apps, every panel filtered by the text. */
+  searchLogs(event: Event, text: string): void {
+    event.preventDefault();
+    window.open(logsUrl({ search: text, from: 'now-24h' }), '_blank', 'noopener');
   }
 
   /** Shows 8081 URLs without the host so both services read the same way. */

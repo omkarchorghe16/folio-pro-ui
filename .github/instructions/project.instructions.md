@@ -57,6 +57,9 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   (`CryptoAnalysisService`, `/api/crypto/analysis` on 8082, in `proxy.conf.json`), built like `EtfTypeAnalysisComponent` but with
   a `kind` of `COIN` (found by ticker) or `GROUP` (found by name); `selectedGroupId` and `selectedCoinId` replace each other.
   Its prompt (`crypto-analysis-prompt.txt`) is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
+- Admin page logs links (`core/models/log-links.ts`, `environment.logsBaseUrl`): they use the Grafana dashboard's uid
+  `folio-logs`, its `app` and `search` variables and its panel ids (2 Errors, 3 Warnings, 4 All logs). Change them together
+  with `k8s/logging/folio-logs-dashboard.json`.
 - Mutual Funds page (`features/mutual-funds`, India only): the catalog comes from folio-market-feed-svc
   (`MutualFundService`, `/api/mutual-funds` on 8082, in `proxy.conf.json`), which copies it from Groww's internal API into its own
   `mf_*` tables; the UI never calls Groww. Favorites and order are in folio-portfolio-api (`MutualFundPreferencesService`,

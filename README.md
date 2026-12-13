@@ -39,7 +39,8 @@ bash scripts/folio-pro.sh start k8s
 
 ## Logs
 
-**[Open the dev logs](http://localhost:3000/d/folio-logs)** — the UI and both APIs on one page (Kubernetes setup).
+**[Open the dev logs](http://localhost:3000/d/folio-logs)** — the UI and both APIs on one page (Kubernetes setup). The
+**Admin** page links to it too, with ready-made links for errors only, warnings only, all lines and each app, and a search box.
 
 Sign in as `admin` with the password `admin`. If Grafana asks for a new password, choose **Skip**; a password changed
 in Grafana is overwritten by the next deploy. To use another one, set `GRAFANA_ADMIN_PASSWORD` in the git-ignored
@@ -92,7 +93,13 @@ These terminal commands show only the running pods' logs; the log page keeps old
 
 ### Admin page
 
-Opened from **Admin** in the right-hand rail. **API documentation** at the top links each service's Swagger UI
+Opened from **Admin** in the right-hand rail. **Logs (Grafana)** at the top opens the [dev logs](#logs) in a new tab:
+for all apps the whole dashboard, **Errors only**, **Warnings only**, **Normal logs (all lines)**, errors of the last 24
+hours and the last 7 days; the same links for each app (`folio-pro-ui`, `folio-pro-api`, `folio-market-feed-svc`); a
+**Search logs** box for a request ID (`X-Request-ID`) or any text; and the terminal commands (`folio-pro.sh logs …`,
+also for Docker Compose, whose logs Grafana does not collect). The links are built in `src/app/core/models/log-links.ts`
+from `environment.logsBaseUrl` (`http://localhost:3000`) and the dashboard's `app` and `search` variables and panel ids
+(`k8s/logging/folio-logs-dashboard.json`); keep them in step. **API documentation** below links each service's Swagger UI
 (`http://localhost:8081/swagger-ui.html`, `http://localhost:8082/swagger-ui.html`) and OpenAPI JSON
 (`/v3/api-docs`). They open in a new tab on the service's own host, not through the dev proxy, so "Try it out"
 sends requests straight to that service. The links are in `API_DOCS` (`src/app/core/models/api-docs.ts`) and
@@ -101,7 +108,8 @@ use `environment.apiBaseUrl` and `environment.marketFeedDocsBaseUrl`.
 Below that, each card runs one backend call and shows the HTTP status, time
 and response body. Scheduled jobs (all in folio-market-feed-svc; folio-portfolio-api has none): daily news
 digest (`POST /api/digest/run`, asks for confirmation), NSE symbol sync (`POST /api/india/nse/sync`), US symbol
-sync (`POST /api/us/nasdaq/sync`). Other actions: health checks for both services. To add a call, add an entry
+sync (`POST /api/us/nasdaq/sync`), mutual fund sync from Groww (`POST /api/mutual-funds/sync`, asks for
+confirmation). Other actions: mutual fund sync status, health checks for both services. To add a call, add an entry
 to `ADMIN_ACTIONS` in `src/app/core/models/admin-actions.ts` (and its path prefix to `proxy.conf.json` if it
 is a new 8082 path).
 
