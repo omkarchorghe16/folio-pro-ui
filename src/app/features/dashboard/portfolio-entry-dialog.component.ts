@@ -5,41 +5,19 @@ import {
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import {
-  PortfolioAssetType, PortfolioEntry, PortfolioMonth, PortfolioSubAssetType, currencyOf,
-} from '../../core/portfolio/portfolio-entries.models';
+import { PortfolioMonth, currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.service';
 import { DeleteButtonComponent } from '../../shared/components/delete-button/delete-button.component';
-import { currencySymbol, currentMonth, formatMoney, formatSignedMoney, gainClass, parseDecimal } from './dashboard-format';
+import { currencySymbol, currentMonth, formatMoney, formatSignedMoney, gainClass } from './dashboard-format';
+import {
+  AmountField, AmountRow, Amounts, AssetRow, RowField, addUp, allRows, amountsByCode, deleteSavedRow, findProblem,
+  hasBothAmounts, isBlank, isSummed, isTuckedAway, nameError, newRow, parseAmount, replaceRow, setField, toRows,
+  toSaveRequest, toggleHiddenRow, withNewSubAsset, withoutSubAsset,
+} from './portfolio-entry-rows';
 
-const MAX_INTEGER_DIGITS = 13;
-const MAX_FRACTION_DIGITS = 2;
 const MAX_NAME_LENGTH = 60;
-
-type AmountField = 'invested' | 'value';
-type RowField = 'name' | AmountField;
-
-/** One asset type or sub asset type as typed; both amounts blank means not held. */
-interface AmountRow {
-  code: string;
-  name: string;
-  /** Name in the database; empty for one that is not saved yet. */
-  savedName: string;
-  /** Hidden ones keep the amounts of past months but are not filled in again. */
-  hidden: boolean;
-  savedHidden: boolean;
-  /** Hidden with its amounts cleared by the delete icon; takes effect with the next save. */
-  deleted: boolean;
-  invested: string;
-  value: string;
-}
-
-/** An asset type with its many sub asset types. Its amounts are its own or the sum of the sub asset types. */
-interface AssetRow extends AmountRow {
-  subs: AmountRow[];
-}
 
 /** Edits one country's current amounts. The backend stores them as the current calendar month; earlier months stay as they are. */
 @Component({
@@ -79,7 +57,7 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     const listed = this.rows().filter((row) => !this.isTuckedAway(row));
     return this.rows().length - listed.length + listed.flatMap((row) => row.subs).filter((sub) => this.isTuckedAway(sub)).length;
   });
-  readonly totals = computed(() => addUp(this.rows().flatMap((row) => [row, ...row.subs])));
+  readonly totals = computed(() => addUp(allRows(this.rows())));
 
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly portfolioEntriesService = inject(PortfolioEntriesService);
@@ -87,7 +65,7 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
   /** yyyy-MM, fixed while the dialog is open so that it saves the month it loaded. */
   private readonly month = currentMonth();
   /** Amounts as loaded, by code. */
-  private loadedAmounts = new Map<string, { invested: string; value: string }>();
+  private loadedAmounts = new Map<string, Amounts>();
   private loadedRows = '';
   private loadSubscription?: Subscription;
   private focusPending = true;
@@ -122,8 +100,7 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
 
   updateRow(code: string, field: RowField, event: Event): void {
     const text = (event.target as HTMLInputElement).value;
-    const update = <T extends AmountRow>(row: T): T => row.code === code ? { ...row, [field]: text } : row;
-    this.rows.update((rows) => rows.map((row) => ({ ...update(row), subs: row.subs.map(update) })));
+    this.rows.update((rows) => setField(rows, code, field, text));
   }
 
   /** Adds an empty row; it is stored with the next save. */
@@ -133,10 +110,9 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     this.focusName(row.code);
   }
 
-  /** Amounts the asset type has of its own move to the new sub asset type, so that nothing is lost or counted twice. */
   addSubAssetType(row: AssetRow): void {
-    const sub = { ...newRow('SUB'), invested: row.invested, value: row.value };
-    this.replaceRow({ ...row, invested: '', value: '', subs: [...row.subs, sub] });
+    const sub = newRow('SUB');
+    this.rows.update((rows) => replaceRow(rows, withNewSubAsset(row, sub)));
     this.focusName(sub.code);
   }
 
@@ -154,67 +130,40 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
       if (!window.confirm(`Delete ${item.savedName}${subs}? Amounts are removed when you save.`)) {
         return;
       }
-      const clear = <T extends AmountRow>(row: T): T => ({ ...row, invested: '', value: '' });
-      const remove = <T extends AmountRow>(row: T): T =>
-        ({ ...clear(row), name: row.savedName, hidden: true, deleted: true });
-      this.rows.update((rows) => rows.map((row) => row.code === item.code
-        // Sub asset types that were never saved go with it.
-        ? { ...remove(row), subs: row.subs.filter((sub) => sub.savedName).map(clear) }
-        : { ...row, subs: row.subs.map((sub) => sub.code === item.code ? remove(sub) : sub) }));
+      this.rows.update((rows) => deleteSavedRow(rows, item.code));
       this.notice.set(`Deleted ${item.savedName}. Save to apply.`);
     }
     // The button that had the focus is gone.
     document.getElementById('entry-add-asset-type')?.focus({ preventScroll: true });
   }
 
-  /** Only for one that is not saved yet. The last amounts go back to the asset type. */
   removeSubAssetType(row: AssetRow, sub: AmountRow): void {
-    const subs = row.subs.filter((other) => other.code !== sub.code);
-    const takesBack = isBlank(row) && subs.every(isBlank);
-    this.replaceRow({ ...row, subs, ...(takesBack ? { invested: sub.invested, value: sub.value } : {}) });
+    this.rows.update((rows) => replaceRow(rows, withoutSubAsset(row, sub)));
   }
 
   visibleSubs(row: AssetRow): AmountRow[] {
     return row.subs.filter((sub) => this.showHidden() || !this.isTuckedAway(sub));
   }
 
-  /**
-   * Takes effect with the next save. Amounts of a saved month stay. In a month that is not saved yet they are only
-   * suggestions, so hiding clears them and showing brings them back. Showing also undoes a delete that is not saved yet.
-   */
+  /** Takes effect with the next save. */
   toggleHidden(item: AmountRow): void {
-    const hidden = !item.hidden;
-    const toggle = <T extends AmountRow>(row: T): T => ({ ...row, hidden, deleted: false });
-    const withAmounts = <T extends AmountRow>(row: T, isAffected: boolean): T => {
-      if (!isAffected || (this.monthIsSaved() && !item.deleted)) {
-        return row;
-      }
-      return { ...row, ...(hidden ? { invested: '', value: '' } : this.loadedAmounts.get(row.code)) };
-    };
-    this.rows.update((rows) => rows.map((row) => {
-      const isRow = row.code === item.code;
-      const changed = withAmounts(isRow ? toggle(row) : row, isRow);
-      return {
-        ...changed,
-        subs: row.subs.map((sub) => {
-          const isSub = sub.code === item.code;
-          return withAmounts(isSub ? toggle(sub) : sub, isSub || (isRow && !sub.deleted && (item.deleted || !sub.hidden)));
-        }),
-      };
-    }));
+    this.rows.update((rows) => toggleHiddenRow(rows, item, this.monthIsSaved(), this.loadedAmounts));
   }
 
-  /** Whether the amounts shown are the total of the sub asset types. */
   isSummed(row: AssetRow): boolean {
-    return isBlank(row) && row.subs.some((sub) => !isBlank(sub));
+    return isSummed(row);
   }
 
   sumOf(row: AssetRow): { invested: number; value: number } {
     return addUp(row.subs);
   }
 
+  isTuckedAway(row: AmountRow): boolean {
+    return isTuckedAway(row, this.loadedAmounts.get(row.code));
+  }
+
   isNameInvalid(row: AmountRow): boolean {
-    return this.showErrors() && this.nameError(row) !== '';
+    return this.showErrors() && nameError(this.rows(), row) !== '';
   }
 
   /** An entered amount must be a number, and one filled field needs the other. */
@@ -222,7 +171,7 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     if (!this.showErrors() || isBlank(row)) {
       return false;
     }
-    return parseAmount(row[field]) === null || this.hasBothAmounts(row);
+    return parseAmount(row[field]) === null || hasBothAmounts(this.rows(), row);
   }
 
   save(event: Event): void {
@@ -232,34 +181,13 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     }
     this.error.set('');
     this.showErrors.set(true);
-    const allRows = this.rows().flatMap((row) => [row, ...row.subs]);
-    const misnamed = allRows.find((row) => this.nameError(row));
-    if (misnamed) {
-      this.showError(this.nameError(misnamed), this.inputId(misnamed.code, 'name'));
+    const problem = findProblem(this.rows());
+    if (problem) {
+      this.showError(problem.message, this.inputId(problem.code, problem.field));
       return;
     }
-    const doubled = this.rows().find((row) => this.hasBothAmounts(row));
-    if (doubled) {
-      this.showError(`${doubled.name} has amounts of its own and of its sub asset types. Clear one of them.`,
-        this.inputId(doubled.code, 'invested'));
-      return;
-    }
-    const invalid = allRows.find((row) => !isBlank(row)
-      && (parseAmount(row.invested) === null || parseAmount(row.value) === null));
-    if (invalid) {
-      this.showError(`${invalid.name}: enter both amounts as numbers of 0 or more, with at most two decimals.`,
-        this.inputId(invalid.code, parseAmount(invalid.invested) === null ? 'invested' : 'value'));
-      return;
-    }
-    const assetTypes: PortfolioAssetType[] = this.rows().filter(isChanged)
-      .map((row) => ({ assetType: row.code, name: row.name.trim(), hidden: row.hidden }));
-    const subAssetTypes: PortfolioSubAssetType[] = this.rows().flatMap((row) => row.subs.filter(isChanged)
-      .map((sub) => ({ subAssetType: sub.code, assetType: row.code, name: sub.name.trim(), hidden: sub.hidden })));
-    const entries: PortfolioEntry[] = this.rows().flatMap((row) => [
-      ...toAmounts(row).map((amounts) => ({ assetType: row.code, ...amounts })),
-      ...row.subs.flatMap((sub) =>
-        toAmounts(sub).map((amounts) => ({ assetType: row.code, subAssetType: sub.code, ...amounts }))),
-    ]);
+    const request = toSaveRequest(this.rows());
+    const { entries, assetTypes, subAssetTypes } = request;
     if (!entries.length && !assetTypes.length && !subAssetTypes.length && !this.monthIsSaved()) {
       this.error.set('Enter at least one asset.');
       return;
@@ -270,7 +198,7 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     }
     this.saving.set(true);
     this.portfolioEntriesService.saveMonth(
-      environment.currentUserId, this.market(), this.month, { entries, assetTypes, subAssetTypes },
+      environment.currentUserId, this.market(), this.month, request,
     ).subscribe({
       next: () => this.saved.emit(),
       error: (error: unknown) => {
@@ -294,42 +222,6 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     if (!this.saving() && this.confirmDiscard()) {
       this.closed.emit();
     }
-  }
-
-  /** Empty when the name is fine. An untouched new row is ignored when saving. */
-  private nameError(row: AmountRow): string {
-    const assetRow = this.rows().find((candidate) => candidate.code === row.code);
-    const parent = this.rows().find((candidate) => candidate.subs.some((sub) => sub.code === row.code));
-    const kind = parent ? 'sub asset type' : 'asset type';
-    const name = normalizedName(row);
-    if (!name) {
-      const isUsed = row.savedName || !isBlank(row)
-        || assetRow?.subs.some((sub) => normalizedName(sub) || !isBlank(sub));
-      return isUsed ? `Every ${kind} needs a name.` : '';
-    }
-    const siblings: AmountRow[] = parent ? parent.subs : this.rows();
-    return siblings.some((other) => other.code !== row.code && normalizedName(other) === name)
-      ? `There is more than one ${kind} named ${row.name.trim()}${parent ? ` in ${parent.name.trim()}` : ''}`
-        + `${siblings.some((other) => other.hidden && normalizedName(other) === name) ? ' (one is hidden)' : ''}.` : '';
-  }
-
-  /** Deleted, or hidden in the database and without amounts; one loaded with amounts stays listed while they are retyped. */
-  isTuckedAway(row: AmountRow): boolean {
-    if (row.deleted) {
-      return true;
-    }
-    const loaded = this.loadedAmounts.get(row.code);
-    return row.hidden && row.savedHidden && isBlank(row) && !loaded?.invested && !loaded?.value;
-  }
-
-  /** An asset type may have its own amounts or amounts of sub asset types, not both. */
-  private hasBothAmounts(row: AmountRow): boolean {
-    const assetRow = this.rows().find((candidate) => candidate.code === row.code);
-    return !!assetRow && !isBlank(assetRow) && assetRow.subs.some((sub) => !isBlank(sub));
-  }
-
-  private replaceRow(changed: AssetRow): void {
-    this.rows.update((rows) => rows.map((row) => row.code === changed.code ? changed : row));
   }
 
   private focusName(code: string): void {
@@ -386,27 +278,8 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
   }
 
   private setRows(month: PortfolioMonth): void {
-    const entriesByCode = new Map(month.entries.map((entry) => [entry.subAssetType ?? entry.assetType, entry]));
-    const toRow = (code: string, name: string, hidden: boolean): AmountRow => {
-      const entry = entriesByCode.get(code);
-      return {
-        code,
-        name,
-        savedName: name,
-        hidden,
-        savedHidden: hidden,
-        deleted: false,
-        invested: entry ? String(entry.investedAmount) : '',
-        value: entry ? String(entry.currentValue) : '',
-      };
-    };
-    const rows: AssetRow[] = month.assetTypes.map(({ assetType, name, hidden }) => ({
-      ...toRow(assetType, name, hidden),
-      subs: month.subAssetTypes.filter((sub) => sub.assetType === assetType)
-        .map((sub) => toRow(sub.subAssetType, sub.name, sub.hidden)),
-    }));
-    this.loadedAmounts = new Map(rows.flatMap((row) => [row, ...row.subs])
-      .map((row) => [row.code, { invested: row.invested, value: row.value }]));
+    const rows = toRows(month);
+    this.loadedAmounts = amountsByCode(rows);
     this.loadedRows = JSON.stringify(rows);
     this.rows.set(rows);
   }
@@ -425,41 +298,4 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
       setTimeout(() => document.getElementById(this.inputId(code, 'invested'))?.focus());
     }
   }
-}
-
-/** The client picks the code, so that a repeated save does not add the row twice. */
-function newRow(prefix: 'CUSTOM' | 'SUB'): AmountRow {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  const digits = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
-  return { code: `${prefix}_${digits}`, name: '', savedName: '', hidden: false, savedHidden: false, deleted: false, invested: '', value: '' };
-}
-
-function addUp(rows: readonly AmountRow[]): { invested: number; value: number } {
-  return {
-    invested: rows.reduce((sum, row) => sum + (parseAmount(row.invested) ?? 0), 0),
-    value: rows.reduce((sum, row) => sum + (parseAmount(row.value) ?? 0), 0),
-  };
-}
-
-/** No amounts for a blank row, else one. Call only after both amounts were checked. */
-function toAmounts(row: AmountRow): { investedAmount: number; currentValue: number }[] {
-  const investedAmount = parseAmount(row.invested);
-  const currentValue = parseAmount(row.value);
-  return investedAmount === null || currentValue === null ? [] : [{ investedAmount, currentValue }];
-}
-
-function isChanged(row: AmountRow): boolean {
-  return row.name.trim() !== row.savedName || row.hidden !== row.savedHidden;
-}
-
-function normalizedName(row: AmountRow): string {
-  return row.name.trim().toLowerCase();
-}
-
-function parseAmount(text: string): number | null {
-  return parseDecimal(text, MAX_INTEGER_DIGITS, MAX_FRACTION_DIGITS);
-}
-
-function isBlank(row: AmountRow): boolean {
-  return !row.invested.trim() && !row.value.trim();
 }
