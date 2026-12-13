@@ -17,6 +17,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
           <a routerLink="/ipo" routerLinkActive="active">IPO</a>
           <a routerLink="/etfs" routerLinkActive="active">ETFs</a>
           <a routerLink="/crypto" routerLinkActive="active">Crypto</a>
+          <a routerLink="/mutual-funds" routerLinkActive="active">Mutual Funds</a>
           <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a>
           <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a>
         </nav>

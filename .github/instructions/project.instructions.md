@@ -57,7 +57,16 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   (`CryptoAnalysisService`, `/api/crypto/analysis` on 8082, in `proxy.conf.json`), built like `EtfTypeAnalysisComponent` but with
   a `kind` of `COIN` (found by ticker) or `GROUP` (found by name); `selectedGroupId` and `selectedCoinId` replace each other.
   Its prompt (`crypto-analysis-prompt.txt`) is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
-- AI analysis waits (Sectors, IPO, ETF types, ETFs and Crypto): show `AiProgressComponent` (`features/sectors/ai-progress.component.ts`)
+- Mutual Funds page (`features/mutual-funds`, India only): the catalog comes from folio-market-feed-svc
+  (`MutualFundService`, `/api/mutual-funds` on 8082, in `proxy.conf.json`), which copies it from Groww's internal API into its own
+  `mf_*` tables; the UI never calls Groww. Favorites and order are in folio-portfolio-api (`MutualFundPreferencesService`,
+  `mutual_fund_favorites` and `mutual_fund_orders`, V23), keyed by scheme code and category key (`equity-flexi-cap`). It reuses the
+  Sectors layout, `etf-drag.ts` (generic over the id type), `etf-view.ts` and `DonutChartComponent`; its helpers are in
+  `mf-view.ts`. `MfSyncStatusComponent` must keep explaining a Groww 429 pause (`pausedUntil`): the backend never retries a 429
+  and refuses syncs until the pause ends, so the page must not offer a way around it. Keep "Data as of" and the market-risk
+  disclaimer on every view. The analysis prompts (`mf-category-analysis-prompt.txt`, `mf-fund-analysis-prompt.txt`) are the
+  owner's files in folio-market-feed-svc.
+- AI analysis waits (Sectors, IPO, ETF types, ETFs, Crypto and Mutual Funds): show `AiProgressComponent` (`features/sectors/ai-progress.component.ts`)
   while the saved analysis loads, while the request is sent (`requesting`) and while a provider writes (`pending`), and keep the
   provider buttons disabled meanwhile (`busy`).
 - Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.

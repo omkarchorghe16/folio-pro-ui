@@ -1,13 +1,13 @@
 const EDGE_PIXELS = 36;
 const STEP_PIXELS = 12;
 
-export interface PointerDrag {
+export interface PointerDrag<T = number> {
   event: PointerEvent;
   /** The row being dragged. */
-  id: number;
+  id: T;
   /** Every row of the list the row can move within, top to bottom. */
-  ids: () => number[];
-  rowOf: (id: number) => Element | null;
+  ids: () => T[];
+  rowOf: (id: T) => Element | null;
   moveTo: (place: number) => void;
   /** The list that scrolls while the pointer is near its top or bottom edge. */
   scrollBox: () => HTMLElement | null;
@@ -19,7 +19,7 @@ export interface PointerDrag {
  * Drags a row by pointer: the row goes before the first other row whose middle is above the pointer. Escape or a
  * cancelled pointer puts it back. Returns the function that ends the drag.
  */
-export function startPointerDrag(drag: PointerDrag): (keep: boolean) => void {
+export function startPointerDrag<T = number>(drag: PointerDrag<T>): (keep: boolean) => void {
   // Keeps the page from selecting text or scrolling under the pointer.
   drag.event.preventDefault();
   let ended = false;

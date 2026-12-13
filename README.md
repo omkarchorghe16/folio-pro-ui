@@ -3,7 +3,7 @@
 Angular 22 front end for a personal wealth and market-research workspace: a dark, charcoal UI with blue
 highlights and warm-yellow accents.
 
-The **dashboard**, the **Portfolio** page, the **Sectors**, **ETFs** and **Crypto** pages and the **US and India watchlist pages** use real backend data. Every other screen
+The **dashboard**, the **Portfolio** page, the **Sectors**, **ETFs**, **Crypto** and **Mutual Funds** pages and the **US and India watchlist pages** use real backend data. Every other screen
 (stock screener, IPO, profile, settings) still shows mock data from
 `core/services/wealth.service.ts`. Login is a UI prototype only; there is no authentication, and every
 backend call acts as user `1`. Nothing on any screen is investment advice.
@@ -81,6 +81,7 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/stocks` | Stock screener | mock |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved Gemini and Groq analyses from folio-market-feed-svc |
+| `/mutual-funds` | **Mutual Funds** (India): every fund Groww lists by type and category, top funds and fund houses, each fund's details, and AI analysis of a category or a fund | live: folio-market-feed-svc's own tables `mf_*` (synced from Groww's internal API; `/api/mutual-funds`) + favorites and order in folio-portfolio-api (`mutual_fund_*`, V23) |
 | `/etfs` | **ETFs**: US and India ETFs grouped by type, with AI analysis of a type or a single ETF (Gemini or Groq, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved Gemini and Groq analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
 | `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
@@ -276,6 +277,22 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   and `/ipo-order/{us|india}`, V19), by the IPO's id, so they apply in every status tab. Without a saved order the list is
   by date. The order cannot be changed while a text filter is typed or while a status failed to load, and **Reset to date
   order** removes it.
+- **Mutual Funds** (`/mutual-funds`, **Mutual Funds** in the top bar) is India only and laid out like the Crypto page. On the
+  left: a filter (category or type name), **Top funds and fund houses** (the landing view), the user's **favorite categories**
+  and **favorite funds**, then the **fund types** (Equity, Debt, Hybrid, Commodities, Other), each opening its **categories**,
+  each opening its funds (largest first, or in the user's order). Categories (within their type) and funds (within their
+  category) have a **drag handle** (or the arrow keys, Home and End) and a **star**; order and favorites are saved at once in
+  folio-portfolio-api (V23). The main area shows: the **landing view** (favorite funds, top 10 funds by size, top 10 fund houses;
+  a fund house opens a table of its funds); a **category** (its fund table with search, fund house filter, sort by size, 1/3/5
+  year return, expense ratio or name, 25 per page, then its **AI analysis**); or a **fund** (NAV, size, expense ratio, returns
+  against the category average with rank, risk ratios, exit load, minimum SIP and lumpsum, lock-in, benchmark, managers, fund
+  house, Direct and Regular plans, asset and sector allocation donuts added up from the holdings, the holdings table, then its
+  **AI analysis**; **Back** returns). The AI analyses work like the ETF ones (Gemini or Groq, Listen, Fetch new) and their prompt
+  carries the fund's own saved figures. Every view ends with "Data as of" and the market-risk disclaimer. The data is copied
+  from Groww into folio-market-feed-svc's database by a background sync (list daily, details weekly; the page never calls
+  Groww). A line on top says when a sync is running, when no funds are saved yet, and, after Groww answers **429**, that syncs
+  are paused and until when, so nobody starts one that would be refused (a 429 is never retried). The first sync starts by
+  itself when the catalog is empty, or from **Admin → Mutual fund sync (Groww)**; it takes about an hour.
 - **Crypto** (`/crypto`, **Crypto** in the top bar) is US only and laid out like the ETFs page: on the left a filter (coin symbol or
   name, group name), the user's **favorite groups** (each opens to show all its coins), then the **coin groups** (Layer 1 blockchains, DeFi, Stablecoins, Meme
   coins…), each a menu that opens its coins. Every group and coin has a **drag handle** (or the up and down arrow keys, Home and
@@ -351,7 +368,7 @@ To start PostgreSQL automatically at login, turn on **postgres** once under **Sy
 & Extensions → Allow in the Background**. While it is off, macOS does not start the database after a restart.
 
 `npm start` runs `ng serve --proxy-config proxy.conf.json`. The proxy forwards `/api/research`, `/api/market`, `/api/fmp`, `/api/us`,
-`/api/digest` and `/api/india` to port 8082; watchlist calls go straight to `environment.apiBaseUrl`
+`/api/digest`, `/api/india`, `/api/mutual-funds` and the other 8082 prefixes in `proxy.conf.json` to port 8082; watchlist calls go straight to `environment.apiBaseUrl`
 (`http://localhost:8081`) and sector calls to `environment.marketFeedBaseUrl` (`http://localhost:8082`).
 
 **Restart after configuration changes.** `ng serve` reads `proxy.conf.json` only at startup, Flyway
@@ -577,17 +594,21 @@ src/
       ipo-preferences.service.ts               favorite IPOs and the user's order of the IPO list (8081)
       etf-catalog.service.ts                   ETF groups, ETFs, order, favorites and CSV of the ETF page (8081)
       etf-analysis.service.ts                  AI analysis of a single ETF (8082, /api/etfs)
+      mutual-fund.service.ts                   mutual fund catalog and sync status (8082, /api/mutual-funds)
+      mutual-fund-analysis.service.ts          AI analysis of a mutual fund category or fund (8082)
+      mutual-fund-preferences.service.ts       favorite mutual funds and categories, and their order (8081)
       sector-research.service.ts               sector research lists and AI analyses (8082)
       sectors.service.ts                       sector lists (8082) and the sectors of a stock
       holding-prices.service.ts                prices of holdings from the combined market data (8082)
       wealth.service.ts                        mock data for the other screens
     features/             one standalone component per screen
       sectors/            sector list, one sector's analysis, its charts and the add dialog
+      mutual-funds/       Mutual Funds page: fund table, fund detail, landing view, sync status, AI analysis, mf-view helpers
       watchlists/         watchlists.component.ts with its logic in separate, tested files: watchlist-columns,
                           table-sorting, research-links, profile-values, us-market-data, india-market-data, market-row-cells,
                           stored-favorites
     shared/components/    ShellComponent (top nav + rail), auth shell, metric card
-proxy.conf.json           dev-server proxy for /api/research, /api/market, /api/fmp, /api/us, /api/digest and /api/india
+proxy.conf.json           dev-server proxy for the folio-market-feed-svc (8082) path prefixes
 Dockerfile                UI image: Angular production build served by nginx
 docker/nginx.conf.template  nginx routing for the image (replaces proxy.conf.json in containers)
 compose.yaml              UI + both backends in Docker (includes the backends' compose files)

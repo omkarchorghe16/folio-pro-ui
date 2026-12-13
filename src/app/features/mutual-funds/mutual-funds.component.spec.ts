@@ -1,0 +1,221 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { NEVER, of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { MfFundDetail, MfFundRow, MfGroups, MfPreferences, MfSyncStatus } from '../../core/models/mutual-fund.models';
+import { MutualFundAnalysisService } from '../../core/services/mutual-fund-analysis.service';
+import { MutualFundPreferencesService } from '../../core/services/mutual-fund-preferences.service';
+import { MutualFundService } from '../../core/services/mutual-fund.service';
+import { MutualFundsComponent } from './mutual-funds.component';
+
+const category = (key: string, group: string, name: string, fundCount = 2) =>
+  ({ key, group, name, helperText: null, fundCount, aumCrore: 1000 });
+
+function groups(): MfGroups {
+  return {
+    groups: [
+      { name: 'Equity', fundCount: 4, categories: [category('equity-flexi-cap', 'Equity', 'Flexi Cap'),
+        category('equity-large-cap', 'Equity', 'Large Cap')] },
+      { name: 'Debt', fundCount: 1, categories: [category('debt-liquid', 'Debt', 'Liquid', 1)] },
+    ],
+    fundCount: 5,
+    dataAsOf: '2026-12-11',
+  };
+}
+
+const row = (schemeCode: string, name: string, categoryKey = 'equity-flexi-cap'): MfFundRow => ({
+  schemeCode, name, fundName: name, amcCode: 'PPFAS', amcName: 'PPFAS Mutual Fund', categoryKey, categoryName: 'Flexi Cap',
+  groupName: 'Equity', aumCrore: 130000, expenseRatio: 0.68, return1y: 10, return3y: 12.23, return5y: null, risk: 'Very High',
+  riskRating: 6, rating: 5, nav: 93.1, navDate: '2026-12-11', logoUrl: null,
+});
+
+function detail(): MfFundDetail {
+  return {
+    schemeCode: '122639', slug: 'x', name: 'Parag Parikh Flexi Cap Fund Direct Growth', fundName: null, isin: 'INF879O01027',
+    planType: 'Direct', schemeType: 'Growth',
+    amc: { code: 'PPFAS', name: 'PPFAS Mutual Fund', aumCrore: 150000, rank: 7, launchDate: null, website: 'amc.ppfas.com',
+      description: null, fundCount: 6 },
+    category: { key: 'equity-flexi-cap', group: 'Equity', name: 'Flexi Cap', helperText: null, description: null,
+      taxImpact: 'Equity taxation' },
+    nav: 93.1, navDate: '2026-12-11', aumCrore: 130000, expenseRatio: 0.68, portfolioTurnover: 9, benchmark: null,
+    benchmarkName: 'NIFTY 500 TRI', risk: 'Very High', riskRating: 6, rating: 5, launchDate: '2013-05-24',
+    exitLoad: '2% within 365 days', minLumpsum: 1000, minSip: 1000, lockIn: null, description: null,
+    availableForInvestment: true, closed: false,
+    returns: { return1d: null, return1w: null, return1m: 1, return3m: null, return6m: 4, return1y: 10, return3y: 12.23,
+      return5y: 20, return10y: null, sinceLaunch: 19, categoryReturn1y: 8, categoryReturn3y: 11, categoryReturn5y: 18,
+      sharpeRatio: 0.72, sortinoRatio: null, alpha: 3, beta: 0.8, standardDeviation: 11, rank1y: 3, rank3y: 21,
+      rank5y: null, rankCount1y: 40, rankCount3y: 38, rankCount5y: null },
+    managers: [{ name: 'Rajeev Thakkar', education: 'CA', experience: null, since: '2013-05-24' }],
+    plans: [{ planType: 'Direct', schemeType: 'Growth', schemeCode: '122639', nav: 93.1, navDate: null, expenseRatio: 0.68,
+      return1y: 10, return3y: 12, return5y: 20, sinceLaunch: 19, availableForInvestment: true },
+      { planType: 'Regular', schemeType: 'Growth', schemeCode: '122640', nav: 85, navDate: null, expenseRatio: 1.29,
+        return1y: 9, return3y: 11, return5y: 19, sinceLaunch: 18, availableForInvestment: false }],
+    holdings: [{ companyName: 'HDFC Bank Ltd', sectorName: 'Financial', instrumentName: 'Equity', assetClass: 'Equity',
+      rating: null, weightPercent: 8.59, marketValueCrore: 11000 }],
+    sectorAllocation: [{ name: 'Financial', percent: 8.59 }],
+    assetAllocation: [{ name: 'Equity', percent: 8.59 }],
+    portfolioDate: '2026-11-30',
+    detailSyncedAt: '2026-12-12T00:00:00Z',
+  };
+}
+
+const idle: MfSyncStatus = { running: false, pausedUntil: null, message: 'Synced 5 funds.', fundCount: 5, fundsWithDetails: 5, lastRun: null };
+
+describe('MutualFundsComponent', () => {
+  const getGroups = vi.fn();
+  const findFunds = vi.fn();
+  const getFund = vi.fn();
+  const getSyncStatus = vi.fn();
+  const getPreferences = vi.fn();
+  const setFundFavorite = vi.fn();
+  const setCategoryFavorite = vi.fn();
+  const saveCategoryOrder = vi.fn();
+  const saveFundOrder = vi.fn();
+  const getAnalyses = vi.fn();
+  let fixture: ComponentFixture<MutualFundsComponent>;
+  let page: HTMLElement;
+  let preferences: MfPreferences;
+
+  function render(): void {
+    TestBed.configureTestingModule({
+      imports: [MutualFundsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: MutualFundService, useValue: {
+          getGroups, findFunds, getFund, getSyncStatus, getAmcs: () => of([{ code: 'PPFAS', name: 'PPFAS Mutual Fund',
+            aumCrore: 150000, rank: 7, fundCount: 6 }]), getTopFunds: () => of([row('122639', 'Parag Parikh Flexi Cap Fund')]) } },
+        { provide: MutualFundPreferencesService, useValue: {
+          getPreferences, setFundFavorite, setCategoryFavorite, saveCategoryOrder, saveFundOrder } },
+        { provide: MutualFundAnalysisService, useValue: { getAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } }],
+    });
+    fixture = TestBed.createComponent(MutualFundsComponent);
+    fixture.detectChanges();
+    page = fixture.nativeElement as HTMLElement;
+  }
+
+  const text = () => page.textContent!.replace(/\s+/g, ' ');
+  const click = (selector: string, label: string): void => {
+    [...page.querySelectorAll<HTMLElement>(selector)].find((element) => element.textContent!.includes(label))!.click();
+    fixture.detectChanges();
+  };
+  const categories = (group = 0) => [...page.querySelectorAll('nav > ul:last-of-type > li')[group].querySelectorAll('.etf-group-head .sector-name')]
+    .map((node) => node.textContent!.replace(/[▾▸]/, '').trim());
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    preferences = { favoriteFunds: [], favoriteCategories: ['debt-liquid'], categoryOrder: ['equity-large-cap'], fundOrders: {} };
+    getGroups.mockReset().mockImplementation(() => of(groups()));
+    findFunds.mockReset().mockImplementation(({ category, codes }: { category?: string; codes?: string[] }) => of({
+      funds: codes ? codes.map((code) => row(code, `Fund ${code}`))
+        : category === 'equity-flexi-cap' ? [row('122639', 'Parag Parikh Flexi Cap Fund'), row('118955', 'HDFC Flexi Cap Fund')] : [],
+      page: 0, size: 25, total: 2,
+    }));
+    getFund.mockReset().mockReturnValue(of(detail()));
+    getSyncStatus.mockReset().mockReturnValue(of(idle));
+    getPreferences.mockReset().mockImplementation(() => of(preferences));
+    setFundFavorite.mockReset().mockReturnValue(of(undefined));
+    setCategoryFavorite.mockReset().mockReturnValue(of(undefined));
+    saveCategoryOrder.mockReset().mockReturnValue(of(undefined));
+    saveFundOrder.mockReset().mockReturnValue(of(undefined));
+    getAnalyses.mockReset().mockReturnValue(of({ kind: 'FUND', key: 'x', name: 'x', analyses: [], pending: [], failures: [], providers: [] }));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('lists the fund types with categories in the saved order, favorites on top, and the landing view', () => {
+    render();
+
+    expect(categories()).toEqual(['Large Cap', 'Flexi Cap']);
+    expect(text()).toContain('Favorite categories');
+    expect(text()).toContain('Data as of 11 Dec 2026');
+    expect(text()).toContain('Top funds by size');
+    expect(text()).toContain('Top fund houses');
+    expect(text()).toContain('Mutual fund investments are subject to market risks');
+  });
+
+  it('opens a category: its funds in the side list and the table, and its AI analysis', async () => {
+    render();
+    click('.type-pick', 'Flexi Cap');
+    await vi.advanceTimersByTimeAsync(300);
+    fixture.detectChanges();
+
+    expect(text()).toContain('Flexi Cap funds');
+    expect(page.querySelectorAll('[data-fund-row]').length).toBe(2);
+    expect(page.querySelectorAll('app-mf-fund-table tbody tr').length).toBe(2);
+    expect(getAnalyses).toHaveBeenCalledWith('CATEGORY', 'equity-flexi-cap');
+  });
+
+  it('opens a fund with its details, plans, holdings and analysis, and Back returns', async () => {
+    render();
+    click('.type-pick', 'Flexi Cap');
+    click('[data-fund-row] .sector-pick', 'Parag Parikh');
+
+    expect(text()).toContain('Parag Parikh Flexi Cap Fund Direct Growth');
+    expect(text()).toContain('2% within 365 days');
+    expect(text()).toContain('Rajeev Thakkar');
+    expect(text()).toContain('Regular Growth');
+    expect(text()).toContain('HDFC Bank Ltd');
+    expect(text()).toContain('21 of 38');
+    expect(getAnalyses).toHaveBeenCalledWith('FUND', '122639');
+
+    click('.mf-back', 'Back');
+    expect(text()).toContain('Flexi Cap funds');
+  });
+
+  it('stars a fund at once, saves it and lists it under favorite funds', () => {
+    render();
+    click('.type-pick', 'Flexi Cap');
+    (page.querySelector('[data-fund-row="122639"] .favorite-star') as HTMLElement).click();
+    fixture.detectChanges();
+
+    expect(setFundFavorite).toHaveBeenCalledWith('122639', true);
+    expect(text()).toContain('Favorite funds');
+    expect(findFunds).toHaveBeenCalledWith(expect.objectContaining({ codes: ['122639'] }));
+  });
+
+  it('puts a star back with the reason when saving fails', () => {
+    setCategoryFavorite.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    render();
+    click('.etf-group-head .favorite-star', '☆');
+
+    expect(text()).toContain('could not be saved');
+    expect(page.querySelectorAll('.etf-group-head .favorite-star[aria-pressed="true"]').length).toBe(0);
+  });
+
+  it('moves a category with the keyboard within its type and saves the whole order', () => {
+    render();
+    const handle = page.querySelector('[data-category-row="equity-flexi-cap"] .drag-handle') as HTMLElement;
+    handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    fixture.detectChanges();
+
+    expect(categories()).toEqual(['Flexi Cap', 'Large Cap']);
+    expect(saveCategoryOrder).toHaveBeenCalledWith(['equity-flexi-cap', 'equity-large-cap', 'debt-liquid']);
+  });
+
+  it('says when Groww limited the sync and until when, so no one starts another', () => {
+    getSyncStatus.mockReturnValue(of({ ...idle, pausedUntil: '2026-12-13T07:00:00Z',
+      message: 'Groww answered 429 Too Many Requests, so mutual fund syncs are paused until 13 Dec 12:30 IST.' }));
+    render();
+
+    expect(text()).toContain('Groww limit reached.');
+    expect(text()).toContain('Do not start another sync before');
+  });
+
+  it('explains an empty catalog and shows why the categories failed to load', () => {
+    getSyncStatus.mockReturnValue(of({ ...idle, fundCount: 0, message: 'The catalog has not been synced yet.' }));
+    getGroups.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    render();
+
+    expect(text()).toContain('No mutual funds are saved yet.');
+    expect(text()).toContain('The market data service (port 8082) is not reachable.');
+  });
+
+  it('keeps showing the page while the fund is loading', () => {
+    getFund.mockReturnValue(NEVER);
+    render();
+    click('.link-button', 'Parag Parikh');
+
+    expect(text()).toContain('Loading the fund…');
+  });
+});

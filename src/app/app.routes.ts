@@ -45,6 +45,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/crypto/crypto.component').then((module) => module.CryptoComponent),
     title: 'Crypto',
   },
+  {
+    // Loaded on demand to keep the initial bundle within its budget.
+    path: 'mutual-funds',
+    loadComponent: () =>
+      import('./features/mutual-funds/mutual-funds.component').then((module) => module.MutualFundsComponent),
+    title: 'Mutual Funds',
+  },
   { path: 'watchlists', redirectTo: 'watchlists/us', pathMatch: 'full' },
   { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist' },
   { path: 'watchlists/india', loadComponent: loadWatchlists, data: { market: 'India' }, title: 'India Watchlist' },

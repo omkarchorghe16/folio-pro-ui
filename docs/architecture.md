@@ -6,7 +6,7 @@
 
 ## 0. What is built today
 
-The dashboard, the Portfolio page, the watchlists, the Sectors page, the IPO page and the ETF page are connected to backends. Other screens use mock data.
+The dashboard, the Portfolio page, the watchlists, the Sectors page, the IPO page, the ETF page, the Crypto page and the Mutual Funds page are connected to backends. Other screens use mock data.
 
 ```mermaid
 flowchart LR
@@ -41,6 +41,7 @@ flowchart LR
 | Identity | Authentication before personal data | None. Every call uses user `1` (`environment.currentUserId`); services are development-only |
 | Deployment | — | Local only: `npm start` plus two Spring Boot processes, or the same three services as containers through `compose.yaml` or Docker Desktop Kubernetes (`scripts/deploy-local-k8s.sh`, namespace `dev`), with nginx in the UI image routing API paths. No registry, shared database or ingress for a remote cluster yet |
 | Sector research | Research module in the monolith | folio-market-feed-svc keeps separate US and India sector tables and one analysis per sector and provider (Gemini, Groq free tiers) as checked JSON; generation runs in the background and the UI polls. The UI draws charts and diagrams from the data; no AI-written HTML is saved or shown. Each user's favorite sectors are in folio-portfolio-api (`favorite_sectors_usa` / `favorite_sectors_india`, V16), without a foreign key to the other service's tables |
+| Mutual funds | — | folio-market-feed-svc syncs Groww's internal API into its `mf_*` tables (list daily, details weekly, one call a second, no retry on 429) and serves `/api/mutual-funds`; favorites and order per user in folio-portfolio-api (`mutual_fund_*`, V23) |
 | Watchlist ordering | — | API lists favorites first, then by ID; the UI sorts stocks by market cap (largest first) by default |
 
 ## 1. Goals and guardrails
@@ -57,7 +58,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     User[End user] --> Browser[Browser]
-    Browser --> Angular[Angular SPA\nDashboard · Portfolio · Stocks · IPO · Crypto · Watchlists · Profile]
+    Browser --> Angular[Angular SPA\nDashboard · Portfolio · Stocks · IPO · Crypto · Mutual Funds · Watchlists · Profile]
     Angular --> ApiClient[Typed API services\nHTTP interceptors · DTOs · error mapping]
     ApiClient -->|HTTPS / JSON, /api/v1| Api[Java REST API]
 
@@ -217,6 +218,7 @@ src/app/
     stocks/      # instrument search/details
     ipo/
     crypto/
+    mutual-funds/
     watchlists/
     profile/
     auth/        # screens/integration only; backend remains auth authority
@@ -307,3 +309,4 @@ Until these are decided, label relevant functionality as prototype/sample and av
 | 2026-12-06 | ETF types can be favorites per user (`etf_category_favorites`, V21, ON DELETE CASCADE) like ETFs, and import and export buttons are icon-only with a tooltip and an accessible name, on the ETF and watchlists pages. | Agreed with project owner |
 | 2026-12-12 | The All portfolios tables, Stocks & ETFs by sector and the US and India stocks & ETFs tables moved from the dashboard to the Portfolio page (`/portfolio`, replacing its mock content); the dashboard keeps the summary cards and Portfolio allocation. The growth charts are hidden for now (`portfolio-growth-chart.component.ts` kept). | Agreed with project owner |
 | 2026-12-12 | Clicking an ETF on the ETF page shows its AI analysis (Gemini or Groq, with Listen), built like the crypto analysis in folio-market-feed-svc (`/api/etfs/{us\|india}/analysis`, table `etf_fund_analyses`, editable prompt `etf-analysis-prompt.txt`), saved by market and ticker because the ETFs live in folio-portfolio-api. | Agreed with project owner |
+| 2026-12-13 | A Mutual Funds page (`/mutual-funds`, India) shows every fund Groww lists. folio-market-feed-svc copies Groww's internal API (list, then each fund's page and its Regular plan, about one call a second, behind a `MutualFundSource` interface) into its own `mf_*` tables in the shared PostgreSQL `public` schema and serves `/api/mutual-funds`; the browser never calls Groww. A Groww 429 is never retried: the sync stops, and no sync may start until the pause ends, which the page explains. Favorites and order are per user in folio-portfolio-api (`mutual_fund_*`, V23). Category and fund AI analyses reuse the ETF analysis machinery (table `mf_analyses`, two editable prompts) and give the model the fund's saved figures as facts. Groww's list only has Direct Growth plans; Regular plans come from each fund's page; IDCW plans are not available. | Agreed with project owner |

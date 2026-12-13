@@ -59,6 +59,29 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
     schedule: 'Daily 06:00 America/New_York (NASDAQ_SCHEDULE_CRON_EXPRESSION)',
   },
   {
+    id: 'mutual-fund-sync',
+    group: 'Scheduled jobs',
+    service: 'folio-market-feed-svc',
+    name: 'Mutual fund sync (Groww)',
+    description: 'Copies every mutual fund from Groww into the database: the list, then each fund\'s details and its '
+      + 'Regular plan (about an hour; funds fetched in the last 7 days are skipped). Runs in the background; the '
+      + 'Mutual Funds page shows its progress. If Groww answers 429 it stops at once and refuses to start again until '
+      + 'the pause ends (answer 429 here); data saved so far is kept.',
+    method: 'POST',
+    url: '/api/mutual-funds/sync',
+    schedule: 'List daily 06:30, details Sundays 02:00 Asia/Kolkata (MUTUAL_FUNDS_LIST_CRON, MUTUAL_FUNDS_DETAILS_CRON)',
+    confirm: 'Start a mutual fund sync from Groww now? It calls Groww about once a second for up to an hour.',
+  },
+  {
+    id: 'mutual-fund-sync-status',
+    group: 'Other actions',
+    service: 'folio-market-feed-svc',
+    name: 'Mutual fund sync status',
+    description: 'Whether a mutual fund sync is running or paused by a Groww 429, and how the latest run went.',
+    method: 'GET',
+    url: '/api/mutual-funds/sync',
+  },
+  {
     id: 'news-scheduler-health',
     group: 'Other actions',
     service: 'folio-market-feed-svc',
