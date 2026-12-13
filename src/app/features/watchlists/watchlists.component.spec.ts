@@ -7,6 +7,7 @@ import { WatchlistColumnPreferencesService } from '../../core/services/watchlist
 import { IndiaMarketService } from '../../core/services/india-market.service';
 import { UsMarketService } from '../../core/services/us-market.service';
 import { ApiWatchlist, WatchlistsService } from '../../core/services/watchlists.service';
+import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { FAVORITE_SYMBOLS_STORAGE_KEY } from './stored-favorites';
 import { WatchlistsComponent } from './watchlists.component';
 
@@ -22,6 +23,7 @@ describe('WatchlistsComponent', () => {
   let page: ComponentFixture<WatchlistsComponent>;
   const setStockFavorite = vi.fn();
   const watchMarketData = vi.fn();
+  const getStockAnalyses = vi.fn();
 
   beforeEach(() => {
     localStorage.clear();
@@ -45,6 +47,7 @@ describe('WatchlistsComponent', () => {
         { provide: UsMarketService, useValue: { watchMarketData } },
         { provide: IndiaMarketService, useValue: { watchMarketData: vi.fn() } },
         { provide: WatchlistsService, useValue: { getWatchlists: () => of(lists), setStockFavorite, ...extra } },
+        { provide: StockAnalysisService, useValue: { getAnalyses: getStockAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } },
         { provide: WatchlistColumnPreferencesService, useValue: { getPreferences: () => of({
           columns: columnKeys.map((columnKey, index) => ({ columnKey, displayOrder: index + 1 })),
         }) } },
@@ -240,6 +243,31 @@ describe('WatchlistsComponent', () => {
       expect((view as HTMLElement).title).toBe('View description');
       expect(rowOf('SPY').querySelector('.description-view-button')).toBeNull();
       expect(rowOf('SPY').querySelectorAll('.site-icon-link').length).toBeGreaterThan(0);
+    });
+
+    it('opens the AI analysis popup for a stock with its ticker, name and market, and has no AI button for an ETF', () => {
+      getStockAnalyses.mockReset().mockReturnValue(of({
+        market: 'US', symbol: 'AAPL', analyses: [], pending: [], failures: [], providers: [],
+      }));
+      const root = render(lists, {}, ['symbol', 'description']);
+      const rowOf = (symbol: string) => [...root.querySelectorAll('tbody tr')]
+        .find((row) => row.textContent!.includes(symbol))!;
+      const ai = rowOf('AAPL').querySelector<HTMLButtonElement>('.ai-analysis-button')!;
+
+      expect(ai.getAttribute('aria-label')).toBe('AI analysis of Apple');
+      expect(rowOf('SPY').querySelector('.ai-analysis-button')).toBeNull();
+
+      ai.click();
+      page.detectChanges();
+
+      const dialog = document.querySelector('[role="dialog"][aria-labelledby="stock-ai-title"]')!;
+      expect(dialog.textContent).toContain('AAPL · United States · AI analysis');
+      expect(dialog.querySelector('app-stock-analysis')).not.toBeNull();
+      expect(getStockAnalyses).toHaveBeenCalledWith({ market: 'US', symbol: 'AAPL', name: 'Apple', sector: null, industry: null });
+
+      dialog.querySelector<HTMLButtonElement>('button[aria-label="Close AI analysis"]')!.click();
+      page.detectChanges();
+      expect(document.querySelector('[aria-labelledby="stock-ai-title"]')).toBeNull();
     });
 
     it('draws the 52-week range as one line with a low, a high and a price marker', () => {

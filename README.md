@@ -253,13 +253,19 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   cap, largest first. Market cap (and the other amount columns) is shown as T / B / M in dollars on the US list and in crores with Indian digit grouping on the India list (for example ₹8,12,400 Cr), never as rupee trillions; Change % has two decimals.
 - The **Name** column links to the company's own website (from the FMP or Tapetide profile, new tab);
   it stays plain text until the profile loads or when the profile has no website.
-- **Company description** column: a document icon opens the description (tooltip "View description"; not shown for ETFs, which have none worth opening), plus
+- **Company description** column: a document icon opens the description (tooltip "View description"; not shown for ETFs, which have none worth opening), an **AI** (sparkle) icon, plus
   research links that open in a new tab, each drawn as the site's own icon with its name as the tooltip, so the column
   stays narrow. The icons are saved in `public/site-icons` and are the sites' favicons; the order is — US: Yahoo Finance,
   TradingView, Finviz, Google Finance, Google image search (a search for the ticker plus the asset name, e.g.
   `NVDA NVIDIA Corporation business products services images photos`); India: TradingView, Screener, Finology, Google
   image search (ETF rows show ETF Screen, `https://etfscreen.in/etf/{symbol}`, in place of Finology, plus Zerodha,
   `https://zerodha.com/markets/etf/NSE/{symbol}`). To change a site or its icon, edit `research-links.ts` and the file.
+- The **AI** icon (stocks only, US and India) opens a popup with an AI analysis of the company (`StockAnalysisComponent`,
+  `/api/stocks/{us|india}/analysis` on folio-market-feed-svc). The ticker, company name, country (from the market), sector
+  and industry go to the editable prompt `research/stock-analysis-prompt.txt`. A saved analysis is read from table
+  `stock_ai_analyses` (one row per market, ticker and provider) and shown with its **Last updated** date without calling
+  any AI; only when nothing is saved is Gemini asked (Groq if Gemini fails), and the answer is saved for next time.
+  **↻ Fetch new** runs the prompt again on purpose; the Gemini / Groq buttons switch between the saved analyses.
 - **52-week range** (Technical group in **Edit columns**, US and India, stocks and ETFs) is one line instead of two
   numbers: a red dot at the left end is the 52-week low, a green dot at the right end the high, and the white dot is today's
   price; the low and high figures are written under the ends in red and green. Hover for the sentence; screen readers read it. It sorts by where the price sits in the range, and shows — when the low, the high or

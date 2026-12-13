@@ -31,6 +31,9 @@
   .modal-description { margin:12px 0 16px; color:var(--muted); font-size:.78rem; }
   .description-modal { width:min(680px,100%); }
   .description-modal .modal-header h2 { overflow-wrap:anywhere; }
+  .ai-analysis-modal { width:min(1100px,100%); max-height:min(90vh,900px); }
+  .ai-analysis-modal .modal-header h2 { overflow-wrap:anywhere; }
+  .ai-analysis-body { min-height:0; overflow:auto; }
   .description-content { overflow:auto; margin:18px 0 0; color:var(--text); font-size:.88rem; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
   .description-view-button { padding:5px 10px; border:1px solid var(--border); border-radius:5px; background:var(--panel-raised); color:#9dc0ff; font-size:.72rem; }
   .description-view-button:hover:not(:disabled) { border-color:var(--primary); }

@@ -36,6 +36,8 @@ import { sortRows } from './table-sorting';
 import { clearStoredFavorites, readStoredFavorites } from './stored-favorites';
 import { applyIndiaMarketRow, indiaMarketErrorMessage, indiaSymbols } from './india-market-data';
 import { applyUsMarketRow, usMarketErrorMessage, usSymbols } from './us-market-data';
+import { StockAnalysisComponent } from './stock-analysis.component';
+import { StockSubject } from '../../core/models/stock-analysis.models';
 
 const DEFAULT_COLUMN_KEYS: WatchlistColumnKey[] = ['symbol', 'name', 'assetType', 'price', 'change', 'trend'];
 const FAVORITES_LIST_ID = '__favorites__';
@@ -60,7 +62,7 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
   // Angular 22 defaults components to OnPush. This component updates plain fields from HTTP callbacks
   // (watchlists, selection, profile data), so it must be checked eagerly or the view only refreshes on a click.
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule, ShellComponent],
+  imports: [CommonModule, ShellComponent, StockAnalysisComponent],
   template: `
     <app-shell>
       <div class="page-shell watchlists-page">
@@ -316,6 +318,20 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
             </section>
           </div>
 
+          <div class="modal-backdrop" *ngIf="aiDialogSubject" (click)="closeAiDialog()">
+            <section class="columns-modal ai-analysis-modal" role="dialog" aria-modal="true" tabindex="-1" autofocus
+              aria-labelledby="stock-ai-title" (click)="$event.stopPropagation()" (keydown.escape)="closeAiDialog()">
+              <header class="modal-header">
+                <div>
+                  <span class="eyebrow">{{ aiDialogSubject.symbol }} · {{ aiDialogSubject.market === 'India' ? 'India' : 'United States' }} · AI analysis</span>
+                  <h2 id="stock-ai-title">{{ aiDialogSubject.name || aiDialogSubject.symbol }}</h2>
+                </div>
+                <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
+              </header>
+              <div class="ai-analysis-body"><app-stock-analysis [subject]="aiDialogSubject" /></div>
+            </section>
+          </div>
+
           <p class="status-message" role="status" aria-live="polite" *ngIf="tapetidePauseNotice">{{ tapetidePauseNotice }}</p>
           <p class="status-message" role="status" aria-live="polite" *ngIf="statusMessage">{{ statusMessage }}</p>
 
@@ -389,6 +405,12 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
                           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                           <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
                           <path d="M14 3v5h5M9 13h6M9 17h6"/></svg></button>
+                      <button *ngIf="!isEtf(item)" type="button" class="description-view-button icon-only tone-purple ai-analysis-button"
+                        title="AI analysis (Gemini or Groq)" [attr.aria-label]="'AI analysis of ' + item.name"
+                        (click)="openAiDialog(item)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
+                          <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
                       <a *ngFor="let site of researchSitesFor(item)" class="site-icon-link"
                         [href]="researchUrl(site, item)" target="_blank" rel="noopener noreferrer"
                         [title]="site.name"
@@ -436,6 +458,8 @@ export class WatchlistsComponent implements OnDestroy {
   watchlistFilter = '';
   columnsEditorOpen = false;
   descriptionDialogItem: WatchlistItem | null = null;
+  /** The stock whose AI analysis popup is open; built once on open so the popup does not reload on a price refresh. */
+  aiDialogSubject: StockSubject | null = null;
   addStocksDialogOpen = false;
   stockSearchText = '';
   stagedStocks: WatchlistItem[] = [];
@@ -1237,6 +1261,25 @@ export class WatchlistsComponent implements OnDestroy {
 
   closeDescriptionDialog(): void {
     this.descriptionDialogItem = null;
+  }
+
+  openAiDialog(item: WatchlistItem): void {
+    // Only the characters the backend accepts in a name (it rejects others), at most 150.
+    const text = (value: string | number | undefined): string | null => {
+      const clean = String(value ?? '').replace(/[^\p{L}\p{N} /&()+.,'%:-]/gu, ' ').replace(/\s+/g, ' ').trim();
+      return clean ? clean.slice(0, 150) : null;
+    };
+    this.aiDialogSubject = {
+      market: this.selectedMarket,
+      symbol: this.selectedMarket === 'India' ? indiaApiSymbol(item.symbol) : item.symbol.trim().toUpperCase(),
+      name: text(item.name),
+      sector: text(item.sector),
+      industry: text(item.profileData?.['industry']),
+    };
+  }
+
+  closeAiDialog(): void {
+    this.aiDialogSubject = null;
   }
 
   columnsForGroup(group: string): WatchlistColumn[] {
