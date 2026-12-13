@@ -12,8 +12,8 @@ import { MutualFundPreferencesService } from '../../core/mutual-funds/mutual-fun
 import { MutualFundService } from '../../core/mutual-funds/mutual-fund.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { startPointerDrag } from '../etf/etf-drag';
-import { moveItem, placeForKey } from '../etf/etf-view';
+import { moveKey, placeForKey } from '../../shared/utils/list-order';
+import { startPointerDrag } from '../../shared/utils/row-drag';
 import { MfAnalysisComponent } from './mf-analysis.component';
 import { MfFundDetailComponent } from './mf-fund-detail.component';
 import { MfFundTableComponent } from './mf-fund-table.component';
@@ -381,14 +381,14 @@ export class MutualFundsComponent implements OnInit {
 
   /** Moves a category within its type; the other types keep their order. */
   private moveCategory(groupName: string, key: string, place: number): void {
-    const moved = moveItem(this.categoryKeysOf(groupName), key, place);
+    const moved = moveKey(this.categoryKeysOf(groupName), key, place);
     const order = this.views().flatMap((view) => view.group.name === groupName
       ? moved : view.categories.map((category) => category.key));
     this.preferences.update((prefs) => ({ ...prefs, categoryOrder: order }));
   }
 
   private moveFund(categoryKey: string, code: string, place: number): void {
-    const moved = moveItem(this.fundsOf(categoryKey).map((fund) => fund.schemeCode), code, place);
+    const moved = moveKey(this.fundsOf(categoryKey).map((fund) => fund.schemeCode), code, place);
     this.preferences.update((prefs) => ({ ...prefs, fundOrders: { ...prefs.fundOrders, [categoryKey]: moved } }));
   }
 

@@ -1,5 +1,6 @@
 import { Etf, EtfGroup } from '../../core/etf/etf.models';
-import { matchesEtf, moveItem, placeForKey, viewGroups } from './etf-view';
+import { moveKey, placeForKey } from '../../shared/utils/list-order';
+import { matchesEtf, viewGroups } from './etf-view';
 
 const etf = (id: number, symbol: string, name: string): Etf => ({ id, symbol, name, favorite: false });
 const group = (id: number, name: string, etfIds: number[]): EtfGroup =>
@@ -28,10 +29,10 @@ describe('etf-view', () => {
   });
 
   it('moves an item within the ends and ignores one that is not in the list', () => {
-    expect(moveItem([1, 2, 3], 1, 2)).toEqual([2, 3, 1]);
-    expect(moveItem([1, 2, 3], 3, -5)).toEqual([3, 1, 2]);
-    expect(moveItem([1, 2, 3], 2, 99)).toEqual([1, 3, 2]);
-    expect(moveItem([1, 2], 9, 0)).toEqual([1, 2]);
+    expect(moveKey([1, 2, 3], 1, 2)).toEqual([2, 3, 1]);
+    expect(moveKey([1, 2, 3], 3, -5)).toEqual([3, 1, 2]);
+    expect(moveKey([1, 2, 3], 2, 99)).toEqual([1, 3, 2]);
+    expect(moveKey([1, 2], 9, 0)).toEqual([1, 2]);
   });
 
   it('maps the keys that move a row', () => {

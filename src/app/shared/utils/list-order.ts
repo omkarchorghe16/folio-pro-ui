@@ -16,3 +16,8 @@ export function arrangeLike<T>(items: readonly T[], ids: readonly string[], idOf
   };
   return [...items].sort((first, second) => place(first) - place(second));
 }
+
+/** The place a key moves a row to, or undefined for a key that does not move it. */
+export function placeForKey(key: string, place: number, length: number): number | undefined {
+  return ({ ArrowUp: place - 1, ArrowDown: place + 1, Home: 0, End: length - 1 } as Record<string, number>)[key];
+}

@@ -31,42 +31,42 @@
         }
         <div role="status">
           @if (isLoading()) { <p class="research-note">Loading IPOs…</p> }
-          @else if (!failures().length && !shown().length) { <p class="research-note">No IPO here.</p> }
+          @else if (!failures().length && !list.shown().length) { <p class="research-note">No IPO here.</p> }
         </div>
         @if (failures().length) {
           <p class="research-error" role="alert">{{ failures()[0] }}
             <button type="button" class="research-button" (click)="load()">Try again</button></p>
         }
-        @if (favoritesError()) {
-          <p class="research-error" role="alert">{{ favoritesError() }}
-            @if (!favoriteIds()) {
-              <button type="button" class="research-button" (click)="loadFavorites()">Try again</button>
+        @if (list.favoritesError()) {
+          <p class="research-error" role="alert">{{ list.favoritesError() }}
+            @if (!list.favoriteIds()) {
+              <button type="button" class="research-button" (click)="list.loadFavorites()">Try again</button>
             }</p>
         }
-        @if (customOrder()?.length) {
-          <button type="button" class="research-button" (click)="resetOrder()">Reset to date order</button>
+        @if (list.customOrder()?.length) {
+          <button type="button" class="research-button" (click)="list.resetOrder()">Reset to date order</button>
         }
         <p id="ipo-reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to
           move an IPO within its group.</p>
-        <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+        <p class="visually-hidden" aria-live="polite">{{ list.announcement() }}</p>
         @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange IPOs.</p> }
-        @if (orderError()) {
-          <p class="research-error" role="alert">{{ orderError() }}
-            <button type="button" class="research-button" (click)="retryOrder()">Try again</button></p>
+        @if (list.orderError()) {
+          <p class="research-error" role="alert">{{ list.orderError() }}
+            <button type="button" class="research-button" (click)="list.retryOrder()">Try again</button></p>
         }
         <ul>
-          @for (ipo of shown(); track ipo.id; let index = $index) {
-            @if (shownFavoriteCount() && (index === 0 || index === shownFavoriteCount())) {
+          @for (ipo of list.shown(); track ipo.id; let index = $index) {
+            @if (list.shownFavoriteCount() && (index === 0 || index === list.shownFavoriteCount())) {
               <li class="list-heading">{{ index === 0 ? 'Favorites' : 'Other IPOs' }}</li>
             }
-            <li class="sector-row" [attr.data-row-id]="ipo.id" [class.dragging]="ipo.id === draggingId()">
+            <li class="sector-row" [attr.data-row-id]="ipo.id" [class.dragging]="ipo.id === list.draggingId()">
               <button type="button" class="drag-handle" [attr.data-move-id]="ipo.id"
-                [attr.aria-label]="'Move ' + ipo.name" aria-describedby="ipo-reorder-help" [disabled]="!canReorder()"
-                (pointerdown)="startDrag($event, ipo)" (keydown)="moveWithKey($event, ipo)">⠿</button>
+                [attr.aria-label]="'Move ' + ipo.name" aria-describedby="ipo-reorder-help" [disabled]="!list.canReorder()"
+                (pointerdown)="list.startDrag($event, ipo)" (keydown)="list.moveWithKey($event, ipo)">⠿</button>
               <button type="button" class="favorite-star" [attr.data-ipo-id]="ipo.id"
-                [attr.aria-label]="'Favorite ' + ipo.name" [attr.aria-pressed]="isFavorite(ipo.id)"
-                [disabled]="!favoriteIds() || savingIds().has(ipo.id)" (click)="toggleFavorite(ipo)">
-                {{ isFavorite(ipo.id) ? '★' : '☆' }}</button>
+                [attr.aria-label]="'Favorite ' + ipo.name" [attr.aria-pressed]="list.isFavorite(ipo.id)"
+                [disabled]="!list.favoriteIds() || list.savingIds().has(ipo.id)" (click)="list.toggleFavorite(ipo)">
+                {{ list.isFavorite(ipo.id) ? '★' : '☆' }}</button>
               <button type="button" class="sector-pick ipo-pick" (click)="selected.set(ipo)"
                 [attr.aria-current]="ipo.id === selected()?.id ? 'true' : null">
                 <span class="sector-name">{{ ipo.name }}</span>

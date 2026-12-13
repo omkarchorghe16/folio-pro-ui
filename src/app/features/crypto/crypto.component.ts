@@ -7,8 +7,8 @@ import { CryptoCatalog, CryptoCoin, CryptoGroup } from '../../core/crypto/crypto
 import { apiErrorMessage } from '../../core/http/api-error';
 import { CryptoCatalogService } from '../../core/crypto/crypto-catalog.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { startPointerDrag } from '../etf/etf-drag';
-import { moveItem, placeForKey } from '../etf/etf-view';
+import { moveKey, placeForKey } from '../../shared/utils/list-order';
+import { startPointerDrag } from '../../shared/utils/row-drag';
 import { CryptoAnalysisComponent } from './crypto-analysis.component';
 import { CryptoDialogComponent } from './crypto-dialog.component';
 import { viewGroups } from './crypto-view';
@@ -292,7 +292,7 @@ export class CryptoComponent implements OnInit {
         return catalog;
       }
       const byId = new Map(catalog.categories.map((other) => [other.id, other]));
-      const reordered = moveItem(catalog.categories.map((other) => other.id), group.id, place)
+      const reordered = moveKey(catalog.categories.map((other) => other.id), group.id, place)
         .map((id, index) => ({ ...byId.get(id)!, sortOrder: index + 1 }));
       return { ...catalog, categories: reordered };
     });
@@ -302,7 +302,7 @@ export class CryptoComponent implements OnInit {
     this.catalog.update((catalog) => catalog && ({
       ...catalog,
       categories: catalog.categories.map((other) =>
-        other.id === group.id ? { ...other, coinIds: moveItem(other.coinIds, coin.id, place) } : other),
+        other.id === group.id ? { ...other, coinIds: moveKey(other.coinIds, coin.id, place) } : other),
     }));
   }
 

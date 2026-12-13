@@ -26,18 +26,3 @@ export function viewGroups(groups: readonly EtfGroup[], etfById: ReadonlyMap<num
     return etfs.length ? [{ group, etfs }] : [];
   });
 }
-
-/** The ids with one moved to another place, limited to the ends. */
-export function moveItem<T>(items: readonly T[], item: T, place: number): T[] {
-  if (!items.includes(item)) {
-    return [...items];
-  }
-  const rest = items.filter((other) => other !== item);
-  rest.splice(Math.max(0, Math.min(place, rest.length)), 0, item);
-  return rest;
-}
-
-/** The place a key moves a row to, or undefined for a key that does not move it. */
-export function placeForKey(key: string, place: number, length: number): number | undefined {
-  return ({ ArrowUp: place - 1, ArrowDown: place + 1, Home: 0, End: length - 1 } as Record<string, number>)[key];
-}

@@ -11,8 +11,9 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { EtfDialogComponent } from './etf-dialog.component';
 import { EtfAnalysisComponent } from './etf-analysis.component';
 import { EtfTypeAnalysisComponent } from './etf-type-analysis.component';
-import { startPointerDrag } from './etf-drag';
-import { moveItem, placeForKey, viewGroups } from './etf-view';
+import { moveKey, placeForKey } from '../../shared/utils/list-order';
+import { startPointerDrag } from '../../shared/utils/row-drag';
+import { viewGroups } from './etf-view';
 
 const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -338,7 +339,7 @@ export class EtfComponent implements OnInit {
       }
       const types = catalog.categories.filter((other) => other.kind === 'TYPE');
       const byId = new Map(types.map((other) => [other.id, other]));
-      const reordered = moveItem(types.map((other) => other.id), group.id, place)
+      const reordered = moveKey(types.map((other) => other.id), group.id, place)
         .map((id, index) => ({ ...byId.get(id)!, sortOrder: index + 1 }));
       return { ...catalog, categories: [...reordered, ...catalog.categories.filter((other) => other.kind !== 'TYPE')] };
     });
@@ -348,7 +349,7 @@ export class EtfComponent implements OnInit {
     this.catalog.update((catalog) => catalog && ({
       ...catalog,
       categories: catalog.categories.map((other) =>
-        other.id === group.id ? { ...other, etfIds: moveItem(other.etfIds, etf.id, place) } : other),
+        other.id === group.id ? { ...other, etfIds: moveKey(other.etfIds, etf.id, place) } : other),
     }));
   }
 
