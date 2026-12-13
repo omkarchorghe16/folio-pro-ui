@@ -3,8 +3,8 @@
 Angular 22 front end for a personal wealth and market-research workspace: a dark, charcoal UI with blue
 highlights and warm-yellow accents.
 
-The **dashboard**, the **Sectors**, **ETFs** and **Crypto** pages and the **US and India watchlist pages** use real backend data. Every other screen
-(portfolio, stock screener, IPO, profile, settings) still shows mock data from
+The **dashboard**, the **Portfolio** page, the **Sectors**, **ETFs** and **Crypto** pages and the **US and India watchlist pages** use real backend data. Every other screen
+(stock screener, IPO, profile, settings) still shows mock data from
 `core/services/wealth.service.ts`. Login is a UI prototype only; there is no authentication, and every
 backend call acts as user `1`. Nothing on any screen is investment advice.
 
@@ -77,10 +77,11 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | Route | Screen | Data |
 |---|---|---|
 | `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
-| `/dashboard` | Dashboard | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
-| `/portfolio`, `/stocks` | Portfolio, stock screener | mock |
+| `/dashboard` | Dashboard: summary cards and Portfolio allocation | live: folio-portfolio-api (monthly entries) |
+| `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
+| `/stocks` | Stock screener | mock |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved Gemini and Groq analyses from folio-market-feed-svc |
-| `/etfs` | **ETFs**: US and India ETFs grouped by type and by sector | live: folio-portfolio-api (own tables `etf_*`, V20) |
+| `/etfs` | **ETFs**: US and India ETFs grouped by type, with AI analysis of a type or a single ETF (Gemini or Groq, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved Gemini and Groq analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
 | `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
@@ -103,14 +104,16 @@ sync (`POST /api/us/nasdaq/sync`). Other actions: health checks for both service
 to `ADMIN_ACTIONS` in `src/app/core/models/admin-actions.ts` (and its path prefix to `proxy.conf.json` if it
 is a new 8082 path).
 
-### Dashboard
+### Dashboard and Portfolio page
 
-US (USD) and India (INR) are separate everywhere and never converted or added together.
+US (USD) and India (INR) are separate everywhere and never converted or added together. The dashboard shows the
+summary cards and Portfolio allocation; the **Portfolio** page (`/portfolio`) shows All portfolios, Stocks & ETFs by
+sector and the US and India stocks & ETFs tables. The growth charts are not shown at the moment.
 
-- **Portfolio** (summary cards, Portfolio allocation, All portfolios, and growth at the end of the page): every **Edit** opens the same popup for
+- **Portfolio entries** (summary cards and Portfolio allocation on the dashboard, All portfolios on the Portfolio page): every **Edit** opens the same popup for
   that country. Enter *Invested* (total cost still held) and *Current value* for
-  each asset type; there is no month or year to pick. Amounts are stored as the current calendar month, and the growth
-  chart and *Monthly return* use those monthly snapshots. Earlier months stay saved but cannot be edited here. **＋ Add asset type** adds your own type and every type name can be edited; new and renamed types
+  each asset type; there is no month or year to pick. Amounts are stored as the current calendar month, and
+  *Monthly return* uses those monthly snapshots. Earlier months stay saved but cannot be edited here. **＋ Add asset type** adds your own type and every type name can be edited; new and renamed types
   are kept per country. **＋ Sub asset type** adds any number of named entries (Home, Rental
   flat, …) under an asset type, which then shows their total; an asset type has either its own amounts or
   sub asset type amounts. Types are never deleted: **Hide** keeps them in saved months and leaves them out of new ones,
@@ -573,6 +576,7 @@ src/
       sector-order.service.ts                  the user's order of the sector list (8081)
       ipo-preferences.service.ts               favorite IPOs and the user's order of the IPO list (8081)
       etf-catalog.service.ts                   ETF groups, ETFs, order, favorites and CSV of the ETF page (8081)
+      etf-analysis.service.ts                  AI analysis of a single ETF (8082, /api/etfs)
       sector-research.service.ts               sector research lists and AI analyses (8082)
       sectors.service.ts                       sector lists (8082) and the sectors of a stock
       holding-prices.service.ts                prices of holdings from the combined market data (8082)

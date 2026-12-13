@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { EtfCatalog } from '../../core/models/etf.models';
+import { EtfAnalysisService } from '../../core/services/etf-analysis.service';
 import { EtfTypeAnalysisService } from '../../core/services/etf-type-analysis.service';
 import { EtfCatalogService } from '../../core/services/etf-catalog.service';
 import { EtfComponent } from './etf.component';
@@ -32,6 +33,7 @@ describe('EtfComponent', () => {
   const exportCsv = vi.fn();
   const importCsv = vi.fn();
   const getAnalyses = vi.fn();
+  const getEtfAnalyses = vi.fn();
   const setGroupFavorite = vi.fn();
   let fixture: ComponentFixture<EtfComponent>;
   let page: HTMLElement;
@@ -43,7 +45,8 @@ describe('EtfComponent', () => {
         { provide: EtfCatalogService, useValue: {
           getCatalog, saveGroupOrder, saveEtfOrder, setFavorite, setGroupFavorite, exportCsv, importCsv,
           addGroup: vi.fn(), addEtf: vi.fn(), exportFileName: () => 'us-etfs.csv' } },
-        { provide: EtfTypeAnalysisService, useValue: { getAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } }],
+        { provide: EtfTypeAnalysisService, useValue: { getAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } },
+        { provide: EtfAnalysisService, useValue: { getAnalyses: getEtfAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } }],
     });
     fixture = TestBed.createComponent(EtfComponent);
     fixture.detectChanges();
@@ -71,6 +74,9 @@ describe('EtfComponent', () => {
     setGroupFavorite.mockReset().mockReturnValue(of(undefined));
     exportCsv.mockReset();
     importCsv.mockReset();
+    getEtfAnalyses.mockReset().mockReturnValue(of({
+      market: 'US', symbol: 'QQQ', analyses: [], pending: [], failures: [], providers: [],
+    }));
     getAnalyses.mockReset().mockReturnValue(of({
       market: 'US', name: 'x', analyses: [], pending: [], failures: [], providers: [],
     }));
@@ -116,31 +122,41 @@ describe('EtfComponent', () => {
     expect(page.querySelector<HTMLButtonElement>('[data-move-group="1"]')!.disabled).toBe(true);
   });
 
-  it('shows the picked ETF with the groups it is in', () => {
+  it('shows the AI analysis of the picked ETF, with the types it is in, without calling a provider', () => {
     render();
     click('.etf-group-head .sector-pick', 'Large Cap Growth');
     click('.industry-list:not(.favorite-list) .sector-pick', 'QQQ');
 
-    const card = page.querySelector('.etf-card')!.textContent!.replace(/\s+/g, ' ');
-    expect(card).toContain('Invesco QQQ');
-    expect(card).toContain('S&P 500');
-    expect(card).toContain('Large Cap Growth');
-    expect(card).not.toContain('Technology');
+    expect(getEtfAnalyses).toHaveBeenCalledWith({
+      market: 'US', symbol: 'QQQ', name: 'Invesco QQQ', types: ['S&P 500', 'Large Cap Growth'] });
+    const analysis = page.querySelector('app-etf-analysis')!.textContent!.replace(/\s+/g, ' ');
+    expect(analysis).toContain('Invesco QQQ');
+    expect(analysis).toContain('in S&P 500, Large Cap Growth');
+    expect(analysis).not.toContain('Technology');
+    expect(page.querySelector('.etf-card')).toBeNull();
   });
 
-  it('shows the AI analysis of a type when it is clicked, and the ETF card when an ETF is', () => {
+  it('shows the user\'s notes under the analysis of an ETF that has some', () => {
+    render();
+    click('.etf-group-head .sector-pick', 'Technology');
+    click('.industry-list:not(.favorite-list) .sector-pick', 'XLK');
+
+    expect(page.querySelector('.etf-card')!.textContent).toContain('Big tech');
+  });
+
+  it('shows the AI analysis of a type when it is clicked, and of the ETF when an ETF is', () => {
     render();
 
     click('.etf-group-head .sector-pick', 'S&P 500');
 
     expect(getAnalyses).toHaveBeenCalledWith('US', 'S&P 500');
     expect(page.querySelector('app-etf-type-analysis')).not.toBeNull();
-    expect(page.querySelector('.etf-card')).toBeNull();
+    expect(page.querySelector('app-etf-analysis')).toBeNull();
 
     click('.industry-list:not(.favorite-list) .sector-pick', 'QQQ');
 
     expect(page.querySelector('app-etf-type-analysis')).toBeNull();
-    expect(page.querySelector('.etf-card')).not.toBeNull();
+    expect(page.querySelector('app-etf-analysis')).not.toBeNull();
   });
 
   it('shows the favorite types from the database on top and in the list, with the star filled', () => {

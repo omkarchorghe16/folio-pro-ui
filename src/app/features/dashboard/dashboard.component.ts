@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, viewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import {
   Currency,
@@ -12,14 +12,9 @@ import { apiErrorMessage } from '../../core/services/api-error';
 import { PortfolioEntriesService } from '../../core/services/portfolio-entries.service';
 import { MetricCardComponent } from '../../shared/components/metric-card/metric-card.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { MISSING, formatMoney, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
-import { AssetBreakdownTableComponent } from './asset-breakdown-table.component';
+import { MISSING, formatMoney, formatSignedMoney, formatSignedPercent } from './dashboard-format';
 import { PortfolioEntryDialogComponent } from './portfolio-entry-dialog.component';
-import { PortfolioGrowthChartComponent } from './portfolio-growth-chart.component';
 import { PortfolioViewDialogComponent } from './portfolio-view-dialog.component';
-import { HoldingsState } from './sector-allocation-calculations';
-import { SectorAllocationComponent } from './sector-allocation.component';
-import { StockHoldingsPanelComponent } from './stock-holdings-panel.component';
 
 /** One country's portfolio as shown on the dashboard. */
 interface CountryView {
@@ -43,9 +38,7 @@ interface EntryDialogTarget {
   selector: 'app-dashboard',
   standalone: true,
   imports: [
-    CommonModule, ShellComponent, MetricCardComponent, PortfolioGrowthChartComponent, PortfolioEntryDialogComponent,
-    PortfolioViewDialogComponent, AssetBreakdownTableComponent, SectorAllocationComponent,
-    StockHoldingsPanelComponent,
+    CommonModule, ShellComponent, MetricCardComponent, PortfolioEntryDialogComponent, PortfolioViewDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
@@ -127,46 +120,6 @@ interface EntryDialogTarget {
             </section>
           </div>
         </section>
-
-        <section class="card panel-block portfolios-panel" aria-labelledby="portfolios-heading">
-          <div class="panel-header">
-            <span class="eyebrow">Asset types and sub asset types</span>
-            <h2 id="portfolios-heading">All portfolios</h2>
-          </div>
-          <div class="portfolio-table" *ngFor="let country of countries; trackBy: trackMarket">
-            <h3>{{ country.market }} portfolio <span class="eyebrow">{{ country.currency }}</span></h3>
-            <app-asset-breakdown-table *ngIf="country.summary?.assets?.length; else noAssets"
-              [market]="country.market" [assets]="country.summary!.assets" [editable]="true"
-              [label]="country.market + ' portfolio table'"
-              (edit)="openEntryDialog(country.market, $event)"></app-asset-breakdown-table>
-            <ng-template #noAssets><p class="state-note">{{ emptyText(country) }}</p></ng-template>
-          </div>
-        </section>
-
-        <app-sector-allocation [states]="holdings()"></app-sector-allocation>
-
-        <app-stock-holdings-panel *ngFor="let country of countries; trackBy: trackMarket" [market]="country.market"></app-stock-holdings-panel>
-
-        <div class="country-grid">
-          <section class="card growth-panel" *ngFor="let country of countries; trackBy: trackMarket"
-            [attr.aria-labelledby]="'growth-' + country.market">
-            <div class="panel-header split">
-              <div>
-                <span class="eyebrow">Portfolio value, last 12 months · {{ country.currency }}</span>
-                <h2 [id]="'growth-' + country.market">{{ country.market }} portfolio growth</h2>
-              </div>
-              <div class="panel-side">
-                <span class="growth-return" *ngIf="country.summary?.totals as totals" [ngClass]="gain(totals.profit)">
-                  {{ signedMoney(totals.profit, country.currency) }} <small>total profit</small>
-                </span>
-                <ng-container *ngTemplateOutlet="editButton; context: { $implicit: country.market, label: 'growth' }"></ng-container>
-              </div>
-            </div>
-            <app-portfolio-growth-chart *ngIf="country.summary?.history?.length; else noHistory"
-              [market]="country.market" [history]="country.summary!.history"></app-portfolio-growth-chart>
-            <ng-template #noHistory><p class="state-note">{{ emptyText(country) }}</p></ng-template>
-          </section>
-        </div>
       </div>
 
       <ng-template #editButton let-market let-label="label">
@@ -186,17 +139,14 @@ interface EntryDialogTarget {
     .data-note,.state-note { color:var(--muted); font-size:.75rem; }
     .state-note { margin:0 0 18px; }
     .section-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin:26px 0 14px; }
-    .section-heading h2,.panel-header h2 { margin:7px 0 0; font-size:1.2rem; }
+    .section-heading h2 { margin:7px 0 0; font-size:1.2rem; }
     .section-heading p { max-width:440px; margin:0; color:var(--muted); font-size:.78rem; text-align:right; }
     .country-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-bottom:20px; }
-    .country-card,.panel-block,.growth-panel { padding:20px; }
-    .country-header,.panel-header.split { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .country-card { padding:20px; }
+    .country-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
     .country-header { margin-bottom:18px; }
     .country-header h3 { margin:8px 0 0; font-size:1.45rem; }
-    .panel-header { margin-bottom:16px; }
     .panel-side { display:flex; align-items:center; gap:12px; }
-    .growth-return { font-size:.95rem; font-weight:700; text-align:right; white-space:nowrap; }
-    .growth-return small { display:block; margin-top:4px; color:var(--muted); font-size:.68rem; font-weight:400; }
     .allocation-list { display:grid; gap:11px; }
     .allocation-row { display:grid; grid-template-columns:minmax(125px,1fr) minmax(70px,1.3fr) 48px; align-items:center; gap:10px; font-size:.76rem; }
     .allocation-name { color:var(--muted); }
@@ -205,13 +155,10 @@ interface EntryDialogTarget {
     .allocation-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--primary),var(--accent)); }
     .view-button { border-color:color-mix(in srgb, var(--primary) 55%, transparent); background:color-mix(in srgb, var(--primary) 14%, transparent); color:color-mix(in srgb, var(--primary) 75%, white); font-weight:600; }
     .view-button:hover:not(:disabled) { border-color:var(--primary); background:color-mix(in srgb, var(--primary) 26%, transparent); }
-    .portfolios-panel { margin-bottom:18px; }
-    .portfolio-table + .portfolio-table { margin-top:26px; }
-    .portfolio-table h3 { display:flex; align-items:baseline; gap:10px; margin:0 0 10px; font-size:1rem; }
     @media(max-width:900px) { .country-grid { grid-template-columns:1fr; } }
     @media(max-width:620px) {
       .section-heading p { text-align:left; }
-      .country-card,.panel-block,.growth-panel { padding:15px; }
+      .country-card { padding:15px; }
       .allocation-section .section-heading { align-items:flex-start; flex-direction:column; }
       .allocation-row { grid-template-columns:minmax(108px,1fr) minmax(45px,1fr) 44px; gap:7px; font-size:.68rem; }
     }
@@ -220,21 +167,10 @@ interface EntryDialogTarget {
 export class DashboardComponent implements OnInit {
   countries: CountryView[] = [this.emptyCountry('US'), this.emptyCountry('India')];
   entryDialog: EntryDialogTarget | null = null;
-  /** What the stocks & ETFs tables show, for the sector allocation. */
-  readonly holdings = computed(() => {
-    const states: Partial<Record<WatchlistMarket, HoldingsState>> = {};
-    for (const panel of this.holdingPanels()) {
-      states[panel.market()] = panel.state();
-    }
-    return states;
-  });
-  private readonly holdingPanels = viewChildren(StockHoldingsPanelComponent);
   /** Country shown in the breakdown popup. */
   viewedMarket: WatchlistMarket | null = null;
 
   readonly money = formatMoney;
-  readonly signedMoney = formatSignedMoney;
-  readonly gain = gainClass;
 
   constructor(private readonly portfolioEntriesService: PortfolioEntriesService) {}
 

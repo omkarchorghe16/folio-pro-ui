@@ -26,16 +26,6 @@ export interface CryptoAsset {
   volume: string;
 }
 
-export interface Holding {
-  symbol: string;
-  company: string;
-  quantity: number;
-  avgCost: number;
-  marketValue: number;
-  change: number;
-  allocation: number;
-}
-
 export interface WatchlistItem {
   symbol: string;
   name: string;

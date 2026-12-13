@@ -1,0 +1,108 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject, of } from 'rxjs';
+import { EtfAnalyses, EtfAnalysisContent } from '../../core/models/etf.models';
+import { EtfAnalysisService } from '../../core/services/etf-analysis.service';
+import { EtfAnalysisComponent } from './etf-analysis.component';
+
+const content: EtfAnalysisContent = {
+  summary: 'SPY tracks the S&P 500.', objective: 'Holds the 500 stocks.',
+  keyFacts: [{ label: 'Expense ratio', value: '0.09%', note: 'as of 2025' }],
+  holdings: [{ name: 'Apple', symbol: 'AAPL', weightPercent: 7.1 }], sectors: [{ name: 'Technology', percent: null }],
+  performance: { asOf: '2025', returns: [{ period: '1y', percent: null }], risk: [], notes: null },
+  drivers: [], risks: [{ title: 'Concentration', level: 'HIGH', detail: null }], alternatives: [],
+  suitability: null, taxation: null, verdict: null, notes: 'Estimates only.',
+};
+
+function state(extra: Partial<EtfAnalyses> = {}): EtfAnalyses {
+  return {
+    market: 'US', symbol: 'SPY', analyses: [], pending: [], failures: [],
+    providers: [{ provider: 'GEMINI', configured: true }, { provider: 'GROQ', configured: true }], ...extra,
+  };
+}
+
+describe('EtfAnalysisComponent', () => {
+  const getAnalyses = vi.fn();
+  const requestAnalysis = vi.fn();
+  const watchPending = vi.fn();
+  let fixture: ComponentFixture<EtfAnalysisComponent>;
+
+  function render(): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [EtfAnalysisComponent],
+      providers: [{ provide: EtfAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
+    });
+    fixture = TestBed.createComponent(EtfAnalysisComponent);
+    fixture.componentRef.setInput('market', 'US');
+    fixture.componentRef.setInput('symbol', 'SPY');
+    fixture.componentRef.setInput('name', 'SPDR S&P 500');
+    fixture.componentRef.setInput('types', ['S&P 500']);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const text = (page: HTMLElement) => page.textContent!.replace(/\s+/g, ' ');
+  const click = (page: HTMLElement, label: string): void => {
+    [...page.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent!.includes(label))!.click();
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => {
+    getAnalyses.mockReset();
+    requestAnalysis.mockReset();
+    watchPending.mockReset();
+  });
+
+  it('shows a loading indicator until the saved analysis arrives, then the analysis', () => {
+    const saved$ = new Subject<EtfAnalyses>();
+    getAnalyses.mockReturnValue(saved$);
+    const page = render();
+
+    expect(page.querySelector('app-ai-progress')).not.toBeNull();
+    expect(text(page)).toContain('US ETF · in S&P 500');
+
+    saved$.next(state({ analyses: [{ provider: 'GEMINI', model: 'm', generatedAt: new Date().toISOString(), content }] }));
+    fixture.detectChanges();
+
+    expect(page.querySelector('app-ai-progress')).toBeNull();
+    expect(text(page)).toContain('SPY tracks the S&P 500.');
+    expect(text(page)).toContain('AppleAAPL7.1%');
+    expect(text(page)).toContain('Technology—');
+    expect(text(page)).toContain('Estimates only.');
+    expect(page.querySelector('app-sector-audio')).not.toBeNull();
+  });
+
+  it('does not call a provider when opened with nothing saved, and says how to write one', () => {
+    getAnalyses.mockReturnValue(of(state()));
+    const page = render();
+
+    expect(requestAnalysis).not.toHaveBeenCalled();
+    expect(text(page)).toContain('No Gemini analysis is saved for this ETF');
+  });
+
+  it('asks the picked provider with the name and types, and shows progress meanwhile', () => {
+    getAnalyses.mockReturnValue(of(state()));
+    const sent$ = new Subject<EtfAnalyses>();
+    requestAnalysis.mockReturnValue(sent$);
+    watchPending.mockReturnValue(new Subject<EtfAnalyses>());
+    const page = render();
+
+    click(page, 'Groq');
+
+    expect(text(page)).toContain('Asking Groq to write the analysis');
+    expect(requestAnalysis).toHaveBeenCalledWith(
+      { market: 'US', symbol: 'SPY', name: 'SPDR S&P 500', types: ['S&P 500'] }, 'GROQ');
+
+    sent$.next(state({ pending: ['GROQ'] }));
+    fixture.detectChanges();
+
+    expect(text(page)).toContain('Groq is writing the analysis');
+    expect([...page.querySelectorAll('button')].every((button) => button.disabled)).toBe(true);
+  });
+
+  it('shows why a request failed', () => {
+    getAnalyses.mockReturnValue(of(state({ failures: [{ provider: 'GEMINI', message: 'Gemini reached its free limit' }] })));
+    const page = render();
+
+    expect(page.querySelector('[role="alert"]')!.textContent).toContain('Gemini reached its free limit');
+  });
+});

@@ -40,8 +40,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   API's own `etf_*` tables; do not reuse the watchlist or research tables for it. Reordering and favorites go through one
   save queue (`saves$`, one at a time, so the last move wins); a failed order save loads the catalog again, a failed star
   puts the star back. Pure helpers (`viewGroups`, `moveItem`, `placeForKey`) are in `etf-view.ts`, the pointer drag in
-  `etf-drag.ts`. Rows cannot move while a filter is typed, because only the matching rows are shown. What a click on an
-  ETF opens beyond its card is not decided yet; ask the owner before adding it.
+  `etf-drag.ts`. Rows cannot move while a filter is typed, because only the matching rows are shown. Clicking an ETF shows
+  `EtfAnalysisComponent` (`EtfAnalysisService`, `/api/etfs/{us|india}/analysis` on 8082, in `proxy.conf.json`), built like
+  `EtfTypeAnalysisComponent` with Gemini, Groq and Listen; it is found by market and ticker, and the ETF's name and types go
+  to the prompt as data. Its prompt (`etf-analysis-prompt.txt`) is the owner's file in `folio-market-feed-svc`.
   Import and export are icon-only buttons (`icon-only` class, `title` and `aria-label` carry the name) on the ETF and watchlists
   pages; keep any new import or export control icon-only too. Favorite types (`EtfGroup.favorite`, `setGroupFavorite`) go through
   the same save queue as favorite ETFs.
@@ -55,7 +57,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   (`CryptoAnalysisService`, `/api/crypto/analysis` on 8082, in `proxy.conf.json`), built like `EtfTypeAnalysisComponent` but with
   a `kind` of `COIN` (found by ticker) or `GROUP` (found by name); `selectedGroupId` and `selectedCoinId` replace each other.
   Its prompt (`crypto-analysis-prompt.txt`) is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
-- AI analysis waits (Sectors, IPO, ETF types and Crypto): show `AiProgressComponent` (`features/sectors/ai-progress.component.ts`)
+- AI analysis waits (Sectors, IPO, ETF types, ETFs and Crypto): show `AiProgressComponent` (`features/sectors/ai-progress.component.ts`)
   while the saved analysis loads, while the request is sent (`requesting`) and while a provider writes (`pending`), and keep the
   provider buttons disabled meanwhile (`busy`).
 - Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.
@@ -68,9 +70,11 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   Listen reads the text on screen (`sector-reading.ts`) so it can be highlighted: mark charts and diagrams
   `data-narration="skip"`.
 - There is no authentication; the user ID is `environment.currentUserId` (1).
-- Dashboard: US and India amounts are never converted or added together. Stock holdings are valued in the browser
-  (`holding-calculations.ts`) and stay out of the monthly net worth.
-- The dashboard, the Sectors page and the US and India watchlist pages use real backend data. All other screens use mock data from
+- Dashboard and Portfolio page: US and India amounts are never converted or added together. The dashboard has the summary
+  cards and Portfolio allocation; the Portfolio page (`features/portfolio`) has All portfolios, Stocks & ETFs by sector and
+  the stocks & ETFs panels, reusing the components in `features/dashboard`. Stock holdings are valued in the browser
+  (`holding-calculations.ts`) and stay out of the monthly net worth. The growth charts are hidden for now.
+- The dashboard, the Portfolio page, the Sectors page and the US and India watchlist pages use real backend data. All other screens use mock data from
   `core/services/wealth.service.ts`.
 
 ## Containers

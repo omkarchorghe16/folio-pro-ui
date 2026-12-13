@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { LoginComponent } from './features/login/login.component';
 import { RegisterComponent } from './features/register/register.component';
-import { PortfolioComponent } from './features/portfolio/portfolio.component';
 import { StocksComponent } from './features/stocks/stocks.component';
 import { ProfileComponent } from './features/profile/profile.component';
 import { SettingsComponent } from './features/settings/settings.component';
@@ -21,7 +20,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dashboard/dashboard.component').then((module) => module.DashboardComponent),
     title: 'Dashboard',
   },
-  { path: 'portfolio', component: PortfolioComponent },
+  {
+    // Loaded on demand to keep the initial bundle within its budget.
+    path: 'portfolio',
+    loadComponent: () => import('./features/portfolio/portfolio.component').then((module) => module.PortfolioComponent),
+    title: 'Portfolio',
+  },
   { path: 'stocks', component: StocksComponent },
   {
     // Loaded on demand to keep the initial bundle within its budget.

@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import {
   CryptoAsset,
-  Holding,
   PortfolioSummary,
   StockAsset,
   WatchlistGroup,
@@ -30,15 +29,6 @@ export class WealthService {
       { symbol: 'AMZN', name: 'Amazon', price: 183.35, change: 1.13, sector: 'Consumer', score: 78, volume: '31.4M' },
       { symbol: 'TSLA', name: 'Tesla', price: 248.70, change: -2.35, sector: 'Automotive', score: 72, volume: '76.2M' },
       { symbol: 'META', name: 'Meta Platforms', price: 538.90, change: -1.20, sector: 'Technology', score: 85, volume: '14.7M' },
-    ];
-  }
-
-  getPortfolioHoldings(): Holding[] {
-    return [
-      { symbol: 'AAPL', company: 'Apple', quantity: 180, avgCost: 186.5, marketValue: 38560, change: 12.5, allocation: 26 },
-      { symbol: 'MSFT', company: 'Microsoft', quantity: 120, avgCost: 392.2, marketValue: 51142, change: 9.8, allocation: 21 },
-      { symbol: 'NVDA', company: 'NVIDIA', quantity: 275, avgCost: 104.8, marketValue: 35043, change: 17.1, allocation: 18 },
-      { symbol: 'VOO', company: 'Vanguard S&P 500', quantity: 460, avgCost: 420.3, marketValue: 193260, change: 6.4, allocation: 35 },
     ];
   }
 

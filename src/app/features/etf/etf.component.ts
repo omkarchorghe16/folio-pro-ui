@@ -9,6 +9,7 @@ import { apiErrorMessage } from '../../core/services/api-error';
 import { EtfCatalogService } from '../../core/services/etf-catalog.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { EtfDialogComponent } from './etf-dialog.component';
+import { EtfAnalysisComponent } from './etf-analysis.component';
 import { EtfTypeAnalysisComponent } from './etf-type-analysis.component';
 import { startPointerDrag } from './etf-drag';
 import { moveItem, placeForKey, viewGroups } from './etf-view';
@@ -40,7 +41,7 @@ interface QueuedSave {
 @Component({
   selector: 'app-etf',
   standalone: true,
-  imports: [ShellComponent, EtfDialogComponent, EtfTypeAnalysisComponent],
+  imports: [ShellComponent, EtfDialogComponent, EtfTypeAnalysisComponent, EtfAnalysisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-shell>
@@ -171,20 +172,14 @@ interface QueuedSave {
             @if (selectedType(); as type) {
               <app-etf-type-analysis [market]="market()" [name]="type.name" [symbols]="symbolsOf(type)" />
             } @else if (selectedEtf(); as etf) {
-              <section class="card research-card etf-card" aria-live="polite">
-                <h2>{{ etf.name || etf.symbol }}</h2>
-                <p>{{ etf.symbol }} · {{ market() === 'India' ? 'India' : 'US' }}</p>
-                <h3>In</h3>
-                <ul class="ipo-links">
-                  @for (group of selectedGroups(); track group.id) {
-                    <li>{{ group.name }}</li>
-                  }
-                </ul>
-                @if (etf.notes) { <h3>Notes</h3><p>{{ etf.notes }}</p> }
-              </section>
+              <app-etf-analysis [market]="market()" [symbol]="etf.symbol" [name]="etf.name ?? null"
+                [types]="selectedTypeNames()" />
+              @if (etf.notes) {
+                <section class="card research-card etf-card"><h3>Your notes</h3><p>{{ etf.notes }}</p></section>
+              }
             } @else {
               <div class="card research-card">
-                <p class="research-note">Pick an ETF type to see its AI analysis, or an ETF to see its details. Drag the handle to change the order of types
+                <p class="research-note">Pick an ETF type or an ETF to see its AI analysis. Drag the handle to change the order of types
                   and ETFs, and use the star for favorites.</p>
               </div>
             }
@@ -235,8 +230,9 @@ export class EtfComponent implements OnInit {
   readonly favoriteViews = computed(() => this.sections()[0].views.filter((view) => view.group.favorite));
   readonly selectedType = computed(() => this.allGroups().find((group) => group.id === this.selectedTypeId()) ?? null);
   readonly selectedEtf = computed(() => this.etfById().get(this.selectedId() ?? -1) ?? null);
-  readonly selectedGroups = computed(() =>
-    this.allGroups().filter((group) => group.etfIds.includes(this.selectedId() ?? -1)));
+  /** Names of the types the selected ETF is in, for its AI analysis. */
+  readonly selectedTypeNames = computed(() => this.allGroups()
+    .filter((group) => group.etfIds.includes(this.selectedId() ?? -1)).map((group) => group.name));
 
   private readonly etfCatalogService = inject(EtfCatalogService);
   private readonly destroyRef = inject(DestroyRef);

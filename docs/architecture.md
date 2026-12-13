@@ -6,7 +6,7 @@
 
 ## 0. What is built today
 
-The dashboard, the watchlists, the Sectors page, the IPO page and the ETF page are connected to backends. Other screens use mock data.
+The dashboard, the Portfolio page, the watchlists, the Sectors page, the IPO page and the ETF page are connected to backends. Other screens use mock data.
 
 ```mermaid
 flowchart LR
@@ -305,3 +305,5 @@ Until these are decided, label relevant functionality as prototype/sample and av
 | 2026-12-06 | The ETF page (`/etfs`) keeps ETF types, ETFs, their order and favorites in its own tables (`etf_categories`, `etf_funds`, `etf_category_members`, `etf_favorites`, V20) in folio-portfolio-api, apart from the watchlist and research tables, with an add-only CSV import of the owner's "ETFs by Type" files (type names in the first row, symbols below) and an export in the same layout. Types and order are shared by all users; favorites are per user. | Agreed with project owner |
 | 2026-12-06 | Clicking an ETF type shows its AI analysis, built on the IPO analysis machinery (Gemini and Groq, same limits and worker) with an editable prompt file and table `etf_type_analyses` in folio-market-feed-svc, saved by type name because the types live in folio-portfolio-api. The answer is two requests (main sections by every provider, the rest by Gemini only) so Groq's free token limit is respected. | Agreed with project owner |
 | 2026-12-06 | ETF types can be favorites per user (`etf_category_favorites`, V21, ON DELETE CASCADE) like ETFs, and import and export buttons are icon-only with a tooltip and an accessible name, on the ETF and watchlists pages. | Agreed with project owner |
+| 2026-12-12 | The All portfolios tables, Stocks & ETFs by sector and the US and India stocks & ETFs tables moved from the dashboard to the Portfolio page (`/portfolio`, replacing its mock content); the dashboard keeps the summary cards and Portfolio allocation. The growth charts are hidden for now (`portfolio-growth-chart.component.ts` kept). | Agreed with project owner |
+| 2026-12-12 | Clicking an ETF on the ETF page shows its AI analysis (Gemini or Groq, with Listen), built like the crypto analysis in folio-market-feed-svc (`/api/etfs/{us\|india}/analysis`, table `etf_fund_analyses`, editable prompt `etf-analysis-prompt.txt`), saved by market and ticker because the ETFs live in folio-portfolio-api. | Agreed with project owner |

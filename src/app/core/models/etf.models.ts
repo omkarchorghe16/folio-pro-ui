@@ -132,3 +132,61 @@ export interface EtfTypeAnalyses {
   failures: { provider: AiProvider; message: string }[];
   providers: { provider: AiProvider; configured: boolean }[];
 }
+
+// ---- AI analysis of a single ETF (folio-market-feed-svc, /api/etfs/{us|india}/analysis) ----
+
+/** An AI analysis of one ETF. Every figure is an estimate from the model's training data. */
+export interface EtfAnalysisContent {
+  summary: string;
+  objective: string | null;
+  keyFacts: EtfMetric[];
+  holdings: { name: string | null; symbol: string | null; weightPercent: number | null }[];
+  sectors: { name: string; percent: number | null }[];
+  performance: {
+    asOf: string | null;
+    returns: { period: string; percent: number | null }[];
+    risk: EtfMetric[];
+    notes: string | null;
+  } | null;
+  drivers: { title: string; effect: 'TAILWIND' | 'HEADWIND' | 'NEUTRAL'; impact: EtfLevel; detail: string | null }[];
+  risks: { title: string; level: EtfLevel; detail: string | null }[];
+  alternatives: { name: string; symbol: string | null; comparison: string | null }[];
+  suitability: string | null;
+  taxation: string | null;
+  verdict: {
+    attractiveness: EtfLevel;
+    riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'VERY_HIGH';
+    cost: EtfLevel;
+    opportunity: EtfLevel;
+    researchFurther: string[];
+    avoid: string[];
+    reasoning: string | null;
+  } | null;
+  notes: string | null;
+}
+
+export interface EtfAnalysis {
+  provider: AiProvider;
+  model: string;
+  generatedAt: string;
+  content: EtfAnalysisContent;
+}
+
+/** What is saved about one ETF and what is being written now; ask again while pending is not empty. */
+export interface EtfAnalyses {
+  market: string;
+  symbol: string;
+  analyses: EtfAnalysis[];
+  pending: AiProvider[];
+  failures: { provider: AiProvider; message: string }[];
+  providers: { provider: AiProvider; configured: boolean }[];
+}
+
+/** What identifies the ETF of an analysis; name and types are only shown to the provider. */
+export interface EtfSubject {
+  market: EtfMarket;
+  symbol: string;
+  name: string | null;
+  /** Names of the user's ETF types the ETF is in. */
+  types: string[];
+}
