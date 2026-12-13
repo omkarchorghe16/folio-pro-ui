@@ -13,7 +13,7 @@ are listed in `.github/instructions/project.instructions.md`.
 
 ## Conventions
 
-- One service per backend resource in `core/services`, named after it:
+- One service per backend resource in its area folder `core/<area>/`, named after it:
   `watchlists.service.ts` / `WatchlistsService`. Provided in root.
 - Service methods are verb + noun and return typed observables: `getProfiles(symbols):
   Observable<FmpProfile[]>`, `createWatchlist(request)`, `deleteWatchlist(id)`.

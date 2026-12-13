@@ -605,13 +605,18 @@ src/
       admin/              admin actions, Swagger and log links, the AI prompt editor (8082)
       http/               api-error.ts
     features/             one standalone component per screen
+      dashboard/          summary, allocation and holdings; portfolio-entry-rows (rules of the Update portfolio dialog)
       sectors/            sector list, one sector's analysis, its charts and the add dialog
-      mutual-funds/       Mutual Funds page: fund table, fund detail, landing view, sync status, AI analysis, mf-view helpers
+      etf/  crypto/       the page, its catalog store (data and saves) and AI analyses
+      ipo/                the page, list loading (ipo-lists), detail and AI analysis
+      mutual-funds/       the page, mf-store (data and saves), fund table, fund detail, landing view, sync status
       watchlists/         the page (watchlists.component) and its parts: watchlist-table/, watchlist-dropdown/,
                           column-editor/, add-stocks-dialog/, create-watchlist-dialog/, watchlist-csv-actions/,
                           stock-analysis/, market-data/ (provider rows to table values, links, 52-week range)
     shared/components/    ShellComponent (top nav + rail), auth shell, metric card
-    shared/utils/         list reordering and pointer dragging
+    shared/state/         logic used by more than one page: favorite-ordered-list (Sectors, IPO), row-reorder and
+                          save-queue (ETF, Crypto, Mutual Funds)
+    shared/utils/         pure helpers: list order, sets, pointer and row dragging
   styles.scss, styles/    global styles, one file per area
 proxy.conf.json           dev-server proxy for the folio-market-feed-svc (8082) path prefixes
 Dockerfile                UI image: Angular production build served by nginx
@@ -629,7 +634,7 @@ WealthManagement.drawio   system diagram
 
 ## Known gaps
 
-- Unit tests cover the watchlist logic, favorite stocks and a few services; most components have none.
+- Unit tests cover the main pages and their rules; several dialogs and dashboard parts have none.
 - `watchlists.component.ts` is still ~800 lines: loading lists and market data, favorites, sorting and saving.
 - There is no authentication, and ports 8090 and 3000 are open to the local network.
 - No production environment yet. The dev environment is Docker Desktop Kubernetes on one Mac (deployed by the

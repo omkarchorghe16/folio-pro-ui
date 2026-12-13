@@ -8,8 +8,11 @@ applyTo: "src/**/*.ts"
 
 ## Structure
 
-- Use standalone components, strict TypeScript and SCSS. Organize code as `core/` (models,
-  services), `features/<feature>/` (routed pages) and `shared/components/` (reusable UI).
+- Use standalone components, strict TypeScript and SCSS. Organize code by feature:
+  - `core/<area>/`: the services and models of one area; cross-cutting HTTP helpers in `core/http/`.
+  - `features/<feature>/`: a routed page with its own components, store and pure helpers.
+  - `shared/components/` (reusable UI), `shared/state/` (state logic more than one page uses) and
+    `shared/utils/` (pure functions).
 - File names are kebab-case with a type suffix: `watchlists.component.ts`,
   `fmp-profiles.service.ts`. Classes are `<Name>Component` / `<Name>Service`; selectors use the
   `app-` prefix.
@@ -17,16 +20,29 @@ applyTo: "src/**/*.ts"
   `@if`, constructor vs `inject()`). New files may use the current Angular APIs (`input()`,
   `signal()`, `@if`/`@for` with `track`, `inject()`).
 
+## Readable files
+
+- One job per file. The component class holds view state and what the user does. Data with its
+  loading and saving goes in a store (`<feature>-store.ts`, `@Injectable()` listed in the
+  component's `providers`); rules that need no Angular go in a plain `.ts` file; a block of the
+  template with its own state becomes a child component.
+- Split a component or store when its file passes about 300 lines. Do not split only to meet the
+  number: each part needs a name that says what it does.
+- Before writing a second copy of list, drag, save-queue or favorite logic, move the first one to
+  `shared/` and use it from both pages.
+- A template over about 40 lines goes in `<name>.component.html`, styles over about 6 lines in
+  `<name>.component.scss`. Global styles are one file per area (`src/styles/_<area>.scss`).
+
 ## Types
 
 - No `any`. Use `unknown` plus narrowing for untyped data, and typed interfaces for API payloads in
-  `core/models` or next to the service that owns them.
+  `core/<area>/`, next to the service that owns them.
 - Represent missing backend values as `null`/`undefined`, never as `0` or an empty string.
 
 ## HTTP and data
 
 - All HTTP access lives in typed `@Injectable({ providedIn: 'root' })` services under
-  `core/services`. Components never build URLs or call `HttpClient`.
+  `core/<area>/`. Components never build URLs or call `HttpClient`.
 - Base URLs come from `environment` files or relative paths served by the dev proxy; never
   hard-code `localhost` hosts in services.
 - Return typed `Observable<T>` from services; map backend DTOs to view models in the service or a

@@ -22,7 +22,9 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   them. Do not add merge rules to the app. A new company column needs the field in the service's company record, named
   like the column. `/api/india/tapetide/status` reports when the backend has paused Tapetide.
 - The user's sector order is saved by `SectorOrderService` (8081, per user and market); `sector-order.ts` only arranges
-  the list. Do not allow moves before the saved order is loaded.
+  the list. Do not allow moves before the saved order is loaded. The Sectors and IPO pages get favorites, dragging, arrow-key
+  moves and saving from `FavoriteOrderedList` (`shared/state/favorite-ordered-list.ts`); change that behavior there, for
+  both pages, and give a new page of this kind its own options rather than a copy.
 - IPO page (`features/ipo`, `IpoService`, `/api/ipo` on 8082): US calendar from Finnhub, India lists and details from
   Upstox. It reuses the Sectors page layout (`sectors-page ipo-page` styles). Pure helpers (timing text, sorting,
   formatting) are in `ipo-view.ts`; keep the provider text out of the screen. The AI analysis (`ipo-analysis.component.ts`,
@@ -31,16 +33,18 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   because each call uses free quota). The prompt is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
   The Listen button is the Sectors `SectorAudioComponent`, reused with the IPO's name; keep the analysis markup in blocks
   (`h4`, `p`, `li`, `div`, `dt`, `dd`) so `collectReading` reads each as its own sentence. Favorites and the order of the
-  list are saved by `IpoPreferencesService` (8081, per user and market, by IPO id) and arranged like the sectors
-  (`moveWithinGroup`, `orderIpos`); the order saved is of every loaded IPO, so reordering is off while a status failed.
+  list are saved by `IpoPreferencesService` (8081, per user and market, by IPO id) through `FavoriteOrderedList`, arranged by
+  `moveWithinGroup` and `orderIpos`; the order saved is of every loaded IPO, so reordering is off while a status failed.
+  `ipo-lists.ts` loads the lists of a market.
 - ETF page (`features/etf`, `EtfCatalogService`, `/api/v1/etf-catalog/{us|india}` on 8081): it reuses the Sectors page
   layout and styles (`sectors-page etf-page`). It shows ETF types only (the owner's two "ETFs by Type" files, imported with
   Import CSV: type names in the first row, symbols below); there is no add-ETF or sector button on purpose. The API
   still knows the kind `SECTOR`, the UI ignores it. Types, ETFs, their order and favorites are saved in the portfolio
-  API's own `etf_*` tables; do not reuse the watchlist or research tables for it. Reordering and favorites go through one
-  save queue (`saves$`, one at a time, so the last move wins); a failed order save loads the catalog again, a failed star
-  puts the star back. Pure helpers (`viewGroups`, `moveItem`, `placeForKey`) are in `etf-view.ts`, the pointer drag in
-  `etf-drag.ts`. Rows cannot move while a filter is typed, because only the matching rows are shown. Clicking an ETF shows
+  API's own `etf_*` tables; do not reuse the watchlist or research tables for it. `EtfCatalogStore` (`etf-catalog-store.ts`)
+  holds the catalog and saves reordering and favorites through one queue (`createSaveQueue`, one at a time, so the last move
+  wins); a failed order save loads the catalog again, a failed star puts the star back. Dragging and the arrow keys are
+  `RowReorder` (`shared/state/row-reorder.ts`, also used by Crypto and Mutual Funds); `viewGroups` is in `etf-view.ts`.
+  CSV import and export are `EtfCsvActionsComponent`. Rows cannot move while a filter is typed, because only the matching rows are shown. Clicking an ETF shows
   `EtfAnalysisComponent` (`EtfAnalysisService`, `/api/etfs/{us|india}/analysis` on 8082, in `proxy.conf.json`), built like
   `EtfTypeAnalysisComponent` with Gemini, Groq and Listen; it is found by market and ticker, and the ETF's name and types go
   to the prompt as data. Its prompt (`etf-analysis-prompt.txt`) is the owner's file in `folio-market-feed-svc`.
@@ -50,8 +54,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   Clicking a type shows `EtfTypeAnalysisComponent` (`EtfTypeAnalysisService`, `/api/etf-types/{us|india}/analysis` on 8082,
   also listed in `proxy.conf.json`), built like `IpoAnalysisComponent`; `selectedTypeId` and `selectedId` replace each other.
 - Crypto page (`features/crypto`, `CryptoCatalogService`, `/api/v1/crypto-catalog` on 8081): US only, so there is no market
-  switch. It reuses the Sectors page layout and styles (`sectors-page crypto-page`) and the ETF page's `etf-drag.ts` and
-  `etf-view.ts` helpers; its own helpers are in `crypto-view.ts`. Unlike the ETF page, groups, coins, their order and the stars all
+  switch. It reuses the Sectors page layout and styles (`sectors-page crypto-page`); `CryptoCatalogStore` holds the catalog
+  and saves, `RowReorder` moves rows and its helpers are in `crypto-view.ts`. Unlike the ETF page, groups, coins, their order and the stars all
   belong to the user (`user_id` on `crypto_categories` and `crypto_coins`); there is no import or export on purpose, only
   **Add group** and **Add coin** (a coin needs at least one group). Clicking a group or a coin shows `CryptoAnalysisComponent`
   (`CryptoAnalysisService`, `/api/crypto/analysis` on 8082, in `proxy.conf.json`), built like `EtfTypeAnalysisComponent` but with
@@ -64,8 +68,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   (`MutualFundService`, `/api/mutual-funds` on 8082, in `proxy.conf.json`), which copies it from Groww's internal API into its own
   `mf_*` tables; the UI never calls Groww. Favorites and order are in folio-portfolio-api (`MutualFundPreferencesService`,
   `mutual_fund_favorites` and `mutual_fund_orders`, V23), keyed by scheme code and category key (`equity-flexi-cap`). It reuses the
-  Sectors layout, `etf-drag.ts` (generic over the id type), `etf-view.ts` and `DonutChartComponent`; its helpers are in
-  `mf-view.ts`. `MfSyncStatusComponent` must keep explaining a Groww 429 pause (`pausedUntil`): the backend never retries a 429
+  Sectors layout, `RowReorder` and `DonutChartComponent`; `MfStore` (`mf-store.ts`) holds the catalog, favorites, order and
+  saves, and its helpers are in `mf-view.ts`. `MfSyncStatusComponent` must keep explaining a Groww 429 pause (`pausedUntil`): the backend never retries a 429
   and refuses syncs until the pause ends, so the page must not offer a way around it. Keep "Data as of" and the market-risk
   disclaimer on every view. The analysis prompts (`mf-category-analysis-prompt.txt`, `mf-fund-analysis-prompt.txt`) are the
   owner's files in folio-market-feed-svc.
@@ -133,9 +137,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - A template over about 40 lines goes in `<name>.component.html`, styles over about 6 lines in
   `<name>.component.scss`; shorter ones stay inline. Keep `@Input()` decorators, `*ngIf`/`*ngFor` and constructor
   injection in existing files.
-- Services and models live in `core/<area>/` (watchlists, market, portfolio, sectors, etf, crypto, ipo, mutual-funds,
-  admin, http). This replaces the shared rules' and skills' `core/services` and `core/models`.
-- Global styles are `src/styles/_<area>.scss`, loaded in order by `src/styles.scss`.
+- The `core/<area>/` folders are watchlists, market, portfolio, sectors, etf, crypto, ipo, mutual-funds, admin and http.
+- `src/styles.scss` loads the `src/styles/_<area>.scss` files in order; the order decides which rule wins.
+- The "Update portfolio" dialog's row rules (what is summed, hidden, deleted, rejected and saved) are in
+  `portfolio-entry-rows.ts`; `portfolio-entry-dialog.component.ts` keeps loading, focus and the dialog.
 
 ## Models and watchlist tables
 

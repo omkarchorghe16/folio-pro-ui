@@ -22,6 +22,8 @@ off. Whether this repository has a working test runner yet is stated in
   (loading, empty, error) rather than private fields.
 - After async updates call `fixture.detectChanges()` (or `await fixture.whenStable()`); with
   `OnPush`, a test that passes only after a manual `markForCheck` points to a real refresh bug.
+- Pure rule files and `shared/` helpers are tested without `TestBed` where possible. Behavior that
+  moves to a store or helper stays covered by the page's specs.
 - Fixtures are synthetic; never use real account data or keys.
 - Tests never call a running backend.
 

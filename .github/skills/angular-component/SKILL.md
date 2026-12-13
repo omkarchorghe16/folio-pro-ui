@@ -16,14 +16,25 @@ are in `.github/instructions/project.instructions.md`.
 - Standalone component in `features/<feature>/` (routed page) or `shared/components/<name>/`
   (reusable). Import only what the template uses.
 - Product pages reuse the project's layout shell component instead of rebuilding navigation.
-- Components get data from services in `core/services`; they hold view state and call service
-  methods, nothing more. Keep heavy logic in services or pure helper functions.
+- Components get data from services in `core/<area>/`; they hold view state and call service or
+  store methods, nothing more. A page with its own data and saves puts them in a component-provided
+  store; rules that need no Angular go in pure functions beside it.
 - Keep raw values in component state and format in the template or a small formatting method; show
   missing values as `—`.
 - Change detection: components are `OnPush` by default. If the component sets plain fields inside
   `subscribe` callbacks, use signals, `markForCheck()` or `ChangeDetectionStrategy.Eager`.
 - Lists use a stable identity (`track item.id` with `@for`, or `trackBy` with `*ngFor`).
 - Every loading path has a visible loading, empty and error state.
+
+## Splitting a large component
+
+1. Make sure specs cover what the component does. Where they do not, write them against the current
+   code first and see them pass.
+2. Move pure rules out first, then data and saves into a store, then template blocks into child
+   components. Look in `shared/` before writing list, drag or save logic.
+3. A child's host element is a box the page did not have before: give it `display: contents` when
+   the parent's layout or a `>` selector expects its content directly.
+4. The specs written before the split must pass unchanged, and the page must load in a browser.
 
 ## Implementation sequence
 

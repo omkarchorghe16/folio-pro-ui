@@ -24,7 +24,7 @@ Then read the task-specific workflow from `.github/skills/`:
 
 | Task | Skill |
 |---|---|
-| Page, component, template, route, view not refreshing | `angular-component` |
+| Page, component, template, route, view not refreshing, splitting a large component | `angular-component` |
 | Backend call, API model, proxy route | `angular-http-service` |
 | Tests and verification | `angular-testing` |
 

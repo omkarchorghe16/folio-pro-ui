@@ -206,42 +206,41 @@ Use stable API error codes and a predictable shape, for example: `code`, `messag
 
 ## 6. Frontend and backend organization
 
+Both sides are organized by feature. The file rules are in each repository's `.github/instructions/`.
+
 ### Angular
 
 ```text
 src/app/
-  core/          # app-wide configuration, auth integration, API client, interceptors
-  shared/        # reusable UI, formatting, loading/error states
-  features/
-    dashboard/
-    portfolio/   # portfolio views, transactions, holdings
-    stocks/      # instrument search/details
-    ipo/
-    crypto/
-    mutual-funds/
-    watchlists/
-    profile/
-    auth/        # screens/integration only; backend remains auth authority
+  core/<area>/      # services and models: watchlists, market, portfolio, sectors, etf, crypto, ipo, mutual-funds, admin, http
+  features/<page>/  # a routed page: component, store (data and saves), pure helpers, child components
+  shared/
+    components/     # shell, auth shell, reusable controls
+    state/          # logic used by more than one page: favorites and ordering, row dragging, save queue
+    utils/          # pure functions
+src/styles/         # global styles, one file per area
 ```
 
-Keep feature-specific state local initially (Angular Signals or existing project conventions). Introduce broader state management only when cross-feature complexity warrants it. Put HTTP access behind typed feature services; keep mock implementations behind the same interface during incremental integration.
+A component holds view state and what the user does. A page with its own data keeps it, and the saving of it, in a
+store provided by that component; rules that need no Angular are plain TypeScript. State stays local to its page.
+HTTP access is only in the typed services of `core/`.
 
-### Java service
+### Java services
 
-Organize by domain feature rather than a single large controller/service package:
+One package per feature, each with its controllers, services, entities, repositories and DTOs; shared code in `common/`.
 
 ```text
-<base-package>/
-  shared/          # error model, clock, shared primitives
-  identity/        # auth integration and user context
-  portfolio/       # API, application/domain logic, persistence
-  instrument/      # catalog and provider-neutral models
-  watchlist/
-  research/        # IPO and analysis use cases
-  marketdata/      # provider port, adapter, normalization
+folio-portfolio-api  com.foliopro.api
+  watchlist/ portfolio/ holding/ sector/ etf/ crypto/ ipo/ mutualfund/ common/
+
+folio-market-feed-svc  com.stocknews
+  stock/ etf/ crypto/ ipo/ mutualfund/ research/ sector/ prompt/ ai/ digest/ common/
+  marketdata/us/{finnhub,fmp,yahoo,alphavantage,nasdaq,market}  marketdata/india/{tapetide,upstox,nse,groww,market}
 ```
 
-Keep controllers thin. Put validation and use-case coordination in application services; keep business rules testable without HTTP or database dependencies. Use database migrations as the reviewed schema source of truth.
+Keep controllers thin, with validation and use-case coordination in services and business rules testable without HTTP
+or a database. The portfolio API's schema is changed by Flyway migrations; the market feed service's tables by
+Hibernate.
 
 ## 7. Security, reliability, and operations baseline
 
@@ -311,3 +310,4 @@ Until these are decided, label relevant functionality as prototype/sample and av
 | 2026-12-12 | Clicking an ETF on the ETF page shows its AI analysis (Gemini or Groq, with Listen), built like the crypto analysis in folio-market-feed-svc (`/api/etfs/{us\|india}/analysis`, table `etf_fund_analyses`, editable prompt `etf-analysis-prompt.txt`), saved by market and ticker because the ETFs live in folio-portfolio-api. | Agreed with project owner |
 | 2026-12-13 | A Mutual Funds page (`/mutual-funds`, India) shows every fund Groww lists. folio-market-feed-svc copies Groww's internal API (list, then each fund's page and its Regular plan, about one call a second, behind a `MutualFundSource` interface) into its own `mf_*` tables in the shared PostgreSQL `public` schema and serves `/api/mutual-funds`; the browser never calls Groww. A Groww 429 is never retried: the sync stops, and no sync may start until the pause ends, which the page explains. Favorites and order are per user in folio-portfolio-api (`mutual_fund_*`, V23). Category and fund AI analyses reuse the ETF analysis machinery (table `mf_analyses`, two editable prompts) and give the model the fund's saved figures as facts. Groww's list only has Direct Growth plans; Regular plans come from each fund's page; IDCW plans are not available. | Agreed with project owner |
 | 2026-12-13 | The US and India watchlists' Company description column has an AI button that opens a stock's AI analysis in a popup (`/api/stocks/{us\|india}/analysis` in folio-market-feed-svc, editable prompt `stock-analysis-prompt.txt`, given the ticker, company name, country, sector and industry). Analyses are saved in table `stock_ai_analyses`, one row per market, upper-case ticker and provider, keyed by ticker rather than a foreign key to a watchlist row, because the same stock can be in several watchlists and the watchlists live in folio-portfolio-api. Opening the popup never calls an AI when an analysis is saved; it shows its last-updated date, and a provider is asked only when none is saved or the user chooses Fetch new. | Agreed with project owner |
+| 2026-12-13 | The three repositories are organized by feature. The Java services have one package per feature with shared code in `common/`; the Angular app groups `core/` by area, and large pages are split into a store, pure rule files and child components, with logic used by several pages in `shared/state/`. URLs, tables and screen behavior did not change. |
