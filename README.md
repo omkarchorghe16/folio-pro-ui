@@ -96,7 +96,7 @@ These terminal commands show only the running pods' logs; the log page keeps old
 Opened from **Admin** in the right-hand rail. **AI prompts** at the top has one card per analysis prompt (sector, IPO,
 ETF, ETF type, stock, crypto, mutual fund category and fund). A card opens a popup with the prompt in use, to edit, save
 or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the
-service runs from its sources, to `src/main/resources/research/*-prompt.txt`; the database wins. In Docker and
+service runs from its sources, to `src/main/resources/research/prompts/*-prompt.txt`; the database wins. In Docker and
 Kubernetes only the database is written. Delete removes the saved prompt and puts the file's earlier text back. A change
 applies to new analyses; saved ones change with **Fetch new**. There is no login, so anyone who reaches the app can edit
 the prompts. **Logs (Grafana)** opens the [dev logs](#logs) in a new tab:
@@ -268,7 +268,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   `https://zerodha.com/markets/etf/NSE/{symbol}`). To change a site or its icon, edit `research-links.ts` and the file.
 - The **AI** icon (stocks only, US and India) opens a popup with an AI analysis of the company (`StockAnalysisComponent`,
   `/api/stocks/{us|india}/analysis` on folio-market-feed-svc). The ticker, company name, country (from the market), sector
-  and industry go to the editable prompt `research/stock-analysis-prompt.txt`. A saved analysis is read from table
+  and industry go to the editable prompt `research/prompts/stock-analysis-prompt.txt`. A saved analysis is read from table
   `stock_ai_analyses` (one row per market, ticker and provider) and shown with its **Last updated** date without calling
   any AI; only when nothing is saved is Gemini asked (Groq if Gemini fails), and the answer is saved for next time.
   **↻ Fetch new** runs the prompt again on purpose; the Gemini / Groq buttons switch between the saved analyses.
@@ -288,7 +288,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   analysis of the IPO (summary, how it earns, key numbers, use of proceeds, strengths, risks with levels, listed peers and
   valuation, red flags, a checklist for the prospectus, and a risk level). It never calls an AI provider by itself: pick
   Gemini or Groq, or **Fetch new**, to write one, which uses their free quota and takes a minute or two. The wording of the
-  question is the owner's file `research/ipo-analysis-prompt.txt` in `../folio-market-feed-svc`. **Listen** reads the
+  question is the owner's file `research/prompts/ipo-analysis-prompt.txt` in `../folio-market-feed-svc`. **Listen** reads the
   saved analysis aloud with the browser's voice, highlighting the sentence and word, with the same speed choice, pause and
   stop as on Sectors (the Sectors audio component is reused).
   Each IPO row has a **star** and a **drag handle**, as on Sectors: favorites are listed first under their own heading, and
@@ -328,7 +328,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   it found something in. Clicking a type also opens its **AI analysis** on the right (like the IPO analysis): saved Gemini and
   Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), and **Listen** reads it aloud. It
   is saved in the market feed service's table `etf_type_analyses` by market, type name and provider; the prompt is
-  `research/etf-type-analysis-prompt.txt` there. Groq writes the main sections, Gemini also the rest (life cycle, performance,
+  `research/prompts/etf-type-analysis-prompt.txt` there. Groq writes the main sections, Gemini also the rest (life cycle, performance,
   costs, tax…). The picked ETF shows on the right with the types it is in; what more it shows is to be decided.
   An ETF can sit in several types. The only add button is **Add ETF type** (a name and an optional description); ETFs are
   put in types by **Import CSV**. Every type and ETF has a **drag handle** (or the up and down arrow keys, Home and End): types
