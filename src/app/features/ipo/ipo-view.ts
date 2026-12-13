@@ -138,8 +138,9 @@ export function formatOfferSize(amount: number | undefined, currency: IpoCurrenc
     const crore = amount / 10_000_000;
     return `₹${crore.toLocaleString('en-IN', { maximumFractionDigits: crore < 100 ? 1 : 0 })} Cr`;
   }
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 })
-    .format(amount);
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 2,
+  }).format(amount);
 }
 
 /** Percent with a sign, e.g. +3.70%. */
