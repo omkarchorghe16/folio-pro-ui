@@ -9,20 +9,20 @@
           [value]="filter()" (input)="filter.set(textOf($event))">
         <div class="etf-actions" role="group" aria-label="Add a group or a coin">
           <button type="button" class="research-button" (click)="dialog.set('group')">Add group</button>
-          <button type="button" class="research-button" [disabled]="!catalog()" (click)="dialog.set('coin')">Add coin</button>
+          <button type="button" class="research-button" [disabled]="!store.catalog()" (click)="dialog.set('coin')">Add coin</button>
         </div>
         <div role="status">
-          @if (isLoading()) { <p class="research-note">Loading coins…</p> }
+          @if (store.isLoading()) { <p class="research-note">Loading coins…</p> }
           @else if (notice()) { <p class="research-note">{{ notice() }}</p> }
         </div>
-        @if (loadError()) {
-          <p class="research-error" role="alert">{{ loadError() }}
-            <button type="button" class="research-button" (click)="load()">Try again</button></p>
+        @if (store.loadError()) {
+          <p class="research-error" role="alert">{{ store.loadError() }}
+            <button type="button" class="research-button" (click)="store.load()">Try again</button></p>
         }
-        @if (saveError()) { <p class="research-error" role="alert">{{ saveError() }}</p> }
+        @if (store.saveError()) { <p class="research-error" role="alert">{{ store.saveError() }}</p> }
         <p id="crypto-reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to
           move it within its list.</p>
-        <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+        <p class="visually-hidden" aria-live="polite">{{ store.announcement() }}</p>
         @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange.</p> }
 
         @if (favoriteViews().length) {
@@ -33,7 +33,7 @@
                 <div class="sector-row">
                   <button type="button" class="favorite-star" [attr.data-group-star]="'f-' + view.group.id"
                     [attr.aria-label]="'Favorite group ' + view.group.name" aria-pressed="true"
-                    (click)="toggleGroupFavorite(view.group)">★</button>
+                    (click)="store.toggleGroupFavorite(view.group)">★</button>
                   <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isFavoriteExpanded(view.group)"
                     (click)="selectFavoriteGroup(view.group)">
                     <span class="sector-name">{{ isFavoriteExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
@@ -45,8 +45,8 @@
                     @for (coin of view.coins; track coin.id) {
                       <li class="sector-row">
                         <button type="button" class="favorite-star" [attr.data-star]="'f' + view.group.id + '-' + coin.id"
-                          [attr.aria-label]="'Favorite ' + label(coin)" [attr.aria-pressed]="coin.favorite"
-                          (click)="toggleFavorite(coin)">{{ coin.favorite ? '★' : '☆' }}</button>
+                          [attr.aria-label]="'Favorite ' + store.label(coin)" [attr.aria-pressed]="coin.favorite"
+                          (click)="store.toggleFavorite(coin)">{{ coin.favorite ? '★' : '☆' }}</button>
                         <button type="button" class="sector-pick" (click)="selectCoin(coin.id)"
                           [attr.aria-current]="coin.id === selectedCoinId() ? 'true' : null">
                           <span class="sector-name">{{ coin.symbol }}</span>
@@ -66,14 +66,14 @@
           @for (view of views(); track view.group.id) {
             <li>
               <div class="sector-row etf-group-head" [attr.data-group-head]="view.group.id"
-                [class.dragging]="draggingKey() === 'g' + view.group.id">
+                [class.dragging]="reorder.draggingKey() === 'g' + view.group.id">
                 <button type="button" class="drag-handle" [attr.data-move-group]="view.group.id"
                   [attr.aria-label]="'Move ' + view.group.name" aria-describedby="crypto-reorder-help"
-                  [disabled]="!canReorder()" (pointerdown)="startGroupDrag($event, view.group)"
-                  (keydown)="moveGroupWithKey($event, view.group)">⠿</button>
+                  [disabled]="!canReorder()" (pointerdown)="reorder.startDrag($event, groupRow(view.group))"
+                  (keydown)="reorder.moveWithKey($event, groupRow(view.group))">⠿</button>
                 <button type="button" class="favorite-star" [attr.data-group-star]="view.group.id"
                   [attr.aria-label]="'Favorite group ' + view.group.name" [attr.aria-pressed]="view.group.favorite"
-                  (click)="toggleGroupFavorite(view.group)">{{ view.group.favorite ? '★' : '☆' }}</button>
+                  (click)="store.toggleGroupFavorite(view.group)">{{ view.group.favorite ? '★' : '☆' }}</button>
                 <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isExpanded(view.group)"
                   (click)="selectGroup(view.group)">
                   <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
@@ -84,14 +84,14 @@
                 <ul class="industry-list">
                   @for (coin of view.coins; track coin.id) {
                     <li class="sector-row" [attr.data-coin-row]="view.group.id + '-' + coin.id"
-                      [class.dragging]="draggingKey() === 'c' + view.group.id + '-' + coin.id">
+                      [class.dragging]="reorder.draggingKey() === 'c' + view.group.id + '-' + coin.id">
                       <button type="button" class="drag-handle" [attr.data-move-coin]="view.group.id + '-' + coin.id"
-                        [attr.aria-label]="'Move ' + label(coin)" aria-describedby="crypto-reorder-help"
-                        [disabled]="!canReorder()" (pointerdown)="startCoinDrag($event, view.group, coin)"
-                        (keydown)="moveCoinWithKey($event, view.group, coin)">⠿</button>
+                        [attr.aria-label]="'Move ' + store.label(coin)" aria-describedby="crypto-reorder-help"
+                        [disabled]="!canReorder()" (pointerdown)="reorder.startDrag($event, coinRow(view.group, coin))"
+                        (keydown)="reorder.moveWithKey($event, coinRow(view.group, coin))">⠿</button>
                       <button type="button" class="favorite-star" [attr.data-star]="view.group.id + '-' + coin.id"
-                        [attr.aria-label]="'Favorite ' + label(coin)" [attr.aria-pressed]="coin.favorite"
-                        (click)="toggleFavorite(coin)">{{ coin.favorite ? '★' : '☆' }}</button>
+                        [attr.aria-label]="'Favorite ' + store.label(coin)" [attr.aria-pressed]="coin.favorite"
+                        (click)="store.toggleFavorite(coin)">{{ coin.favorite ? '★' : '☆' }}</button>
                       <button type="button" class="sector-pick" (click)="selectCoin(coin.id)"
                         [attr.aria-current]="coin.id === selectedCoinId() ? 'true' : null">
                         <span class="sector-name">{{ coin.symbol }}</span>
@@ -123,7 +123,7 @@
       </div>
     </div>
     @if (dialog(); as mode) {
-      <app-crypto-dialog [mode]="mode" [groups]="allGroups()" [preselected]="selectedGroupId()"
+      <app-crypto-dialog [mode]="mode" [groups]="store.allGroups()" [preselected]="selectedGroupId()"
         (closed)="dialog.set(null)" (added)="afterAdd()" />
     }
   </div>

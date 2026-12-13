@@ -1,34 +1,12 @@
-import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, signal,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, Subject, catchError, concatMap, map, of } from 'rxjs';
-import { CryptoCatalog, CryptoCoin, CryptoGroup } from '../../core/crypto/crypto.models';
-import { apiErrorMessage } from '../../core/http/api-error';
-import { CryptoCatalogService } from '../../core/crypto/crypto-catalog.service';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CryptoCoin, CryptoGroup } from '../../core/crypto/crypto.models';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { moveKey, placeForKey } from '../../shared/utils/list-order';
-import { startPointerDrag } from '../../shared/utils/row-drag';
+import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
+import { toggled } from '../../shared/utils/sets';
 import { CryptoAnalysisComponent } from './crypto-analysis.component';
+import { CryptoCatalogStore } from './crypto-catalog-store';
 import { CryptoDialogComponent } from './crypto-dialog.component';
 import { viewGroups } from './crypto-view';
-
-/** The ids with one added, or removed when it is there. */
-function toggled(ids: ReadonlySet<number>, id: number): ReadonlySet<number> {
-  const next = new Set(ids);
-  if (!next.delete(id)) {
-    next.add(id);
-  }
-  return next;
-}
-
-/** One save waiting its turn: favorites and orders are saved one at a time, so the last move wins. */
-interface QueuedSave {
-  request: Observable<unknown>;
-  failure: string;
-  /** Undoes the change shown; without it the saved catalog is loaded again. */
-  undo?: () => void;
-}
 
 /**
  * Crypto page (US only): the user's coins grouped by type (Layer 1, DeFi, Meme coins…), laid out like the ETF and
@@ -39,14 +17,12 @@ interface QueuedSave {
   selector: 'app-crypto',
   standalone: true,
   imports: [ShellComponent, CryptoDialogComponent, CryptoAnalysisComponent],
+  providers: [CryptoCatalogStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './crypto.component.html',
 })
 export class CryptoComponent implements OnInit {
-  readonly catalog = signal<CryptoCatalog | null>(null);
-  readonly isLoading = signal(true);
-  readonly loadError = signal('');
-  readonly saveError = signal('');
+  readonly store = inject(CryptoCatalogStore);
   readonly notice = signal('');
   readonly filter = signal('');
   /** The coin whose analysis is shown; it replaces the selected group. */
@@ -56,64 +32,27 @@ export class CryptoComponent implements OnInit {
   private readonly opened = signal<ReadonlySet<number>>(new Set());
   /** Which favorite groups are open in the list on top; separate from the main list. */
   private readonly openedFavorites = signal<ReadonlySet<number>>(new Set());
-  readonly draggingKey = signal<string | null>(null);
-  readonly announcement = signal('');
   /** Which dialog is open. */
   readonly dialog = signal<'group' | 'coin' | null>(null);
 
   readonly isFiltering = computed(() => !!this.filter().trim());
   /** Moving rows of a filtered list would save only the rows shown. */
-  readonly canReorder = computed(() => !!this.catalog() && !this.isFiltering() && !this.isLoading());
-  readonly allGroups = computed(() => this.catalog()?.categories ?? []);
-  private readonly coinById = computed(() => new Map((this.catalog()?.coins ?? []).map((coin) => [coin.id, coin])));
-  readonly views = computed(() => viewGroups(this.allGroups(), this.coinById(), this.filter()));
+  readonly canReorder = computed(() => !!this.store.catalog() && !this.isFiltering() && !this.store.isLoading());
+  readonly views = computed(() => viewGroups(this.store.allGroups(), this.store.coinById(), this.filter()));
   /** The favorite groups with their coins, for the list on top. A starred coin stays under its own group. */
   readonly favoriteViews = computed(() => this.views().filter((view) => view.group.favorite));
-  readonly selectedGroup = computed(() => this.allGroups().find((group) => group.id === this.selectedGroupId()) ?? null);
-  readonly selectedCoin = computed(() => this.coinById().get(this.selectedCoinId() ?? -1) ?? null);
+  readonly selectedGroup = computed(() =>
+    this.store.allGroups().find((group) => group.id === this.selectedGroupId()) ?? null);
+  readonly selectedCoin = computed(() => this.store.coinById().get(this.selectedCoinId() ?? -1) ?? null);
 
-  private readonly catalogService = inject(CryptoCatalogService);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
-  private readonly saves$ = new Subject<QueuedSave>();
-  private endDrag: ((keep: boolean) => void) | null = null;
+  readonly reorder = new RowReorder({
+    canReorder: () => this.canReorder(),
+    snapshot: () => this.store.catalog(),
+    restore: (catalog) => this.store.catalog.set(catalog),
+  });
 
   ngOnInit(): void {
-    this.destroyRef.onDestroy(() => this.endDrag?.(false));
-    // One save at a time, so the last move wins. Not ended with the page: a move made just before leaving is still saved.
-    this.saves$.pipe(
-      concatMap((save) => save.request.pipe(
-        map(() => ({ save, failed: false })),
-        catchError((error: unknown) => {
-          this.saveError.set(apiErrorMessage(error, save.failure));
-          return of({ save, failed: true });
-        }),
-      )),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(({ save, failed }) => {
-      if (failed) {
-        if (save.undo) {
-          save.undo();
-        } else {
-          this.load();
-        }
-      }
-    });
-    this.load();
-  }
-
-  load(): void {
-    this.loadError.set('');
-    this.catalogService.getCatalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (catalog) => {
-        this.isLoading.set(false);
-        this.catalog.set(catalog);
-      },
-      error: (error: unknown) => {
-        this.isLoading.set(false);
-        this.loadError.set(apiErrorMessage(error, 'The coins could not be loaded.'));
-      },
-    });
+    this.store.load();
   }
 
   /** Opens or closes the group and shows its analysis. */
@@ -135,16 +74,12 @@ export class CryptoComponent implements OnInit {
 
   /** The tickers kept in the group, in the saved order. */
   symbolsOf(group: CryptoGroup): string[] {
-    const coins = this.coinById();
+    const coins = this.store.coinById();
     return group.coinIds.map((id) => coins.get(id)?.symbol).filter((symbol): symbol is string => !!symbol);
   }
 
   textOf(event: Event): string {
     return (event.target as HTMLInputElement).value;
-  }
-
-  label(coin: CryptoCoin): string {
-    return coin.name ? `${coin.symbol} ${coin.name}` : coin.symbol;
   }
 
   /** A filter opens every group it found something in. */
@@ -170,159 +105,27 @@ export class CryptoComponent implements OnInit {
   afterAdd(): void {
     this.dialog.set(null);
     this.notice.set('Added.');
-    this.load();
+    this.store.load();
   }
 
-  // ---- favorites -----------------------------------------------------------------------------------------
-
-  /** Changes the star at once and puts it back, with the reason, if saving fails. */
-  toggleFavorite(coin: CryptoCoin): void {
-    const isFavorite = !coin.favorite;
-    this.saveError.set('');
-    this.markFavorite(coin.id, isFavorite);
-    this.saves$.next({
-      request: this.catalogService.setCoinFavorite(coin.id, isFavorite),
-      failure: `The favorite ${this.label(coin)} could not be saved.`,
-      undo: () => this.markFavorite(coin.id, !isFavorite),
-    });
+  /** A group as a row the handle and the keys can move. */
+  groupRow(group: CryptoGroup): ReorderableRow<number> {
+    return {
+      key: `g${group.id}`, id: group.id,
+      ids: () => this.store.allGroups().map((other) => other.id),
+      selector: (id) => `[data-group-head="${id}"]`,
+      moveTo: (place) => this.store.moveGroup(group, place),
+      save: () => this.store.saveGroupOrder(group),
+    };
   }
 
-  toggleGroupFavorite(group: CryptoGroup): void {
-    const isFavorite = !group.favorite;
-    this.saveError.set('');
-    this.markGroupFavorite(group.id, isFavorite);
-    this.saves$.next({
-      request: this.catalogService.setGroupFavorite(group.id, isFavorite),
-      failure: `The favorite group ${group.name} could not be saved.`,
-      undo: () => this.markGroupFavorite(group.id, !isFavorite),
-    });
-  }
-
-  private markGroupFavorite(groupId: number, favorite: boolean): void {
-    this.catalog.update((catalog) => catalog && ({
-      ...catalog, categories: catalog.categories.map((group) => (group.id === groupId ? { ...group, favorite } : group)),
-    }));
-  }
-
-  private markFavorite(coinId: number, favorite: boolean): void {
-    this.catalog.update((catalog) => catalog && ({
-      ...catalog, coins: catalog.coins.map((coin) => (coin.id === coinId ? { ...coin, favorite } : coin)),
-    }));
-  }
-
-  // ---- order ---------------------------------------------------------------------------------------------
-
-  /** The mouse, pen or finger drags a group by its handle; Escape puts it back. */
-  startGroupDrag(event: PointerEvent, group: CryptoGroup): void {
-    if (event.button !== 0 || !this.canReorder() || this.endDrag) {
-      return;
-    }
-    const before = this.catalog();
-    this.draggingKey.set(`g${group.id}`);
-    this.endDrag = startPointerDrag({
-      event, id: group.id,
-      ids: () => this.allGroups().map((other) => other.id),
-      rowOf: (id) => this.host.nativeElement.querySelector(`[data-group-head="${id}"]`),
-      moveTo: (place) => this.moveGroup(group, place),
-      scrollBox: () => this.host.nativeElement.querySelector<HTMLElement>('.sector-list'),
-      done: (keep) => this.finishDrag(keep, before, () => this.keepGroupOrder(group)),
-    });
-  }
-
-  startCoinDrag(event: PointerEvent, group: CryptoGroup, coin: CryptoCoin): void {
-    if (event.button !== 0 || !this.canReorder() || this.endDrag) {
-      return;
-    }
-    const before = this.catalog();
-    this.draggingKey.set(`c${group.id}-${coin.id}`);
-    this.endDrag = startPointerDrag({
-      event, id: coin.id,
-      ids: () => this.groupNow(group.id)?.coinIds ?? [],
-      rowOf: (id) => this.host.nativeElement.querySelector(`[data-coin-row="${group.id}-${id}"]`),
-      moveTo: (place) => this.moveCoin(group, coin, place),
-      scrollBox: () => this.host.nativeElement.querySelector<HTMLElement>('.sector-list'),
-      done: (keep) => this.finishDrag(keep, before, () => this.keepCoinOrder(group, coin)),
-    });
-  }
-
-  moveGroupWithKey(event: KeyboardEvent, group: CryptoGroup): void {
-    const ids = this.allGroups().map((other) => other.id);
-    const place = placeForKey(event.key, ids.indexOf(group.id), ids.length);
-    if (place === undefined || !this.canReorder() || this.endDrag) {
-      return;
-    }
-    // The keys move the row instead of scrolling the list.
-    event.preventDefault();
-    if (place !== ids.indexOf(group.id) && place >= 0 && place < ids.length) {
-      this.moveGroup(group, place);
-      this.keepGroupOrder(group);
-    }
-  }
-
-  moveCoinWithKey(event: KeyboardEvent, group: CryptoGroup, coin: CryptoCoin): void {
-    const ids = this.groupNow(group.id)?.coinIds ?? [];
-    const place = placeForKey(event.key, ids.indexOf(coin.id), ids.length);
-    if (place === undefined || !this.canReorder() || this.endDrag) {
-      return;
-    }
-    event.preventDefault();
-    if (place !== ids.indexOf(coin.id) && place >= 0 && place < ids.length) {
-      this.moveCoin(group, coin, place);
-      this.keepCoinOrder(group, coin);
-    }
-  }
-
-  private finishDrag(keep: boolean, before: CryptoCatalog | null, save: () => void): void {
-    this.endDrag = null;
-    this.draggingKey.set(null);
-    if (!keep) {
-      this.catalog.set(before);
-    } else if (this.catalog() !== before) {
-      save();
-    }
-  }
-
-  private groupNow(groupId: number): CryptoGroup | undefined {
-    return this.allGroups().find((group) => group.id === groupId);
-  }
-
-  private moveGroup(group: CryptoGroup, place: number): void {
-    this.catalog.update((catalog) => {
-      if (!catalog) {
-        return catalog;
-      }
-      const byId = new Map(catalog.categories.map((other) => [other.id, other]));
-      const reordered = moveKey(catalog.categories.map((other) => other.id), group.id, place)
-        .map((id, index) => ({ ...byId.get(id)!, sortOrder: index + 1 }));
-      return { ...catalog, categories: reordered };
-    });
-  }
-
-  private moveCoin(group: CryptoGroup, coin: CryptoCoin, place: number): void {
-    this.catalog.update((catalog) => catalog && ({
-      ...catalog,
-      categories: catalog.categories.map((other) =>
-        other.id === group.id ? { ...other, coinIds: moveKey(other.coinIds, coin.id, place) } : other),
-    }));
-  }
-
-  private keepGroupOrder(group: CryptoGroup): void {
-    const ids = this.allGroups().map((other) => other.id);
-    this.announcement.set(`${group.name} moved to position ${ids.indexOf(group.id) + 1} of ${ids.length}.`);
-    this.saveError.set('');
-    this.saves$.next({
-      request: this.catalogService.saveGroupOrder(ids),
-      failure: 'The order of the groups could not be saved.',
-    });
-  }
-
-  private keepCoinOrder(group: CryptoGroup, coin: CryptoCoin): void {
-    const ids = this.groupNow(group.id)?.coinIds ?? [];
-    this.announcement.set(`${coin.symbol} moved to position ${ids.indexOf(coin.id) + 1} of ${ids.length}.`);
-    this.saveError.set('');
-    this.saves$.next({
-      request: this.catalogService.saveCoinOrder(group.id, ids),
-      failure: `The order of the coins in ${group.name} could not be saved.`,
-    });
+  coinRow(group: CryptoGroup, coin: CryptoCoin): ReorderableRow<number> {
+    return {
+      key: `c${group.id}-${coin.id}`, id: coin.id,
+      ids: () => this.store.groupNow(group.id)?.coinIds ?? [],
+      selector: (id) => `[data-coin-row="${group.id}-${id}"]`,
+      moveTo: (place) => this.store.moveCoin(group, coin, place),
+      save: () => this.store.saveCoinOrder(group, coin),
+    };
   }
 }
