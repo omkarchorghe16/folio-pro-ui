@@ -25,7 +25,7 @@ import { AuthShellComponent } from '../../shared/components/auth-shell/auth-shel
             <span>Password</span>
             <input type="password" value="password123" />
           </label>
-          <button type="button" class="primary-btn" [routerLink]="['/dashboard']">Create account</button>
+          <button type="button" class="primary-button primary-btn" [routerLink]="['/dashboard']">Create account</button>
         </form>
 
         <div class="auth-footer">

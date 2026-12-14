@@ -313,4 +313,28 @@ describe('EtfComponent', () => {
     expect(page.querySelector('app-etf-dialog')).toBeNull();
     expect(getCatalog).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps the favorite type buttons on top and the list on the left in step', () => {
+    render();
+    const chips = () => [...page.querySelectorAll<HTMLButtonElement>('.favorite-types button')];
+    const current = () => [...page.querySelectorAll('.type-pick[aria-current="true"] .sector-name')]
+      .map((name) => name.textContent!.trim());
+    expect(chips().map((chip) => chip.textContent!.trim())).toEqual(['★ Large Cap Growth']);
+
+    chips()[0].click();
+    fixture.detectChanges();
+
+    expect(chips()[0].getAttribute('aria-pressed')).toBe('true');
+    expect(current()).toEqual(['▾ Large Cap Growth', '▸ Large Cap Growth']);
+    expect(page.querySelector('.favorite-list')).not.toBeNull();
+
+    // A second click keeps it open, and picking another type on the left lets go of the button.
+    chips()[0].click();
+    fixture.detectChanges();
+    expect(page.querySelector('.favorite-list')).not.toBeNull();
+    click('.etf-group-head .type-pick', 'Technology');
+
+    expect(chips()[0].getAttribute('aria-pressed')).toBe('false');
+    expect(current()).toEqual(['▾ Technology']);
+  });
 });

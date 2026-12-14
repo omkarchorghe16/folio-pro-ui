@@ -168,13 +168,13 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
 ### Sectors page
 
 - **US** and **India** are separate sector lists with separate saved analyses. The starter lists come from
-  folio-market-feed-svc; **＋ Add sector** adds a missing one for the shown market. Sectors cannot be changed or removed.
+  folio-market-feed-svc; the **＋** button beside the filter adds a missing one for the shown market. Sectors cannot be changed or removed.
 - The ☆ beside a sector marks it as your favorite (★). Favorites are listed first, then the other sectors, each A to Z.
   They are saved per user and market in folio-portfolio-api
   (`GET`/`PUT /api/v1/users/{userId}/favorite-sectors/{us|india}`); without it the list still works and the stars are off.
 - Drag a sector by its **⠿** handle (mouse, pen or finger), or focus the handle and press **↑**, **↓**, **Home** or
   **End**, to arrange the list. Favorites and other sectors are arranged separately; the star moves a sector between
-  them. Escape cancels a drag. **Reset to A–Z** appears once the order is changed. The order is saved per user and market
+  them. Escape cancels a drag. The order is saved per user and market
   in folio-portfolio-api (`GET`/`PUT /api/v1/users/{userId}/sector-order/{us|india}`); without it the list is A to Z and
   cannot be rearranged. New sectors come last, a filtered list cannot be rearranged, and industries stay A to Z.
 - Picking a sector also lists its **industries** under it in the left list. An industry opens its own report in the same
@@ -215,6 +215,11 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   same table with weights in the ETF, and an ETF type's with weights in a typical ETF of the type. These figures are AI estimates, not live data, and the lists are not complete.
   Writing a sector analysis takes four requests and can take several minutes. Groq writes the main sections only, and
   older saved analyses lack the extra ones until **Fetch new**.
+- Buttons look the same on every page (`src/styles/_buttons.scss`): solid blue for the main action, solid grey for the
+  rest.
+- On the ETFs page the favorite ETF types are also buttons above the list. A button opens the type's analysis and its
+  entry among the favorites on the left, and picking a type on the left marks its button. Picking something after
+  scrolling down brings its title back into view.
 - AI analysis cards flow down columns (`src/styles/_analysis-layout.scss`), so cards of different lengths leave no
   holes, and a long list or table scrolls inside its card; print and PDF show everything.
 - It needs API keys in folio-market-feed-svc (see its README, *Sector research*). The free tiers have no live web

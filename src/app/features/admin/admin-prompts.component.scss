@@ -13,6 +13,5 @@ ul { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); ga
 h3 { align-self:center; margin:0; font-size:.92rem; line-height:1.35; }
 .prompt-state { grid-column:1 / -1; align-self:start; margin:0; color:var(--muted); font-size:.72rem; }
 .prompt-state.edited { color:var(--hue); }
-.prompt-edit { grid-column:1 / -1; min-height:36px; border:1px solid var(--hue); border-radius:8px; background:color-mix(in srgb,var(--hue) 16%,transparent); color:var(--hue); font-size:.8rem; font-weight:700; }
-.prompt-edit:hover,.prompt-edit:focus-visible { background:var(--hue); color:#10131a; }
+.prompt-edit { grid-column:1 / -1; }
 @media(prefers-reduced-motion:reduce) { .prompt-card { transition:none; } .prompt-card:hover { transform:none; } }

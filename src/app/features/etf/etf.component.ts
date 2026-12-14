@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild,
+} from '@angular/core';
 import { Etf, EtfGroup, EtfMarket } from '../../core/etf/etf.models';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
@@ -49,6 +51,8 @@ export class EtfComponent implements OnInit {
   }]);
   /** The favorite types with their ETFs, for the list on top. A starred ETF stays under its own type. */
   readonly favoriteViews = computed(() => this.sections()[0].views.filter((view) => view.group.favorite));
+  /** The buttons above the list; the filter does not change them. */
+  readonly favoriteTypes = computed(() => this.store.allGroups().filter((group) => group.favorite));
   readonly selectedType = computed(() =>
     this.store.allGroups().find((group) => group.id === this.selectedTypeId()) ?? null);
   readonly selectedEtf = computed(() => this.store.etfById().get(this.selectedId() ?? -1) ?? null);
@@ -61,6 +65,10 @@ export class EtfComponent implements OnInit {
     snapshot: () => this.store.catalog(),
     restore: (catalog) => this.store.catalog.set(catalog),
   });
+
+  private readonly detail = viewChild<ElementRef<HTMLElement>>('detail');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     this.store.load();
@@ -76,11 +84,30 @@ export class EtfComponent implements OnInit {
   pickType(group: EtfGroup): void {
     this.selectedTypeId.set(group.id);
     this.selectedId.set(null);
+    this.showDetailTop();
   }
 
   selectEtf(id: number): void {
     this.selectedId.set(id);
     this.selectedTypeId.set(null);
+    this.showDetailTop();
+  }
+
+  /** A button above the list: shows the type and opens it among the favorites on the left, which it never closes. */
+  showFavoriteType(group: EtfGroup): void {
+    this.filter.set('');
+    this.pickType(group);
+    this.openedFavorites.update((ids) => (ids.has(group.id) ? ids : toggled(ids, group.id)));
+    afterNextRender(() => this.host.nativeElement.querySelector(`[data-type-star="f-${group.id}"]`)
+      ?.scrollIntoView?.({ block: 'nearest' }), { injector: this.injector });
+  }
+
+  /** After scrolling down a long analysis, the next one would open in its middle, without its name in sight. */
+  private showDetailTop(): void {
+    const detail = this.detail()?.nativeElement;
+    if (detail && detail.getBoundingClientRect().top < 0) {
+      detail.scrollIntoView({ block: 'start' });
+    }
   }
 
   /** The tickers kept in the type, in the saved order. */

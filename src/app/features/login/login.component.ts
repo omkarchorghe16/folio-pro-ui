@@ -32,8 +32,8 @@ import { RouterLink } from '@angular/router';
           <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email">
           <label for="password">Password</label>
           <input id="password" name="password" type="password" placeholder="••••••••" autocomplete="current-password">
-          <button class="sign-in" type="submit">Continue without signing in</button>
-          <button class="demo-button" type="button" (click)="demoSignIn()">Use demo account</button>
+          <button class="primary-button sign-in" type="submit">Continue without signing in</button>
+          <button class="secondary-button demo-button" type="button" (click)="demoSignIn()">Use demo account</button>
           <p class="create-account">New here? <a routerLink="/register">Create an account</a></p>
           <p class="demo-notice" *ngIf="notice" role="status">{{ notice }}</p>
         </form>

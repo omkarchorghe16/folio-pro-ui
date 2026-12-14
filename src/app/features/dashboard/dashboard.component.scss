@@ -15,8 +15,6 @@
 .allocation-row strong { text-align:right; font-size:.74rem; }
 .allocation-track { height:6px; overflow:hidden; border-radius:99px; background:#ffffff12; }
 .allocation-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--primary),var(--accent)); }
-.view-button { border-color:color-mix(in srgb, var(--primary) 55%, transparent); background:color-mix(in srgb, var(--primary) 14%, transparent); color:color-mix(in srgb, var(--primary) 75%, white); font-weight:600; }
-.view-button:hover:not(:disabled) { border-color:var(--primary); background:color-mix(in srgb, var(--primary) 26%, transparent); }
 @media(max-width:900px) { .country-grid { grid-template-columns:1fr; } }
 @media(max-width:620px) {
   .section-heading p { text-align:left; }

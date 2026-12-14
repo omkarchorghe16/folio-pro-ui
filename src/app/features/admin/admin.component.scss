@@ -18,11 +18,8 @@
 .group-heading code { color:var(--text); font-size:.74rem; }
 .action-meta.commands div { grid-template-columns:minmax(0,1fr); gap:2px; }
 .service-badge.service-8081 { border-color:#4dd0c455; background:#4dd0c418; color:#4dd0c4; }
-.run-button { flex-shrink:0; min-height:36px; padding:0 14px; border:1px solid var(--positive); border-radius:6px; background:var(--positive); color:#0f2a1e; font-size:.76rem; font-weight:700; white-space:nowrap; }
-.run-button:hover:not(:disabled) { background:#46d196; border-color:#46d196; }
-.run-button:disabled { cursor:progress; opacity:.6; }
-.swagger-button { display:inline-flex; align-items:center; border-color:var(--primary); background:var(--primary); color:white; text-decoration:none; }
-.swagger-button:hover { filter:brightness(1.1); }
+.run-button { flex-shrink:0; }
+.swagger-button { text-decoration:none; }
 .action-meta a { color:inherit; }
 .action-description { margin:0; color:var(--muted); font-size:.8rem; line-height:1.5; }
 .action-meta { display:grid; gap:6px; margin:0; font-size:.74rem; }

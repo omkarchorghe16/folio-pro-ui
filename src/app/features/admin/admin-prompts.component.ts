@@ -24,7 +24,7 @@ import { PromptDialogComponent } from './prompt-dialog.component';
             <h3>{{ prompt.title }}</h3>
             <p class="prompt-state" [class.edited]="prompt.saved">
               {{ prompt.saved ? 'Edited ' + (prompt.updatedAt | date:'medium') : 'From the prompt file' }}</p>
-            <button type="button" class="prompt-edit" (click)="selected.set(prompt)" aria-haspopup="dialog"
+            <button type="button" class="research-button prompt-edit" (click)="selected.set(prompt)" aria-haspopup="dialog"
               [attr.aria-label]="'Edit ' + prompt.title"><span aria-hidden="true">✎</span> Edit</button>
           </li>
         }

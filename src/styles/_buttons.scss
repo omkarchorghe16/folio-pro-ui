@@ -1,0 +1,24 @@
+/*
+ * The one look of every button in the app. A page or component only places a button (margin, width, alignment); it
+ * does not restyle it. Stars, drag handles, sort headers, list rows, tabs and text links are not buttons of this kind.
+ *   secondary (default)  .research-button  .secondary-button  .tool-button  .edit-button  .description-view-button
+ *   primary              .primary-button  .save-button  .add-stocks-button  .run-button  .research-button.primary
+ */
+$buttons: '.research-button,.secondary-button,.tool-button,.edit-button,.description-view-button,.primary-button,.save-button,.add-stocks-button,.run-button';
+$primary: '.primary-button,.save-button,.add-stocks-button,.run-button,.research-button.primary';
+
+:is(#{$buttons}) { min-height:34px; padding:0 14px; border:1px solid #4a4a53; border-radius:6px; background:#2f2f35; color:var(--text); font-size:.76rem; font-weight:600; line-height:1.2; white-space:nowrap; }
+:is(#{$buttons}):hover:not(:disabled) { border-color:#62626d; background:#3a3a42; }
+:is(#{$buttons})[aria-pressed="true"] { border-color:var(--primary); background:#4b8cff33; color:#b8d0ff; }
+:is(#{$primary}) { border-color:var(--primary); background:var(--primary); color:white; }
+:is(#{$primary}):hover:not(:disabled) { border-color:#3977e9; background:#3977e9; }
+:is(#{$buttons}):disabled { cursor:not-allowed; opacity:.5; }
+:is(#{$buttons}):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+:is(#{$buttons}).icon-only { display:inline-grid; place-items:center; flex:none; width:34px; height:34px; padding:0; }
+.research-button.delete { color:var(--negative); }
+/* A button that is a link. */
+a:is(#{$buttons}) { display:inline-flex; align-items:center; justify-content:center; }
+/* Favorites listed above a page, as buttons: watchlists and ETF types. The star keeps its own color. */
+.favorite-chip,.favorite-types .research-button { min-height:28px; padding:0 10px; border:1px solid #4a4a53; border-radius:6px; background:#2f2f35; color:var(--text); font-size:.72rem; font-weight:600; white-space:nowrap; }
+.favorite-chip.selected { border-color:var(--primary); background:#4b8cff33; color:#b8d0ff; }
+.favorite-types .research-button span { color:var(--accent); }

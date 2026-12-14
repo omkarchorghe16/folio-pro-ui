@@ -211,14 +211,9 @@ describe('SectorsComponent', () => {
     expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
   });
 
-  it('returns to A to Z on request and cannot rearrange a filtered list', () => {
+  it('cannot rearrange a filtered list, and adds a sector from the button beside the filter', () => {
     loadFavorites([]);
-    pressKey('Chemicals', 'Home');
-    savedOrder();
-
-    press('.sector-list button', 'Reset to A–Z');
-    expect(savedOrder()).toEqual([]);
-    expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
+    expect(fixture.nativeElement.querySelector('.filter-row button').getAttribute('aria-label')).toBe('Add sector');
 
     fixture.componentInstance.filter.set('a');
     expect(handle('Banking').disabled).toBe(true);

@@ -13,7 +13,7 @@
         <div class="actions">
           <app-watchlist-csv-actions [market]="selectedMarket" [watchlists]="watchlists"
             (status)="statusMessage = $event" (imported)="reloadAfterImport()" />
-          <button class="tool-button tone-amber" type="button" [attr.aria-expanded]="columnsEditorOpen"
+          <button class="tool-button" type="button" [attr.aria-expanded]="columnsEditorOpen"
             aria-controls="columns-editor" (click)="openColumnEditor()">Edit columns</button>
         </div>
       </div>

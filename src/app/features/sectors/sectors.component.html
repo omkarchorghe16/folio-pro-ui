@@ -11,9 +11,12 @@
     </div>
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="Sectors">
-        <input type="search" aria-label="Filter sectors" placeholder="Filter sectors" [value]="filter()"
-          (input)="updateFilter($event)">
-        <button type="button" class="research-button" (click)="isAdding.set(true)">＋ Add sector</button>
+        <div class="filter-row">
+          <input type="search" aria-label="Filter sectors" placeholder="Filter sectors" [value]="filter()"
+            (input)="updateFilter($event)">
+          <button type="button" class="research-button icon-only" aria-label="Add sector" title="Add sector"
+            (click)="isAdding.set(true)">＋</button>
+        </div>
         <div role="status">
           @if (isLoading()) { <p class="research-note">Loading sectors…</p> }
           @else if (!error() && !list.shown().length) { <p class="research-note">No sector matches.</p> }
@@ -27,9 +30,6 @@
             @if (!list.favoriteIds()) {
               <button type="button" class="research-button" (click)="list.loadFavorites()">Try again</button>
             }</p>
-        }
-        @if (list.customOrder()?.length) {
-          <button type="button" class="research-button" (click)="list.resetOrder()">Reset to A–Z</button>
         }
         <p id="reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to move
           a sector within its group.</p>

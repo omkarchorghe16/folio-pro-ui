@@ -9,6 +9,14 @@
         }
       </div>
     </div>
+    @if (favoriteTypes().length) {
+      <div class="favorite-types" role="group" aria-label="Favorite ETF types">
+        @for (type of favoriteTypes(); track type.id) {
+          <button type="button" class="research-button" [attr.aria-pressed]="type.id === selectedTypeId()"
+            (click)="showFavoriteType(type)"><span aria-hidden="true">★</span> {{ type.name }}</button>
+        }
+      </div>
+    }
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="ETFs">
         <input type="search" aria-label="Filter ETFs" placeholder="Filter by ETF symbol, name or type"
@@ -41,6 +49,7 @@
                     [attr.aria-label]="'Favorite type ' + view.group.name" aria-pressed="true"
                     (click)="store.toggleGroupFavorite(view.group)">★</button>
                   <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isFavoriteExpanded(view.group)"
+                    [attr.aria-current]="view.group.id === selectedTypeId() ? 'true' : null"
                     (click)="selectFavoriteType(view.group)">
                     <span class="sector-name">{{ isFavoriteExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
                     <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
@@ -82,6 +91,7 @@
                     [attr.aria-label]="'Favorite type ' + view.group.name" [attr.aria-pressed]="view.group.favorite"
                     (click)="store.toggleGroupFavorite(view.group)">{{ view.group.favorite ? '★' : '☆' }}</button>
                   <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isExpanded(view.group)"
+                    [attr.aria-current]="view.group.id === selectedTypeId() ? 'true' : null"
                     (click)="selectType(view.group)">
                     <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
                     <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
@@ -117,7 +127,7 @@
           </ul>
         }
       </nav>
-      <div class="sector-detail">
+      <div #detail class="sector-detail">
         @if (selectedType(); as type) {
           <app-etf-type-analysis [market]="market()" [name]="type.name" [symbols]="symbolsOf(type)" />
         } @else if (selectedEtf(); as etf) {

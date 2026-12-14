@@ -1,8 +1,4 @@
 /* Sectors page: shared by the components in features/sectors. */
-.research-button { min-height:34px; padding:0 12px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); color:var(--text); font-size:.76rem; }
-.research-button[aria-pressed="true"] { border-color:var(--primary); background:#4b8cff24; color:#9dc0ff; font-weight:600; }
-.research-button.primary { border-color:var(--primary); background:var(--primary); color:white; font-weight:600; }
-.research-button:disabled { cursor:not-allowed; opacity:.55; }
 .research-note { margin:0 0 12px; color:var(--muted); font-size:.76rem; line-height:1.5; }
 .research-error { margin:0 0 12px; color:var(--negative); font-size:.78rem; }
 .research-card { min-width:0; padding:18px; }
