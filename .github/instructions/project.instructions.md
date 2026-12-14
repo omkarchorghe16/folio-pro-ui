@@ -36,6 +36,9 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   list are saved by `IpoPreferencesService` (8081, per user and market, by IPO id) through `FavoriteOrderedList`, arranged by
   `moveWithinGroup` and `orderIpos`; the order saved is of every loaded IPO, so reordering is off while a status failed.
   `ipo-lists.ts` loads the lists of a market.
+- The favorite watchlist chips (`FavoriteWatchlistsComponent`) have no drag handle: the whole chip is dragged, after a few
+  pixels, so a click still opens the list. Their order is part of the one watchlist order (`saveWatchlistOrder`);
+  `reorderWithin` moves favorites only among the places favorites already hold.
 - ETF page (`features/etf`, `EtfCatalogService`, `/api/v1/etf-catalog/{us|india}` on 8081): it reuses the Sectors page
   layout and styles (`sectors-page etf-page`). It shows ETF types only (the owner's two "ETFs by Type" files, imported with
   Import CSV: type names in the first row, symbols below); there is no add-ETF or sector button on purpose. The API

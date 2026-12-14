@@ -4,11 +4,11 @@ export type EndDrag = (keep: boolean) => void;
 /**
  * Follows the pointer until it is released (drop) or the drag is cancelled, by Escape or by the browser.
  *
- * @param move called with the pointer's height on the page
+ * @param move called with the pointer's height on the page, then its distance from the left
  * @param end called once, when the drag is over
  */
-export function followPointerDrag(move: (pointerY: number) => void, end: EndDrag): EndDrag {
-  const onMove = (moved: PointerEvent) => move(moved.clientY);
+export function followPointerDrag(move: (pointerY: number, pointerX: number) => void, end: EndDrag): EndDrag {
+  const onMove = (moved: PointerEvent) => move(moved.clientY, moved.clientX);
   const drop = () => finish(true);
   const cancel = () => finish(false);
   const escape = (pressed: KeyboardEvent) => {

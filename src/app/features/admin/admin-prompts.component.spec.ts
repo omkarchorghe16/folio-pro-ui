@@ -22,7 +22,7 @@ describe('AdminPromptsComponent', () => {
     fixture.detectChanges();
     http.expectOne('/api/prompts').flush([PROMPT]);
     fixture.detectChanges();
-    page.querySelector<HTMLButtonElement>('button.card')!.click();
+    page.querySelector<HTMLButtonElement>('button[aria-label="Edit ETF analysis prompt"]')!.click();
     fixture.detectChanges();
     http.expectOne('/api/prompts/etf-analysis').flush(PROMPT);
     fixture.detectChanges();
@@ -32,6 +32,8 @@ describe('AdminPromptsComponent', () => {
   it('opens the existing prompt in a popup and saves the edited text', () => {
     const { fixture, http, page, textarea } = open();
     expect(textarea().value).toBe('Analyse {{symbol}}');
+    expect(page.querySelector('.prompt-card h3')!.textContent).toBe('ETF analysis prompt');
+    expect(page.querySelector('.prompt-card')!.textContent).not.toContain(PROMPT.description);
 
     textarea().value = 'Study {{symbol}}';
     textarea().dispatchEvent(new Event('input'));

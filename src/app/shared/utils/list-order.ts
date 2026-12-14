@@ -17,6 +17,12 @@ export function arrangeLike<T>(items: readonly T[], ids: readonly string[], idOf
   return [...items].sort((first, second) => place(first) - place(second));
 }
 
+/** Reorders some keys of a list among the places they already hold; the other keys stay where they are. */
+export function reorderWithin<T>(keys: readonly T[], reordered: readonly T[]): T[] {
+  const next = reordered[Symbol.iterator]();
+  return keys.map((key) => reordered.includes(key) ? next.next().value as T : key);
+}
+
 /** The place a key moves a row to, or undefined for a key that does not move it. */
 export function placeForKey(key: string, place: number, length: number): number | undefined {
   return ({ ArrowUp: place - 1, ArrowDown: place + 1, Home: 0, End: length - 1 } as Record<string, number>)[key];

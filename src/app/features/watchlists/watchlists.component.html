@@ -18,14 +18,9 @@
         </div>
       </div>
 
-      <div class="favorite-strip" aria-label="Favorite watchlists">
-        <span class="favorite-label">Favorites</span>
-        <button type="button" class="favorite-chip" *ngFor="let watchlist of favoriteWatchlists"
-          [class.selected]="selectedWatchlistId === watchlist.id" (click)="selectFavoriteWatchlist(watchlist.id)">
-          <span aria-hidden="true">★</span> {{ watchlist.name }}
-        </button>
-        <span class="favorite-empty" *ngIf="favoriteWatchlists.length === 0">Favorite a watchlist from the dropdown to pin it here.</span>
-      </div>
+      <app-favorite-watchlists [favorites]="favoriteWatchlists" [selectedId]="selectedWatchlistId"
+        (selected)="selectFavoriteWatchlist($event)" (orderChange)="showFavoriteOrder($event)"
+        (orderCommit)="saveWatchlistOrder()" (announce)="statusMessage = $event" />
 
       <app-column-editor *ngIf="columnsEditorOpen" [visibleKeys]="visibleColumnKeys" [saving]="isSavingColumns"
         [saveError]="columnEditorMessage" (save)="saveColumnPreferences($event)" (cancelled)="cancelColumnEditor()" />

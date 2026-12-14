@@ -94,7 +94,7 @@ These terminal commands show only the running pods' logs; the log page keeps old
 ### Admin page
 
 Opened from **Admin** in the right-hand rail. **AI prompts** at the top has one card per analysis prompt (sector, IPO,
-ETF, ETF type, stock, crypto, mutual fund category and fund). A card opens a popup with the prompt in use, to edit, save
+ETF, ETF type, stock, crypto, mutual fund category and fund). Each card's **Edit** button opens a popup with the prompt in use, to edit, save
 or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the
 service runs from its sources, to `src/main/resources/research/prompts/*-prompt.txt`; the database wins. In Docker and
 Kubernetes only the database is written. Delete removes the saved prompt and puts the file's earlier text back. A change
@@ -222,6 +222,9 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
 - The star in a table row marks a favorite **stock** for every list of that market
   (`PUT /api/v1/watchlists/{us|india}/favorite-symbols/{symbol}`); the **Favorites** view collects them. Favorites
   kept in the browser by earlier versions move to the database on the next visit.
+- Favorite watchlists are pinned above the table as chips. Drag a chip (mouse, pen or finger; Escape puts it back), or
+  focus it and use the arrow keys, Home and End, to change the order of the favorites. The order is saved at once (the
+  same order as in the dropdown, where the other lists keep their places) and is put back, with a message, if saving fails.
 - Dropdown lists every watchlist in **your own order**. Drag a list by its ⠿ handle (mouse, pen or finger; Escape
   cancels), or focus the handle and press ↑ ↓, Home or End. The order is saved per user and market in
   folio-portfolio-api (`watchlists_*.sort_order`, `PUT /api/v1/watchlists/{us|india}/order`) and comes back the next time;

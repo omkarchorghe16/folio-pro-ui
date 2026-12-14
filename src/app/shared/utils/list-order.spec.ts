@@ -1,4 +1,4 @@
-import { arrangeLike, moveKey } from './list-order';
+import { arrangeLike, moveKey, reorderWithin } from './list-order';
 
 describe('moveKey', () => {
   it('moves a key to the place asked for', () => {
@@ -17,5 +17,11 @@ describe('arrangeLike', () => {
     const items = [{ id: '1' }, { id: '2' }, { id: '3' }, { id: '4' }];
 
     expect(arrangeLike(items, ['3', '1'], (item) => item.id).map((item) => item.id)).toEqual(['3', '1', '2', '4']);
+  });
+});
+
+describe('reorderWithin', () => {
+  it('reorders the named keys in their own places and leaves the others', () => {
+    expect(reorderWithin(['a', 'x', 'b', 'y', 'c'], ['c', 'a', 'b'])).toEqual(['c', 'x', 'a', 'y', 'b']);
   });
 });

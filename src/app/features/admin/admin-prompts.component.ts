@@ -4,7 +4,7 @@ import { PromptSummary } from '../../core/admin/prompt.models';
 import { PromptService } from '../../core/admin/prompt.service';
 import { PromptDialogComponent } from './prompt-dialog.component';
 
-/** Admin page section: one button per AI analysis prompt, opening it in a popup. */
+/** Admin page section: one card per AI analysis prompt, whose Edit button opens it in a popup. */
 @Component({
   selector: 'app-admin-prompts',
   standalone: true,
@@ -19,12 +19,13 @@ import { PromptDialogComponent } from './prompt-dialog.component';
       }
       <ul>
         @for (prompt of prompts(); track prompt.key) {
-          <li>
-            <button type="button" class="card" (click)="selected.set(prompt)" aria-haspopup="dialog">
-              <strong>{{ prompt.title }}</strong>
-              <span>{{ prompt.description }}</span>
-              <span>{{ prompt.saved ? 'Edited ' + (prompt.updatedAt | date:'medium') : 'From the prompt file' }}</span>
-            </button>
+          <li class="prompt-card">
+            <span class="prompt-icon" aria-hidden="true">✦</span>
+            <h3>{{ prompt.title }}</h3>
+            <p class="prompt-state" [class.edited]="prompt.saved">
+              {{ prompt.saved ? 'Edited ' + (prompt.updatedAt | date:'medium') : 'From the prompt file' }}</p>
+            <button type="button" class="prompt-edit" (click)="selected.set(prompt)" aria-haspopup="dialog"
+              [attr.aria-label]="'Edit ' + prompt.title"><span aria-hidden="true">✎</span> Edit</button>
           </li>
         }
       </ul>

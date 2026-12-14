@@ -18,7 +18,7 @@ import {
 } from '../../core/watchlists/watchlist-column-preferences.service';
 import { ApiWatchlist, WatchlistsService } from '../../core/watchlists/watchlists.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { arrangeLike } from '../../shared/utils/list-order';
+import { arrangeLike, reorderWithin } from '../../shared/utils/list-order';
 import { AddStocksDialogComponent } from './add-stocks-dialog/add-stocks-dialog.component';
 import { ColumnEditorComponent } from './column-editor/column-editor.component';
 import { columnValue } from './column-values';
@@ -33,6 +33,7 @@ import { clearStoredFavorites, readStoredFavorites } from './stored-favorites';
 import { sortRows } from './table-sorting';
 import { WATCHLIST_COLUMNS, WatchlistColumn, WatchlistColumnKey } from './watchlist-columns';
 import { WatchlistCsvActionsComponent } from './watchlist-csv-actions/watchlist-csv-actions.component';
+import { FavoriteWatchlistsComponent } from './favorite-watchlists/favorite-watchlists.component';
 import { WatchlistDropdownComponent } from './watchlist-dropdown/watchlist-dropdown.component';
 import { saveStocksErrorMessage } from './watchlist-messages';
 import { WatchlistTableComponent } from './watchlist-table/watchlist-table.component';
@@ -55,7 +56,8 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
   // (watchlists, selection, profile data), so it must be checked eagerly or the view only refreshes on a click.
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
-    AddStocksDialogComponent, ColumnEditorComponent, CommonModule, CreateWatchlistDialogComponent, ShellComponent,
+    AddStocksDialogComponent, ColumnEditorComponent, CommonModule, CreateWatchlistDialogComponent,
+    FavoriteWatchlistsComponent, ShellComponent,
     StockAnalysisComponent, WatchlistCsvActionsComponent, WatchlistDropdownComponent,
     WatchlistTableComponent,
   ],
@@ -255,6 +257,11 @@ export class WatchlistsComponent implements OnDestroy {
   /** Shows the lists in the order of these ids, as the dropdown moves them. */
   showWatchlistOrder(ids: string[]): void {
     this.watchlists = arrangeLike(this.watchlists, ids, (watchlist) => watchlist.id);
+  }
+
+  /** Favorites dragged among themselves keep the places they have in the whole list, so other lists stay put. */
+  showFavoriteOrder(favoriteIds: string[]): void {
+    this.showWatchlistOrder(reorderWithin(this.watchlists.map((watchlist) => watchlist.id), favoriteIds));
   }
 
   /** Saves the order shown; the latest order wins. If saving fails, the dropdown goes back to the saved order. */

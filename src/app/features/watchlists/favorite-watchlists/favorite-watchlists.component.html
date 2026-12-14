@@ -1,0 +1,16 @@
+<div class="favorite-strip" role="group" aria-label="Favorite watchlists">
+  <span class="favorite-label">Favorites</span>
+  @for (watchlist of favorites(); track watchlist.id) {
+    <button type="button" class="favorite-chip" [attr.data-favorite-id]="watchlist.id"
+      [class.selected]="selectedId() === watchlist.id" [class.movable]="favorites().length > 1"
+      [class.dragging]="draggingId === watchlist.id"
+      [attr.title]="favorites().length > 1 ? 'Drag to change the order' : null"
+      [attr.aria-keyshortcuts]="favorites().length > 1 ? 'ArrowLeft ArrowRight Home End' : null"
+      (pointerdown)="press($event, watchlist.id)" (keydown)="moveWithKey($event, watchlist.id)"
+      (click)="select(watchlist.id)">
+      <span aria-hidden="true">★</span> {{ watchlist.name }}
+    </button>
+  } @empty {
+    <span class="favorite-empty">Favorite a watchlist from the dropdown to pin it here.</span>
+  }
+</div>
