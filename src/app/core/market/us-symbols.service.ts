@@ -24,9 +24,12 @@ export class UsSymbolsService {
 
   constructor(private readonly http: HttpClient) {}
 
-  /** Every US-listed ETF (several thousand symbols); used to mark ETF rows on the US watchlist. */
-  listEtfs(): Observable<UsSymbol[]> {
-    return this.http.get<UsSymbol[]>(this.symbolsUrl, { params: new HttpParams().set('type', 'ETF') });
+  /**
+   * Every US-listed security (over ten thousand); the US watchlist uses it to mark ETF rows and to link each row
+   * with its listing exchange.
+   */
+  listAll(): Observable<UsSymbol[]> {
+    return this.http.get<UsSymbol[]>(this.symbolsUrl);
   }
 
   search(query: string, limit = 20): Observable<UsSymbol[]> {

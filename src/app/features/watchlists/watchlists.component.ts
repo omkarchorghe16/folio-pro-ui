@@ -90,6 +90,8 @@ export class WatchlistsComponent implements OnDestroy {
   private indiaEtfSymbols = new Set<string>();
   /** US ETF tickers from the Nasdaq Trader directory, with '.' and '-' class separators both stored. */
   private usEtfSymbols = new Set<string>();
+  /** Listing exchange by US ticker, from the same directory; the research links need it. */
+  usExchanges: ReadonlyMap<string, string> = new Map();
   addWatchlistDialogOpen = false;
   columnEditorMessage = '';
   isSavingColumns = false;
@@ -127,7 +129,7 @@ export class WatchlistsComponent implements OnDestroy {
     if (this.selectedMarket === 'India') {
       this.loadIndiaEtfSymbols();
     } else {
-      this.loadUsEtfSymbols();
+      this.loadUsSymbols();
     }
   }
 
@@ -214,18 +216,21 @@ export class WatchlistsComponent implements OnDestroy {
     });
   }
 
-  private loadUsEtfSymbols(): void {
-    this.usSymbolsService.listEtfs().subscribe({
-      next: (etfs) => {
+  private loadUsSymbols(): void {
+    this.usSymbolsService.listAll().subscribe({
+      next: (symbols) => {
         // The directory writes share classes as BRK.B; watchlists may hold BRK-B, so keep both spellings.
-        this.usEtfSymbols = new Set(etfs.flatMap((etf) => {
-          const symbol = etf.symbol.toUpperCase();
-          return [symbol, symbol.replace(/\./g, '-')];
-        }));
+        const listed = symbols.flatMap((found) => {
+          const symbol = found.symbol.toUpperCase();
+          return [...new Set([symbol, symbol.replace(/\./g, '-')])].map((spelling) => ({ ...found, symbol: spelling }));
+        });
+        this.usEtfSymbols = new Set(listed.filter((found) => found.type === 'ETF').map((found) => found.symbol));
+        this.usExchanges = new Map(listed.flatMap((found): [string, string][] =>
+          found.exchange ? [[found.symbol, found.exchange]] : []));
       },
       error: (error: unknown) => {
-        console.error('[US symbols] Could not load the ETF list; ETF rows are detected from company profiles only', error);
-        this.statusMessage = 'Could not load the US ETF list, so some ETF rows may not be marked.';
+        console.error('[US symbols] Could not load the symbol list; ETF rows are detected from company profiles only', error);
+        this.statusMessage = 'Could not load the US symbol list, so some ETF rows may not be marked and some research links may not open.';
       },
     });
   }

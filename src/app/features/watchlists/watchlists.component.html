@@ -88,7 +88,7 @@
 
       <app-watchlist-table [market]="selectedMarket" [watchlist]="selectedWatchlist" [columns]="visibleColumns"
         [items]="sortedItems" [loading]="isLoadingWatchlists" [sortKey]="sortColumnKey" [sortDirection]="sortDirection"
-        [favorites]="favoriteSymbols" [canDelete]="canDeleteStocks" [deletingSymbols]="deletingSymbols" [isEtf]="isEtf"
+        [favorites]="favoriteSymbols" [canDelete]="canDeleteStocks" [deletingSymbols]="deletingSymbols" [isEtf]="isEtf" [usExchanges]="usExchanges"
         (sortToggled)="toggleSort($event)" (favoriteToggled)="toggleFavoriteSymbol($event)" (removed)="removeStock($event)"
         (descriptionOpened)="openDescriptionDialog($event)" (analysisOpened)="openAiDialog($event)" />
 

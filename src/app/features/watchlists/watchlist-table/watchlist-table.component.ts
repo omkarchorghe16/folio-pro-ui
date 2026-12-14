@@ -31,6 +31,8 @@ export class WatchlistTableComponent {
   @Input() canDelete = false;
   @Input() deletingSymbols: ReadonlySet<string> = new Set();
   @Input({ required: true }) isEtf!: (item: WatchlistItem) => boolean;
+  /** Listing exchange by US ticker; empty until the symbol directory has answered. */
+  @Input() usExchanges: ReadonlyMap<string, string> = new Map();
 
   @Output() readonly sortToggled = new EventEmitter<WatchlistColumnKey>();
   @Output() readonly favoriteToggled = new EventEmitter<WatchlistItem>();

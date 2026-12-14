@@ -253,7 +253,8 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   (the column sort applies within each group). ETFs are recognised from NSE's ETF list
   (`GET /api/india/nse/symbols?type=ETF`, loaded once), a Tapetide stock type of ETF, or an ETF-style ticker.
 - US page: ETF rows get the same violet tint and **ETF** tag but keep their place in the sort. ETFs are
-  recognised from the US symbol directory's ETF list (`GET /api/us/nasdaq/symbols?type=ETF`, loaded once) or
+  recognised from the US symbol directory (`GET /api/us/nasdaq/symbols`, loaded once; it also gives Google Finance each
+  row's listing exchange) or
   FMP's `isEtf` profile flag, which also sets *Asset type* to ETF.
 - Every column header sorts (▲ ascending, ▼ descending, off). Each watchlist opens sorted by market
   cap, largest first. Market cap (and the other amount columns) is shown as T / B / M in dollars on the US list and in crores with Indian digit grouping on the India list (for example ₹8,12,400 Cr), never as rupee trillions; Change % has two decimals.

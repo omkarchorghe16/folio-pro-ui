@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -229,6 +229,22 @@ describe('WatchlistsComponent', () => {
       expect(links.every((link) => !link.textContent!.trim())).toBe(true);
       expect(links.map((link) => link.title)).toContain('TradingView');
       expect(links[0].getAttribute('aria-label')).toContain('in a new tab');
+    });
+
+    it('links Google Finance with the listing exchange from the US symbol directory', () => {
+      const root = render(lists, {}, ['symbol', 'description']);
+      TestBed.inject(HttpTestingController).expectOne('/api/us/nasdaq/symbols').flush([
+        { symbol: 'AAPL', name: 'Apple', type: 'EQUITY', exchange: 'NYSE' },
+        { symbol: 'SPY', name: 'S&P 500', type: 'ETF', exchange: 'NYSE Arca' },
+      ]);
+      page.detectChanges();
+      const links = [...root.querySelectorAll<HTMLAnchorElement>('a[title="Google Finance"]')]
+        .map((link) => link.getAttribute('href'));
+
+      expect(links).toContain('https://www.google.com/finance/beta/quote/AAPL:NYSE');
+      expect(links).toContain('https://www.google.com/finance/beta/quote/SPY:NYSEARCA');
+      // The same answer marks the ETF rows.
+      expect(root.querySelectorAll('.description-view-button:not(.ai-analysis-button)').length).toBe(1);
     });
 
     it('leaves out the View button for an ETF and keeps it for a stock', () => {

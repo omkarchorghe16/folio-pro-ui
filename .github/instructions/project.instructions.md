@@ -47,7 +47,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   CSV import and export are `EtfCsvActionsComponent`. The research-site icons of a picked ETF (`EtfResearchLinksComponent`)
   and of the watchlist rows are one component and list (`shared/components/research-links`, `shared/utils/research-links.ts`);
   change a site there. TradingView's US address has no exchange on purpose (it finds it), while Google Finance needs one,
-  which the ETF page takes from the US symbol directory. Rows cannot move while a filter is typed, because only the matching rows are shown. Clicking an ETF shows
+  which the ETF page and the US
+  watchlist take from the US symbol directory. Rows cannot move while a filter is typed, because only the matching rows are shown. Clicking an ETF shows
   `EtfAnalysisComponent` (`EtfAnalysisService`, `/api/etfs/{us|india}/analysis` on 8082, in `proxy.conf.json`), built like
   `EtfTypeAnalysisComponent` with Gemini, Groq and Listen; it is found by market and ticker, and the ETF's name and types go
   to the prompt as data. Its prompt (`etf-analysis-prompt.txt`) is the owner's file in `folio-market-feed-svc`.
