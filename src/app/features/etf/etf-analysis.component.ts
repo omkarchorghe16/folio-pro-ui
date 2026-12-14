@@ -13,6 +13,7 @@ import { researchErrorMessage } from '../../core/sectors/sector-research.service
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { toAnalysisAge } from '../sectors/analysis-age';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
+import { EtfResearchLinksComponent } from './etf-research-links.component';
 
 interface Action {
   call: Observable<EtfAnalyses>;
@@ -27,7 +28,7 @@ interface Action {
 @Component({
   selector: 'app-etf-analysis',
   standalone: true,
-  imports: [DatePipe, SectorAudioComponent, AiProgressComponent],
+  imports: [DatePipe, SectorAudioComponent, AiProgressComponent, EtfResearchLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf-analysis.component.html',
 })

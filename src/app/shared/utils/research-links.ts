@@ -1,5 +1,5 @@
-import { WatchlistItem, WatchlistMarket } from '../../../core/portfolio/wealth.models';
-import { indiaApiSymbol } from './profile-values';
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { indiaApiSymbol } from './india-symbol';
 
 /**
  * External research links shown in the description column, one icon each; {symbol} is the row's ticker and {name}
@@ -41,11 +41,16 @@ const INDIA_ETF_RESEARCH_SITES: readonly ResearchSite[] = [
 ];
 const US_RESEARCH_SITES: readonly ResearchSite[] = [
   { name: 'Yahoo Finance', urlTemplate: 'https://finance.yahoo.com/quote/{symbol}/', icon: `${ICONS}yahoo-finance.png` },
-  { name: 'TradingView', urlTemplate: 'https://www.tradingview.com/symbols/NASDAQ-{symbol}/', icon: `${ICONS}tradingview.png` },
+  { name: 'TradingView', urlTemplate: 'https://www.tradingview.com/symbols/{symbol}/', icon: `${ICONS}tradingview.png` },
   { name: 'Finviz', urlTemplate: 'https://finviz.com/stock?t={symbol}&p=d', icon: `${ICONS}finviz.png` },
-  { name: 'Google Finance', urlTemplate: 'https://www.google.com/finance/beta/quote/{symbol}:NASDAQ', icon: `${ICONS}google-finance.png` },
+  { name: 'Google Finance', urlTemplate: 'https://www.google.com/finance/beta/quote/{symbol}:{exchange}', icon: `${ICONS}google-finance.png` },
   IMAGE_SEARCH,
 ];
+
+/** Google Finance's codes for the exchanges of the US symbol directory. */
+const GOOGLE_EXCHANGES: Readonly<Record<string, string>> = {
+  NASDAQ: 'NASDAQ', NYSE: 'NYSE', 'NYSE Arca': 'NYSEARCA', 'NYSE American': 'NYSEAMERICAN', 'Cboe BZX': 'BATS',
+};
 
 /** Research links for a row. India ETFs get ETF Screen instead of Finology and a Zerodha link; everything else is unchanged. */
 export function researchSites(market: WatchlistMarket, isEtf: boolean): readonly ResearchSite[] {
@@ -58,14 +63,18 @@ export function researchSites(market: WatchlistMarket, isEtf: boolean): readonly
 /**
  * Research link for a row, using the ticker from the Symbol column (e.g. NVDA, RELIANCE) and, where the template
  * has {name}, the Asset name column (e.g. the IMG search becomes "NVDA NVIDIA Corporation business products …").
- * India tickers lose any .NS/.BO suffix; special characters such as & are URL-encoded.
+ * India tickers lose any .NS/.BO suffix; special characters such as & are URL-encoded. {exchange} is the US listing
+ * exchange; NASDAQ is assumed when it is not known.
  */
-export function researchUrl(market: WatchlistMarket, site: ResearchSite, item: WatchlistItem): string {
+export function researchUrl(
+  market: WatchlistMarket, site: ResearchSite, item: { symbol: string; name?: string | null }, exchange?: string | null,
+): string {
   const symbol = market === 'India'
     ? indiaApiSymbol(item.symbol)
     : item.symbol.trim().toUpperCase();
   const name = item.name?.trim().replace(/\s+/g, ' ') ?? '';
-  const url = site.urlTemplate.replace('{symbol}', encodeURIComponent(symbol));
+  const url = site.urlTemplate.replace('{symbol}', encodeURIComponent(symbol))
+    .replace('{exchange}', GOOGLE_EXCHANGES[exchange ?? ''] ?? 'NASDAQ');
   return name && name.toUpperCase() !== symbol
     ? url.replace('{name}', encodeURIComponent(name))
     : url.replace(/\+?\{name\}/, '');

@@ -34,10 +34,6 @@
   .description-view-button:disabled { cursor:not-allowed; color:var(--muted); opacity:.6; }
   .description-view-button.icon-only { display:inline-grid; place-items:center; width:28px; height:28px; padding:0; }
   .description-actions { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
-  /* A research link is the site's own icon; its name is the tooltip. */
-  .site-icon-link { display:inline-grid; place-items:center; width:28px; height:28px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); }
-  .site-icon-link:hover, .site-icon-link:focus-visible { border-color:var(--primary); background:#4b8cff1f; }
-  .site-icon-link img { width:18px; height:18px; border-radius:4px; object-fit:contain; }
   /* 52-week range: a line from the low (red dot) to the high (green dot); the white dot is today's price. */
   .week-range { display:inline-grid; gap:3px; width:124px; vertical-align:middle; }
   .range-bar { position:relative; display:block; height:4px; margin:5px 6px; border-radius:99px; background:linear-gradient(90deg,#eb707b66,#9aa0ad55 50%,#4cd19766); }

@@ -7,7 +7,7 @@ import { environment } from '../../../../environments/environment';
 import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { NseSymbol, NseSymbolsService } from '../../../core/market/nse-symbols.service';
 import { UsSymbol, UsSymbolsService } from '../../../core/market/us-symbols.service';
-import { indiaApiSymbol } from '../market-data/profile-values';
+import { indiaApiSymbol } from '../../../shared/utils/india-symbol';
 import { symbolSearchErrorMessage } from '../watchlist-messages';
 
 /** Wait this long after the last keystroke, then ask for this many matches (NSE on India, Nasdaq Trader on US). */

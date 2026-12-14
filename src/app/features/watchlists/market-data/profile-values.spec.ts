@@ -1,4 +1,5 @@
-import { formatMoney, indiaApiSymbol, profileNumber, timestamp, toSortableNumber } from './profile-values';
+import { formatMoney, profileNumber, timestamp, toSortableNumber } from './profile-values';
+import { indiaApiSymbol } from '../../../shared/utils/india-symbol';
 
 describe('profile values', () => {
   it('uses the bare NSE symbol', () => {

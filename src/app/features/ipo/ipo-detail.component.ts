@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, of, startWith, switchMap, tap } from 'rxjs';
 import { IndiaIpoDetail, IpoListing, UsIpoDetail } from '../../core/ipo/ipo.models';
 import { IpoService } from '../../core/ipo/ipo.service';
-import { websiteUrl } from '../watchlists/market-data/research-links';
+import { websiteUrl } from '../../shared/utils/research-links';
 import { IpoAnalysisComponent } from './ipo-analysis.component';
 import {
   changeFrom, describeTiming, formatDay, formatOfferSize, formatPercent, formatPrice, formatPriceRange, issuePrice,

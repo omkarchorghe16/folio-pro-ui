@@ -34,6 +34,16 @@ describe('research links', () => {
       .toBe('https://example.test/NVDA?q=a+NVIDIA%20Corp+b');
   });
 
+  it('builds US links without guessing the exchange where the site can find it', () => {
+    const [, tradingView, , googleFinance] = researchSites('US', true);
+    const spy = { symbol: 'SPY' };
+
+    expect(researchUrl('US', tradingView, spy)).toBe('https://www.tradingview.com/symbols/SPY/');
+    expect(researchUrl('US', googleFinance, spy, 'NYSE Arca')).toContain('/quote/SPY:NYSEARCA');
+    expect(researchUrl('US', googleFinance, spy, 'IEX')).toContain('/quote/SPY:NASDAQ');
+    expect(researchUrl('US', googleFinance, spy)).toContain('/quote/SPY:NASDAQ');
+  });
+
   it('accepts web addresses only', () => {
     expect(websiteUrl('apple.com')).toBe('https://apple.com/');
     expect(websiteUrl('javascript:alert(1)')).toBeNull();

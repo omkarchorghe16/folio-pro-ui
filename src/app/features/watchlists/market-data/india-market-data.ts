@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { WatchlistItem } from '../../../core/portfolio/wealth.models';
 import { IndiaMarketRow } from '../../../core/market/india-market.service';
 import { Metrics, addCompanyFacts } from './market-row-cells';
-import { formatIndiaLongDate, formatIndiaTime, indiaApiSymbol, timestamp } from './profile-values';
+import { formatIndiaLongDate, formatIndiaTime, timestamp } from './profile-values';
+import { indiaApiSymbol } from '../../../shared/utils/india-symbol';
 
 /** Row values shown in a column of the same name. */
 const METRIC_FIELDS = [

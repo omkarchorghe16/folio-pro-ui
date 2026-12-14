@@ -44,7 +44,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   holds the catalog and saves reordering and favorites through one queue (`createSaveQueue`, one at a time, so the last move
   wins); a failed order save loads the catalog again, a failed star puts the star back. Dragging and the arrow keys are
   `RowReorder` (`shared/state/row-reorder.ts`, also used by Crypto and Mutual Funds); `viewGroups` is in `etf-view.ts`.
-  CSV import and export are `EtfCsvActionsComponent`. Rows cannot move while a filter is typed, because only the matching rows are shown. Clicking an ETF shows
+  CSV import and export are `EtfCsvActionsComponent`. The research-site icons of a picked ETF (`EtfResearchLinksComponent`)
+  and of the watchlist rows are one component and list (`shared/components/research-links`, `shared/utils/research-links.ts`);
+  change a site there. TradingView's US address has no exchange on purpose (it finds it), while Google Finance needs one,
+  which the ETF page takes from the US symbol directory. Rows cannot move while a filter is typed, because only the matching rows are shown. Clicking an ETF shows
   `EtfAnalysisComponent` (`EtfAnalysisService`, `/api/etfs/{us|india}/analysis` on 8082, in `proxy.conf.json`), built like
   `EtfTypeAnalysisComponent` with Gemini, Groq and Listen; it is found by market and ticker, and the ETF's name and types go
   to the prompt as data. Its prompt (`etf-analysis-prompt.txt`) is the owner's file in `folio-market-feed-svc`.
@@ -147,8 +150,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - Watchlist models live in `core/portfolio/wealth.models.ts`.
 - A new watchlist table column needs a `WatchlistMetricKey`, an entry in `WATCHLIST_COLUMNS`
   (`features/watchlists/watchlist-columns.ts`); `columnValue` (`column-values.ts`) reads it from the item's metrics.
-- Keep provider mapping, sorting, formatting and links as pure functions (`features/watchlists/market-data/` and the
-  files beside `watchlists.component.ts`). The page holds state and saves; its parts (table, dropdown, popups) get
+- Keep provider mapping, sorting and formatting as pure functions (`features/watchlists/market-data/` and the
+  files beside `watchlists.component.ts`); research links are in `shared/utils/research-links.ts`. The page holds state and saves; its parts (table, dropdown, popups) get
   inputs and emit what the user did.
 - Favorite stocks are saved by `WatchlistsService.setStockFavorite`; `stored-favorites.ts` only migrates old
   browser values.

@@ -265,7 +265,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   TradingView, Finviz, Google Finance, Google image search (a search for the ticker plus the asset name, e.g.
   `NVDA NVIDIA Corporation business products services images photos`); India: TradingView, Screener, Finology, Google
   image search (ETF rows show ETF Screen, `https://etfscreen.in/etf/{symbol}`, in place of Finology, plus Zerodha,
-  `https://zerodha.com/markets/etf/NSE/{symbol}`). To change a site or its icon, edit `research-links.ts` and the file.
+  `https://zerodha.com/markets/etf/NSE/{symbol}`). To change a site or its icon, edit `shared/utils/research-links.ts` and the file; the ETFs page shows the same list.
 - The **AI** icon (stocks only, US and India) opens a popup with an AI analysis of the company (`StockAnalysisComponent`,
   `/api/stocks/{us|india}/analysis` on folio-market-feed-svc). The ticker, company name, country (from the market), sector
   and industry go to the editable prompt `research/prompts/stock-analysis-prompt.txt`. A saved analysis is read from table
@@ -329,7 +329,10 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), and **Listen** reads it aloud. It
   is saved in the market feed service's table `etf_type_analyses` by market, type name and provider; the prompt is
   `research/prompts/etf-type-analysis-prompt.txt` there. Groq writes the main sections, Gemini also the rest (life cycle, performance,
-  costs, tax…). The picked ETF shows on the right with the types it is in; what more it shows is to be decided.
+  costs, tax…). A picked ETF shows on the right with the types it is in and its own AI analysis. On the same line, left of the
+  **Gemini** and **Groq** buttons, are its research links, the same icons as on the watchlists (US: Yahoo Finance, TradingView,
+  Finviz, Google Finance, image search; India: TradingView, Screener, ETF Screen, Zerodha, image search). Google Finance
+  needs the listing exchange, which is looked up in the US symbol directory.
   An ETF can sit in several types. The only add button is **Add ETF type** (a name and an optional description); ETFs are
   put in types by **Import CSV**. Every type and ETF has a **drag handle** (or the up and down arrow keys, Home and End): types
   move among types and an ETF within its type; the order is saved at once and put back, with the reason, if saving fails

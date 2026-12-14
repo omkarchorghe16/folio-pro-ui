@@ -2,7 +2,8 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { formatMoney } from '../market-data/profile-values';
-import { ResearchSite, researchSites, researchUrl, websiteUrl } from '../market-data/research-links';
+import { ResearchLinksComponent } from '../../../shared/components/research-links/research-links.component';
+import { websiteUrl } from '../../../shared/utils/research-links';
 import { WeekRange, weekRange } from '../market-data/week-range';
 import { columnValue, formatCell } from '../column-values';
 import { WatchlistColumn, WatchlistColumnKey } from '../watchlist-columns';
@@ -12,7 +13,7 @@ import { WatchlistColumn, WatchlistColumnKey } from '../watchlist-columns';
   selector: 'app-watchlist-table',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule],
+  imports: [ResearchLinksComponent, CommonModule],
   templateUrl: './watchlist-table.component.html',
   styles: [':host { display:contents; }'],
 })
@@ -73,13 +74,5 @@ export class WatchlistTableComponent {
   /** The price's place between the 52-week low and high, for the range bar. */
   weekRange(item: WatchlistItem): WeekRange | null {
     return weekRange(item);
-  }
-
-  researchSitesFor(item: WatchlistItem): readonly ResearchSite[] {
-    return researchSites(this.market, this.market === 'India' && this.isEtf(item));
-  }
-
-  researchUrl(site: ResearchSite, item: WatchlistItem): string {
-    return researchUrl(this.market, site, item);
   }
 }

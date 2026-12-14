@@ -1,8 +1,3 @@
-/** Tapetide expects the bare NSE symbol, e.g. RELIANCE rather than RELIANCE.NS. */
-export function indiaApiSymbol(symbol: string): string {
-  return symbol.trim().toUpperCase().replace(/\.(NS|BO)$/, '');
-}
-
 /** Milliseconds since the epoch for an ISO date-time, or undefined when missing or unreadable. */
 export function timestamp(value: unknown): number | undefined {
   if (typeof value !== 'string' || !value.trim()) {

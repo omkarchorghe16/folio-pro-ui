@@ -74,10 +74,7 @@
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
                 <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
-            <a *ngFor="let site of researchSitesFor(item)" class="site-icon-link"
-              [href]="researchUrl(site, item)" target="_blank" rel="noopener noreferrer"
-              [title]="site.name"
-              [attr.aria-label]="'Open ' + item.symbol + ' on ' + site.name + ' in a new tab'"><img [src]="site.icon" alt="" width="18" height="18"></a>
+            <app-research-links [market]="market" [symbol]="item.symbol" [name]="item.name" [isEtf]="isEtf(item)" />
           </span>
           <span *ngSwitchDefault>{{ formatCell(item, column.key) }}</span>
         </td>

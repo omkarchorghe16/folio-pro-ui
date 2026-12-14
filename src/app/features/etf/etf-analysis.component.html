@@ -11,6 +11,7 @@
         · Last updated {{ analysis.generatedAt | date:'medium' }} by {{ names[analysis.provider] }}}</p>
     </div>
     <div class="detail-actions">
+      <app-etf-research-links [market]="market()" [symbol]="symbol()" [name]="name()" />
       @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
         <app-sector-audio [market]="market() === 'India' ? 'INDIA' : 'US'" [sectorName]="name() || symbol()"
           [report]="reportElement()?.nativeElement" />
