@@ -52,7 +52,7 @@ export class SectorDetailComponent implements OnInit {
     ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? 'GEMINI');
   readonly shown = computed(() => this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
   readonly subject = computed(() => this.industry() ?? this.sector());
-  readonly extraSections = computed(() => (this.industry() ? 'competition' : 'competition and outlook'));
+  readonly extraSections = computed(() => (this.industry() ? 'competition and stock table' : 'competition, outlook and stock table'));
   /** What the Listen button reads. */
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));

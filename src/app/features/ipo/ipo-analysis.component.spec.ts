@@ -125,7 +125,7 @@ describe('IpoAnalysisComponent', () => {
 
     expect(withAnalysis.querySelector('app-sector-audio')).not.toBeNull();
     // The report the voice reads holds the analysis, and only that.
-    const report = withAnalysis.querySelector('app-sector-audio')!.closest('section')!.querySelector('[class="ipo-cards"]')!;
+    const report = withAnalysis.querySelector('app-sector-audio')!.closest('section')!.querySelector('.ipo-cards')!;
     expect(report.textContent).toContain('A maker of pumps.');
   });
 });

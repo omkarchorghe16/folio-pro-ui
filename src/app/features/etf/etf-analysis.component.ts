@@ -10,6 +10,7 @@ import {
 } from '../../core/sectors/sector-research.models';
 import { EtfAnalysisService } from '../../core/etf/etf-analysis.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
+import { StockTableComponent } from '../../shared/components/stock-table/stock-table.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { toAnalysisAge } from '../sectors/analysis-age';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
@@ -30,7 +31,7 @@ interface Action {
 @Component({
   selector: 'app-etf-analysis',
   standalone: true,
-  imports: [DatePipe, SectorAudioComponent, AiProgressComponent, EtfResearchLinksComponent],
+  imports: [StockTableComponent, DatePipe, SectorAudioComponent, AiProgressComponent, EtfResearchLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf-analysis.component.html',
 })

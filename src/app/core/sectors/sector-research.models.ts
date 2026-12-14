@@ -81,6 +81,20 @@ export interface SectorDevelopment {
   detail: string | null;
 }
 
+/** One stock of a sector or an ETF: its weight there and a few fundamentals, all AI estimates. */
+export interface StockRow {
+  name: string | null;
+  symbol: string | null;
+  capSize: 'LARGE' | 'MID' | 'SMALL' | '';
+  sector: string | null;
+  weightPercent: number | null;
+  marketCap: string | null;
+  peRatio: string | null;
+  returnOnEquity: string | null;
+  revenueGrowth: string | null;
+  dividendYield: string | null;
+}
+
 export interface SectorAnalysisContent {
   summary: string;
   businessModel: string | null;
@@ -97,6 +111,8 @@ export interface SectorAnalysisContent {
   /** Null when the provider did not write it; older saved analyses have neither. */
   competition: SectorCompetition | null;
   outlook: SectorOutlook | null;
+  /** Empty or missing when the provider did not write the table. */
+  stocks?: StockRow[];
 }
 
 export type Level = 'LOW' | 'MEDIUM' | 'HIGH';

@@ -56,6 +56,12 @@
     }
   </section>
 }
+@if (content().stocks?.length) {
+  <section id="section-stocks" class="card research-card wide" data-narration="skip">
+    <h3>All stocks by size <small>AI estimates, not live figures</small></h3>
+    <app-stock-table [rows]="content().stocks!" weightOf="sector" groupHeading="Industry" />
+  </section>
+}
 @for (list of pointLists(); track list.title) {
   <section class="card research-card" [attr.data-tone]="list.tone" [attr.id]="$first ? 'section-drivers' : null">
     <h3>{{ list.title }}</h3>

@@ -209,10 +209,14 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   English for India when the device has it), so it costs nothing; depending on the chosen voice, the browser may send the
   text to its vendor. Switching sector, provider or page stops it.
 - A Gemini analysis also has competition sections (country shares, Five Forces, competitor positions, typical
-  profitability, costs) and outlook sections (life cycle, demand drivers, regulation, opportunities, risk map, cycle
-  position and a sector dashboard). Writing it takes three requests and can take several minutes. Groq writes the main
-  sections only, and older saved analyses lack the extra ones until **Fetch new**. ETF and fund holdings, returns and
-  valuations are not shown, as they need real data.
+  profitability, costs), outlook sections (life cycle, demand drivers, regulation, opportunities, risk map, cycle
+  position and a sector dashboard) and **All stocks by size**: up to 10 large, mid and small cap stocks each, with their
+  weight in the sector, market cap, P/E, ROE, revenue growth and dividend yield. A single ETF's Gemini analysis has the
+  same table with weights in the ETF. These figures are AI estimates, not live data, and the lists are not complete.
+  Writing a sector analysis takes four requests and can take several minutes. Groq writes the main sections only, and
+  older saved analyses lack the extra ones until **Fetch new**.
+- AI analysis cards flow down columns (`src/styles/_analysis-layout.scss`), so cards of different lengths leave no
+  holes, and a long list or table scrolls inside its card; print and PDF show everything.
 - It needs API keys in folio-market-feed-svc (see its README, *Sector research*). The free tiers have no live web
   search, so every figure is an AI estimate from training data and can be outdated or wrong.
 

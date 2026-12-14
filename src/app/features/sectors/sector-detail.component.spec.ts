@@ -105,12 +105,17 @@ describe('SectorDetailComponent', () => {
         lifeCycle: null, demandDrivers: [], regulation: [], regulators: [], opportunities: [], cyclePosition: null,
         riskMap: [{ risk: 'Interest rates', level: 'HIGH' as const, detail: null }], verdict: null,
       },
+      stocks: [{
+        name: 'Big Bank', symbol: 'BIG', capSize: 'LARGE' as const, sector: 'Banks', weightPercent: 12, marketCap: '$500B',
+        peRatio: '11', returnOnEquity: '14%', revenueGrowth: '6%', dividendYield: '2%',
+      }],
     };
     http.expectOne(READ).flush(state({ analyses: [{ ...analysis, content }] }));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Price wars');
     expect(fixture.nativeElement.textContent).toContain('Interest rates');
+    expect(fixture.nativeElement.textContent).toContain('Big Bank');
     expect(fixture.nativeElement.textContent).not.toContain('lacks the competition');
   });
 

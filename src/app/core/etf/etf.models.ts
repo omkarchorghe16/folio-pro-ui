@@ -1,4 +1,4 @@
-import { AiProvider } from '../sectors/sector-research.models';
+import { AiProvider, StockRow } from '../sectors/sector-research.models';
 
 /** The ETF page's markets; the same two as the IPO page. */
 export type EtfMarket = 'US' | 'India';
@@ -163,6 +163,8 @@ export interface EtfAnalysisContent {
     reasoning: string | null;
   } | null;
   notes: string | null;
+  /** Empty or missing when the provider did not write the table. */
+  stocks?: StockRow[];
 }
 
 export interface EtfAnalysis {

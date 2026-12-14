@@ -1,0 +1,26 @@
+<div class="table-wrap stock-scroll" tabindex="0" role="region" [attr.aria-label]="'Stocks of the ' + weightOf() + ' by size'">
+  <table>
+    <thead>
+      <tr><th scope="col">Company</th><th scope="col">Weight in {{ weightOf() }}</th><th scope="col">{{ groupHeading() }}</th>
+        <th scope="col">Market cap</th><th scope="col">P/E</th><th scope="col">ROE</th><th scope="col">Revenue growth</th>
+        <th scope="col">Dividend yield</th></tr>
+    </thead>
+    @for (group of groups(); track group.name) {
+      <tbody>
+        <tr class="size-row"><th colspan="8" scope="colgroup">{{ group.name }} · {{ group.rows.length }}
+          {{ group.rows.length === 1 ? 'stock' : 'stocks' }}@if (group.weight !== null) { · {{ group.weight | number:'1.0-1' }}% of the {{ weightOf() }} }</th></tr>
+        @for (row of group.rows; track $index) {
+          <tr>
+            <th scope="row">{{ row.name || row.symbol }}@if (row.name && row.symbol) { <small>{{ row.symbol }}</small> }</th>
+            <td class="weight">@if (row.weightPercent !== null) {
+              {{ row.weightPercent | number:'1.0-2' }}%
+              <span class="weight-track" aria-hidden="true"><span [style.width.%]="row.weightPercent"></span></span>
+            } @else { — }</td>
+            <td>{{ row.sector || '—' }}</td><td>{{ row.marketCap || '—' }}</td><td>{{ row.peRatio || '—' }}</td>
+            <td>{{ row.returnOnEquity || '—' }}</td><td>{{ row.revenueGrowth || '—' }}</td><td>{{ row.dividendYield || '—' }}</td>
+          </tr>
+        }
+      </tbody>
+    }
+  </table>
+</div>

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { SectorAnalysisContent, TickerCheck } from '../../core/sectors/sector-research.models';
 import { SectorChartsComponent } from './sector-charts.component';
 import { SectorCompetitionComponent } from './sector-competition.component';
+import { StockTableComponent } from '../../shared/components/stock-table/stock-table.component';
 import { SectorOutlookComponent } from './sector-outlook.component';
 import { TickerBadgeComponent } from './ticker-badge.component';
 
@@ -11,7 +12,7 @@ const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '
 @Component({
   selector: 'app-sector-analysis-view',
   standalone: true,
-  imports: [SectorChartsComponent, SectorCompetitionComponent, SectorOutlookComponent, TickerBadgeComponent],
+  imports: [StockTableComponent, SectorChartsComponent, SectorCompetitionComponent, SectorOutlookComponent, TickerBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sector-analysis-view.component.html',
 })

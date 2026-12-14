@@ -1,0 +1,19 @@
+/*
+ * AI answers differ widely in length. So the analysis cards flow down columns instead of sitting in rows, where a long
+ * card left holes beside the short ones, and a long list scrolls inside its card. Tables and charts marked wide span
+ * every column.
+ */
+.ipo-cards.ai-cards,.sectors-page .analysis-grid app-sector-analysis-view { display:block; columns:340px; column-gap:14px; }
+.ipo-cards.ai-cards > *,.sectors-page .analysis-grid .research-card,.sectors-page .analysis-grid :is(.metric-tiles,.group-title) { break-inside:avoid; margin:0 0 14px; }
+.ipo-cards.ai-cards > .wide,.sectors-page .analysis-grid .wide { column-span:all; }
+.ipo-cards.ai-cards > .research-card > :is(ul,ol,dl),
+.sectors-page .analysis-grid .research-card > :is(ul,ol:not(.value-chain),dl,.table-wrap) { max-height:340px; overflow:auto; }
+.sectors-page .analysis-grid .research-card > .table-wrap thead th { position:sticky; top:0; }
+
+/* Paper has no scrolling and reads top to bottom. */
+@media print {
+  .ipo-cards.ai-cards,.sectors-page .analysis-grid app-sector-analysis-view { columns:auto; }
+  .ipo-cards.ai-cards > .research-card > :is(ul,ol,dl),
+  .sectors-page .analysis-grid .research-card > :is(ul,ol,dl,.table-wrap) { max-height:none; overflow:visible; }
+  .sectors-page .analysis-grid .research-card > .table-wrap thead th { position:static; }
+}

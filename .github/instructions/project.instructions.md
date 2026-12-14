@@ -92,6 +92,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   report section needs an `id` and an entry in `sector-sections.ts`, and must read well in the print rules.
   Listen reads the text on screen (`sector-reading.ts`) so it can be highlighted: mark charts and diagrams
   `data-narration="skip"`.
+- AI analysis layout: put analysis cards in `.ipo-cards.ai-cards` (or `app-sector-analysis-view`), which flow down
+  columns (`src/styles/_analysis-layout.scss`). Mark a table or chart card `wide` to span the columns, and keep a long
+  list or table as a direct child of `.research-card` so it scrolls inside the card; print must show everything. The
+  stock table of an analysis is `shared/components/stock-table`.
 - There is no authentication; the user ID is `environment.currentUserId` (1).
 - Dashboard and Portfolio page: US and India amounts are never converted or added together. The dashboard has the summary
   cards and Portfolio allocation; the Portfolio page (`features/portfolio`) has All portfolios, Stocks & ETFs by sector and

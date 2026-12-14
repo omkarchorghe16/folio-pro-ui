@@ -18,6 +18,7 @@ export function listSections(content: SectorAnalysisContent): ReportSection[] {
     { id: 'section-industries', label: 'Industries', isShown: content.industries.length > 0 },
     { id: 'section-value-chain', label: 'Value chain', isShown: content.valueChain.length > 0 },
     { id: 'section-companies', label: 'Companies', isShown: content.companies.length > 0 },
+    { id: 'section-stocks', label: 'All stocks', isShown: !!content.stocks?.length },
     { id: 'section-drivers', label: 'Drivers & SWOT', isShown: hasDrivers },
     { id: 'section-developments', label: 'Developments', isShown: content.developments.length > 0 },
     { id: 'section-competition', label: 'Competition', isShown: !!content.competition },
