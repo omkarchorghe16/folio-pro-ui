@@ -159,7 +159,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   inputs and emit what the user did.
 - Favorite stocks are saved by `WatchlistsService.setStockFavorite`; `stored-favorites.ts` only migrates old
   browser values.
-- The Company description column's AI button (stocks only) opens `StockAnalysisComponent` in a popup
+- On ETF rows the AI button opens `EtfAnalysisComponent` with `autoAnalyse` in a popup, so it reads and saves the same
+  `etf_fund_analyses` rows as the ETFs page; do not give the watchlists their own ETF analysis store. ETFs are listed
+  after the stocks on both watchlists.
+- On stock rows the Company description column's AI button opens `StockAnalysisComponent` in a popup
   (`StockAnalysisService`, `/api/stocks/{us|india}/analysis` on 8082, in `proxy.conf.json`). The popup's `StockSubject` is
   built once on open, so a price refresh does not reload it. Opening it reads the saved analysis; it asks a provider
   (`AUTO`: Gemini, then Groq) only when nothing is saved, nothing is being written, no failure is shown and a provider is

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { EtfAnalysisService } from '../../core/etf/etf-analysis.service';
 import { WatchlistColumnPreferencesService } from '../../core/watchlists/watchlist-column-preferences.service';
 import { IndiaMarketService } from '../../core/market/india-market.service';
 import { UsMarketService } from '../../core/market/us-market.service';
@@ -24,6 +25,8 @@ describe('WatchlistsComponent', () => {
   const setStockFavorite = vi.fn();
   const watchMarketData = vi.fn();
   const getStockAnalyses = vi.fn();
+  const getEtfAnalyses = vi.fn();
+  const requestEtfAnalysis = vi.fn();
 
   beforeEach(() => {
     localStorage.clear();
@@ -48,6 +51,7 @@ describe('WatchlistsComponent', () => {
         { provide: IndiaMarketService, useValue: { watchMarketData: vi.fn() } },
         { provide: WatchlistsService, useValue: { getWatchlists: () => of(lists), setStockFavorite, ...extra } },
         { provide: StockAnalysisService, useValue: { getAnalyses: getStockAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } },
+        { provide: EtfAnalysisService, useValue: { getAnalyses: getEtfAnalyses, requestAnalysis: requestEtfAnalysis, watchPending: vi.fn() } },
         { provide: WatchlistColumnPreferencesService, useValue: { getPreferences: () => of({
           columns: columnKeys.map((columnKey, index) => ({ columnKey, displayOrder: index + 1 })),
         }) } },
@@ -257,11 +261,11 @@ describe('WatchlistsComponent', () => {
       expect(view.querySelector('svg')).not.toBeNull();
       expect(view.getAttribute('aria-label')).toBe('View description for Apple');
       expect((view as HTMLElement).title).toBe('View description');
-      expect(rowOf('SPY').querySelector('.description-view-button')).toBeNull();
+      expect(rowOf('SPY').querySelector('.description-view-button:not(.ai-analysis-button)')).toBeNull();
       expect(rowOf('SPY').querySelectorAll('.site-icon-link').length).toBeGreaterThan(0);
     });
 
-    it('opens the AI analysis popup for a stock with its ticker, name and market, and has no AI button for an ETF', () => {
+    it('opens the AI analysis popup for a stock with its ticker, name and market', () => {
       getStockAnalyses.mockReset().mockReturnValue(of({
         market: 'US', symbol: 'AAPL', analyses: [], pending: [], failures: [], providers: [],
       }));
@@ -271,7 +275,6 @@ describe('WatchlistsComponent', () => {
       const ai = rowOf('AAPL').querySelector<HTMLButtonElement>('.ai-analysis-button')!;
 
       expect(ai.getAttribute('aria-label')).toBe('AI analysis of Apple');
-      expect(rowOf('SPY').querySelector('.ai-analysis-button')).toBeNull();
 
       ai.click();
       page.detectChanges();
@@ -284,6 +287,52 @@ describe('WatchlistsComponent', () => {
       dialog.querySelector<HTMLButtonElement>('button[aria-label="Close AI analysis"]')!.click();
       page.detectChanges();
       expect(document.querySelector('[aria-labelledby="stock-ai-title"]')).toBeNull();
+    });
+
+    it('opens the ETF analysis for an ETF and asks for one when none is saved', () => {
+      getEtfAnalyses.mockReset().mockReturnValue(of({
+        market: 'US', symbol: 'SPY', analyses: [], pending: [], failures: [],
+        providers: [{ provider: 'GEMINI', configured: true }],
+      }));
+      requestEtfAnalysis.mockReset().mockReturnValue(of({
+        market: 'US', symbol: 'SPY', analyses: [], pending: [], failures: [{ provider: 'GEMINI', message: 'Busy' }],
+        providers: [{ provider: 'GEMINI', configured: true }],
+      }));
+      const root = render(lists, {}, ['symbol', 'description']);
+      const spy = [...root.querySelectorAll('tbody tr')].find((row) => row.textContent!.includes('SPY'))!;
+
+      spy.querySelector<HTMLButtonElement>('.ai-analysis-button')!.click();
+      page.detectChanges();
+
+      const dialog = root.querySelector('[aria-labelledby="watchlist-etf-ai-title"]')!;
+      expect(dialog.textContent).toContain('SPY · United States · ETF AI analysis');
+      expect(getEtfAnalyses.mock.calls[0][0]).toMatchObject({ market: 'US', symbol: 'SPY', name: 'SPDR S&P 500 ETF' });
+      expect(requestEtfAnalysis).toHaveBeenCalledExactlyOnceWith(
+        { market: 'US', symbol: 'SPY', name: 'SPDR S&P 500 ETF', types: [] }, 'AUTO');
+
+      dialog.querySelector<HTMLButtonElement>('button[aria-label="Close AI analysis"]')!.click();
+      page.detectChanges();
+      expect(root.querySelector('app-etf-analysis')).toBeNull();
+    });
+
+    it('lists the ETFs after the stocks, whatever column sorts the table', () => {
+      watchMarketData.mockReturnValue(of({
+        rows: [
+          { symbol: 'AAPL', price: { value: 150, source: 'Finnhub' } },
+          { symbol: 'SPY', price: { value: 500, source: 'Finnhub' }, etf: { value: true, source: 'FMP' } },
+        ],
+        refreshing: [],
+      }));
+      const etfFirst = [{ ...watchlists[0], items: [rows[1], rows[0]] }];
+      const root = render(etfFirst, {}, ['symbol', 'price']);
+      const symbols = () => [...root.querySelectorAll('tbody tr')].map((row) => row.textContent!.match(/AAPL|SPY/)![0]);
+
+      expect(symbols()).toEqual(['AAPL', 'SPY']);
+      for (const header of root.querySelectorAll<HTMLButtonElement>('thead button')) {
+        header.click();
+        page.detectChanges();
+        expect(symbols()).toEqual(['AAPL', 'SPY']);
+      }
     });
 
     it('draws the 52-week range as one line with a low, a high and a price marker', () => {

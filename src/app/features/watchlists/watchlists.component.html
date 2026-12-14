@@ -78,6 +78,23 @@
         </section>
       </div>
 
+      <div class="modal-backdrop" *ngIf="etfDialogSubject as etf" (click)="closeAiDialog()">
+        <section class="columns-modal ai-analysis-modal" role="dialog" aria-modal="true" tabindex="-1" autofocus
+          aria-labelledby="watchlist-etf-ai-title" (click)="$event.stopPropagation()" (keydown.escape)="closeAiDialog()">
+          <header class="modal-header">
+            <div>
+              <span class="eyebrow">{{ etf.symbol }} · {{ etf.market === 'India' ? 'India' : 'United States' }} · ETF AI analysis</span>
+              <h2 id="watchlist-etf-ai-title">{{ etf.name || etf.symbol }}</h2>
+            </div>
+            <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
+          </header>
+          <!-- The ETF analysis is styled for the ETFs page, so its styles apply here through the same class. -->
+          <div class="ai-analysis-body sectors-page">
+            <app-etf-analysis [market]="etf.market" [symbol]="etf.symbol" [name]="etf.name" [autoAnalyse]="true" />
+          </div>
+        </section>
+      </div>
+
       <p class="status-message" role="status" aria-live="polite" *ngIf="tapetidePauseNotice">{{ tapetidePauseNotice }}</p>
       <p class="status-message" role="status" aria-live="polite" *ngIf="statusMessage">{{ statusMessage }}</p>
 

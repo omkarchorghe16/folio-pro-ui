@@ -255,7 +255,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
 - India page: ETF rows have a soft violet tint and an **ETF** tag, and are always listed after the stocks
   (the column sort applies within each group). ETFs are recognised from NSE's ETF list
   (`GET /api/india/nse/symbols?type=ETF`, loaded once), a Tapetide stock type of ETF, or an ETF-style ticker.
-- US page: ETF rows get the same violet tint and **ETF** tag but keep their place in the sort. ETFs are
+- US page: ETF rows get the same violet tint and **ETF** tag and are also listed after the stocks. ETFs are
   recognised from the US symbol directory (`GET /api/us/nasdaq/symbols`, loaded once; it also gives Google Finance each
   row's listing exchange) or
   FMP's `isEtf` profile flag, which also sets *Asset type* to ETF.
@@ -263,14 +263,18 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   cap, largest first. Market cap (and the other amount columns) is shown as T / B / M in dollars on the US list and in crores with Indian digit grouping on the India list (for example ₹8,12,400 Cr), never as rupee trillions; Change % has two decimals.
 - The **Name** column links to the company's own website (from the FMP or Tapetide profile, new tab);
   it stays plain text until the profile loads or when the profile has no website.
-- **Company description** column: a document icon opens the description (tooltip "View description"; not shown for ETFs, which have none worth opening), an **AI** (sparkle) icon, plus
+- **Company description** column: a document icon opens the description (tooltip "View description"; not shown for ETFs, which have none worth opening), an **AI** (sparkle) icon (also on ETF rows, which open the ETF
+  analysis), plus
   research links that open in a new tab, each drawn as the site's own icon with its name as the tooltip, so the column
   stays narrow. The icons are saved in `public/site-icons` and are the sites' favicons; the order is — US: Yahoo Finance,
   TradingView, Finviz, Google Finance, Google image search (a search for the ticker plus the asset name, e.g.
   `NVDA NVIDIA Corporation business products services images photos`); India: TradingView, Screener, Finology, Google
   image search (ETF rows show ETF Screen, `https://etfscreen.in/etf/{symbol}`, in place of Finology, plus Zerodha,
   `https://zerodha.com/markets/etf/NSE/{symbol}`). To change a site or its icon, edit `shared/utils/research-links.ts` and the file; the ETFs page shows the same list.
-- The **AI** icon (stocks only, US and India) opens a popup with an AI analysis of the company (`StockAnalysisComponent`,
+- On an ETF row the **AI** icon opens the same analysis as the ETFs page (saved in `etf_fund_analyses` with
+  `research/prompts/etf-analysis-prompt.txt`, or the prompt saved on the Admin page). A saved analysis is shown at once;
+  when there is none, Gemini (Groq if it fails) is asked straight away.
+- On a stock row the **AI** icon (US and India) opens a popup with an AI analysis of the company (`StockAnalysisComponent`,
   `/api/stocks/{us|india}/analysis` on folio-market-feed-svc). The ticker, company name, country (from the market), sector
   and industry go to the editable prompt `research/prompts/stock-analysis-prompt.txt`. A saved analysis is read from table
   `stock_ai_analyses` (one row per market, ticker and provider) and shown with its **Last updated** date without calling

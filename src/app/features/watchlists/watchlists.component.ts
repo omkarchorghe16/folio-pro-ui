@@ -28,6 +28,8 @@ import { applyIndiaMarketRow, indiaMarketErrorMessage, indiaSymbols } from './ma
 import { formatIndiaDate, timestamp } from './market-data/profile-values';
 import { indiaApiSymbol } from '../../shared/utils/india-symbol';
 import { applyUsMarketRow, usMarketErrorMessage, usSymbols } from './market-data/us-market-data';
+import { EtfMarket } from '../../core/etf/etf.models';
+import { EtfAnalysisComponent } from '../etf/etf-analysis.component';
 import { StockAnalysisComponent } from './stock-analysis/stock-analysis.component';
 import { clearStoredFavorites, readStoredFavorites } from './stored-favorites';
 import { sortRows } from './table-sorting';
@@ -57,7 +59,7 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     AddStocksDialogComponent, ColumnEditorComponent, CommonModule, CreateWatchlistDialogComponent,
-    FavoriteWatchlistsComponent, ShellComponent,
+    EtfAnalysisComponent, FavoriteWatchlistsComponent, ShellComponent,
     StockAnalysisComponent, WatchlistCsvActionsComponent, WatchlistDropdownComponent,
     WatchlistTableComponent,
   ],
@@ -83,6 +85,8 @@ export class WatchlistsComponent implements OnDestroy {
   descriptionDialogItem: WatchlistItem | null = null;
   /** The stock whose AI analysis popup is open; built once on open so the popup does not reload on a price refresh. */
   aiDialogSubject: StockSubject | null = null;
+  /** The ETF whose analysis popup is open; it shares the saved analyses of the ETFs page. */
+  etfDialogSubject: { market: EtfMarket; symbol: string; name: string | null } | null = null;
   addStocksDialogOpen = false;
   addStocksMessage = '';
   isSavingStocks = false;
@@ -184,10 +188,7 @@ export class WatchlistsComponent implements OnDestroy {
   /** Every item of the selected watchlist, in the current sort order; the table shows them all on one page. */
   get sortedItems(): WatchlistItem[] {
     const sorted = this.sortByColumn(this.selectedWatchlist.items);
-    // India: ETFs always come after the stocks, each group keeping the column sort.
-    if (this.selectedMarket !== 'India') {
-      return sorted;
-    }
+    // ETFs always come after the stocks, each group keeping the column sort.
     return [...sorted.filter((item) => !this.isEtf(item)), ...sorted.filter((item) => this.isEtf(item))];
   }
 
@@ -537,10 +538,17 @@ export class WatchlistsComponent implements OnDestroy {
       const clean = String(value ?? '').replace(/[^\p{L}\p{N} /&()+.,'%:-]/gu, ' ').replace(/\s+/g, ' ').trim();
       return clean ? clean.slice(0, 150) : null;
     };
+    const market = this.selectedMarket;
+    const symbol = market === 'India' ? indiaApiSymbol(item.symbol) : item.symbol.trim().toUpperCase();
+    const name = text(item.name);
+    if (this.isEtf(item)) {
+      this.etfDialogSubject = { market, symbol, name };
+      return;
+    }
     this.aiDialogSubject = {
-      market: this.selectedMarket,
-      symbol: this.selectedMarket === 'India' ? indiaApiSymbol(item.symbol) : item.symbol.trim().toUpperCase(),
-      name: text(item.name),
+      market,
+      symbol,
+      name,
       sector: text(item.sector),
       industry: text(item.profileData?.['industry']),
     };
@@ -548,6 +556,7 @@ export class WatchlistsComponent implements OnDestroy {
 
   closeAiDialog(): void {
     this.aiDialogSubject = null;
+    this.etfDialogSubject = null;
   }
 
   openColumnEditor(): void {

@@ -105,4 +105,26 @@ describe('EtfAnalysisComponent', () => {
 
     expect(page.querySelector('[role="alert"]')!.textContent).toContain('Gemini reached its free limit');
   });
+
+  it('asks for an analysis by itself only when told to and nothing is saved', () => {
+    getAnalyses.mockReset().mockReturnValue(of(state()));
+    requestAnalysis.mockReset();
+    render();
+    expect(requestAnalysis).not.toHaveBeenCalled();
+
+    TestBed.resetTestingModule();
+    requestAnalysis.mockReturnValue(of(state({ failures: [{ provider: 'GEMINI', message: 'Busy' }] })));
+    TestBed.configureTestingModule({
+      imports: [EtfAnalysisComponent],
+      providers: [{ provide: EtfAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
+    });
+    const popup = TestBed.createComponent(EtfAnalysisComponent);
+    popup.componentRef.setInput('market', 'US');
+    popup.componentRef.setInput('symbol', 'SPY');
+    popup.componentRef.setInput('autoAnalyse', true);
+    popup.detectChanges();
+
+    expect(requestAnalysis).toHaveBeenCalledExactlyOnceWith(
+      { market: 'US', symbol: 'SPY', name: null, types: [] }, 'AUTO');
+  });
 });

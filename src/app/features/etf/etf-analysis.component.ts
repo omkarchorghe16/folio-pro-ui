@@ -18,12 +18,14 @@ import { EtfResearchLinksComponent } from './etf-research-links.component';
 interface Action {
   call: Observable<EtfAnalyses>;
   fallback: string;
+  /** Opening the ETF: the only load after which an analysis may be asked for by itself. */
+  opening?: boolean;
 }
 
 /**
  * The AI analysis of one ETF from Gemini or Groq, built like EtfTypeAnalysisComponent. Saved analyses are shown at
  * once; a provider is called only when the user picks one without a saved analysis or chooses Fetch new, because each
- * call uses free quota.
+ * call uses free quota. With autoAnalyse, as in the watchlist popup, an ETF with nothing saved is asked for at once.
  */
 @Component({
   selector: 'app-etf-analysis',
@@ -38,6 +40,8 @@ export class EtfAnalysisComponent {
   readonly name = input<string | null>(null);
   /** Names of the user's ETF types the ETF is in; the prompt shows them. */
   readonly types = input<string[]>([]);
+  /** Asks Gemini (Groq if it fails) when the ETF has no saved analysis. */
+  readonly autoAnalyse = input(false);
   /** What the Listen button reads. */
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
@@ -72,15 +76,20 @@ export class EtfAnalysisComponent {
         this.error.set('');
         this.picked.set(null);
       }),
-      map((): Action => ({ call: this.service.getAnalyses(this.subject()), fallback: 'The analysis could not be loaded.' })),
+      map((): Action => ({
+        call: this.service.getAnalyses(this.subject()), fallback: 'The analysis could not be loaded.', opening: true,
+      })),
     );
     merge(opened$, this.actions$).pipe(
       tap(() => this.error.set('')),
-      switchMap(({ call, fallback }) => call.pipe(
+      switchMap(({ call, fallback, opening }) => call.pipe(
         switchMap((state) => this.follow(state)),
         tap((state) => {
           this.requesting.set(false);
           this.state.set(state);
+          if (opening && this.autoAnalyse() && isEmpty(state)) {
+            this.request('AUTO');
+          }
         }),
         catchError((failure: unknown) => {
           this.requesting.set(false);
@@ -136,4 +145,10 @@ export class EtfAnalysisComponent {
   private follow(state: EtfAnalyses): Observable<EtfAnalyses> {
     return state.pending.length ? concat(of(state), this.service.watchPending(this.subject())) : of(state);
   }
+}
+
+/** Nothing saved, nothing being written, no earlier failure to show, and a provider that can be asked. */
+function isEmpty(state: EtfAnalyses): boolean {
+  return !state.analyses.length && !state.pending.length && !state.failures.length
+    && state.providers.some((provider) => provider.configured);
 }
