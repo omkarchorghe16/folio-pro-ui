@@ -1,0 +1,27 @@
+<div class="search">
+  <span aria-hidden="true">⌕</span>
+  <input type="text" role="combobox" aria-label="Search stocks" placeholder="Search a stock by ticker or company"
+    aria-autocomplete="list" aria-controls="stock-search-results" autocomplete="off" spellcheck="false"
+    [attr.aria-expanded]="open() && !!found()?.matches?.length"
+    [attr.aria-activedescendant]="open() && found()?.matches?.length ? 'stock-match-' + active() : null"
+    [value]="query()" (input)="type($any($event.target).value)" (keydown)="keydown($event)"
+    (focus)="open.set(true)" (blur)="open.set(false)">
+</div>
+@if (open() && found(); as found) {
+  <div class="results">
+    <ul id="stock-search-results" role="listbox" aria-label="Matching stocks">
+      @for (match of found.matches; track match.market + match.symbol; let index = $index) {
+        <!-- mousedown, so the choice is made before the input loses focus. -->
+        <li [id]="'stock-match-' + index" role="option" [attr.aria-selected]="index === active()"
+          (mousedown)="$event.preventDefault(); choose(match)" (mouseenter)="active.set(index)">
+          <strong>{{ match.symbol }}</strong><span class="name">{{ match.name }}</span>
+          <span class="market">{{ match.market === 'us' ? 'US' : 'India' }}</span>
+        </li>
+      }
+    </ul>
+    @if (!found.matches.length && !found.failed.length) { <p role="status">No stock matches “{{ query() }}”.</p> }
+    @if (found.failed.length) {
+      <p role="alert">The {{ found.failed.join(' and ') }} stock list could not be searched.</p>
+    }
+  </div>
+}

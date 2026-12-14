@@ -205,7 +205,8 @@ export interface MfAnalysisContent {
 export interface MfAnalysis {
   provider: AiProvider;
   model: string;
-  generatedAt: string;
+  /** Null while the analysis is still being written. */
+  generatedAt: string | null;
   content: MfAnalysisContent;
 }
 

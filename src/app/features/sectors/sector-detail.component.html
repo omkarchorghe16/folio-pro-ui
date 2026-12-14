@@ -16,7 +16,8 @@
     </div>
     <p>{{ subject().description }}</p>
     @if (shown(); as analysis) {
-      <p class="updated">Last updated {{ analysis.generatedAt | date:'medium' }} by {{ names[analysis.provider] }}</p>
+      <p class="updated">{{ analysis.generatedAt ? 'Last updated ' + (analysis.generatedAt | date:'medium') + ' by ' + names[analysis.provider]
+          : names[analysis.provider] + ' is writing it now' }}</p>
     }
   </div>
   <div class="detail-actions">
@@ -44,7 +45,7 @@
 }
 @if (isWriting()) {
   <app-ai-progress [title]="writingNames() + ' is writing the analysis…'"
-    hint="Gemini writes a long report in several steps, which can take several minutes. It appears here by itself when it is ready." />
+    hint="Gemini's answer appears below as it is written; Groq's appears when complete. You can open others meanwhile." />
 }
 @for (failure of state()?.failures ?? []; track failure.provider) {
   <p class="research-error" role="alert">{{ failure.message }}.</p>
@@ -56,7 +57,7 @@
 @if (shown(); as analysis) {
   <p class="research-note">Model: {{ analysis.model }}. AI-generated from the model's training data, not live market data:
     figures can be outdated or wrong. Not investment advice.</p>
-  @if (!analysis.content.competition || !analysis.content.stocks?.length || (!industry() && !analysis.content.outlook)) {
+  @if (!isWriting() && (!analysis.content.competition || !analysis.content.stocks?.length || (!industry() && !analysis.content.outlook))) {
     <p class="research-note">{{ analysis.provider === 'GROQ'
       ? 'Groq analyses cover the main sections only; Gemini adds ' + extraSections() + '.'
       : 'This analysis lacks the ' + extraSections() + ' sections. Fetch new to ask for them.' }}</p>

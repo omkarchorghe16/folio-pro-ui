@@ -32,8 +32,11 @@ export class UsSymbolsService {
     return this.http.get<UsSymbol[]>(this.symbolsUrl);
   }
 
-  search(query: string, limit = 20): Observable<UsSymbol[]> {
-    const params = new HttpParams().set('query', query.trim()).set('limit', limit);
+  search(query: string, limit = 20, type?: UsSymbolType): Observable<UsSymbol[]> {
+    let params = new HttpParams().set('query', query.trim()).set('limit', limit);
+    if (type) {
+      params = params.set('type', type);
+    }
     return this.http.get<UsSymbol[]>(this.symbolsUrl, { params });
   }
 }

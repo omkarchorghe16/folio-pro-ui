@@ -8,7 +8,8 @@
         }
       </div>
       <p class="updated">{{ market() === 'India' ? 'India' : 'US' }} ETF@if (types().length) { · in {{ types().join(', ') }}}@if (shown(); as analysis) {
-        · Last updated {{ analysis.generatedAt | date:'medium' }} by {{ names[analysis.provider] }}}</p>
+        · {{ analysis.generatedAt ? 'Last updated ' + (analysis.generatedAt | date:'medium') + ' by ' + names[analysis.provider]
+          : names[analysis.provider] + ' is writing it now' }}}</p>
     </div>
     <div class="detail-actions">
       <app-etf-research-links [market]="market()" [symbol]="symbol()" [name]="name()" />
@@ -34,7 +35,7 @@
   }
   @if (isWriting()) {
     <app-ai-progress [title]="writingNames() + ' is writing the analysis…'"
-      hint="This can take a minute or two. It appears here by itself when it is ready." />
+      hint="Gemini's answer appears below as it is written; Groq's appears when complete. You can open others meanwhile." />
   }
   @for (failure of state()?.failures ?? []; track failure.provider) {
     <p class="research-error" role="alert">{{ failure.message }}.</p>
@@ -47,7 +48,7 @@
     @let c = analysis.content;
     <p class="research-note">Model: {{ analysis.model }}. AI-generated from the model's training data, with no live
       data: prices, holdings and figures can be outdated or wrong. Not investment advice.</p>
-    @if (!c.stocks?.length) {
+    @if (!c.stocks?.length && !isWriting()) {
       <p class="research-note">{{ analysis.provider === 'GROQ'
         ? 'Groq analyses cover the main sections only; Gemini adds a table of the ETF\'s stocks by size.'
         : 'This analysis has no table of stocks. Fetch new asks for it; a fund that holds no companies has none.' }}</p>

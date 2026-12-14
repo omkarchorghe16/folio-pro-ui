@@ -42,7 +42,8 @@ export interface StockAnalysisContent {
 export interface StockAnalysis {
   provider: AiProvider;
   model: string;
-  generatedAt: string;
+  /** Null while the analysis is still being written. */
+  generatedAt: string | null;
   content: StockAnalysisContent;
 }
 

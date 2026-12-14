@@ -5,9 +5,9 @@ import {
   AiProviderChoice, NewResearchSector, ResearchIndustry, ResearchMarket, ResearchSector, SectorAnalyses,
 } from './sector-research.models';
 
-export const ANALYSIS_POLL_MILLISECONDS = 3_000;
+export const ANALYSIS_POLL_MILLISECONDS = 1_500;
 /** Stop checking after about 20 minutes: three Gemini requests and Groq, with 2 minute timeouts and waiting. */
-export const ANALYSIS_POLL_LIMIT = 400;
+export const ANALYSIS_POLL_LIMIT = 800;
 
 const SECTORS_URL = '/api/research/sectors';
 

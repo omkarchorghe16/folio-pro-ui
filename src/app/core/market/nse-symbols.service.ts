@@ -30,8 +30,11 @@ export class NseSymbolsService {
     return this.http.get<NseSymbol[]>(this.symbolsUrl, { params: new HttpParams().set('type', 'ETF') });
   }
 
-  search(query: string, limit = 20): Observable<NseSymbol[]> {
-    const params = new HttpParams().set('query', query.trim()).set('limit', limit);
+  search(query: string, limit = 20, type?: NseSymbolType): Observable<NseSymbol[]> {
+    let params = new HttpParams().set('query', query.trim()).set('limit', limit);
+    if (type) {
+      params = params.set('type', type);
+    }
     return this.http.get<NseSymbol[]>(this.symbolsUrl, { params });
   }
 }

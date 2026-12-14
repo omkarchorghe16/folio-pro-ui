@@ -204,7 +204,8 @@ export interface SectorAnalysis {
   tickerChecks?: TickerCheck[];
   provider: AiProvider;
   model: string;
-  generatedAt: string;
+  /** Null while the analysis is still being written. */
+  generatedAt: string | null;
   content: SectorAnalysisContent;
 }
 

@@ -81,6 +81,7 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | `/dashboard` | Dashboard: summary cards and Portfolio allocation | live: folio-portfolio-api (monthly entries) |
 | `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/stocks` | Stock screener | mock |
+| `/stock/{us\|india}/{symbol}` | **Stock analysis** of one stock, opened from the search box in the top bar | live: saved market values, your watchlists and the saved or new Gemini and Groq analysis |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved Gemini and Groq analyses from folio-market-feed-svc |
 | `/mutual-funds` | **Mutual Funds** (India): every fund Groww lists by type and category, top funds and fund houses, each fund's details, and AI analysis of a category or a fund | live: folio-market-feed-svc's own tables `mf_*` (synced from Groww's internal API; `/api/mutual-funds`) + favorites and order in folio-portfolio-api (`mutual_fund_*`, V23) |
 | `/etfs` | **ETFs**: US and India ETFs grouped by type, with AI analysis of a type or a single ETF (Gemini or Groq, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved Gemini and Groq analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
@@ -90,6 +91,15 @@ These terminal commands show only the running pods' logs; the log page keeps old
 | `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites and sector order in folio-portfolio-api |
 | `/profile`, `/settings` | Profile and settings | mock |
 | `/admin` | Edit the AI prompts; run scheduled jobs and other backend calls on demand | real (8081, 8082) |
+
+### Stock search and stock analysis
+
+The search box in the top bar matches a ticker or company name against the US (Nasdaq Trader) and NSE stock lists, ETFs
+left out. Pick with the mouse, or the arrow keys and Enter. The page shows the price, today's and the 52-week range, the
+figures saved for the stock, the watchlists that hold it, research links and the AI analysis. The analysis is the one of
+the watchlists' **AI** button (table `stock_ai_analyses`): a saved one is shown without calling any AI; only when none is
+saved is Gemini asked (Groq if Gemini fails). Its prompt is the **Stock** prompt on the Admin page. A ticker that no list,
+watchlist or provider knows is not analysed.
 
 ### Admin page
 
@@ -629,13 +639,14 @@ src/
     features/             one standalone component per screen
       dashboard/          summary, allocation and holdings; portfolio-entry-rows (rules of the Update portfolio dialog)
       sectors/            sector list, one sector's analysis, its charts and the add dialog
+      stock-page/         one stock's analysis page (/stock/...)
       etf/  crypto/       the page, its catalog store (data and saves) and AI analyses
       ipo/                the page, list loading (ipo-lists), detail and AI analysis
       mutual-funds/       the page, mf-store (data and saves), fund table, fund detail, landing view, sync status
       watchlists/         the page (watchlists.component) and its parts: watchlist-table/, watchlist-dropdown/,
                           column-editor/, add-stocks-dialog/, create-watchlist-dialog/, watchlist-csv-actions/,
                           stock-analysis/, market-data/ (provider rows to table values, links, 52-week range)
-    shared/components/    ShellComponent (top nav + rail), auth shell, metric card
+    shared/components/    ShellComponent (top nav + rail), stock-search, auth shell, metric card
     shared/state/         logic used by more than one page: favorite-ordered-list (Sectors, IPO), row-reorder and
                           save-queue (ETF, Crypto, Mutual Funds)
     shared/utils/         pure helpers: list order, sets, pointer and row dragging

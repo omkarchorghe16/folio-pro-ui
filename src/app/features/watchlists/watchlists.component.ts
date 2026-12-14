@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Observable, Subscription, catchError, concatMap, forkJoin, from, map, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StockSubject } from '../../core/watchlists/stock-analysis.models';
+import { toPromptText } from '../../shared/utils/prompt-text';
 import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { IndiaMarketService } from '../../core/market/india-market.service';
 import { MarketResponse } from '../../core/market/market-polling';
@@ -533,14 +534,9 @@ export class WatchlistsComponent implements OnDestroy {
   }
 
   openAiDialog(item: WatchlistItem): void {
-    // Only the characters the backend accepts in a name (it rejects others), at most 150.
-    const text = (value: string | number | undefined): string | null => {
-      const clean = String(value ?? '').replace(/[^\p{L}\p{N} /&()+.,'%:-]/gu, ' ').replace(/\s+/g, ' ').trim();
-      return clean ? clean.slice(0, 150) : null;
-    };
     const market = this.selectedMarket;
     const symbol = market === 'India' ? indiaApiSymbol(item.symbol) : item.symbol.trim().toUpperCase();
-    const name = text(item.name);
+    const name = toPromptText(item.name);
     if (this.isEtf(item)) {
       this.etfDialogSubject = { market, symbol, name };
       return;
@@ -549,8 +545,8 @@ export class WatchlistsComponent implements OnDestroy {
       market,
       symbol,
       name,
-      sector: text(item.sector),
-      industry: text(item.profileData?.['industry']),
+      sector: toPromptText(item.sector),
+      industry: toPromptText(item.profileData?.['industry']),
     };
   }
 

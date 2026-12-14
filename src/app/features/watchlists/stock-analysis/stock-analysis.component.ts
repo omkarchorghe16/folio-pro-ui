@@ -10,6 +10,8 @@ import { StockAnalysisService } from '../../../core/watchlists/stock-analysis.se
 import { researchErrorMessage } from '../../../core/sectors/sector-research.service';
 import { AiProgressComponent } from '../../sectors/ai-progress.component';
 import { toAnalysisAge } from '../../sectors/analysis-age';
+import { DonutChartComponent } from '../../sectors/donut-chart.component';
+import { returnBars, revenueShares, verdictGauges } from './stock-charts';
 
 interface Action {
   call: Observable<StockAnalyses>;
@@ -26,13 +28,17 @@ interface Action {
 @Component({
   selector: 'app-stock-analysis',
   standalone: true,
-  imports: [DatePipe, AiProgressComponent],
+  imports: [DatePipe, AiProgressComponent, DonutChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-analysis.component.html',
+  styleUrl: './stock-analysis.component.scss',
 })
 export class StockAnalysisComponent {
   readonly subject = input.required<StockSubject>();
 
+  readonly returnBars = returnBars;
+  readonly revenueShares = revenueShares;
+  readonly verdictGauges = verdictGauges;
   readonly providers = AI_PROVIDERS;
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<StockAnalyses | null>(null);

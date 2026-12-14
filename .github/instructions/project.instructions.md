@@ -83,6 +83,11 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - AI analysis waits (Sectors, IPO, ETF types, ETFs, Crypto and Mutual Funds): show `AiProgressComponent` (`features/sectors/ai-progress.component.ts`)
   while the saved analysis loads, while the request is sent (`requesting`) and while a provider writes (`pending`), and keep the
   provider buttons disabled meanwhile (`busy`).
+- Stock search and page: `shared/components/stock-search` (in `ShellComponent`) searches the US and NSE symbol lists,
+  equities only, and opens `/stock/:market/:symbol` (`features/stock-page`). The page fills a watchlist row from
+  `/api/market` (`toStockItem`), so values are formatted as on the watchlists, and shows `StockAnalysisComponent`, the
+  popup's own analysis, so both use the same `stock_ai_analyses` rows; do not give the page its own AI call or store. A
+  ticker that no list, watchlist or provider knows is not analysed.
 - Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
   market). Only a sector without a saved analysis, a provider button

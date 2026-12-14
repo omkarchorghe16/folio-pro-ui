@@ -106,7 +106,8 @@ export interface IpoAnalysisContent {
 export interface IpoAnalysis {
   provider: AiProvider;
   model: string;
-  generatedAt: string;
+  /** Null while the analysis is still being written. */
+  generatedAt: string | null;
   content: IpoAnalysisContent;
 }
 

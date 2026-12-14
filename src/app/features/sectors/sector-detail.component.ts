@@ -113,7 +113,7 @@ export class SectorDetailComponent implements OnInit {
   downloadPdf(analysis: SectorAnalysis): void {
     const name = this.industry() ? `${this.sector().name} ${this.subject().name}` : this.subject().name;
     printAs(toPdfFileName(name, this.market() === 'INDIA' ? 'India' : 'US',
-      this.names[analysis.provider], analysis.generatedAt));
+      this.names[analysis.provider], analysis.generatedAt ?? new Date().toISOString()));
   }
 
   private request(choice: AiProviderChoice): void {

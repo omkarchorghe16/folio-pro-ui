@@ -81,7 +81,8 @@ export interface CryptoAnalysisContent {
 export interface CryptoAnalysis {
   provider: AiProvider;
   model: string;
-  generatedAt: string;
+  /** Null while the analysis is still being written. */
+  generatedAt: string | null;
   content: CryptoAnalysisContent;
 }
 

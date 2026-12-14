@@ -1,10 +1,11 @@
 import { Component, Input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { StockSearchComponent } from '../stock-search/stock-search.component';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, StockSearchComponent],
   template: `
     <div class="shell-layout">
       <header class="topbar">
@@ -21,7 +22,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
           <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a>
           <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a>
         </nav>
-        <div class="header-tools"><label class="search"><span>⌕</span><input aria-label="Search stocks" placeholder="Search a company, sector or brand"></label><button class="icon-btn" aria-label="Notifications">♧</button><a class="avatar" routerLink="/profile" aria-label="Profile">A</a></div>
+        <div class="header-tools"><app-stock-search /><button class="icon-btn" aria-label="Notifications">♧</button><a class="avatar" routerLink="/profile" aria-label="Profile">A</a></div>
       </header>
       <div class="workspace" [class.workspace-wide-rail]="wideRail">
         <main class="main-panel"><ng-content></ng-content></main>

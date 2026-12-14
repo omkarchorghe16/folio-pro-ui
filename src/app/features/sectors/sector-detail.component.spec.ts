@@ -119,6 +119,23 @@ describe('SectorDetailComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('lacks the competition');
   });
 
+  it('shows an analysis while it is being written, without calling it saved or incomplete', () => {
+    const draft = { ...analysis, model: 'still writing', generatedAt: null };
+    http.expectOne(READ).flush(state({ analyses: [draft], pending: ['GEMINI'] }));
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('Banks lend money.');
+    expect(text).toContain('is writing it now');
+    expect(text).not.toContain('Last updated');
+    expect(text).not.toContain('This analysis lacks');
+
+    vi.advanceTimersByTime(ANALYSIS_POLL_MILLISECONDS);
+    http.expectOne(READ).flush(state({ analyses: [analysis] }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Last updated');
+  });
+
   it('shows how old the shown analysis is', () => {
     const generatedAt = new Date(Date.now() - 15 * 86_400_000).toISOString();
     http.expectOne(READ).flush(state({ analyses: [{ ...analysis, generatedAt }] }));

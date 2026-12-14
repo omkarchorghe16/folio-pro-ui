@@ -29,6 +29,12 @@ export const routes: Routes = [
   { path: 'stocks', component: StocksComponent },
   {
     // Loaded on demand to keep the initial bundle within its budget.
+    path: 'stock/:market/:symbol',
+    loadComponent: () => import('./features/stock-page/stock-page.component').then((module) => module.StockPageComponent),
+    title: 'Stock analysis',
+  },
+  {
+    // Loaded on demand to keep the initial bundle within its budget.
     path: 'ipo',
     loadComponent: () => import('./features/ipo/ipo.component').then((module) => module.IpoComponent),
     title: 'IPO Screen',

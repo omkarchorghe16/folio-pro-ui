@@ -121,7 +121,8 @@ export interface EtfTypeAnalysisContent {
 export interface EtfTypeAnalysis {
   provider: AiProvider;
   model: string;
-  generatedAt: string;
+  /** Null while the analysis is still being written. */
+  generatedAt: string | null;
   content: EtfTypeAnalysisContent;
 }
 
@@ -172,7 +173,8 @@ export interface EtfAnalysisContent {
 export interface EtfAnalysis {
   provider: AiProvider;
   model: string;
-  generatedAt: string;
+  /** Null while the analysis is still being written. */
+  generatedAt: string | null;
   content: EtfAnalysisContent;
 }
 
