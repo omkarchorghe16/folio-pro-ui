@@ -246,4 +246,40 @@ describe('SectorsComponent', () => {
     http.expectOne('/api/research/sectors/2/analyses?market=US').flush(emptyState(null));
     expect(fixture.nativeElement.querySelector('.breadcrumb')).toBeNull();
   });
+
+  it('opens a sector from its favorite button, and marks the button when the sector is picked on the left', () => {
+    loadFavorites([2, 3]);
+    fixture.detectChanges();
+    const chip = (name: string) => Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('.favorite-chip'))
+      .find((button) => button.textContent!.includes(name))!;
+
+    chip('Banking').click();
+    fixture.detectChanges();
+    http.expectOne('/api/research/sectors/2/analyses?market=US').flush(emptyState(null));
+    http.expectOne(INDUSTRIES).flush([industry]);
+    fixture.detectChanges();
+
+    expect(chip('Banking').getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.sector-pick[aria-current="true"]').textContent).toContain('Banking');
+    expect(fixture.nativeElement.querySelector('.industry-list').textContent).toContain('Digital Banks');
+
+    press('.sector-row .sector-pick', 'Chemicals');
+    http.expectOne('/api/research/sectors/3/analyses?market=US').flush(emptyState(null));
+    http.expectOne('/api/research/sectors/3/industries?market=US').flush([]);
+    fixture.detectChanges();
+
+    expect(chip('Chemicals').getAttribute('aria-pressed')).toBe('true');
+    expect(chip('Banking').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('saves the order of the favorites changed on top, leaving the other sectors where they are', () => {
+    loadFavorites([1, 3]);
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('[data-favorite-id="3"]')
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+
+    expect(savedOrder()).toEqual([3, 2, 1]);
+    expect(names()).toEqual(['Chemicals', 'Aviation', 'Banking']);
+  });
 });

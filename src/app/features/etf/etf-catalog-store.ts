@@ -5,7 +5,7 @@ import { Etf, EtfCatalog, EtfGroup, EtfMarket } from '../../core/etf/etf.models'
 import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { QueuedSave, createSaveQueue } from '../../shared/state/save-queue';
-import { moveKey } from '../../shared/utils/list-order';
+import { moveKey, reorderWithin } from '../../shared/utils/list-order';
 
 interface EtfSave extends QueuedSave {
   market: EtfMarket;
@@ -107,13 +107,22 @@ export class EtfCatalogStore {
   // ---- order ---------------------------------------------------------------------------------------------
 
   moveGroup(group: EtfGroup, place: number): void {
+    this.reorderTypes((ids) => moveKey(ids, group.id, place));
+  }
+
+  /** Shows these types in this order among the places they hold; the other types stay. Save with saveTypeOrder. */
+  arrangeGroups(ids: readonly number[]): void {
+    this.reorderTypes((all) => reorderWithin(all, ids));
+  }
+
+  private reorderTypes(reorder: (ids: number[]) => number[]): void {
     this.catalog.update((catalog) => {
       if (!catalog) {
         return catalog;
       }
       const types = catalog.categories.filter((other) => other.kind === 'TYPE');
       const byId = new Map(types.map((other) => [other.id, other]));
-      const reordered = moveKey(types.map((other) => other.id), group.id, place)
+      const reordered = reorder(types.map((other) => other.id))
         .map((id, index) => ({ ...byId.get(id)!, sortOrder: index + 1 }));
       return { ...catalog, categories: [...reordered, ...catalog.categories.filter((other) => other.kind !== 'TYPE')] };
     });
@@ -130,10 +139,14 @@ export class EtfCatalogStore {
   saveGroupOrder(group: EtfGroup): void {
     const ids = this.allGroups().map((other) => other.id);
     this.announcement.set(`${group.name} moved to position ${ids.indexOf(group.id) + 1} of ${ids.length}.`);
+    this.saveTypeOrder();
+  }
+
+  saveTypeOrder(): void {
     this.saveError.set('');
     this.queueSave({
       market: this.market(),
-      request: this.etfCatalogService.saveGroupOrder(this.market(), 'TYPE', ids),
+      request: this.etfCatalogService.saveGroupOrder(this.market(), 'TYPE', this.allGroups().map((type) => type.id)),
       failure: 'The order of the ETF types could not be saved.',
     });
   }

@@ -1,51 +1,62 @@
 import {
   ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject, input, output,
 } from '@angular/core';
-import { WatchlistGroup } from '../../../core/portfolio/wealth.models';
 import { moveKey } from '../../../shared/utils/list-order';
 import { EndDrag, followPointerDrag } from '../../../shared/utils/pointer-drag';
 
 /** How far the pointer has to travel before a press on a chip is a drag and not a click. */
 const DRAG_PIXELS = 5;
 
+/** A favorite shown as a button: a watchlist, a sector or an ETF type. */
+export interface Favorite<Id> {
+  id: Id;
+  name: string;
+}
+
 /**
- * The favorite watchlists pinned above the table. A chip opens its list; dragging it (or the arrow keys, Home and End)
- * changes the order. It only asks; the page holds the lists and saves the order.
+ * The favorites pinned above a page's content. A button opens its item; dragging it (or the arrow keys, Home and End)
+ * changes the order. It only asks; the page holds the items and saves the order.
  */
 @Component({
-  selector: 'app-favorite-watchlists',
+  selector: 'app-favorite-bar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './favorite-watchlists.component.html',
-  styleUrl: './favorite-watchlists.component.scss',
+  templateUrl: './favorite-bar.component.html',
+  styleUrl: './favorite-bar.component.scss',
 })
-export class FavoriteWatchlistsComponent implements OnDestroy {
-  readonly favorites = input.required<WatchlistGroup[]>();
-  readonly selectedId = input('');
+export class FavoriteBarComponent<Id extends string | number> implements OnDestroy {
+  readonly favorites = input.required<readonly Favorite<Id>[]>();
+  readonly selectedId = input<Id | null>(null);
+  /** Names the group for screen readers, such as "Favorite sectors". */
+  readonly label = input.required<string>();
+  /** Shown without favorites; without it nothing is shown then. */
+  readonly emptyText = input('');
+  /** False while the saved order is not there to be replaced. */
+  readonly canReorder = input(true);
 
-  readonly selected = output<string>();
+  readonly selected = output<Id>();
   /** Show the favorites in this order of ids. */
-  readonly orderChange = output<string[]>();
+  readonly orderChange = output<Id[]>();
   /** Save the order shown. */
   readonly orderCommit = output<void>();
   readonly announce = output<string>();
 
   /** The chip being dragged. */
-  draggingId: string | null = null;
+  draggingId: Id | null = null;
   private endDrag: EndDrag | null = null;
   /** Set by a drag, so the click that follows its release does not open the list. */
   private dragged = false;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  select(id: string): void {
+  select(id: Id): void {
     if (!this.dragged) {
       this.selected.emit(id);
     }
   }
 
   /** The mouse, pen or finger drags a chip; Escape puts it back. */
-  press(event: PointerEvent, id: string): void {
-    if (event.button !== 0 || this.favorites().length < 2 || this.endDrag) {
+  press(event: PointerEvent, id: Id): void {
+    if (event.button !== 0 || !this.isMovable() || this.endDrag) {
       return;
     }
     const before = this.ids();
@@ -76,13 +87,13 @@ export class FavoriteWatchlistsComponent implements OnDestroy {
   }
 
   /** Arrow keys, Home and End move the focused chip and save the new order. */
-  moveWithKey(event: KeyboardEvent, id: string): void {
+  moveWithKey(event: KeyboardEvent, id: Id): void {
     const ids = this.ids();
     const place = ids.indexOf(id);
     const target = {
       ArrowLeft: place - 1, ArrowUp: place - 1, ArrowRight: place + 1, ArrowDown: place + 1, Home: 0, End: ids.length - 1,
     }[event.key];
-    if (target === undefined || ids.length < 2 || this.endDrag) {
+    if (target === undefined || !this.isMovable() || this.endDrag) {
       return;
     }
     // The keys move the chip instead of scrolling the page.
@@ -98,20 +109,24 @@ export class FavoriteWatchlistsComponent implements OnDestroy {
     setTimeout(() => this.chip(id)?.focus());
   }
 
+  isMovable(): boolean {
+    return this.canReorder() && this.favorites().length > 1;
+  }
+
   ngOnDestroy(): void {
     this.endDrag?.(false);
   }
 
-  private ids(): string[] {
-    return this.favorites().map((watchlist) => watchlist.id);
+  private ids(): Id[] {
+    return this.favorites().map((favorite) => favorite.id);
   }
 
-  private chip(id: string): HTMLButtonElement | null {
+  private chip(id: Id): HTMLButtonElement | null {
     return this.host.nativeElement.querySelector<HTMLButtonElement>(`[data-favorite-id="${id}"]`);
   }
 
   /** The chips wrap, so one comes first when it is on a line above the pointer, or left of it on the same line. */
-  private dragTo(id: string, pointerX: number, pointerY: number): void {
+  private dragTo(id: Id, pointerX: number, pointerY: number): void {
     const ids = this.ids();
     const place = ids.filter((other) => {
       const box = other === id ? undefined : this.chip(other)?.getBoundingClientRect();

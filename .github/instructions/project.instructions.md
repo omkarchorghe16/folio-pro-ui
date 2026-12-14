@@ -36,7 +36,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   list are saved by `IpoPreferencesService` (8081, per user and market, by IPO id) through `FavoriteOrderedList`, arranged by
   `moveWithinGroup` and `orderIpos`; the order saved is of every loaded IPO, so reordering is off while a status failed.
   `ipo-lists.ts` loads the lists of a market.
-- The favorite watchlist chips (`FavoriteWatchlistsComponent`) have no drag handle: the whole chip is dragged, after a few
+- The favorite chips (`FavoriteBarComponent`) have no drag handle: the whole chip is dragged, after a few
   pixels, so a click still opens the list. Their order is part of the one watchlist order (`saveWatchlistOrder`);
   `reorderWithin` moves favorites only among the places favorites already hold.
 - ETF page (`features/etf`, `EtfCatalogService`, `/api/v1/etf-catalog/{us|india}` on 8081): it reuses the Sectors page
@@ -95,6 +95,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - Buttons: every button takes one of the classes of `src/styles/_buttons.scss` (`research-button`, `secondary-button`,
   `primary-button`…, with `icon-only` for an icon). That file alone says how buttons look; a page or component only
   places them, and adds no color variants. A new kind of button goes into that file.
+- Favorites on top of a page (Sectors, ETFs, watchlists) are `shared/components/favorite-bar`: it only asks, and the
+  page applies the order, marks the selected item and saves through the list's existing order endpoint.
 - AI analysis layout: put analysis cards in `.ipo-cards.ai-cards` (or `app-sector-analysis-view`), which flow down
   columns (`src/styles/_analysis-layout.scss`). Mark a table or chart card `wide` to span the columns, and keep a long
   list or table as a direct child of `.research-card` so it scrolls inside the card; print must show everything. The

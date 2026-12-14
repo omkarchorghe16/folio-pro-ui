@@ -1,5 +1,6 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, of, Subject, switchMap } from 'rxjs';
@@ -7,8 +8,10 @@ import { ResearchIndustry, ResearchMarket, ResearchSector } from '../../core/sec
 import { FavoriteSectorsService } from '../../core/sectors/favorite-sectors.service';
 import { SectorOrderService } from '../../core/sectors/sector-order.service';
 import { SectorResearchService, researchErrorMessage } from '../../core/sectors/sector-research.service';
+import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favorite-bar.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { FavoriteOrderedList } from '../../shared/state/favorite-ordered-list';
+import { showTop } from '../../shared/utils/show-top';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
 import { SectorDetailComponent } from './sector-detail.component';
 import { moveWithinGroup, orderSectors } from './sector-order';
@@ -17,7 +20,7 @@ import { moveWithinGroup, orderSectors } from './sector-order';
 @Component({
   selector: 'app-sectors',
   standalone: true,
-  imports: [ShellComponent, AddSectorDialogComponent, SectorDetailComponent],
+  imports: [ShellComponent, FavoriteBarComponent, AddSectorDialogComponent, SectorDetailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sectors.component.html',
 })
@@ -74,6 +77,10 @@ export class SectorsComponent implements OnInit {
     resetAnnouncement: 'Sectors are listed from A to Z again.',
   });
 
+  private readonly detail = viewChild<ElementRef<HTMLElement>>('detail');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
   ngOnInit(): void {
     this.load$.pipe(
       // A newer market replaces a list that is still loading.
@@ -111,6 +118,19 @@ export class SectorsComponent implements OnInit {
       this.industries.set([]);
       this.loadIndustries();
     }
+    showTop(this.detail()?.nativeElement);
+  }
+
+  /** A favorite button above the list: opens the sector and brings it into sight on the left. */
+  selectFavorite(id: number): void {
+    const sector = this.sectors().find((candidate) => candidate.id === id);
+    if (!sector) {
+      return;
+    }
+    this.filter.set('');
+    this.select(sector);
+    afterNextRender(() => this.host.nativeElement.querySelector(`[data-row-id="${id}"]`)
+      ?.scrollIntoView?.({ block: 'nearest' }), { injector: this.injector });
   }
 
   loadIndustries(): void {

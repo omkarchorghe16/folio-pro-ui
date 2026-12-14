@@ -8,8 +8,6 @@
   .market-control button.selected { background:#4b8cff24; color:#9dc0ff; }
   .actions { justify-content:flex-end; flex-wrap:wrap; gap:7px; }
   .file-input { display:none; }
-  .favorite-strip { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:-5px 0 18px; }
-  .favorite-label { margin-right:4px; color:var(--muted); font-size:.72rem; }
   .favorite-chip span { color:var(--accent); }
   .favorite-empty { color:var(--muted); font-size:.72rem; }
   .modal-backdrop { position:fixed; inset:0; z-index:20; display:grid; place-items:center; padding:20px; background:#0009; }
@@ -71,7 +69,7 @@
   .watchlist-option { display:flex; flex:1; align-items:center; min-width:0; min-height:36px; padding:0 9px; border:0; border-radius:5px; background:transparent; color:var(--text); text-align:left; font-size:.76rem; }
   .watchlist-option:hover,.watchlist-option.active { background:#ffffff0b; }
   .option-name { display:flex; align-items:center; gap:7px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .favorite-star,.dropdown-favorite-button.is-favorite,.favorite-chip span { color:var(--accent); }
+  .favorite-star,.dropdown-favorite-button.is-favorite { color:var(--accent); }
   .dropdown-favorite-button { flex:0 0 34px; min-height:34px; border:0; border-radius:5px; background:transparent; color:var(--muted); font-size:1.05rem; }
   .dropdown-favorite-button:hover { background:#ffffff0b; }
   .default-badge { flex:0 0 auto; padding:1px 6px; border:1px solid #4b8cff66; border-radius:4px; background:#4b8cff20; color:#b5ceff; font-size:.62rem; font-weight:600; letter-spacing:.02em; }

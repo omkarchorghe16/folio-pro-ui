@@ -316,7 +316,7 @@ describe('EtfComponent', () => {
 
   it('keeps the favorite type buttons on top and the list on the left in step', () => {
     render();
-    const chips = () => [...page.querySelectorAll<HTMLButtonElement>('.favorite-types button')];
+    const chips = () => [...page.querySelectorAll<HTMLButtonElement>('.favorite-chip')];
     const current = () => [...page.querySelectorAll('.type-pick[aria-current="true"] .sector-name')]
       .map((name) => name.textContent!.trim());
     expect(chips().map((chip) => chip.textContent!.trim())).toEqual(['★ Large Cap Growth']);
@@ -336,5 +336,18 @@ describe('EtfComponent', () => {
 
     expect(chips()[0].getAttribute('aria-pressed')).toBe('false');
     expect(current()).toEqual(['▾ Technology']);
+  });
+
+  it('saves the order of the favorite types changed on top, leaving the other types where they are', () => {
+    render();
+    click('.etf-group-head .favorite-star', '☆');
+    saveGroupOrder.mockClear();
+
+    page.querySelector('.favorite-chip')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    fixture.detectChanges();
+
+    expect([...page.querySelectorAll('.favorite-chip')].map((chip) => chip.textContent!.trim()))
+      .toEqual(['★ Large Cap Growth', '★ S&P 500']);
+    expect(saveGroupOrder).toHaveBeenCalledWith('US', 'TYPE', [2, 1, 3]);
   });
 });

@@ -9,14 +9,9 @@
         }
       </div>
     </div>
-    @if (favoriteTypes().length) {
-      <div class="favorite-types" role="group" aria-label="Favorite ETF types">
-        @for (type of favoriteTypes(); track type.id) {
-          <button type="button" class="research-button" [attr.aria-pressed]="type.id === selectedTypeId()"
-            (click)="showFavoriteType(type)"><span aria-hidden="true">★</span> {{ type.name }}</button>
-        }
-      </div>
-    }
+    <app-favorite-bar label="Favorite ETF types" [favorites]="favoriteTypes()" [selectedId]="selectedTypeId()"
+      [canReorder]="!store.isLoading()" (selected)="showFavoriteType($event)" (orderChange)="store.arrangeGroups($event)"
+      (orderCommit)="store.saveTypeOrder()" (announce)="store.announcement.set($event)" />
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="ETFs">
         <input type="search" aria-label="Filter ETFs" placeholder="Filter by ETF symbol, name or type"

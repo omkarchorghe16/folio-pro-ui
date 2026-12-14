@@ -9,6 +9,9 @@
         }
       </div>
     </div>
+    <app-favorite-bar label="Favorite sectors" [favorites]="list.favorites()" [selectedId]="selected()?.id ?? null"
+      [canReorder]="!!list.customOrder()" (selected)="selectFavorite($event)" (orderChange)="list.arrangeFavorites($event)"
+      (orderCommit)="list.saveShownOrder()" (announce)="list.announcement.set($event)" />
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="Sectors">
         <div class="filter-row">
@@ -78,7 +81,7 @@
           }
         </ul>
       </nav>
-      <div class="sector-detail">
+      <div #detail class="sector-detail">
         @for (report of reports(); track report.key) {
           <app-sector-detail [market]="market()" [sector]="report.sector" [industry]="report.industry"
             [industryNames]="industryNames()"

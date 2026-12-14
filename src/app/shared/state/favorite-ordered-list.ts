@@ -2,7 +2,7 @@ import { DestroyRef, ElementRef, Injector, Signal, afterNextRender, computed, in
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concatMap, map, of, switchMap } from 'rxjs';
 import { apiErrorMessage } from '../../core/http/api-error';
-import { placeForKey } from '../utils/list-order';
+import { placeForKey, reorderWithin } from '../utils/list-order';
 import { startPointerDrag } from '../utils/row-drag';
 import { withMember } from '../utils/sets';
 
@@ -51,6 +51,8 @@ export class FavoriteOrderedList<Id extends string | number, Market, Item extend
   /** Favorites first; each group is in the user's order. */
   readonly shown: Signal<Item[]>;
   readonly shownFavoriteCount: Signal<number>;
+  /** Every favorite in the user's order, whatever the page's filters show. */
+  readonly favorites: Signal<Item[]>;
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
@@ -71,6 +73,8 @@ export class FavoriteOrderedList<Id extends string | number, Market, Item extend
       ];
     });
     this.shownFavoriteCount = computed(() => options.matching().filter((item) => this.isFavorite(item.id)).length);
+    this.favorites = computed(() => options.arrange(options.all(), this.customOrder() ?? [])
+      .filter((item) => this.isFavorite(item.id)));
     this.destroyRef.onDestroy(() => this.cancelDrag());
     this.watchLoads();
     this.watchOrderSaves();
@@ -158,6 +162,21 @@ export class FavoriteOrderedList<Id extends string | number, Market, Item extend
       this.move(item.id, target);
       this.keepOrder(item);
       this.keepFocus(`[data-move-id="${item.id}"]`);
+    }
+  }
+
+  /** Shows the favorites in this order; the other items keep their places. Save it with saveShownOrder. */
+  arrangeFavorites(ids: readonly Id[]): void {
+    if (!this.customOrder()) {
+      return;
+    }
+    const order = this.options.arrange(this.options.all(), this.customOrder() ?? []).map((item) => item.id);
+    this.customOrder.set(reorderWithin(order, ids));
+  }
+
+  saveShownOrder(): void {
+    if (this.customOrder()) {
+      this.saveOrder();
     }
   }
 

@@ -4,8 +4,7 @@
   .sector-list input { min-height:36px; padding:0 10px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); color:var(--text); }
   .filter-row { display:flex; gap:6px; }
   .filter-row input { flex:1; min-width:0; }
-  .favorite-types { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
-  &.etf-page .sector-detail { scroll-margin-top:12px; }
+  .sector-detail { scroll-margin-top:12px; }
   .sector-list ul { display:grid; gap:2px; margin:0; padding:0; list-style:none; }
   .sector-row { display:flex; align-items:center; gap:2px; }
   .sector-list li button:where(:not(.research-button)) { border:0; border-radius:5px; background:transparent; }

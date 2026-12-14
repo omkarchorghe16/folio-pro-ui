@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild,
 } from '@angular/core';
 import { Etf, EtfGroup, EtfMarket } from '../../core/etf/etf.models';
+import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favorite-bar.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
 import { toggled } from '../../shared/utils/sets';
+import { showTop } from '../../shared/utils/show-top';
 import { EtfAnalysisComponent } from './etf-analysis.component';
 import { EtfCatalogStore } from './etf-catalog-store';
 import { EtfCsvActionsComponent } from './etf-csv-actions.component';
@@ -19,7 +21,7 @@ import { viewGroups } from './etf-view';
 @Component({
   selector: 'app-etf',
   standalone: true,
-  imports: [ShellComponent, EtfDialogComponent, EtfTypeAnalysisComponent, EtfAnalysisComponent, EtfCsvActionsComponent],
+  imports: [ShellComponent, FavoriteBarComponent, EtfDialogComponent, EtfTypeAnalysisComponent, EtfAnalysisComponent, EtfCsvActionsComponent],
   providers: [EtfCatalogStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf.component.html',
@@ -84,30 +86,26 @@ export class EtfComponent implements OnInit {
   pickType(group: EtfGroup): void {
     this.selectedTypeId.set(group.id);
     this.selectedId.set(null);
-    this.showDetailTop();
+    showTop(this.detail()?.nativeElement);
   }
 
   selectEtf(id: number): void {
     this.selectedId.set(id);
     this.selectedTypeId.set(null);
-    this.showDetailTop();
+    showTop(this.detail()?.nativeElement);
   }
 
   /** A button above the list: shows the type and opens it among the favorites on the left, which it never closes. */
-  showFavoriteType(group: EtfGroup): void {
+  showFavoriteType(id: number): void {
+    const group = this.store.groupNow(id);
+    if (!group) {
+      return;
+    }
     this.filter.set('');
     this.pickType(group);
     this.openedFavorites.update((ids) => (ids.has(group.id) ? ids : toggled(ids, group.id)));
     afterNextRender(() => this.host.nativeElement.querySelector(`[data-type-star="f-${group.id}"]`)
       ?.scrollIntoView?.({ block: 'nearest' }), { injector: this.injector });
-  }
-
-  /** After scrolling down a long analysis, the next one would open in its middle, without its name in sight. */
-  private showDetailTop(): void {
-    const detail = this.detail()?.nativeElement;
-    if (detail && detail.getBoundingClientRect().top < 0) {
-      detail.scrollIntoView({ block: 'start' });
-    }
   }
 
   /** The tickers kept in the type, in the saved order. */

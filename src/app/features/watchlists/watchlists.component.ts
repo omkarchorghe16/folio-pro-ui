@@ -35,7 +35,7 @@ import { clearStoredFavorites, readStoredFavorites } from './stored-favorites';
 import { sortRows } from './table-sorting';
 import { WATCHLIST_COLUMNS, WatchlistColumn, WatchlistColumnKey } from './watchlist-columns';
 import { WatchlistCsvActionsComponent } from './watchlist-csv-actions/watchlist-csv-actions.component';
-import { FavoriteWatchlistsComponent } from './favorite-watchlists/favorite-watchlists.component';
+import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favorite-bar.component';
 import { WatchlistDropdownComponent } from './watchlist-dropdown/watchlist-dropdown.component';
 import { saveStocksErrorMessage } from './watchlist-messages';
 import { WatchlistTableComponent } from './watchlist-table/watchlist-table.component';
@@ -59,7 +59,7 @@ const INDIA_ETF_SYMBOL_PATTERN = /(ETF|BEES)$|^SETF/;
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
     AddStocksDialogComponent, ColumnEditorComponent, CommonModule, CreateWatchlistDialogComponent,
-    EtfAnalysisComponent, FavoriteWatchlistsComponent, ShellComponent,
+    EtfAnalysisComponent, FavoriteBarComponent, ShellComponent,
     StockAnalysisComponent, WatchlistCsvActionsComponent, WatchlistDropdownComponent,
     WatchlistTableComponent,
   ],

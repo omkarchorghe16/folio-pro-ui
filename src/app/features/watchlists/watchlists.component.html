@@ -18,7 +18,8 @@
         </div>
       </div>
 
-      <app-favorite-watchlists [favorites]="favoriteWatchlists" [selectedId]="selectedWatchlistId"
+      <app-favorite-bar label="Favorite watchlists" emptyText="Favorite a watchlist from the dropdown to pin it here."
+        [favorites]="favoriteWatchlists" [selectedId]="selectedWatchlistId"
         (selected)="selectFavoriteWatchlist($event)" (orderChange)="showFavoriteOrder($event)"
         (orderCommit)="saveWatchlistOrder()" (announce)="statusMessage = $event" />
 

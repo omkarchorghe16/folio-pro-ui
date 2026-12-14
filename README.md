@@ -217,9 +217,11 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   older saved analyses lack the extra ones until **Fetch new**.
 - Buttons look the same on every page (`src/styles/_buttons.scss`): solid blue for the main action, solid grey for the
   rest.
-- On the ETFs page the favorite ETF types are also buttons above the list. A button opens the type's analysis and its
-  entry among the favorites on the left, and picking a type on the left marks its button. Picking something after
-  scrolling down brings its title back into view.
+- The Sectors, ETFs and watchlist pages show the favorites as buttons above the page's content. A button opens its
+  item and marks it in the list on the left, and picking it there marks the button. Drag a button (or use the arrow
+  keys, Home and End) to change the order, which is saved in the database. It is the same order as the list's, so on
+  the ETFs page the type moves there too. On Sectors and ETFs, picking something after scrolling down brings its title
+  back into view.
 - AI analysis cards flow down columns (`src/styles/_analysis-layout.scss`), so cards of different lengths leave no
   holes, and a long list or table scrolls inside its card; print and PDF show everything.
 - It needs API keys in folio-market-feed-svc (see its README, *Sector research*). The free tiers have no live web

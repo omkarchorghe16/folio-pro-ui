@@ -1,25 +1,25 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WatchlistGroup } from '../../../core/portfolio/wealth.models';
 import { moveKey } from '../../../shared/utils/list-order';
-import { FavoriteWatchlistsComponent } from './favorite-watchlists.component';
+import { FavoriteBarComponent } from './favorite-bar.component';
 
-describe('FavoriteWatchlistsComponent', () => {
-  let fixture: ComponentFixture<FavoriteWatchlistsComponent>;
+describe('FavoriteBarComponent', () => {
+  let fixture: ComponentFixture<FavoriteBarComponent<string>>;
   let selected: string[];
   let orders: string[][];
   let commits: number;
 
-  const list = (id: string): WatchlistGroup => ({ id, name: `List ${id}`, market: 'US', currency: 'USD', items: [] });
+  const list = (id: string) => ({ id, name: `List ${id}` });
   const chips = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.favorite-chip')];
   const chip = (id: string) => chips().find((button) => button.dataset['favoriteId'] === id)!;
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(FavoriteWatchlistsComponent);
+    fixture = TestBed.createComponent(FavoriteBarComponent<string>);
     selected = [];
     orders = [];
     commits = 0;
     let favorites = ['1', '2', '3'].map(list);
     fixture.componentRef.setInput('favorites', favorites);
+    fixture.componentRef.setInput('label', 'Favorite lists');
     const component = fixture.componentInstance;
     component.selected.subscribe((id) => selected.push(id));
     component.orderCommit.subscribe(() => commits++);
@@ -85,5 +85,19 @@ describe('FavoriteWatchlistsComponent', () => {
 
     expect(orders).toEqual([['2', '1', '3'], ['2', '3', '1'], ['1', '2', '3']]);
     expect(commits).toBe(3);
+  });
+
+  it('does not move anything while reordering is off, and shows nothing without favorites', () => {
+    fixture.componentRef.setInput('canReorder', false);
+    fixture.detectChanges();
+    chip('1').dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    pointer('pointerdown', 50, chip('1'));
+    pointer('pointermove', 280);
+    pointer('pointerup', 280);
+    expect(orders).toEqual([]);
+
+    fixture.componentRef.setInput('favorites', []);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.favorite-strip')).toBeNull();
   });
 });

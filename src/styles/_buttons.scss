@@ -18,7 +18,10 @@ $primary: '.primary-button,.save-button,.add-stocks-button,.run-button,.research
 .research-button.delete { color:var(--negative); }
 /* A button that is a link. */
 a:is(#{$buttons}) { display:inline-flex; align-items:center; justify-content:center; }
-/* Favorites listed above a page, as buttons: watchlists and ETF types. The star keeps its own color. */
-.favorite-chip,.favorite-types .research-button { min-height:28px; padding:0 10px; border:1px solid #4a4a53; border-radius:6px; background:#2f2f35; color:var(--text); font-size:.72rem; font-weight:600; white-space:nowrap; }
+/* Favorites listed above a page (app-favorite-bar), as buttons. The star keeps its own color. */
+.favorite-strip { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:-5px 0 14px; }
+.favorite-label { margin-right:4px; color:var(--muted); font-size:.72rem; }
+.favorite-empty { color:var(--muted); font-size:.72rem; }
+.favorite-chip { min-height:28px; padding:0 10px; border:1px solid #4a4a53; border-radius:6px; background:#2f2f35; color:var(--text); font-size:.72rem; font-weight:600; white-space:nowrap; }
 .favorite-chip.selected { border-color:var(--primary); background:#4b8cff33; color:#b8d0ff; }
-.favorite-types .research-button span { color:var(--accent); }
+.favorite-chip span { color:var(--accent); }
