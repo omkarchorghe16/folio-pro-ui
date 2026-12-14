@@ -114,6 +114,8 @@ export interface EtfTypeAnalysisContent {
   } | null;
   sources: string[];
   notes: string | null;
+  /** Empty or missing when the provider did not write the table, or the type holds no companies. */
+  stocks?: StockRow[];
 }
 
 export interface EtfTypeAnalysis {

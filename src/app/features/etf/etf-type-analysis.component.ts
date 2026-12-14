@@ -12,6 +12,7 @@ import { EtfTypeAnalysisService } from '../../core/etf/etf-type-analysis.service
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { toAnalysisAge } from '../sectors/analysis-age';
 import { DonutChartComponent } from '../sectors/donut-chart.component';
+import { StockTableComponent } from '../../shared/components/stock-table/stock-table.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
 
@@ -36,7 +37,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
 @Component({
   selector: 'app-etf-type-analysis',
   standalone: true,
-  imports: [DatePipe, DonutChartComponent, SectorAudioComponent, AiProgressComponent],
+  imports: [StockTableComponent, DatePipe, DonutChartComponent, SectorAudioComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf-type-analysis.component.html',
 })

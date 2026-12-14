@@ -212,7 +212,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   profitability, costs), outlook sections (life cycle, demand drivers, regulation, opportunities, risk map, cycle
   position and a sector dashboard) and **All stocks by size**: up to 10 large, mid and small cap stocks each, with their
   weight in the sector, market cap, P/E, ROE, revenue growth and dividend yield. A single ETF's Gemini analysis has the
-  same table with weights in the ETF. These figures are AI estimates, not live data, and the lists are not complete.
+  same table with weights in the ETF, and an ETF type's with weights in a typical ETF of the type. These figures are AI estimates, not live data, and the lists are not complete.
   Writing a sector analysis takes four requests and can take several minutes. Groq writes the main sections only, and
   older saved analyses lack the extra ones until **Fetch new**.
 - AI analysis cards flow down columns (`src/styles/_analysis-layout.scss`), so cards of different lengths leave no

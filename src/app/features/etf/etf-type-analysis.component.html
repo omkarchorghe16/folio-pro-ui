@@ -46,6 +46,11 @@
     @let c = analysis.content;
     <p class="research-note">Model: {{ analysis.model }}. AI-generated from the model's training data, with no live
       data: figures can be outdated or wrong. Check issuer factsheets. Not investment advice.</p>
+    @if (!c.stocks?.length) {
+      <p class="research-note">{{ analysis.provider === 'GROQ'
+        ? 'Groq analyses cover the main sections only; Gemini adds a table of the stocks these ETFs hold, by size.'
+        : 'This analysis has no table of stocks. Fetch new asks for it; a type that holds no companies has none.' }}</p>
+    }
     <div #report>
     <div class="ipo-cards ai-cards">
       <section class="card research-card">
@@ -269,6 +274,12 @@
         <section class="card research-card">
           <h4>Check these sources</h4>
           <ul class="ipo-ai-check">@for (item of c.sources; track item) { <li>{{ item }}</li> }</ul>
+        </section>
+      }
+      @if (c.stocks?.length) {
+        <section class="card research-card wide" data-narration="skip">
+          <h4>All stocks by size <span class="tile-note">AI estimates, not live figures</span></h4>
+          <app-stock-table [rows]="c.stocks!" weightOf="typical ETF" />
         </section>
       }
     </div>
