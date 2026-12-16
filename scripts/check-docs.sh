@@ -20,6 +20,7 @@ done < <(sed -nE "s/.*[{ ]path: '([^']*)'.*/\1/p" src/app/app.routes.ts)
 
 # 2. services
 for file in src/app/core/*/*.service.ts; do
+  [[ -e "$file" ]] || continue
   name=$(basename "$file" .service.ts)
   grep -qF "$name" "$map" || problem "service $file is not in $map"
 done
