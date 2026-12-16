@@ -4,7 +4,7 @@ name: Angular CI, Docker Build, and Kubernetes Deploy
 # Pushes to main and manual runs: also publish the image to GHCR (<commit sha> and latest).
 # Pushes to main and manual runs on main: also deploy to the dev environment, Docker Desktop Kubernetes
 # (namespace dev) on the developer Mac, through a self-hosted runner there with the label folio-dev. The job
-# runs only when the repository variable KUBE_DEPLOY_ENABLED is "true". Setup: README, section
+# runs only when the repository variable KUBE_DEPLOY_ENABLED is "true". Setup: docs/running-and-deploy.md, section
 # "Deploy from GitHub to Docker Desktop (dev)". Local deploys (scripts/deploy-local-k8s.sh) work as before.
 # folio-portfolio-api and folio-market-feed-svc have the same pipeline.
 

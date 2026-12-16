@@ -1,7 +1,7 @@
 # Folio Pro Angular app — guide for Claude Code
 
-`README.md` starts with a table of the URLs and commands, then describes the screens, the three-service setup, and the
-known gaps.
+`README.md` starts with a table of the URLs and commands. Read `docs/INDEX.md` to find the one file that answers a
+question (`docs/code-map.md` maps each screen to its files, service and endpoint); do not read the whole README.
 
 ## Rules
 

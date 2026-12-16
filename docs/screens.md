@@ -1,0 +1,312 @@
+# Screens
+
+| Route | Screen | Data |
+|---|---|---|
+| `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
+| `/dashboard` | Dashboard: summary cards and Portfolio allocation | live: folio-portfolio-api (monthly entries) |
+| `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
+| `/stocks` | Stock screener | mock |
+| `/stock/{us\|india}/{symbol}` | **Stock analysis** of one stock, opened from the search box in the top bar | live: saved market values, your watchlists and the saved or new Gemini and Groq analysis |
+| `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved Gemini and Groq analyses from folio-market-feed-svc |
+| `/mutual-funds` | **Mutual Funds** (India): every fund Groww lists by type and category, top funds and fund houses, each fund's details, and AI analysis of a category or a fund | live: folio-market-feed-svc's own tables `mf_*` (synced from Groww's internal API; `/api/mutual-funds`) + favorites and order in folio-portfolio-api (`mutual_fund_*`, V23) |
+| `/etfs` | **ETFs**: US and India ETFs grouped by type, with AI analysis of a type or a single ETF (Gemini or Groq, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved Gemini and Groq analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
+| `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
+| `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
+| `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
+| `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites and sector order in folio-portfolio-api |
+| `/profile`, `/settings` | Profile and settings | mock |
+| `/admin` | Edit the AI prompts; run scheduled jobs and other backend calls on demand | real (8081, 8082) |
+
+## Stock search and stock analysis
+
+The search box in the top bar matches a ticker or company name against the US (Nasdaq Trader) and NSE stock lists, ETFs
+left out. Pick with the mouse, or the arrow keys and Enter. The page shows the price, today's and the 52-week range, the
+figures saved for the stock, the watchlists that hold it, research links and the AI analysis. The analysis is the one of
+the watchlists' **AI** button (table `stock_ai_analyses`): a saved one is shown without calling any AI; only when none is
+saved is Gemini asked (Groq if Gemini fails). Its prompt is the **Stock** prompt on the Admin page. A ticker that no list,
+watchlist or provider knows is not analysed.
+
+## Admin page
+
+Opened from **Admin** in the right-hand rail. **AI prompts** at the top has one card per analysis prompt, grouped as Stocks (stock, sector, IPO), ETFs (ETF, ETF type), Mutual funds
+(category, fund) and Crypto. Each card's **Edit** button opens a popup with the prompt in use, to edit, save (the popup closes once
+the save is done)
+or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the
+service runs from its sources, to `src/main/resources/research/prompts/*-prompt.txt`; the database wins. In Docker and
+Kubernetes only the database is written. Delete removes the saved prompt and puts the file's earlier text back. A change
+applies to new analyses; saved ones change with **Fetch new**. There is no login, so anyone who reaches the app can edit
+the prompts. **Logs (Grafana)** opens the [dev logs](logs.md) in a new tab:
+for all apps the whole dashboard, **Errors only**, **Warnings only**, **Normal logs (all lines)**, errors of the last 24
+hours and the last 7 days; the same links for each app (`folio-pro-ui`, `folio-pro-api`, `folio-market-feed-svc`); a
+**Search logs** box for a request ID (`X-Request-ID`) or any text; and the terminal commands (`folio-pro.sh logs …`,
+also for Docker Compose, whose logs Grafana does not collect). The links are built in `src/app/core/admin/log-links.ts`
+from `environment.logsBaseUrl` (`http://localhost:3000`) and the dashboard's `app` and `search` variables and panel ids
+(`k8s/logging/folio-logs-dashboard.json`); keep them in step. **API documentation** below links each service's Swagger UI
+(`http://localhost:8081/swagger-ui.html`, `http://localhost:8082/swagger-ui.html`) and OpenAPI JSON
+(`/v3/api-docs`). They open in a new tab on the service's own host, not through the dev proxy, so "Try it out"
+sends requests straight to that service. The links are in `API_DOCS` (`src/app/core/admin/api-docs.ts`) and
+use `environment.apiBaseUrl` and `environment.marketFeedDocsBaseUrl`.
+
+Below that, each card runs one backend call and shows the HTTP status, time
+and response body. Scheduled jobs (all in folio-market-feed-svc; folio-portfolio-api has none): daily news
+digest (`POST /api/digest/run`, asks for confirmation), NSE symbol sync (`POST /api/india/nse/sync`), US symbol
+sync (`POST /api/us/nasdaq/sync`), mutual fund sync from Groww (`POST /api/mutual-funds/sync`, asks for
+confirmation). Other actions: mutual fund sync status, health checks for both services. To add a call, add an entry
+to `ADMIN_ACTIONS` in `src/app/core/admin/admin-actions.ts` (and its path prefix to `proxy.conf.json` if it
+is a new 8082 path).
+
+## Dashboard and Portfolio page
+
+US (USD) and India (INR) are separate everywhere and never converted or added together. The dashboard shows the
+summary cards and Portfolio allocation; the **Portfolio** page (`/portfolio`) shows All portfolios, Stocks & ETFs by
+sector and the US and India stocks & ETFs tables. The growth charts are not shown at the moment.
+
+- **Portfolio entries** (summary cards and Portfolio allocation on the dashboard, All portfolios on the Portfolio page): every **Edit** opens the same popup for
+  that country. Enter *Invested* (total cost still held) and *Current value* for
+  each asset type; there is no month or year to pick. Amounts are stored as the current calendar month, and
+  *Monthly return* uses those monthly snapshots. Earlier months stay saved but cannot be edited here. **＋ Add asset type** adds your own type and every type name can be edited; new and renamed types
+  are kept per country. **＋ Sub asset type** adds any number of named entries (Home, Rental
+  flat, …) under an asset type, which then shows their total; an asset type has either its own amounts or
+  sub asset type amounts. Types are never deleted: **Hide** keeps them in saved months and leaves them out of new ones,
+  and **Show hidden types** brings them back. In a new calendar month the popup is filled in from the latest saved amounts. Saving replaces
+  that country's current month and stores the types in one request (`PUT /api/v1/users/{userId}/portfolio-entries/{US|India}/months/{yyyy-MM}`); totals,
+  allocation, profit and monthly return come from `GET …/portfolio-entries/{US|India}/summary`.
+- **Portfolio allocation**: **View** opens a popup with every asset type and sub asset type of that country
+  (invested, current value, profit, share of the country's value) and **Edit** and a trash icon on each row.
+- **Delete** (trash icon in the View and Edit popups; immediate after a confirm in View, with Save in Edit) removes the
+  current amounts of an asset type, with its sub asset types, or of a sub asset type, and hides it. The API has no type
+  delete, so earlier months keep their amounts and **Show hidden types** brings the type back.
+- **All portfolios**: one table for the US and one for India. Asset type rows show the number of their sub asset types;
+  sub asset type rows below them are muted, with a ↳ and an empty *Asset type* cell. An asset type with sub asset types
+  is their total, so it has no **Edit** (here and in View); its sub asset types do.
+- Net worth is green when it is more than invested and red when it is less; Total profit and Monthly return follow their
+  sign.
+- *Monthly return* is the change in profit divided by the previous calendar month's value, so new money is not
+  counted as a gain. It is `—` without the previous month. Realized profit from sales is not tracked, and an asset
+  added with an existing gain counts that gain in the month it is added.
+- **Stocks & ETFs portfolio by sector** (US and India side by side, above the stocks & ETFs tables and from the same rows): money and
+  percentage per sector, largest first; a sector opens to its stocks. *Invested* (quantity × average cost) or *Current
+  value*. Holdings without a quantity (or, for current value, a price) are named and not counted.
+- **US / India stocks & ETFs portfolio**: **＋ Add** searches tickers and company names in a dropdown (NSE or US symbol
+  directory, as on the watchlist pages). **Sector** has a separate list per country from table
+  `sectors` (`GET /api/sectors?market=US|INDIA`, 8082; fill it with `scripts/seed-sectors.sql` there). The sectors a stock
+  is in come from `GET /api/stocks?ticker=` (8082) for the US and the user's India watchlists (8081) for India. A default is filled in. ETF: the sector it was listed under
+  first in our own list, or `ETF` for a US ETF in none. US stock: the sector of its FMP profile. India stock: the sector
+  in our own list. A stock in several sectors (`TOP` not counted) has its industry instead (FMP; India: the saved Tapetide
+  profile), or the sector it was listed under first when there is no profile. The sector can be changed or left empty. Symbol, sector, quantity and average cost are saved in 8081
+  (`/api/v1/users/{userId}/stock-holdings/{US|India}`); the browser adds prices from `POST /api/market/us` (US), and
+  `POST /api/market/india` (India) and calculates value and profit (`holding-calculations.ts`). US prices
+  are the saved ones at first; the page asks again while folio-market-feed-svc refreshes those older than 15 minutes.
+  India prices show saved values first, then live ones, and reload
+  every 60 seconds while the tab is visible and NSE is in normal hours. Quantity is optional. Holdings without a
+  price or quantity show `—` and are left out of the totals; profit % needs only the price. These widgets are a detailed breakdown and are not included in net worth.
+
+## Sectors page
+
+- **US** and **India** are separate sector lists with separate saved analyses. The starter lists come from
+  folio-market-feed-svc; the **＋** button beside the filter adds a missing one for the shown market. Sectors cannot be changed or removed.
+- The ☆ beside a sector marks it as your favorite (★). Favorites are listed first, then the other sectors, each A to Z.
+  They are saved per user and market in folio-portfolio-api
+  (`GET`/`PUT /api/v1/users/{userId}/favorite-sectors/{us|india}`); without it the list still works and the stars are off.
+- Drag a sector by its **⠿** handle (mouse, pen or finger), or focus the handle and press **↑**, **↓**, **Home** or
+  **End**, to arrange the list. Favorites and other sectors are arranged separately; the star moves a sector between
+  them. Escape cancels a drag. The order is saved per user and market
+  in folio-portfolio-api (`GET`/`PUT /api/v1/users/{userId}/sector-order/{us|india}`); without it the list is A to Z and
+  cannot be rearranged. New sectors come last, a filtered list cannot be rearranged, and industries stay A to Z.
+- Picking a sector also lists its **industries** under it in the left list. An industry opens its own report in the same
+  panel, with a *Sector › Industry* line and **← Back**; the sector name goes back too. Industry cards in a sector
+  report open it when their name matches a listed industry (new analyses are asked to use those names). Industry reports
+  work like sector reports (saved first, AI only when nothing is saved or on **Fetch new**, separate per market, listen,
+  PDF and age) but are shorter: no outlook sections. **＋ Add industry** adds a missing one; none can be changed or
+  removed.
+- Picking a sector shows its saved analysis. A sector with none is sent to Gemini, and to Groq if Gemini gives nothing.
+- **Gemini analysis** and **Groq analysis** switch between the two saved versions (✓ means saved). Picking one that has
+  nothing saved asks that provider. **↻ Fetch new** replaces the shown provider's analysis; if it fails, the saved one
+  stays.
+- An analysis has an overview, key figures, market size, segment shares and industry growth charts, industries, a value
+  chain diagram, companies, growth drivers, risks, SWOT and developments. The service saves it as JSON and the app
+  draws it; sections without data are left out.
+- Beside the name of the shown report, the age of its saved analysis is shown (such as *2 weeks old*): green under 7
+  days, amber under 30, red from 30 days with *Fetch new recommended*, with the date it was last updated. The left list
+  shows names only.
+- A menu (*Overview*, *Charts*, *Industries*, … *Outlook*) stays on top while the report scrolls, marks the section being
+  read and jumps to a picked one. The whole report is always shown, so scrolling alone works too.
+- **⬇ Download PDF** opens the browser's print dialog; choose **Save as PDF** as the destination. The PDF holds only the
+  report, on white, with the sector, market, age and AI notice; the suggested file name is
+  `Sector_Market_Provider_Date`.
+- Each company ticker is compared with the official US or NSE symbol list: **✓** matches, **⚠ Listed as …** when the
+  ticker belongs to another company, **? Not in the symbol list**. Only the name and ticker are checked, not figures.
+  Foreign listings show as not listed, and an unusual spelling of a name can raise a false warning. Listen reads the
+  warnings too.
+- **🔊 Listen** at the top reads the shown analysis aloud, highlighting where it is (an outline around the card or row,
+  a tint on the sentence and a marked, underlined word; the page scrolls along; voices that do not report words, such
+  as some online Chrome voices, show the sentence only), with **Pause**, **Resume**, **Stop**, a speed of 1×, 1.25× or 1.5× (kept in the browser) and the share read so far.
+  It reads the text and tables; charts and the value chain diagram are skipped. The browser's own voice is used (Indian
+  English for India when the device has it), so it costs nothing; depending on the chosen voice, the browser may send the
+  text to its vendor. Switching sector, provider or page stops it.
+- A Gemini analysis also has competition sections (country shares, Five Forces, competitor positions, typical
+  profitability, costs), outlook sections (life cycle, demand drivers, regulation, opportunities, risk map, cycle
+  position and a sector dashboard) and **All stocks by size**: up to 10 large, mid and small cap stocks each, with their
+  weight in the sector, market cap, P/E, ROE, revenue growth and dividend yield. A single ETF's Gemini analysis has the
+  same table with weights in the ETF, and an ETF type's with weights in a typical ETF of the type. These figures are AI estimates, not live data, and the lists are not complete.
+  Writing a sector analysis takes four requests and can take several minutes. Groq writes the main sections only, and
+  older saved analyses lack the extra ones until **Fetch new**.
+- Buttons look the same on every page (`src/styles/_buttons.scss`): solid blue for the main action, solid grey for the
+  rest.
+- The Sectors, ETFs and watchlist pages show the favorites as buttons above the page's content. A button opens its
+  item and marks it in the list on the left, and picking it there marks the button. Drag a button (or use the arrow
+  keys, Home and End) to change the order, which is saved in the database. It is the same order as the list's, so on
+  the ETFs page the type moves there too. On Sectors and ETFs, picking something after scrolling down brings its title
+  back into view.
+- AI analysis cards flow down columns (`src/styles/_analysis-layout.scss`), so cards of different lengths leave no
+  holes, and a long list or table scrolls inside its card; print and PDF show everything.
+- It needs API keys in folio-market-feed-svc (see its README, *Sector research*). The free tiers have no live web
+  search, so every figure is an AI estimate from training data and can be outdated or wrong.
+
+## Watchlist pages
+
+- Opens with a watchlist already selected (US: `TOP`; India: the first in the list) and loads its stocks.
+- The star in a table row marks a favorite **stock** for every list of that market
+  (`PUT /api/v1/watchlists/{us|india}/favorite-symbols/{symbol}`); the **Favorites** view collects them. Favorites
+  kept in the browser by earlier versions move to the database on the next visit.
+- Favorite watchlists are pinned above the table as chips. Drag a chip (mouse, pen or finger; Escape puts it back), or
+  focus it and use the arrow keys, Home and End, to change the order of the favorites. The order is saved at once (the
+  same order as in the dropdown, where the other lists keep their places) and is put back, with a message, if saving fails.
+- Dropdown lists every watchlist in **your own order**. Drag a list by its ⠿ handle (mouse, pen or finger; Escape
+  cancels), or focus the handle and press ↑ ↓, Home or End. The order is saved per user and market in
+  folio-portfolio-api (`watchlists_*.sort_order`, `PUT /api/v1/watchlists/{us|india}/order`) and comes back the next time;
+  if saving fails the list goes back and says so. Until you arrange the lists, starred lists come first, and new lists
+  go last. Starring a list does not move it, so the dropdown stays where you are scrolled. The handles wait while the
+  filter box has text. The star saves to the backend. A filter box
+  at the top of the open dropdown has focus, so typing narrows the list to names containing the text (any
+  case); typing on the closed dropdown opens it with that letter. Enter opens the first match, Escape closes.
+- Table columns are chosen under **Edit columns** and saved per user (shared by both pages). The India
+  page adds India-only columns (NSE/BSE codes, cap category, promoter holding, ROCE, growth, analyst
+  ratings, pros/cons, …).
+- All stocks of the selected watchlist are listed on one scrolling page (no pagination); the backend
+  returns every watchlist and item in one response.
+- US data (watchlist and dashboard): one endpoint, `POST /api/market/us`, returns each stock already merged by
+  folio-market-feed-svc from Finnhub (prices, ratios) and FMP (company details, volume, ETF data; saved profiles are
+  reused for 21 days). Saved values show at once; the service refreshes stale ones in the background, the list you are
+  viewing first, and the page asks every 5 seconds until it is done (up to about 15 minutes). The optional **Price
+  source** and **Price last updated** columns ("Last updated" group) show where each price comes from.
+- India data (watchlist and dashboard): one endpoint, `POST /api/market/india`, returns each stock already merged by
+  folio-market-feed-svc from Upstox (live quotes, key ratios) and Tapetide (profiles). Saved values show at once; the
+  service refreshes quotes older than 50 seconds, and Tapetide profiles and Upstox ratios older than a day, and the page
+  asks every 5 seconds until it is done. Price and the day's values come from whichever of the two is newer; P/E, P/B,
+  ROE, ROA and ROCE from Upstox when saved after the Tapetide profile; market cap, growth, analyst ratings and so on
+  from Tapetide's last saved profile. ETFs have no company ratios.
+- While folio-market-feed-svc has paused Tapetide (quota used up, plan expired or token rejected;
+  `GET /api/india/tapetide/status`), a short generic notice above the table says that company details show their last saved
+  values and when they refresh (the provider's own message is not shown). The optional **Price source**, **Price last updated** and **Last updated** (India fundamentals) columns ("Last updated" group in **Edit columns**) show when each row's numbers were saved. In **Edit columns**, drag a selected column by its ⠿ handle, or focus the handle and use the arrow keys, Home and End, to change the column order.
+- India page: ETF rows have a soft violet tint and an **ETF** tag, and are always listed after the stocks
+  (the column sort applies within each group). ETFs are recognised from NSE's ETF list
+  (`GET /api/india/nse/symbols?type=ETF`, loaded once), a Tapetide stock type of ETF, or an ETF-style ticker.
+- US page: ETF rows get the same violet tint and **ETF** tag and are also listed after the stocks. ETFs are
+  recognised from the US symbol directory (`GET /api/us/nasdaq/symbols`, loaded once; it also gives Google Finance each
+  row's listing exchange) or
+  FMP's `isEtf` profile flag, which also sets *Asset type* to ETF.
+- Every column header sorts (▲ ascending, ▼ descending, off). Each watchlist opens sorted by market
+  cap, largest first. Market cap (and the other amount columns) is shown as T / B / M in dollars on the US list and in crores with Indian digit grouping on the India list (for example ₹8,12,400 Cr), never as rupee trillions; Change % has two decimals.
+- The **Name** column links to the company's own website (from the FMP or Tapetide profile, new tab);
+  it stays plain text until the profile loads or when the profile has no website.
+- **Company description** column: a document icon opens the description (tooltip "View description"; not shown for ETFs, which have none worth opening), an **AI** (sparkle) icon (also on ETF rows, which open the ETF
+  analysis), plus
+  research links that open in a new tab, each drawn as the site's own icon with its name as the tooltip, so the column
+  stays narrow. The icons are saved in `public/site-icons` and are the sites' favicons; the order is — US: Yahoo Finance,
+  TradingView, Finviz, Google Finance, Google image search (a search for the ticker plus the asset name, e.g.
+  `NVDA NVIDIA Corporation business products services images photos`); India: TradingView, Screener, Finology, Google
+  image search (ETF rows show ETF Screen, `https://etfscreen.in/etf/{symbol}`, in place of Finology, plus Zerodha,
+  `https://zerodha.com/markets/etf/NSE/{symbol}`). To change a site or its icon, edit `shared/utils/research-links.ts` and the file; the ETFs page shows the same list.
+- On an ETF row the **AI** icon opens the same analysis as the ETFs page (saved in `etf_fund_analyses` with
+  `research/prompts/etf-analysis-prompt.txt`, or the prompt saved on the Admin page). A saved analysis is shown at once;
+  when there is none, Gemini (Groq if it fails) is asked straight away.
+- On a stock row the **AI** icon (US and India) opens a popup with an AI analysis of the company (`StockAnalysisComponent`,
+  `/api/stocks/{us|india}/analysis` on folio-market-feed-svc). The ticker, company name, country (from the market), sector
+  and industry go to the editable prompt `research/prompts/stock-analysis-prompt.txt`. A saved analysis is read from table
+  `stock_ai_analyses` (one row per market, ticker and provider) and shown with its **Last updated** date without calling
+  any AI; only when nothing is saved is Gemini asked (Groq if Gemini fails), and the answer is saved for next time.
+  **↻ Fetch new** runs the prompt again on purpose; the Gemini / Groq buttons switch between the saved analyses.
+- **52-week range** (Technical group in **Edit columns**, US and India, stocks and ETFs) is one line instead of two
+  numbers: a red dot at the left end is the 52-week low, a green dot at the right end the high, and the white dot is today's
+  price; the low and high figures are written under the ends in red and green. Hover for the sentence; screen readers read it. It sorts by where the price sits in the range, and shows — when the low, the high or
+  the price is missing. The **52-week high** and **52-week low** number columns are still available.
+- **IPO Screen** (`/ipo`) is laid out like the Sectors page: **US** or **India**, the IPOs of the picked status on the left
+  (US: Expected, Priced, Filed, Withdrawn from Finnhub's calendar; India: Upcoming, Open now, Closed, Listed from Upstox,
+  filterable to Mainboard or SME), the picked IPO on the right. It opens on the first status that has IPOs, and a filter
+  box narrows a status by name, symbol or industry. The detail shows a plain-words timing line ("Bidding opens in 2 days"),
+  price range, issue size, subscription, lot size and the least you must invest (India), the listing price and gain, the
+  latest price of a listed IPO, the bidding and allotment timeline, the registrar, the company profile and latest quote
+  (US), and links to the prospectus (RHP and DRHP for India, SEC filings for the US). The calls are
+  `GET /api/ipo/us`, `/api/ipo/us/{symbol}`, `/api/ipo/india?status=` and `/api/ipo/india/{id}`; a status that
+  fails to load is named and the others still show. Below the details, **AI analysis** shows the saved Gemini or Groq
+  analysis of the IPO (summary, how it earns, key numbers, use of proceeds, strengths, risks with levels, listed peers and
+  valuation, red flags, a checklist for the prospectus, and a risk level). It never calls an AI provider by itself: pick
+  Gemini or Groq, or **Fetch new**, to write one, which uses their free quota and takes a minute or two. The wording of the
+  question is the owner's file `research/prompts/ipo-analysis-prompt.txt` in `../folio-market-feed-svc`. **Listen** reads the
+  saved analysis aloud with the browser's voice, highlighting the sentence and word, with the same speed choice, pause and
+  stop as on Sectors (the Sectors audio component is reused).
+  Each IPO row has a **star** and a **drag handle**, as on Sectors: favorites are listed first under their own heading, and
+  the order (drag the handle, or press the up and down arrow keys, Home or End on it) is kept within the favorites or the
+  others. Both are saved per user and market in folio-portfolio-api (`GET`/`PUT /api/v1/users/{userId}/favorite-ipos/{us|india}`
+  and `/ipo-order/{us|india}`, V19), by the IPO's id, so they apply in every status tab. Without a saved order the list is
+  by date. The order cannot be changed while a text filter is typed or while a status failed to load, and **Reset to date
+  order** removes it.
+- **Mutual Funds** (`/mutual-funds`, **Mutual Funds** in the top bar) is India only and laid out like the Crypto page. On the
+  left: a filter (category or type name), **Top funds and fund houses** (the landing view), the user's **favorite categories**
+  and **favorite funds**, then the **fund types** (Equity, Debt, Hybrid, Commodities, Other), each opening its **categories**,
+  each opening its funds (largest first, or in the user's order). Categories (within their type) and funds (within their
+  category) have a **drag handle** (or the arrow keys, Home and End) and a **star**; order and favorites are saved at once in
+  folio-portfolio-api (V23). The main area shows: the **landing view** (favorite funds, top 10 funds by size, top 10 fund houses;
+  a fund house opens a table of its funds); a **category** (its fund table with search, fund house filter, sort by size, 1/3/5
+  year return, expense ratio or name, 25 per page, then its **AI analysis**); or a **fund** (NAV, size, expense ratio, returns
+  against the category average with rank, risk ratios, exit load, minimum SIP and lumpsum, lock-in, benchmark, managers, fund
+  house, Direct and Regular plans, asset and sector allocation donuts added up from the holdings, the holdings table, then its
+  **AI analysis**; **Back** returns). The AI analyses work like the ETF ones (Gemini or Groq, Listen, Fetch new) and their prompt
+  carries the fund's own saved figures. Every view ends with "Data as of" and the market-risk disclaimer. The data is copied
+  from Groww into folio-market-feed-svc's database by a background sync (list daily, details weekly; the page never calls
+  Groww). A line on top says when a sync is running, when no funds are saved yet, and, after Groww answers **429**, that syncs
+  are paused and until when, so nobody starts one that would be refused (a 429 is never retried). The first sync starts by
+  itself when the catalog is empty, or from **Admin → Mutual fund sync (Groww)**; it takes about an hour.
+- **Crypto** (`/crypto`, **Crypto** in the top bar) is US only and laid out like the ETFs page: on the left a filter (coin symbol or
+  name, group name), the user's **favorite groups** (each opens to show all its coins), then the **coin groups** (Layer 1 blockchains, DeFi, Stablecoins, Meme
+  coins…), each a menu that opens its coins. Every group and coin has a **drag handle** (or the up and down arrow keys, Home and
+  End) and a **star** (a starred coin stays under its own group with a filled star); order and favorites are the user's own and are saved at once (put back, with the reason, if saving fails).
+  **Add group** and **Add coin** (a ticker, an optional name, and the groups to put it in) are the only ways to add; there is no
+  import or export. Clicking a group or a coin shows its **AI analysis** on the right, built like the ETF type analysis: saved
+  Gemini and Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), a spinner and bar show
+  while the request is sent and while the provider writes, and **Listen** reads it aloud. The starting list (12 groups, 74 coins for
+  user 1) was written into the database by migration V22; it is not read from a market API. Prices are not shown.
+- **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India**, and on the left a filter
+  that finds ETFs by symbol or name (and types by name), then the user's **favorite ETF types** (each opens to show all its ETFs), then the **ETF types** (S&P 500, Nasdaq 100,
+  Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type
+  it found something in. Clicking a type also opens its **AI analysis** on the right (like the IPO analysis): saved Gemini and
+  Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), and **Listen** reads it aloud. It
+  is saved in the market feed service's table `etf_type_analyses` by market, type name and provider; the prompt is
+  `research/prompts/etf-type-analysis-prompt.txt` there. Groq writes the main sections, Gemini also the rest (life cycle, performance,
+  costs, tax…). A picked ETF shows on the right with the types it is in and its own AI analysis. On the same line, left of the
+  **Gemini** and **Groq** buttons, are its research links, the same icons as on the watchlists (US: Yahoo Finance, TradingView,
+  Finviz, Google Finance, image search; India: TradingView, Screener, ETF Screen, Zerodha, image search). Google Finance
+  needs the listing exchange, which is looked up in the US symbol directory.
+  An ETF can sit in several types. The only add button is **Add ETF type** (a name and an optional description); ETFs are
+  put in types by **Import CSV**. Every type and ETF has a **drag handle** (or the up and down arrow keys, Home and End): types
+  move among types and an ETF within its type; the order is saved at once and put back, with the reason, if saving fails
+  (not while a filter is typed). The **star** marks a favorite per user, on an ETF and on an ETF type: favorite types are listed
+  first under **Favorite ETF types** (each can be opened and closed there, apart from the main list, and keeps its filled star in the list); a starred ETF is not moved, it stays under its own type with a filled star, saved per user in `etf_category_favorites` (V21). Nothing can be removed from the page yet.
+  **Import CSV** (the import icon; **Export CSV** is the export icon, here and on the watchlists page, with the name as tooltip and screen-reader label) reads the layout of the owner's files `USA ETFs by Type.csv` and `India ETFs by Type.csv`: the first row holds
+  the ETF type names and each column below lists that type's symbols, in the order they should show. It only adds (new types,
+  new ETFs, ETFs in types), so it can be run again or with another file; names are matched ignoring case, and a symbol that
+  is not valid is skipped and counted. A file with the columns `kind,group,symbol` (and optional `description,name,notes`)
+  is read too. **Export CSV** writes the market's types in the same column layout, so an exported file can be edited and
+  imported again. Everything is saved by folio-portfolio-api under `/api/v1/etf-catalog/{us|india}` in its own tables
+  `etf_categories`, `etf_funds`, `etf_category_members` and `etf_favorites` (V20; not the watchlist or research tables).
+  Types, ETFs and their order are shared by all users, favorites are per user.
+- **＋ Add stocks** (next to the dropdown) opens a dialog to pick stocks. Typing searches tickers and names:
+  NSE on the India page (`GET /api/india/nse/symbols`), the US symbol directory on the US page
+  (`GET /api/us/nasdaq/symbols`), both on 8082. Picking a match puts it under *Stocks to add*; **Save**
+  writes them to the selected watchlist for user 1, all or none
+  (`POST /api/v1/watchlists/{us|india}/{id}/items?userId=1` → `watchlist_items_usa` / `watchlist_items_india`).
+- The trash icon next to a ticker's star removes that stock from the selected watchlist in the database
+  after a confirm (`DELETE /api/v1/watchlists/{us|india}/{id}/items/{symbol}?userId=1`). It is hidden on
+  the Favorites view.
+- **Import CSV** adds to the current market: a column named like one of your existing watchlists adds its new symbols there (symbols already in it are skipped), and other columns create new watchlists. Nothing is deleted. **Export CSV** downloads all of the user's watchlists for the current market, whichever list is selected, in the same format (every watchlist name in row 1, each list's ticker symbols in its column from row 2; cells that would start a spreadsheet formula, such as `=HYPERLINK(...)`, are written as plain text) from `GET /api/v1/watchlists/export?market=…&userId=1` (8081), so the file can be imported again.

@@ -1,0 +1,44 @@
+# Code map
+
+Where to look for each screen. Paths are under `src/app/`. **8081** is folio-portfolio-api, **8082** is
+folio-market-feed-svc. Keep this file in step with `app.routes.ts` and the services: when a route, service or endpoint
+is added, moved or removed, change its row here in the same commit.
+
+## Screens
+
+| Route | Page and parts (`features/`) | Services (`core/`) | Endpoints |
+|---|---|---|---|
+| `/login`, `/register` | `login/`, `register/` | none | none (prototype) |
+| `/dashboard` | `dashboard/` (`dashboard.component`, `portfolio-entry-dialog`, `stock-holdings-panel`, `sector-allocation*`, `holding-calculations.ts`, `portfolio-entry-rows.ts`) | `portfolio/portfolio-entries`, `portfolio/stock-holdings`, `portfolio/holding-prices` | 8081 `/api/v1/users/{id}/…`; prices from 8082 `/api/market/{us\|india}` |
+| `/portfolio` | `portfolio/` | same as the dashboard | same as the dashboard |
+| `/stock/:market/:symbol` | `stock-page/` | `watchlists/stock-analysis`, `market/us-market`, `market/india-market`, `market/us-symbols`, `market/nse-symbols` | 8082 `/api/stocks/{market}/…`, `/api/market/…`, `/api/us/nasdaq/symbols`, `/api/india/nse/symbols` |
+| `/watchlists/us`, `/watchlists/india` | `watchlists/` (page plus `watchlist-table/`, `watchlist-dropdown/`, `column-editor/`, `add-stocks-dialog/`, `create-watchlist-dialog/`, `watchlist-csv-actions/`, `stock-analysis/`, `market-data/`) | `watchlists/watchlists`, `watchlists/watchlist-import`, `watchlists/watchlist-export`, `watchlists/watchlist-column-preferences`, `watchlists/stock-analysis`, `market/*` | 8081 `/api/v1/watchlists`, `/api/v1/watchlists/import`, `/api/v1/watchlists/export`; 8082 `/api/market/{us\|india}`, `/api/fmp/profiles`, `/api/india/tapetide/{profile\|status}` |
+| `/sectors` | `sectors/` (list, one sector's analysis, charts, add dialog) | `sectors/sectors`, `sectors/sector-research`, `sectors/favorite-sectors`, `sectors/sector-order` | 8082 `/api/sectors`, `/api/stocks`, `/api/research/sectors`; 8081 `/api/v1/users/{id}/favorite-sectors`, `…/sector-order` |
+| `/ipo` | `ipo/` (`ipo.component`, `ipo-detail`, `ipo-analysis`, `ipo-lists.ts`, `ipo-view.ts`) | `ipo/ipo`, `ipo/ipo-preferences` | 8082 `/api/ipo`; 8081 `/api/v1/users/{id}/…` |
+| `/etfs` | `etf/` (`etf.component`, `etf-catalog-store.ts`, `etf-analysis`, `etf-type-analysis`, `etf-csv-actions`, `etf-view.ts`) | `etf/etf-catalog`, `etf/etf-analysis`, `etf/etf-type-analysis` | 8081 `/api/v1/etf-catalog/{market}`; 8082 `/api/etfs/{market}/analysis`, `/api/etf-types/{market}/analysis` |
+| `/crypto` | `crypto/` (`crypto-catalog-store.ts`, `crypto-analysis`, `crypto-dialog`, `crypto-view.ts`) | `crypto/crypto-catalog`, `crypto/crypto-analysis` | 8081 `/api/v1/crypto-catalog`; 8082 `/api/crypto/analysis` |
+| `/mutual-funds` | `mutual-funds/` (`mf-store.ts`, `mf-landing`, `mf-fund-table`, `mf-fund-detail`, `mf-analysis`, `mf-sync-status`, `mf-view.ts`) | `mutual-funds/mutual-fund`, `mutual-funds/mutual-fund-analysis`, `mutual-funds/mutual-fund-preferences` | 8082 `/api/mutual-funds`, `/api/mutual-funds/analysis`; 8081 `/api/v1/users/{id}/…` |
+| `/stocks`, `/profile`, `/settings` | `stocks/`, `profile/`, `settings/` | `portfolio/wealth` (mock data) | none |
+| `/admin` | `admin/` (`admin.component`, `admin-prompts.component` grouped by asset type, `prompt-dialog.component`) | `admin/admin-actions`, `admin/prompt`, `admin/log-links.ts`, `admin/api-docs.ts` | 8082 `/api/prompts` and the admin actions of both backends |
+
+## Shared code
+
+| Need | Where |
+|---|---|
+| Top bar, rail, search box, auth shell, metric card | `shared/components/` (`ShellComponent` first) |
+| Research-site icons for a ticker | `shared/components/research-links`, `shared/utils/research-links.ts` |
+| Favorites plus dragging and saving a list (Sectors, IPO) | `shared/state/favorite-ordered-list.ts` |
+| Row dragging and arrow-key moves (ETF, Crypto, Mutual Funds) | `shared/state/row-reorder.ts`, `shared/state/save-queue.ts` |
+| Prompt text helpers | `shared/utils/prompt-text.ts` |
+| HTTP error text | `core/http/api-error.ts` |
+| Dev proxy paths for 8082 | `proxy.conf.json` (repository root); nginx for images: `docker/nginx.conf.template` |
+| Base URLs and the user id | `src/environments/` |
+
+## Common tasks
+
+| Task | Start here |
+|---|---|
+| New field in a watchlist column | `features/watchlists/market-data/` and the service's company record in folio-market-feed-svc |
+| New backend call | a typed service in `core/<area>/`, a path in `proxy.conf.json` and `docker/nginx.conf.template` for 8082 |
+| New AI analysis | copy the shape of `features/etf/etf-type-analysis.component.ts`; its prompt belongs to folio-market-feed-svc and appears on the Admin page |
+| New route | `app.routes.ts` (lazy `loadComponent`), then this file and `docs/screens.md` |

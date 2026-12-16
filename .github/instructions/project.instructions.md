@@ -192,5 +192,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 
 ## Documentation
 
-When behavior, routes, services or setup change, update `README.md`; for architecture or data-flow
-changes also update `docs/architecture.md` (section "What is built today" and the decision log).
+Start from `docs/INDEX.md`: it says which file answers which question, so read one file, not the whole README.
+When behavior, routes, services or setup change, update the matching file in the same commit (the table at the end of
+`docs/INDEX.md` lists which): `docs/code-map.md` for any route, service or endpoint, `docs/screens.md` for what a
+screen does, `README.md` Quick start for commands and URLs, and for architecture or data-flow changes also
+`docs/architecture.md` (section "What is built today" and the decision log).
