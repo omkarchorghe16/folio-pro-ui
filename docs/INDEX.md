@@ -6,6 +6,7 @@ Open the one file that answers your question; do not read the whole README.
 |---|---|
 | What are the URLs and commands to start, stop or deploy? | `README.md` (Quick start table) |
 | Where is the code for screen X, or which endpoint does it call? | `docs/code-map.md` |
+| What exactly does a backend endpoint accept and return? | `../folio-portfolio-api/docs/api-reference.md` (8081), `../folio-market-feed-svc/docs/api-reference.md` (8082); generated from the code |
 | What does screen X do, and where does its data come from? | `docs/screens.md` |
 | What does a folder in `src/` hold? | `docs/project-structure.md` |
 | How do I run it locally, in Docker or in Kubernetes, or how does CI/CD deploy? | `docs/running-and-deploy.md` |
