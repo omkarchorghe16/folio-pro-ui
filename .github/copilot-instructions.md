@@ -20,6 +20,8 @@ For every code change, follow:
   - `.github/instructions/change-hygiene.instructions.md`
   - `.github/instructions/angular-coding-standards.instructions.md`
   - `.github/instructions/angular-ui-and-accessibility.instructions.md`
+  - `.github/instructions/documentation-layout.instructions.md`
+  - `.github/instructions/ai-llm.instructions.md` (prompts, providers, cost, output; skills `ai-analysis-feature`, `ai-prompt-and-evaluation`)
 
 Reusable workflows are in `.github/skills/*/SKILL.md` (components, HTTP services, testing). Use the
 relevant skill; the instruction files stay authoritative for rules that apply to every change.

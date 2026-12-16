@@ -1,11 +1,15 @@
 # Written by dev-standards/sync.sh. Do not edit; run sync.sh instead.
 source https://github.com/omkarchorghe16/dev-standards
-commit a62d32a
-stacks common angular
+commit 09cc2f5
+stacks common angular ai-llm
 file .claude/skills/angular-coding-standards/SKILL.md
+file .github/instructions/ai-llm.instructions.md
 file .github/instructions/angular-coding-standards.instructions.md
 file .github/instructions/angular-ui-and-accessibility.instructions.md
 file .github/instructions/change-hygiene.instructions.md
+file .github/instructions/documentation-layout.instructions.md
+file .github/skills/ai-analysis-feature/SKILL.md
+file .github/skills/ai-prompt-and-evaluation/SKILL.md
 file .github/skills/angular-component/SKILL.md
 file .github/skills/angular-http-service/SKILL.md
 file .github/skills/angular-testing/SKILL.md
