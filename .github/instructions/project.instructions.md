@@ -190,7 +190,9 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   thresholds in `angular.json` (`coverageThresholds`) only go up; raise them when coverage rises, never lower them to
   pass. `npm run e2e` (Playwright, `e2e/smoke.spec.ts`) opens every screen with the backends stubbed and fails on a
   script error or a console error; a new route is added to its `SCREENS` list, and a call whose page reads fields from an
-  object gets a correctly shaped answer in `SHAPED_ANSWERS`.
+  object gets a correctly shaped answer in `SHAPED_ANSWERS` (`e2e/support.ts`). `e2e/flows.spec.ts` clicks through the
+  main paths (top navigation, stock search to the stock page, a watchlist, saving a prompt on Admin); a new main path
+  gets its own flow there, with its stubs passed to `stubBackends`.
 - For watchlist changes, load `/watchlists/us` and `/watchlists/india` with all three services
   running.
 

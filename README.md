@@ -62,7 +62,7 @@ npx ng build --configuration development       # faster, unoptimized
 ```bash
 npm test                                       # unit tests (Vitest, no browser or backend needed)
 npm run test:coverage                          # the same plus the coverage gate (thresholds in angular.json)
-npm run e2e                                    # smoke tests: every screen in Chromium, backends stubbed (first time: npx playwright install chromium)
+npm run e2e                                    # smoke tests and click-through flows in Chromium, backends stubbed (first time: npx playwright install chromium)
 ```
 
 Spec files sit next to the code. The pipeline runs them on every push and pull request.
