@@ -161,7 +161,7 @@ again, or write application-k8s.env yourself (POSTGRES_URL, POSTGRES_USER, POSTG
   fi
   local market_feed_secrets="${market_feed_root}/application-secrets.yml"
   [[ -s "$market_feed_secrets" ]] || fail "Missing ${market_feed_secrets}: the database login and provider keys for
-folio-market-feed-svc. Copy application-secrets.example.yml there and fill it in (see its README)."
+folio-market-feed-svc. Copy application-secrets.example.yml there and fill it in (see its docs/setup-and-run.md)."
   printf '    %s exists.\n' "$market_feed_secrets"
 }
 

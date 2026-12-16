@@ -160,7 +160,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   back into view.
 - AI analysis cards flow down columns (`src/styles/_analysis-layout.scss`), so cards of different lengths leave no
   holes, and a long list or table scrolls inside its card; print and PDF show everything.
-- It needs API keys in folio-market-feed-svc (see its README, *Sector research*). The free tiers have no live web
+- It needs API keys in folio-market-feed-svc (see its `docs/sector-research.md`). The free tiers have no live web
   search, so every figure is an AI estimate from training data and can be outdated or wrong.
 
 ## Watchlist pages
