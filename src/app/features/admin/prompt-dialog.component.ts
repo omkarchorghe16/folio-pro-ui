@@ -105,9 +105,11 @@ export class PromptDialogComponent implements OnInit, AfterViewInit {
     }
     this.start();
     this.promptService.savePrompt(this.summary().key, this.content()).subscribe({
-      next: (prompt) => this.finish(prompt, prompt.fileStatus === 'IN_SYNC'
-        ? 'Saved to the database and the prompt file.'
-        : 'Saved to the database. The prompt file was not written.'),
+      next: () => {
+        this.busy.set(false);
+        this.changed.emit();
+        this.closed.emit();
+      },
       error: () => this.fail('The prompt could not be saved.'),
     });
   }

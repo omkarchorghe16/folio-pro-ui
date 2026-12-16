@@ -103,8 +103,9 @@ watchlist or provider knows is not analysed.
 
 ### Admin page
 
-Opened from **Admin** in the right-hand rail. **AI prompts** at the top has one card per analysis prompt (sector, IPO,
-ETF, ETF type, stock, crypto, mutual fund category and fund). Each card's **Edit** button opens a popup with the prompt in use, to edit, save
+Opened from **Admin** in the right-hand rail. **AI prompts** at the top has one card per analysis prompt, grouped as Stocks (stock, sector, IPO), ETFs (ETF, ETF type), Mutual funds
+(category, fund) and Crypto. Each card's **Edit** button opens a popup with the prompt in use, to edit, save (the popup closes once
+the save is done)
 or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the
 service runs from its sources, to `src/main/resources/research/prompts/*-prompt.txt`; the database wins. In Docker and
 Kubernetes only the database is written. Delete removes the saved prompt and puts the file's earlier text back. A change

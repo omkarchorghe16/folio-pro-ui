@@ -32,7 +32,7 @@ describe('AdminPromptsComponent', () => {
   it('opens the existing prompt in a popup and saves the edited text', () => {
     const { fixture, http, page, textarea } = open();
     expect(textarea().value).toBe('Analyse {{symbol}}');
-    expect(page.querySelector('.prompt-card h3')!.textContent).toBe('ETF analysis prompt');
+    expect(page.querySelector('.prompt-card h4')!.textContent).toBe('ETF analysis prompt');
     expect(page.querySelector('.prompt-card')!.textContent).not.toContain(PROMPT.description);
 
     textarea().value = 'Study {{symbol}}';
@@ -46,8 +46,8 @@ describe('AdminPromptsComponent', () => {
     http.expectOne('/api/prompts').flush([PROMPT]);
     fixture.detectChanges();
 
-    expect(page.textContent).toContain('Saved to the database and the prompt file.');
-    expect(page.textContent).toContain('Delete saved prompt');
+    expect(page.querySelector('dialog')).toBeNull();
+    expect(page.querySelector('.group-title')!.textContent).toBe('ETFs');
     http.verify();
   });
 

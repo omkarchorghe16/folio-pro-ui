@@ -1,10 +1,18 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { PromptSummary } from '../../core/admin/prompt.models';
 import { PromptService } from '../../core/admin/prompt.service';
 import { PromptDialogComponent } from './prompt-dialog.component';
 
-/** Admin page section: one card per AI analysis prompt, whose Edit button opens it in a popup. */
+/** The groups of the prompts, in display order; a prompt whose key is in none of them goes to Other. */
+const GROUPS: { title: string; keys: string[] }[] = [
+  { title: 'Stocks', keys: ['stock-analysis', 'sector-analysis', 'ipo-analysis'] },
+  { title: 'ETFs', keys: ['etf-analysis', 'etf-type-analysis'] },
+  { title: 'Mutual funds', keys: ['mf-category-analysis', 'mf-fund-analysis'] },
+  { title: 'Crypto', keys: ['crypto-analysis'] },
+];
+
+/** Admin page section: one card per AI analysis prompt, grouped by asset type, whose Edit button opens it in a popup. */
 @Component({
   selector: 'app-admin-prompts',
   standalone: true,
@@ -17,18 +25,23 @@ import { PromptDialogComponent } from './prompt-dialog.component';
       @if (error()) {
         <p class="research-error" role="alert">{{ error() }} <button type="button" class="research-button" (click)="load()">Retry</button></p>
       }
-      <ul>
-        @for (prompt of prompts(); track prompt.key) {
-          <li class="prompt-card">
-            <span class="prompt-icon" aria-hidden="true">✦</span>
-            <h3>{{ prompt.title }}</h3>
-            <p class="prompt-state" [class.edited]="prompt.saved">
-              {{ prompt.saved ? 'Edited ' + (prompt.updatedAt | date:'medium') : 'From the prompt file' }}</p>
-            <button type="button" class="research-button prompt-edit" (click)="selected.set(prompt)" aria-haspopup="dialog"
-              [attr.aria-label]="'Edit ' + prompt.title"><span aria-hidden="true">✎</span> Edit</button>
-          </li>
-        }
-      </ul>
+      @for (group of groups(); track group.title) {
+        <section class="prompt-group" [attr.aria-labelledby]="'prompt-group-' + $index">
+          <h3 class="group-title" [id]="'prompt-group-' + $index">{{ group.title }}</h3>
+          <ul>
+            @for (prompt of group.prompts; track prompt.key) {
+              <li class="prompt-card">
+                <span class="prompt-icon" aria-hidden="true">✦</span>
+                <h4>{{ prompt.title }}</h4>
+                <p class="prompt-state" [class.edited]="prompt.saved">
+                  {{ prompt.saved ? 'Edited ' + (prompt.updatedAt | date:'medium') : 'From the prompt file' }}</p>
+                <button type="button" class="research-button prompt-edit" (click)="selected.set(prompt)" aria-haspopup="dialog"
+                  [attr.aria-label]="'Edit ' + prompt.title"><span aria-hidden="true">✎</span> Edit</button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
       @if (selected(); as prompt) {
         <app-prompt-dialog [summary]="prompt" (closed)="selected.set(null)" (changed)="load()" />
       }
@@ -40,6 +53,16 @@ export class AdminPromptsComponent implements OnInit {
   readonly prompts = signal<PromptSummary[]>([]);
   readonly selected = signal<PromptSummary | null>(null);
   readonly error = signal('');
+  readonly groups = computed(() => {
+    const prompts = this.prompts();
+    const grouped = GROUPS.map((group) => ({
+      title: group.title,
+      prompts: group.keys.flatMap((key) => prompts.filter((prompt) => prompt.key === key)),
+    }));
+    const known = new Set(GROUPS.flatMap((group) => group.keys));
+    grouped.push({ title: 'Other', prompts: prompts.filter((prompt) => !known.has(prompt.key)) });
+    return grouped.filter((group) => group.prompts.length > 0);
+  });
 
   private readonly promptService = inject(PromptService);
 

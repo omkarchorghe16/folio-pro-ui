@@ -10,8 +10,10 @@ ul { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); ga
 .prompt-card:nth-child(6n+6) { --hue:#6fd98b; }
 .prompt-card:hover,.prompt-card:focus-within { transform:translateY(-2px); box-shadow:0 10px 24px color-mix(in srgb,var(--hue) 28%,transparent); }
 .prompt-icon { display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:var(--hue); color:#10131a; font-size:1.05rem; }
-h3 { align-self:center; margin:0; font-size:.92rem; line-height:1.35; }
+h4 { align-self:center; margin:0; font-size:.92rem; line-height:1.35; }
 .prompt-state { grid-column:1 / -1; align-self:start; margin:0; color:var(--muted); font-size:.72rem; }
 .prompt-state.edited { color:var(--hue); }
 .prompt-edit { grid-column:1 / -1; }
 @media(prefers-reduced-motion:reduce) { .prompt-card { transition:none; } .prompt-card:hover { transform:none; } }
+section.prompt-group { margin:18px 0 0; }
+.group-title { margin:0 0 10px; color:var(--muted); font-size:.78rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
