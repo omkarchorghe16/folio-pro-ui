@@ -32,6 +32,7 @@ Before any code change, use the `angular-coding-standards` skill
 npm start                                   # ng serve on 4200 with proxy.conf.json
 npx ng build                                # production build; must have no errors or budget warnings
 npm test                                    # unit tests
+npm run docs:check                          # docs match the routes, services and links
 npx tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 docker compose up --build -d                # UI + both backends in Docker, http://localhost:8080
 bash scripts/deploy-local-k8s.sh            # all three to Docker Desktop Kubernetes, http://localhost:8090

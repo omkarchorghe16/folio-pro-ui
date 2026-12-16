@@ -26,3 +26,6 @@ commit:
 | New folder or shared helper | `docs/project-structure.md`, `docs/code-map.md` (Shared code) |
 | Commands, URLs, ports | `README.md` Quick start, `docs/running-and-deploy.md` |
 | Design decision | `docs/architecture.md` decision log |
+
+`npm run docs:check` (also run by the pipeline) fails when a route or service is missing from `docs/code-map.md`, when a
+docs link is broken, and, on a pull request, when a route or service changed without `docs/code-map.md`.
