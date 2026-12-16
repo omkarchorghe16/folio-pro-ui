@@ -28,7 +28,7 @@ configuration named in the table. A new machine needs the [one-time setup](docs/
 | Stop Docker Compose | `bash scripts/folio-pro.sh stop docker` | IntelliJ: **Stop All (Docker Compose)** |
 | Start only the database | `npm run db:start` | PostgreSQL `folio_pro` on `localhost:5432`. IntelliJ: **Start Local Database** |
 | Develop the UI | `npm start` | http://localhost:4200; needs both APIs on 8081 and 8082 ([running locally](docs/running-and-deploy.md#running-locally)) |
-| Check the UI before a push | `npx ng build` and `npm test` | Backends: `mvn test` in their folders |
+| Check the UI before a push | `npx ng build`, `npm run test:coverage` and `npm run e2e` | Coverage gate and smoke tests, as in the pipeline. Backends: `mvn verify` in their folders |
 | Deploy a change | push or merge to `main` | Only that repository is redeployed, in about 2–3 minutes |
 | Pipeline runs | [UI](https://github.com/omkarchorghe16/folio-pro-ui/actions) · [portfolio API](https://github.com/omkarchorghe16/folio-portfolio-api/actions) · [market feed](https://github.com/omkarchorghe16/folio-market-feed-svc/actions) | [Setup and requirements](docs/running-and-deploy.md#deploy-from-github-to-docker-desktop-dev) |
 | Pause automatic deploys | `gh variable set KUBE_DEPLOY_ENABLED --body false` | Per repository, run in its folder; `true` turns them on again |
@@ -61,6 +61,8 @@ npx ng build --configuration development       # faster, unoptimized
 
 ```bash
 npm test                                       # unit tests (Vitest, no browser or backend needed)
+npm run test:coverage                          # the same plus the coverage gate (thresholds in angular.json)
+npm run e2e                                    # smoke tests: every screen in Chromium, backends stubbed (first time: npx playwright install chromium)
 ```
 
 Spec files sit next to the code. The pipeline runs them on every push and pull request.

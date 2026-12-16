@@ -92,7 +92,13 @@
             "runner": "vitest",
             "setupFiles": [
               "src/test-setup.ts"
-            ]
+            ],
+            "coverageThresholds": {
+              "statements": 66,
+              "branches": 62,
+              "functions": 67,
+              "lines": 71
+            }
           }
         }
       }

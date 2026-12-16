@@ -32,6 +32,8 @@ Before any code change, use the `angular-coding-standards` skill
 npm start                                   # ng serve on 4200 with proxy.conf.json
 npx ng build                                # production build; must have no errors or budget warnings
 npm test                                    # unit tests
+npm run test:coverage                       # unit tests plus the coverage gate
+npm run e2e                                 # Playwright smoke tests (every screen, backends stubbed)
 npm run docs:check                          # docs match the routes, services and links
 npx tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 docker compose up --build -d                # UI + both backends in Docker, http://localhost:8080

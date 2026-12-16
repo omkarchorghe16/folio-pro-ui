@@ -186,7 +186,11 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 ## Tests and verification
 
 - `npm test` runs the Vitest specs (`@angular/build:unit-test`, `src/test-setup.ts`); CI runs it. Add specs for
-  changed logic, then verify with `npx ng build` and the strict `tsc` check.
+  changed logic, then verify with `npx ng build` and the strict `tsc` check. CI runs `npm run test:coverage`: the
+  thresholds in `angular.json` (`coverageThresholds`) only go up; raise them when coverage rises, never lower them to
+  pass. `npm run e2e` (Playwright, `e2e/smoke.spec.ts`) opens every screen with the backends stubbed and fails on a
+  script error or a console error; a new route is added to its `SCREENS` list, and a call whose page reads fields from an
+  object gets a correctly shaped answer in `SHAPED_ANSWERS`.
 - For watchlist changes, load `/watchlists/us` and `/watchlists/india` with all three services
   running.
 
