@@ -182,6 +182,9 @@ the scrape list. A backend feature that needs a panel changes it in this reposit
   inputs and emit what the user did.
 - Favorite stocks are saved by `WatchlistsService.setStockFavorite`; `stored-favorites.ts` only migrates old
   browser values.
+- A stock or ETF ticker written by an AI gets `<app-add-to-watchlist [market] [symbol] [name]>` beside it (stock tables:
+  pass `market` to `app-stock-table`). Pages that show watchlist contents listen to `WatchlistAdditionsService`. No + on
+  crypto coins.
 - On ETF rows the AI button opens `EtfAnalysisComponent` with `autoAnalyse` in a popup, so it reads and saves the same
   `etf_fund_analyses` rows as the ETFs page; do not give the watchlists their own ETF analysis store. ETFs are listed
   after the stocks on both watchlists.

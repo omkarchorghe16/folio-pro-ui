@@ -1,0 +1,7 @@
+/* The dialog sits inside tables and headings, so it sets its own text style. */
+dialog { text-align:left; white-space:normal; font-size:.85rem; font-weight:400; letter-spacing:normal; text-transform:none; }
+.company { margin:4px 0 0; color:var(--muted); }
+fieldset { display:flex; flex-direction:column; gap:8px; max-height:40vh; margin:0; padding:0; overflow:auto; border:0; }
+legend { margin-bottom:8px; }
+label { display:flex; align-items:center; gap:8px; }
+label.holds { color:var(--muted); }

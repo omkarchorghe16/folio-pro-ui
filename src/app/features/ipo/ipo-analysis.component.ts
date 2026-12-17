@@ -13,6 +13,7 @@ import { researchErrorMessage } from '../../core/sectors/sector-research.service
 import { toAnalysisAge } from '../sectors/analysis-age';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
+import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 
 interface Action {
   call: Observable<IpoAnalyses>;
@@ -26,7 +27,7 @@ interface Action {
 @Component({
   selector: 'app-ipo-analysis',
   standalone: true,
-  imports: [DatePipe, SectorAudioComponent, AiProgressComponent],
+  imports: [AddToWatchlistComponent, DatePipe, SectorAudioComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ipo-analysis.component.html',
 })

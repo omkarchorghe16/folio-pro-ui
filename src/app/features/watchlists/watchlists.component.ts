@@ -17,6 +17,7 @@ import {
   WatchlistColumnPreferencesResponse,
   WatchlistColumnPreferencesService,
 } from '../../core/watchlists/watchlist-column-preferences.service';
+import { WatchlistAddition, WatchlistAdditionsService } from '../../core/watchlists/watchlist-additions.service';
 import { ApiWatchlist, WatchlistsService } from '../../core/watchlists/watchlists.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { arrangeLike, reorderWithin } from '../../shared/utils/list-order';
@@ -38,7 +39,7 @@ import { WATCHLIST_COLUMNS, WatchlistColumn, WatchlistColumnKey } from './watchl
 import { WatchlistCsvActionsComponent } from './watchlist-csv-actions/watchlist-csv-actions.component';
 import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favorite-bar.component';
 import { WatchlistDropdownComponent } from './watchlist-dropdown/watchlist-dropdown.component';
-import { saveStocksErrorMessage } from './watchlist-messages';
+import { saveStocksErrorMessage } from '../../core/watchlists/save-stocks-error';
 import { WatchlistTableComponent } from './watchlist-table/watchlist-table.component';
 
 const DEFAULT_COLUMN_KEYS: WatchlistColumnKey[] = ['symbol', 'name', 'assetType', 'price', 'change', 'trend'];
@@ -105,6 +106,7 @@ export class WatchlistsComponent implements OnDestroy {
   /** The selected list's market data, including the checks while the service refreshes it. */
   private marketSubscription?: Subscription;
   private tapetideStatusSubscription?: Subscription;
+  private readonly additionsSubscription: Subscription;
   /** The last progress note about market data, so it can be replaced or cleared without touching other messages. */
   private marketNote = '';
   /** Null until GET /api/india/tapetide/status answers; available=false while the backend has paused Tapetide. */
@@ -129,7 +131,9 @@ export class WatchlistsComponent implements OnDestroy {
     private readonly nseSymbolsService: NseSymbolsService,
     private readonly usSymbolsService: UsSymbolsService,
     private readonly columnPreferencesService: WatchlistColumnPreferencesService,
+    additions: WatchlistAdditionsService,
   ) {
+    this.additionsSubscription = additions.added$.subscribe((addition) => this.showAddition(addition));
     // Each route (/watchlists/us, /watchlists/india) fixes the market for its page.
     this.selectedMarket = route.snapshot.data['market'] === 'India' ? 'India' : 'US';
     this.loadWatchlists(this.selectedMarket);
@@ -694,6 +698,20 @@ export class WatchlistsComponent implements OnDestroy {
     this.watchlistOrderSubscription?.unsubscribe();
     this.marketSubscription?.unsubscribe();
     this.tapetideStatusSubscription?.unsubscribe();
+    this.additionsSubscription.unsubscribe();
+  }
+
+  /** A save from the + in an AI analysis popup: the row appears in its list without reloading the page. */
+  private showAddition({ market, watchlistId, item }: WatchlistAddition): void {
+    if (market !== this.selectedMarket) {
+      return;
+    }
+    const id = String(watchlistId);
+    this.watchlists = this.watchlists.map((list) => list.id !== id ? list
+      : { ...list, items: [...list.items, { symbol: item.symbol, name: item.name }] });
+    if (this.selectedWatchlistId === id || this.selectedWatchlistId === FAVORITES_LIST_ID) {
+      this.loadMarketData();
+    }
   }
 
   private loadTapetideStatus(): void {

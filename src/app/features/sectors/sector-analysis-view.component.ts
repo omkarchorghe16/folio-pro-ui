@@ -5,18 +5,21 @@ import { SectorCompetitionComponent } from './sector-competition.component';
 import { StockTableComponent } from '../../shared/components/stock-table/stock-table.component';
 import { SectorOutlookComponent } from './sector-outlook.component';
 import { TickerBadgeComponent } from './ticker-badge.component';
+import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 
 const OUTLOOKS = { POSITIVE: '▲ Positive', NEUTRAL: '● Neutral', NEGATIVE: '▼ Negative' } as const;
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 
 /** Draws one analysis. Every value is bound as text; sections without data are left out. Styles: src/styles. */
 @Component({
   selector: 'app-sector-analysis-view',
   standalone: true,
-  imports: [StockTableComponent, SectorChartsComponent, SectorCompetitionComponent, SectorOutlookComponent, TickerBadgeComponent],
+  imports: [AddToWatchlistComponent, StockTableComponent, SectorChartsComponent, SectorCompetitionComponent, SectorOutlookComponent, TickerBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sector-analysis-view.component.html',
 })
 export class SectorAnalysisViewComponent {
+  readonly market = input.required<WatchlistMarket>();
   readonly content = input.required<SectorAnalysisContent>();
   readonly industryNames = input<readonly string[]>([]);
   readonly tickerChecks = input<readonly TickerCheck[]>([]);

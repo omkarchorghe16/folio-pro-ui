@@ -11,7 +11,8 @@
       <header class="card hero">
         <div>
           <p class="eyebrow">{{ listing.market === 'US' ? 'US stock' : 'NSE stock' }}@if (exchange) { · {{ exchange }} }</p>
-          <h1>{{ stock.name }} <span class="ticker">{{ listing.symbol }}</span></h1>
+          <h1>{{ stock.name }} <span class="ticker">{{ listing.symbol }}</span>
+            @if (!isUnknown()) { <app-add-to-watchlist [market]="listing.market" [symbol]="listing.symbol" [name]="stock.name" /> }</h1>
           @if (stock.sector || industry) {
             <p class="classification">{{ stock.sector }}@if (industry) { · {{ industry }} }</p>
           }

@@ -46,7 +46,7 @@
       <thead><tr><th scope="col">Company</th><th scope="col">Ticker</th><th scope="col">Role</th></tr></thead>
       <tbody>
         @for (company of content().companies; track $index) {
-          <tr><td>{{ company.name }}</td><td><app-ticker-badge [name]="company.name" [symbol]="company.symbol" [checks]="tickerChecks()" /></td><td>{{ company.role || '—' }}</td></tr>
+          <tr><td>{{ company.name }}</td><td><app-ticker-badge [name]="company.name" [symbol]="company.symbol" [checks]="tickerChecks()" /><app-add-to-watchlist [market]="market()" [symbol]="company.symbol" [name]="company.name" /></td><td>{{ company.role || '—' }}</td></tr>
         }
       </tbody>
     </table></div>
@@ -59,7 +59,7 @@
 @if (content().stocks?.length) {
   <section id="section-stocks" class="card research-card wide" data-narration="skip">
     <h3>All stocks by size <small>AI estimates, not live figures</small></h3>
-    <app-stock-table [rows]="content().stocks!" weightOf="sector" groupHeading="Industry" />
+    <app-stock-table [market]="market()" [rows]="content().stocks!" weightOf="sector" groupHeading="Industry" />
   </section>
 }
 @for (list of pointLists(); track list.title) {
@@ -91,6 +91,6 @@
   </section>
 }
 @if (content().competition; as competition) {
-  <app-sector-competition [data]="competition" [tickerChecks]="tickerChecks()" />
+  <app-sector-competition [market]="market()" [data]="competition" [tickerChecks]="tickerChecks()" />
 }
 @if (content().outlook; as outlook) { <app-sector-outlook [data]="outlook" /> }

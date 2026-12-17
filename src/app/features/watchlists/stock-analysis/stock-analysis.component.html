@@ -160,7 +160,7 @@
           <h4>Peers</h4>
           <ul class="ipo-ai-list">
             @for (item of c.peers; track item.name) {
-              <li><div class="head">{{ item.name }}@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> }</div>
+              <li><div class="head">{{ item.name }}@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> <app-add-to-watchlist [market]="subject().market" [symbol]="item.symbol" [name]="item.name" /> }</div>
                 @if (item.comparison) { <div class="note">{{ item.comparison }}</div> }</li>
             }
           </ul>

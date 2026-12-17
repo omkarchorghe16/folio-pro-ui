@@ -26,6 +26,13 @@ the watchlists' **AI** button (table `stock_ai_analyses`): a saved one is shown 
 saved is Gemini asked (Groq if Gemini fails). Its prompt is the **Stock** prompt on the Admin page. A ticker that no list,
 watchlist or provider knows is not analysed.
 
+## Adding a stock from an AI analysis
+
+Every stock or ETF ticker in an AI analysis (sectors and industries, ETF types and ETFs, the stock page and its heading,
+the watchlist popups, IPO peers) has a small **+**. It asks which watchlist of that market to save it to, marks the lists
+that already hold it, and saves with the same call as the watchlist page. It warns when the ticker is not in the US or NSE
+symbol list, since the AI can write a wrong one. Crypto coins have no **+**: watchlists hold stocks and ETFs only.
+
 ## Admin page
 
 Opened from **Admin** in the right-hand rail. **AI prompts** at the top has one card per analysis prompt, grouped as Stocks (stock, sector, IPO), ETFs (ETF, ETF type), Mutual funds

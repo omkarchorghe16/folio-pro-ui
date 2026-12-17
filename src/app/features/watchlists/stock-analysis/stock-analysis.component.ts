@@ -12,6 +12,7 @@ import { AiProgressComponent } from '../../sectors/ai-progress.component';
 import { toAnalysisAge } from '../../sectors/analysis-age';
 import { DonutChartComponent } from '../../sectors/donut-chart.component';
 import { returnBars, revenueShares, verdictGauges } from './stock-charts';
+import { AddToWatchlistComponent } from '../../../shared/components/add-to-watchlist/add-to-watchlist.component';
 
 interface Action {
   call: Observable<StockAnalyses>;
@@ -28,7 +29,7 @@ interface Action {
 @Component({
   selector: 'app-stock-analysis',
   standalone: true,
-  imports: [DatePipe, AiProgressComponent, DonutChartComponent],
+  imports: [AddToWatchlistComponent, DatePipe, AiProgressComponent, DonutChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-analysis.component.html',
   styleUrl: './stock-analysis.component.scss',

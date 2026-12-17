@@ -65,7 +65,7 @@ describe('EtfAnalysisComponent', () => {
 
     expect(page.querySelector('app-ai-progress')).toBeNull();
     expect(text(page)).toContain('SPY tracks the S&P 500.');
-    expect(text(page)).toContain('AppleAAPL7.1%');
+    expect(text(page)).toContain('AppleAAPL+7.1%');
     expect(text(page)).toContain('Technology—');
     expect(text(page)).toContain('Estimates only.');
     expect(page.querySelector('app-sector-audio')).not.toBeNull();
@@ -96,7 +96,9 @@ describe('EtfAnalysisComponent', () => {
     fixture.detectChanges();
 
     expect(text(page)).toContain('Groq is writing the analysis');
-    expect([...page.querySelectorAll('button')].every((button) => button.disabled)).toBe(true);
+    // The + beside a ticker asks no provider, so it stays usable meanwhile.
+    const asking = [...page.querySelectorAll('button')].filter((button) => !button.closest('app-add-to-watchlist'));
+    expect(asking.every((button) => button.disabled)).toBe(true);
   });
 
   it('shows why a request failed', () => {

@@ -63,6 +63,7 @@
           <tr><th scope="row">{{ company.name }}
             <small>@if (company.symbol) {
               <app-ticker-badge [name]="company.name" [symbol]="company.symbol" [checks]="tickerChecks()" />
+              <app-add-to-watchlist [market]="market()" [symbol]="company.symbol" [name]="company.name" />
             }</small></th>
             <td>@if (company.position) {
               <span class="position" [attr.data-position]="company.position">{{ positionNames[company.position] }}</span>

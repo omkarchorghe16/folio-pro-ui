@@ -102,7 +102,7 @@
           <h4>Top holdings</h4>
           <ul class="ipo-ai-list">
             @for (item of c.topHoldings; track item.name) {
-              <li><div class="head">{{ item.name }}@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> }
+              <li><div class="head">{{ item.name }}@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }
                 @if (item.weightPercent !== null) { <span class="tile-note">{{ item.weightPercent }}%</span> }</div>
                 @if (item.note) { <div class="note">{{ item.note }}</div> }</li>
             }
@@ -186,6 +186,7 @@
           <ul class="ipo-ai-list">
             @for (item of c.etfs; track $index) {
               <li><div class="head">{{ item.name || item.symbol }}@if (item.symbol && item.name) { <span class="tile-note">{{ item.symbol }}</span> }
+                @if (item.symbol) { <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }
                 <span class="tile-note">{{ item.expenseRatio }}@if (item.aum) { · {{ item.aum }} }</span></div>
                 @if (item.issuer || item.note) { <div class="note">{{ item.issuer }} {{ item.note }}</div> }</li>
             }
@@ -197,7 +198,8 @@
           <h4>Best picks</h4>
           <ul class="ipo-ai-list">
             @for (item of c.bestEtfs; track $index) {
-              <li><div class="head">{{ item.name || item.symbol }}@if (item.symbol && item.name) { <span class="tile-note">{{ item.symbol }}</span> }</div>
+              <li><div class="head">{{ item.name || item.symbol }}@if (item.symbol && item.name) { <span class="tile-note">{{ item.symbol }}</span> }
+                @if (item.symbol) { <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }</div>
                 @if (item.reason) { <div class="note">{{ item.reason }}</div> }</li>
             }
           </ul>
@@ -208,7 +210,8 @@
           <h4>To avoid</h4>
           <ul class="ipo-ai-list">
             @for (item of c.worstEtfs; track $index) {
-              <li><div class="head">{{ item.name || item.symbol }}@if (item.symbol && item.name) { <span class="tile-note">{{ item.symbol }}</span> }</div>
+              <li><div class="head">{{ item.name || item.symbol }}@if (item.symbol && item.name) { <span class="tile-note">{{ item.symbol }}</span> }
+                @if (item.symbol) { <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }</div>
                 @if (item.reason) { <div class="note">{{ item.reason }}</div> }</li>
             }
           </ul>
@@ -280,7 +283,7 @@
       @if (c.stocks?.length) {
         <section class="card research-card wide" data-narration="skip">
           <h4>All stocks by size <span class="tile-note">AI estimates, not live figures</span></h4>
-          <app-stock-table [rows]="c.stocks!" weightOf="typical ETF" />
+          <app-stock-table [market]="market()" [rows]="c.stocks!" weightOf="typical ETF" />
         </section>
       }
     </div>

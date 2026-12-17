@@ -9,7 +9,7 @@ export const MAX_CHUNK_LENGTH = 220;
 /** Each of these is read as its own sentence; a table row is one, with its column names. */
 const BLOCKS = 'h3,h4,p,li,dt,dd,tr,div';
 const SKIPPED = [
-  '[data-narration="skip"]', 'app-sector-charts', 'app-donut-chart', '[aria-hidden="true"]', '.visually-hidden',
+  '[data-narration="skip"]', 'app-sector-charts', 'app-donut-chart', 'app-add-to-watchlist', '[aria-hidden="true"]', '.visually-hidden',
   'thead', '.stage-track li:not([aria-current])',
 ].join(',');
 /** Marks that a voice would name aloud. They are replaced by spaces, which keeps every other character in place. */

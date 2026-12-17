@@ -1,6 +1,8 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { StockRow } from '../../../core/sectors/sector-research.models';
+import { AddToWatchlistComponent } from '../add-to-watchlist/add-to-watchlist.component';
 
 const SIZES: readonly { key: StockRow['capSize']; name: string }[] = [
   { key: 'LARGE', name: 'Large cap' }, { key: 'MID', name: 'Mid cap' }, { key: 'SMALL', name: 'Small cap' },
@@ -14,12 +16,14 @@ const SIZES: readonly { key: StockRow['capSize']; name: string }[] = [
 @Component({
   selector: 'app-stock-table',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [AddToWatchlistComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-table.component.html',
   styleUrl: './stock-table.component.scss',
 })
 export class StockTableComponent {
+  /** Adds the + beside each ticker; without it there is none. */
+  readonly market = input<WatchlistMarket | null>(null);
   readonly rows = input.required<readonly StockRow[]>();
   /** What the weight is a share of: "sector" or "ETF". */
   readonly weightOf = input.required<string>();

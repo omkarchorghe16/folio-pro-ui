@@ -3,6 +3,7 @@
     <div>
       <div class="title-line">
         <h2 id="etf-ai-title">{{ name() || symbol() }}@if (name()) { <span class="tile-note"> {{ symbol() }}</span> }</h2>
+        <app-add-to-watchlist [market]="market()" [symbol]="symbol()" [name]="name()" />
         @if (age(); as age) {
           <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }} · {{ age.advice }}</span>
         }
@@ -96,6 +97,7 @@
           <ul class="ipo-ai-list">
             @for (item of c.holdings; track $index) {
               <li><div class="head">{{ item.name || item.symbol }}@if (item.name && item.symbol) { <span class="tile-note">{{ item.symbol }}</span> }
+                @if (item.symbol) { <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }
                 <span class="tile-note">{{ percent(item.weightPercent) }}</span></div></li>
             }
           </ul>
@@ -152,7 +154,7 @@
           <h4>Similar ETFs</h4>
           <ul class="ipo-ai-list">
             @for (item of c.alternatives; track item.name) {
-              <li><div class="head">{{ item.name }}@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> }</div>
+              <li><div class="head">{{ item.name }}@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }</div>
                 @if (item.comparison) { <div class="note">{{ item.comparison }}</div> }</li>
             }
           </ul>
@@ -168,7 +170,7 @@
       @if (c.stocks?.length) {
         <section class="card research-card wide" data-narration="skip">
           <h4>All stocks by size <span class="tile-note">AI estimates, not live figures</span></h4>
-          <app-stock-table [rows]="c.stocks!" weightOf="ETF" />
+          <app-stock-table [market]="market()" [rows]="c.stocks!" weightOf="ETF" />
         </section>
       }
     </div>

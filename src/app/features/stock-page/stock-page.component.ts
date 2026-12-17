@@ -8,6 +8,7 @@ import { NseSymbolsService } from '../../core/market/nse-symbols.service';
 import { UsMarketRow, UsMarketService } from '../../core/market/us-market.service';
 import { UsSymbolsService } from '../../core/market/us-symbols.service';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { WatchlistAddition, WatchlistAdditionsService } from '../../core/watchlists/watchlist-additions.service';
 import { StockSubject } from '../../core/watchlists/stock-analysis.models';
 import { ApiWatchlist, WatchlistsService } from '../../core/watchlists/watchlists.service';
 import { ResearchLinksComponent } from '../../shared/components/research-links/research-links.component';
@@ -17,6 +18,7 @@ import { indiaApiSymbol } from '../../shared/utils/india-symbol';
 import { toPromptText } from '../../shared/utils/prompt-text';
 import { StockAnalysisComponent } from '../watchlists/stock-analysis/stock-analysis.component';
 import { figureGroups, priceRanges, toStockItem } from './stock-view';
+import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 
 /** What is known about the stock before its price: its name in the lists and the watchlists that hold it. */
 interface Listing {
@@ -41,7 +43,7 @@ interface StockData {
 @Component({
   selector: 'app-stock-page',
   standalone: true,
-  imports: [DecimalPipe, ShellComponent, ResearchLinksComponent, StockAnalysisComponent],
+  imports: [AddToWatchlistComponent, DecimalPipe, ShellComponent, ResearchLinksComponent, StockAnalysisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.scss',
@@ -76,6 +78,7 @@ export class StockPageComponent {
   });
 
   constructor() {
+    inject(WatchlistAdditionsService).added$.pipe(takeUntilDestroyed()).subscribe((addition) => this.showAddition(addition));
     inject(ActivatedRoute).paramMap.pipe(
       map((params) => ({
         market: (params.get('market')?.toLowerCase() === 'india' ? 'India' : 'US') as WatchlistMarket,
@@ -99,6 +102,15 @@ export class StockPageComponent {
         });
       }
     });
+  }
+
+  /** A save from the + of this page or of its analysis; only this stock changes the list shown. */
+  private showAddition({ market, watchlistName, item }: WatchlistAddition): void {
+    const data = this.data();
+    if (data?.listing.watchlists && data.listing.market === market && data.listing.symbol === item.symbol) {
+      const watchlists = [...data.listing.watchlists, watchlistName];
+      this.data.set({ ...data, listing: { ...data.listing, watchlists } });
+    }
   }
 
   private listing(market: WatchlistMarket, symbol: string): Observable<Listing> {

@@ -15,6 +15,7 @@ import { DonutChartComponent } from '../sectors/donut-chart.component';
 import { StockTableComponent } from '../../shared/components/stock-table/stock-table.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
+import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 
 interface Action {
   call: Observable<EtfTypeAnalyses>;
@@ -37,7 +38,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
 @Component({
   selector: 'app-etf-type-analysis',
   standalone: true,
-  imports: [StockTableComponent, DatePipe, DonutChartComponent, SectorAudioComponent, AiProgressComponent],
+  imports: [AddToWatchlistComponent, StockTableComponent, DatePipe, DonutChartComponent, SectorAudioComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf-type-analysis.component.html',
 })

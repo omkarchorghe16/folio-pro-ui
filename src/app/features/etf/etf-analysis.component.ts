@@ -15,6 +15,7 @@ import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { toAnalysisAge } from '../sectors/analysis-age';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { EtfResearchLinksComponent } from './etf-research-links.component';
+import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 
 interface Action {
   call: Observable<EtfAnalyses>;
@@ -31,7 +32,7 @@ interface Action {
 @Component({
   selector: 'app-etf-analysis',
   standalone: true,
-  imports: [StockTableComponent, DatePipe, SectorAudioComponent, AiProgressComponent, EtfResearchLinksComponent],
+  imports: [AddToWatchlistComponent, StockTableComponent, DatePipe, SectorAudioComponent, AiProgressComponent, EtfResearchLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf-analysis.component.html',
 })

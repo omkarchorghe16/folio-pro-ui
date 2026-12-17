@@ -1,0 +1,45 @@
+<dialog #dialog class="dashboard-dialog narrow" aria-labelledby="add-to-watchlist-title" (close)="closed.emit()"
+  (click)="keepInside($event)" (keydown)="keepInside($event)">
+  <header class="dialog-header">
+    <div>
+      <span class="eyebrow">{{ marketLabel() }} watchlists</span>
+      <h2 id="add-to-watchlist-title">Add {{ symbol() }} to a watchlist</h2>
+      <p class="company">{{ displayName() }}</p>
+    </div>
+    <button type="button" class="dialog-close" aria-label="Close add to watchlist" (click)="close()">×</button>
+  </header>
+  <form (submit)="add($event)">
+    @if (isNotListed()) {
+      <p class="dialog-error" role="status">{{ symbol() }} is not in the {{ market() === 'India' ? 'NSE' : 'US' }} symbol
+        list. The AI may have written it wrongly: check it before adding.</p>
+    }
+    @if (loadFailed()) {
+      <p class="dialog-error" role="alert">Your watchlists could not be loaded.
+        <button type="button" class="secondary-button" (click)="load()">Try again</button></p>
+    } @else if (watchlists() === null) {
+      <p class="dialog-note" role="status">Loading your watchlists…</p>
+    } @else if (!watchlists()!.length) {
+      <p class="dialog-note">You have no {{ marketLabel() }} watchlist yet.
+        <a [routerLink]="watchlistsPath()">Create one on the watchlist page.</a></p>
+    } @else {
+      <fieldset>
+        <legend>Which watchlist?</legend>
+        @for (list of watchlists()!; track list.id) {
+          <label [class.holds]="holds(list)">
+            <input type="radio" name="watchlist" [value]="list.id" [checked]="selectedId() === list.id"
+              [disabled]="holds(list) || saving()" (change)="selectedId.set(list.id)">
+            <span>{{ list.name }}</span>
+            @if (holds(list)) { <small>already there</small> }
+          </label>
+        }
+      </fieldset>
+    }
+    <p class="dialog-note text-success" role="status">{{ notice() }}</p>
+    @if (error()) { <p class="dialog-error" role="alert">{{ error() }}</p> }
+    <footer class="dialog-actions">
+      <button type="button" class="secondary-button" (click)="close()">Close</button>
+      <button type="submit" class="primary-button" [disabled]="selectedId() === null || saving()">
+        {{ saving() ? 'Adding…' : 'Add' }}</button>
+    </footer>
+  </form>
+</dialog>

@@ -142,4 +142,28 @@ test.describe('flows', () => {
     await page.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
   });
+
+  test('the + on a stock\'s page adds it to the picked watchlist', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [
+      { url: /\/api\/us\/nasdaq\/symbols\?.*query=aapl/i, body: [{ symbol: 'AAPL', name: 'Apple Inc. - Common Stock', type: 'EQUITY', exchange: 'NASDAQ' }] },
+      { url: /\/api\/v1\/watchlists\?.*market=US/, body: [{ id: 1, name: 'Ideas', market: 'US', currency: 'USD', userId: 1, isFavorite: false, items: [] }] },
+      { url: /\/api\/v1\/watchlists\/us\/1\/items/, method: 'POST', body: [{ id: 9, symbol: 'AAPL', name: 'Apple Inc.', isFavorite: false }] },
+    ]);
+    await page.goto('/stock/us/AAPL');
+
+    await page.getByRole('heading', { level: 1 }).getByRole('button', { name: 'Add AAPL to a watchlist' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add AAPL to a watchlist' });
+    await expect(dialog.getByRole('radio', { name: 'Ideas' })).toBeChecked();
+    const saved = page.waitForRequest((request) => request.method() === 'POST' && /watchlists\/us\/1\/items/.test(request.url()));
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+
+    expect((await saved).postDataJSON().items[0].symbol).toBe('AAPL');
+    await expect(dialog.getByRole('status').filter({ hasText: 'AAPL added to Ideas.' })).toBeVisible();
+    await dialog.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.lists')).toContainText('Ideas');
+    await page.waitForLoadState('networkidle');
+    expect(errors).toEqual([]);
+  });
 });
