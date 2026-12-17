@@ -13,7 +13,8 @@ import { DeleteButtonComponent } from '../../shared/components/delete-button/del
 import { currencySymbol, currentMonth, formatMoney, formatSignedMoney, gainClass } from './dashboard-format';
 import {
   AmountField, AmountRow, Amounts, AssetRow, RowField, addUp, allRows, amountsByCode, deleteSavedRow, findProblem,
-  hasBothAmounts, isBlank, isSummed, isTuckedAway, nameError, newRow, parseAmount, replaceRow, setField, toRows,
+  hasBothAmounts, isBlank, isSummed, isTuckedAway, nameError, newRow, parseAmount, replaceRow, retypedHeldTypes, setField,
+  toRows,
   toSaveRequest, toggleHiddenRow, withNewSubAsset, withoutSubAsset,
 } from './portfolio-entry-rows';
 
@@ -33,7 +34,8 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
   /** Asset type or sub asset type whose field gets focus when the dialog opens. */
   readonly focusCode = input<string | null>(null);
   readonly closed = output<void>();
-  readonly saved = output<void>();
+  /** Emits the codes of the holding-backed asset types (STOCKS, ETFS) whose amounts were changed. */
+  readonly saved = output<string[]>();
 
   readonly maxNameLength = MAX_NAME_LENGTH;
   readonly amountFieldNames: AmountField[] = ['invested', 'value'];
@@ -200,7 +202,7 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     this.portfolioEntriesService.saveMonth(
       environment.currentUserId, this.market(), this.month, request,
     ).subscribe({
-      next: () => this.saved.emit(),
+      next: () => this.saved.emit(retypedHeldTypes(this.rows(), JSON.parse(this.loadedRows) as AssetRow[])),
       error: (error: unknown) => {
         this.saving.set(false);
         this.error.set(apiErrorMessage(error, 'The amounts could not be saved.'));

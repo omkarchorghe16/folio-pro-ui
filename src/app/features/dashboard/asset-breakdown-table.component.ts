@@ -4,6 +4,8 @@ import {
 } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { DeleteButtonComponent } from '../../shared/components/delete-button/delete-button.component';
+import { injectAmountMask } from '../../shared/state/amount-privacy';
+import { HeldAssetType, ValueSource, ValueSources } from './portfolio-valuation';
 import { MISSING, formatMoney, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
 
 /** An asset type or sub asset type whose delete icon was used. */
@@ -12,6 +14,12 @@ export interface DeleteTarget {
   name: string;
   /** Sub asset types that are deleted with it. */
   subCount: number;
+}
+
+/** The user switched an asset type between the holdings and the typed amount. */
+export interface SourceChange {
+  assetType: string;
+  manual: boolean;
 }
 
 /** One asset type, or one of its sub asset types (then assetName is only its parent). */
@@ -60,6 +68,9 @@ export class AssetBreakdownTableComponent {
   /** Adds a delete icon next to Edit. */
   readonly deletable = input(false);
   readonly deleting = input(false);
+  /** Where Stocks and ETFs get their amounts; empty when nothing is held. */
+  readonly sources = input<ValueSources>({});
+  readonly sourceChange = output<SourceChange>();
   /** Emits the code of the asset type or sub asset type to edit. */
   readonly edit = output<string>();
   readonly remove = output<DeleteTarget>();
@@ -67,6 +78,7 @@ export class AssetBreakdownTableComponent {
   readonly percent = formatSignedPercent;
   readonly gain = gainClass;
 
+  private readonly mask = injectAmountMask();
   private readonly currency = computed(() => currencyOf(this.market()));
 
   readonly rows = computed<BreakdownRow[]>(() => this.assets().flatMap((asset) => [
@@ -85,11 +97,15 @@ export class AssetBreakdownTableComponent {
   }
 
   money(value: number): string {
-    return formatMoney(value, this.currency());
+    return this.mask(formatMoney(value, this.currency()));
   }
 
   signedMoney(value: number): string {
-    return formatSignedMoney(value, this.currency());
+    return this.mask(formatSignedMoney(value, this.currency()));
+  }
+
+  sourceOf(row: BreakdownRow): ValueSource | null {
+    return row.subName ? null : this.sources()[row.code as HeldAssetType] ?? null;
   }
 
   shareText(share: number | null): string {

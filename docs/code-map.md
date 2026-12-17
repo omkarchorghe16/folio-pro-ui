@@ -9,7 +9,7 @@ is added, moved or removed, change its row here in the same commit.
 | Route | Page and parts (`features/`) | Services (`core/`) | Endpoints |
 |---|---|---|---|
 | `/login`, `/register` | `login/`, `register/` | none | none (prototype) |
-| `/dashboard` | `dashboard/` (`dashboard.component`, `portfolio-entry-dialog`, `stock-holdings-panel`, `sector-allocation*`, `holding-calculations.ts`, `portfolio-entry-rows.ts`) | `portfolio/portfolio-entries`, `portfolio/stock-holdings`, `portfolio/holding-prices` | 8081 `/api/v1/users/{id}/…`; prices from 8082 `/api/market/{us\|india}` |
+| `/dashboard` | `dashboard/` (`dashboard.component`, `portfolio-entry-dialog`, `stock-holdings-panel`, `sector-allocation*`, `holding-calculations.ts`, `portfolio-entry-rows.ts`, `portfolio-store.ts`, `portfolio-valuation.ts`, `holding-states.service.ts`) | `portfolio/portfolio-entries`, `portfolio/portfolio-value-sources`, `portfolio/stock-holdings`, `portfolio/holding-prices` | 8081 `/api/v1/users/{id}/…`; prices from 8082 `/api/market/{us\|india}` |
 | `/portfolio` | `portfolio/` | same as the dashboard | same as the dashboard |
 | `/stock/:market/:symbol` | `stock-page/` | `watchlists/stock-analysis`, `market/us-market`, `market/india-market`, `market/us-symbols`, `market/nse-symbols` | 8082 `/api/stocks/{market}/…`, `/api/market/…`, `/api/us/nasdaq/symbols`, `/api/india/nse/symbols` |
 | `/watchlists/us`, `/watchlists/india` | `watchlists/` (page plus `watchlist-table/`, `watchlist-dropdown/`, `column-editor/`, `add-stocks-dialog/`, `create-watchlist-dialog/`, `watchlist-csv-actions/`, `stock-analysis/`, `market-data/`) | `watchlists/watchlists`, `watchlists/watchlist-import`, `watchlists/watchlist-export`, `watchlists/watchlist-column-preferences`, `watchlists/stock-analysis`, `market/us-market`, `market/india-market`, `market/fmp-profiles`, `market/tapetide-profile` | 8081 `/api/v1/watchlists`, `/api/v1/watchlists/import`, `/api/v1/watchlists/export`; 8082 `/api/market/{us\|india}`, `/api/fmp/profiles`, `/api/india/tapetide/{profile\|status}` |
@@ -29,6 +29,7 @@ is added, moved or removed, change its row here in the same commit.
 | Research-site icons for a ticker | `shared/components/research-links`, `shared/utils/research-links.ts` |
 | Favorites plus dragging and saving a list (Sectors, IPO) | `shared/state/favorite-ordered-list.ts` |
 | Row dragging and arrow-key moves (ETF, Crypto, Mutual Funds) | `shared/state/row-reorder.ts`, `shared/state/save-queue.ts` |
+| Hiding amounts (Dashboard, Portfolio) | `shared/state/amount-privacy.ts`, `shared/components/privacy-toggle` |
 | Prompt text helpers | `shared/utils/prompt-text.ts` |
 | HTTP error text | `core/http/api-error.ts` |
 | Dev proxy paths for 8082 | `proxy.conf.json` (repository root); nginx for images: `docker/nginx.conf.template` |

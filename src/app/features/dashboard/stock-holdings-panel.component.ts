@@ -8,6 +8,7 @@ import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { HoldingPrice, StockHolding } from '../../core/portfolio/stock-holdings.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { apiErrorMessage } from '../../core/http/api-error';
+import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { HoldingPricesService } from '../../core/portfolio/holding-prices.service';
 import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
 import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
@@ -50,9 +51,10 @@ export class StockHoldingsPanelComponent implements OnInit {
   readonly totals = computed(() => totalHoldings(this.rows()));
   /** For the sector allocation, which shows the same holdings. */
   readonly state = computed<HoldingsState>(() => ({
-    rows: this.rows(), loading: this.loading(), failed: !!this.error() && !this.holdings().length,
+    rows: this.rows(), loading: this.loading(), failed: !!this.error() && !this.holdings().length, pricing: this.loadingPrices(),
   }));
 
+  private readonly mask = injectAmountMask();
   private readonly stockHoldingsService = inject(StockHoldingsService);
   private readonly holdingPricesService = inject(HoldingPricesService);
   private readonly destroyRef = inject(DestroyRef);
@@ -69,11 +71,11 @@ export class StockHoldingsPanelComponent implements OnInit {
   }
 
   money(value: number | null): string {
-    return formatMoney(value, this.currency());
+    return this.mask(formatMoney(value, this.currency()));
   }
 
   signedMoney(value: number | null): string {
-    return formatSignedMoney(value, this.currency());
+    return this.mask(formatSignedMoney(value, this.currency()));
   }
 
   percent(value: number | null): string {
@@ -81,7 +83,7 @@ export class StockHoldingsPanelComponent implements OnInit {
   }
 
   quantity(value: number | null | undefined): string {
-    return formatQuantity(value);
+    return this.mask(formatQuantity(value));
   }
 
   gain(value: number | null): string {

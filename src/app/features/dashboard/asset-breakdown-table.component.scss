@@ -12,3 +12,5 @@ tbody th { color:var(--text); font-size:13px; letter-spacing:0; text-transform:n
 .sub-arrow { margin-right:8px; color:var(--muted); }
 .asset-name { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; }
 .sub-count { padding:3px 9px; border:1px solid var(--border); border-radius:99px; color:var(--muted); font-size:.7rem; font-weight:500; white-space:nowrap; }
+
+.value-source { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:4px; color:var(--muted); font-size:.72rem; font-weight:400; }

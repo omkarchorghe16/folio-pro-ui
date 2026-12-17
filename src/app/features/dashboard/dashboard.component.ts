@@ -1,31 +1,30 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
-import { environment } from '../../../environments/environment';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import {
   Currency,
   PortfolioAssetSummary,
   PortfolioEntriesSummary,
-  currencyOf,
 } from '../../core/portfolio/portfolio-entries.models';
 import { MetricCardModel, WatchlistMarket } from '../../core/portfolio/wealth.models';
-import { apiErrorMessage } from '../../core/http/api-error';
-import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.service';
 import { MetricCardComponent } from '../../shared/components/metric-card/metric-card.component';
+import { PrivacyToggleComponent } from '../../shared/components/privacy-toggle/privacy-toggle.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { AmountPrivacy } from '../../shared/state/amount-privacy';
+import { SourceChange } from './asset-breakdown-table.component';
 import { MISSING, formatMoney, formatSignedMoney, formatSignedPercent } from './dashboard-format';
+import { HoldingStatesService } from './holding-states.service';
 import { PortfolioEntryDialogComponent } from './portfolio-entry-dialog.component';
+import { CountryPortfolio, MARKETS, PortfolioStore } from './portfolio-store';
 import { PortfolioViewDialogComponent } from './portfolio-view-dialog.component';
+import { HoldingsState } from './sector-allocation-calculations';
 
 /** One country's portfolio as shown on the dashboard. */
-interface CountryView {
-  market: WatchlistMarket;
-  currency: Currency;
-  loading: boolean;
-  error: string;
-  /** Whether entries were saved in this visit, for the confirmation. */
-  saved: boolean;
-  summary: PortfolioEntriesSummary | null;
+interface CountryView extends CountryPortfolio {
   metrics: MetricCardModel[];
+  /** Where Stocks and ETFs come from, in words; empty when nothing is held. */
+  sourceText: string;
 }
 
 interface EntryDialogTarget {
@@ -39,44 +38,61 @@ interface EntryDialogTarget {
   standalone: true,
   imports: [
     CommonModule, ShellComponent, MetricCardComponent, PortfolioEntryDialogComponent, PortfolioViewDialogComponent,
+    PrivacyToggleComponent,
   ],
+  providers: [AmountPrivacy, PortfolioStore],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
-  countries: CountryView[] = [this.emptyCountry('US'), this.emptyCountry('India')];
   entryDialog: EntryDialogTarget | null = null;
   /** Country shown in the breakdown popup. */
-  viewedMarket: WatchlistMarket | null = null;
+  readonly viewedMarket = signal<WatchlistMarket | null>(null);
 
-  readonly money = formatMoney;
+  private readonly store = inject(PortfolioStore);
+  private readonly privacy = inject(AmountPrivacy);
+  private readonly holdingStates = inject(HoldingStatesService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly holdings = signal<Partial<Record<WatchlistMarket, HoldingsState>>>({});
+  private readonly holdingRequests: Partial<Record<WatchlistMarket, Subscription>> = {};
 
-  constructor(private readonly portfolioEntriesService: PortfolioEntriesService) {}
+  readonly countries = computed<CountryView[]>(() => MARKETS.map((market) => {
+    const country = this.store.view(market, this.holdings()[market]);
+    return { ...country, metrics: this.toMetrics(country), sourceText: sourceText(country) };
+  }));
 
   ngOnInit(): void {
-    this.countries.forEach((country) => this.loadCountry(country.market));
+    MARKETS.forEach((market) => this.loadCountry(market));
   }
 
-  /** Loads one country; a failure leaves the other country and any values already shown as they are. */
   loadCountry(market: WatchlistMarket): void {
-    this.updateCountry(market, { loading: true, error: '' });
-    this.portfolioEntriesService.getSummary(environment.currentUserId, market).subscribe({
-      next: (summary) => this.updateCountry(market, {
-        loading: false, summary, metrics: this.toMetrics(summary),
-      }),
-      error: (error: unknown) => this.updateCountry(market, {
-        loading: false, error: apiErrorMessage(error, `The ${market} portfolio could not be loaded.`),
-      }),
-    });
+    this.store.load(market);
+    this.holdingRequests[market]?.unsubscribe();
+    this.holdingRequests[market] = this.holdingStates.watch(market)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((state) => this.holdings.update((all) => ({ ...all, [market]: state })));
   }
 
-  get viewedSummary(): PortfolioEntriesSummary | null {
-    return this.countries.find((country) => country.market === this.viewedMarket)?.summary ?? null;
+  /** After a delete in the popup: the holdings have not changed, and reloading them would close it. */
+  reloadEntries(market: WatchlistMarket): void {
+    this.store.load(market);
+  }
+
+  get viewed(): CountryView | null {
+    return this.countries().find((country) => country.market === this.viewedMarket()) ?? null;
+  }
+
+  money(value: number | null | undefined, currency: Currency): string {
+    return this.privacy.mask(formatMoney(value, currency));
+  }
+
+  changeSource(market: WatchlistMarket, change: SourceChange): void {
+    this.store.setManual(market, change.assetType, change.manual);
   }
 
   editFromView(market: WatchlistMarket, code: string): void {
-    this.viewedMarket = null;
+    this.viewedMarket.set(null);
     this.openEntryDialog(market, code);
   }
 
@@ -84,10 +100,9 @@ export class DashboardComponent implements OnInit {
     this.entryDialog = { market, code };
   }
 
-  onEntriesSaved(market: WatchlistMarket): void {
+  onEntriesSaved(market: WatchlistMarket, typed: string[]): void {
     this.entryDialog = null;
-    this.updateCountry(market, { saved: true });
-    this.loadCountry(market);
+    this.store.entriesSaved(market, typed);
   }
 
   isEmpty(country: CountryView): boolean {
@@ -112,32 +127,32 @@ export class DashboardComponent implements OnInit {
     return asset.assetType;
   }
 
-  private emptyCountry(market: WatchlistMarket): CountryView {
-    return { market, currency: currencyOf(market), loading: true, error: '', saved: false, summary: null, metrics: [] };
-  }
-
-  private updateCountry(market: WatchlistMarket, changes: Partial<CountryView>): void {
-    this.countries = this.countries.map((country) => country.market === market ? { ...country, ...changes } : country);
-  }
-
-  private toMetrics(summary: PortfolioEntriesSummary): MetricCardModel[] {
-    const { totals, currency } = summary;
+  private toMetrics({ summary, currency, sources }: CountryPortfolio): MetricCardModel[] {
+    const totals: PortfolioEntriesSummary['totals'] = summary?.totals;
     if (!totals) {
       return [];
     }
     const hasMonthlyReturn = totals.monthlyReturnPercent !== null && totals.monthlyReturnPercent !== undefined;
+    const fromHoldings = Object.values(sources).some((value) => value.source === 'holdings');
+    const noReturnReason = fromHoldings ? 'not tracked for holdings' : 'needs the previous month';
     const profitTone = this.tone(totals.profit);
     const returnTone = this.tone(totals.monthlyReturnPercent);
     const comparedToInvested = { up: 'more than invested', down: 'less than invested', neutral: 'same as invested' }[profitTone];
     return [
-      { title: 'Net worth', value: formatMoney(totals.currentValue, currency), change: currency, tone: 'neutral', valueTone: profitTone, detail: comparedToInvested },
-      { title: 'Total invested', value: formatMoney(totals.investedAmount, currency), change: currency, tone: 'neutral', valueTone: 'neutral', detail: 'cost of what you hold' },
-      { title: 'Total profit', value: formatSignedMoney(totals.profit, currency), change: formatSignedPercent(totals.profitPercent), tone: profitTone, valueTone: profitTone, detail: 'value minus invested' },
-      { title: 'Monthly return', value: formatSignedPercent(totals.monthlyReturnPercent), change: currency, tone: 'neutral', valueTone: returnTone, detail: hasMonthlyReturn ? 'without new money' : 'needs the previous month' },
+      { title: 'Net worth', value: this.money(totals.currentValue, currency), change: currency, tone: 'neutral', valueTone: profitTone, detail: comparedToInvested },
+      { title: 'Total invested', value: this.money(totals.investedAmount, currency), change: currency, tone: 'neutral', valueTone: 'neutral', detail: 'cost of what you hold' },
+      { title: 'Total profit', value: this.privacy.mask(formatSignedMoney(totals.profit, currency)), change: formatSignedPercent(totals.profitPercent), tone: profitTone, valueTone: profitTone, detail: 'value minus invested' },
+      { title: 'Monthly return', value: formatSignedPercent(totals.monthlyReturnPercent), change: currency, tone: 'neutral', valueTone: returnTone, detail: hasMonthlyReturn ? 'without new money' : noReturnReason },
     ];
   }
 
   private tone(value: number | null | undefined): MetricCardModel['tone'] {
     return !value ? 'neutral' : value > 0 ? 'up' : 'down';
   }
+}
+
+function sourceText({ sources }: CountryPortfolio): string {
+  return Object.entries(sources)
+    .map(([type, value]) => `${type === 'ETFS' ? 'ETFs' : 'Stocks'} from ${value.source === 'holdings' ? 'your holdings' : 'your amount'}`)
+    .join(' · ');
 }

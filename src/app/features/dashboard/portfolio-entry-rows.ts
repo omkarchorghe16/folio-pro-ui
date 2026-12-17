@@ -96,6 +96,21 @@ export function addUp(rows: readonly AmountRow[]): { invested: number; value: nu
   };
 }
 
+/** STOCKS and ETFS whose total the user changed to another amount; these can also be valued from holdings. */
+export function retypedHeldTypes(rows: readonly AssetRow[], loaded: readonly AssetRow[]): string[] {
+  const total = (row: AssetRow | undefined): string => {
+    if (!row || (isBlank(row) && row.subs.every(isBlank))) {
+      return '';
+    }
+    const { invested, value } = addUp(isBlank(row) ? row.subs : [row]);
+    return `${invested}/${value}`;
+  };
+  return ['STOCKS', 'ETFS'].filter((code) => {
+    const now = total(rows.find((row) => row.code === code));
+    return now !== '' && now !== total(loaded.find((row) => row.code === code));
+  });
+}
+
 /** Whether the amounts shown are the total of the sub asset types. */
 export function isSummed(row: AssetRow): boolean {
   return isBlank(row) && row.subs.some((sub) => !isBlank(sub));

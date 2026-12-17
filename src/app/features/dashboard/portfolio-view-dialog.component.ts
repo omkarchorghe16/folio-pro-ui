@@ -3,7 +3,9 @@ import { environment } from '../../../environments/environment';
 import { PortfolioEntriesSummary } from '../../core/portfolio/portfolio-entries.models';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.service';
-import { AssetBreakdownTableComponent, DeleteTarget } from './asset-breakdown-table.component';
+import { injectAmountMask } from '../../shared/state/amount-privacy';
+import { AssetBreakdownTableComponent, DeleteTarget, SourceChange } from './asset-breakdown-table.component';
+import { ValueSources } from './portfolio-valuation';
 import { currentMonth, formatMoney, formatSignedMoney, gainClass } from './dashboard-format';
 
 /** Breakdown of one country's asset types and sub asset types, with edit and delete for each. */
@@ -23,6 +25,7 @@ import { currentMonth, formatMoney, formatSignedMoney, gainClass } from './dashb
       </header>
       <app-asset-breakdown-table [market]="summary().country" [assets]="summary().assets" [showShare]="true"
         [editable]="true" [deletable]="true" [deleting]="deleting()" (edit)="edit.emit($event)" (remove)="remove($event)"
+        [sources]="sources()" (sourceChange)="sourceChange.emit($event)"
         [totalValue]="summary().totals?.currentValue ?? null" [label]="summary().country + ' portfolio breakdown table'"></app-asset-breakdown-table>
       @if (!summary().assets.length) { <p class="dialog-note">No entries yet.</p> }
       <p class="dialog-note" role="status">{{ notice() }}</p>
@@ -43,7 +46,9 @@ import { currentMonth, formatMoney, formatSignedMoney, gainClass } from './dashb
 })
 export class PortfolioViewDialogComponent implements AfterViewInit {
   readonly summary = input.required<PortfolioEntriesSummary>();
+  readonly sources = input<ValueSources>({});
   readonly closed = output<void>();
+  readonly sourceChange = output<SourceChange>();
   /** Emits the code of the asset type or sub asset type to edit. */
   readonly edit = output<string>();
   /** Emits after a delete, so that the summary is loaded again. */
@@ -54,6 +59,7 @@ export class PortfolioViewDialogComponent implements AfterViewInit {
   readonly error = signal('');
   readonly gain = gainClass;
 
+  private readonly mask = injectAmountMask();
   private readonly portfolioEntriesService = inject(PortfolioEntriesService);
   private readonly dialogElement = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -93,10 +99,10 @@ export class PortfolioViewDialogComponent implements AfterViewInit {
   }
 
   money(value: number): string {
-    return formatMoney(value, this.summary().currency);
+    return this.mask(formatMoney(value, this.summary().currency));
   }
 
   signedMoney(value: number): string {
-    return formatSignedMoney(value, this.summary().currency);
+    return this.mask(formatSignedMoney(value, this.summary().currency));
   }
 }
