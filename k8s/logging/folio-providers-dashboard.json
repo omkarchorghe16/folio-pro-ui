@@ -1,0 +1,218 @@
+{
+  "uid": "folio-providers",
+  "title": "Folio Pro data and AI providers",
+  "tags": [
+    "folio"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "folio"
+      ],
+      "title": "Folio dashboards",
+      "asDropdown": true,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Calls per minute",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (client_name) (rate(http_client_requests_seconds_count{app=\"folio-market-feed-svc\",client_name=~\"$provider\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{client_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Failed calls per minute, by status",
+      "description": "Status IO_ERROR is a timeout or a connection failure.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (client_name, status) (rate(http_client_requests_seconds_count{app=\"folio-market-feed-svc\",client_name=~\"$provider\",status!~\"2..|3..\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{client_name}} {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "bargauge",
+      "title": "Calls in the last 24 hours (provider quotas)",
+      "description": "A rolling 24 hours, not the provider's calendar day. Counts are estimates and restart from the running pod's data.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (client_name) (increase(http_client_requests_seconds_count{app=\"folio-market-feed-svc\",client_name=~\"$provider\"}[24h]))",
+          "legendFormat": "{{client_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "bargauge",
+      "title": "Rate-limited calls (429), last 24 hours",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (client_name) (increase(http_client_requests_seconds_count{app=\"folio-market-feed-svc\",client_name=~\"$provider\",status=\"429\"}[24h]))",
+          "legendFormat": "{{client_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Provider response time, 95th percentile",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (client_name, le) (rate(http_client_requests_seconds_bucket{app=\"folio-market-feed-svc\",client_name=~\"$provider\"}[$__rate_interval])))",
+          "legendFormat": "{{client_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "provider",
+        "label": "Provider",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "folio-prometheus"
+        },
+        "query": "label_values(http_client_requests_seconds_count, client_name)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
+  }
+}

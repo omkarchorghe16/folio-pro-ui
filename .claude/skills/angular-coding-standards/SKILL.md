@@ -45,5 +45,6 @@ Open the closest existing component or service and match its style.
 - [ ] README and architecture docs updated for route, service or data-flow changes.
 - [ ] Every affected `.github/skills/*` file updated; project-specific checks in
       `project.instructions.md` done.
+- [ ] Metrics and dashboard panels added or updated (`observability.instructions.md`), or the reason none were needed stated.
 - [ ] Shared files (marked `Managed by dev-standards`) were not edited here; shared rule changes go
       to the `dev-standards` repository.

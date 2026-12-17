@@ -137,6 +137,12 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - After changing container files, check `docker compose config` and, when Docker is available,
   `docker compose up --build -d` and http://localhost:8080.
 
+## Observability
+
+Dashboards of all three apps live here, in `k8s/logging/*-dashboard.json`, fed by Prometheus
+(`k8s/logging/prometheus.yaml`) and Loki; `docs/monitoring.md` lists them. A new backend or metrics source is added to
+the scrape list. A backend feature that needs a panel changes it in this repository.
+
 ## Local dev environment
 
 - Docker Desktop Kubernetes, namespace `dev`: app on 8090, logs on 3000. A push to `main` redeploys that repository

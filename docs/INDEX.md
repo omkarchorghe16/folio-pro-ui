@@ -11,6 +11,7 @@ Open the one file that answers your question; do not read the whole README.
 | What does a folder in `src/` hold? | `docs/project-structure.md` |
 | How do I run it locally, in Docker or in Kubernetes, or how does CI/CD deploy? | `docs/running-and-deploy.md` |
 | A request returned no data. Where are the logs? | `docs/logs.md` |
+| Is something slow or failing? Which dashboards are there? | `docs/monitoring.md` |
 | Why is it built this way, and what was decided? | `docs/architecture.md` (decision log in section 10) |
 | What rules must code follow? | `.github/instructions/*.instructions.md` and `.github/skills/*/SKILL.md` |
 | What is known to be missing? | `README.md` (Known gaps) |
@@ -26,6 +27,7 @@ commit:
 | Service or endpoint | `docs/code-map.md`, `proxy.conf.json` and `docker/nginx.conf.template` if it is on 8082 |
 | New folder or shared helper | `docs/project-structure.md`, `docs/code-map.md` (Shared code) |
 | Commands, URLs, ports | `README.md` Quick start, `docs/running-and-deploy.md` |
+| Metric, dashboard or scrape target | `docs/monitoring.md`, `k8s/logging/` |
 | Design decision | `docs/architecture.md` decision log |
 
 `npm run docs:check` (also run by the pipeline) fails when a route or service is missing from `docs/code-map.md`, when a

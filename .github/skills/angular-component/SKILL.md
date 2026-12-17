@@ -55,3 +55,8 @@ are in `.github/instructions/project.instructions.md`.
 - Loading, empty and error states are visible to the user.
 - Inputs are labelled; focus is visible; external links use `rel="noopener noreferrer"`.
 - Component styles stay within the style budget.
+
+## Observability
+
+Follow `observability.instructions.md`: decide how this would fail, and add or update the metric and dashboard panel that
+shows it, or state why none is needed.

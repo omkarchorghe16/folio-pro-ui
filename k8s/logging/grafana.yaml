@@ -1,4 +1,4 @@
-# Grafana shows the logs at http://localhost:3000. Docker Desktop also publishes LoadBalancer ports to the local
+# Grafana shows the dashboards and logs at http://localhost:3000. Docker Desktop also publishes LoadBalancer ports to the local
 # network, so it asks for a login: user "admin", password in the Secret folio-grafana-admin, which
 # scripts/deploy-local-logging.sh fills from .env (default "admin"). Change the default on a shared network.
 apiVersion: v1
@@ -16,6 +16,13 @@ data:
         access: proxy
         url: http://folio-loki.dev.svc.cluster.local:3100
         isDefault: true
+      - name: Prometheus
+        type: prometheus
+        uid: folio-prometheus
+        access: proxy
+        url: http://folio-prometheus.dev.svc.cluster.local:9090
+        jsonData:
+          timeInterval: 15s
   dashboards.yaml: |
     apiVersion: 1
     providers:
@@ -108,7 +115,7 @@ spec:
         - name: provisioning
           configMap:
             name: folio-grafana
-        # Built from folio-logs-dashboard.json by scripts/deploy-local-logging.sh.
+        # Built from the *-dashboard.json files by scripts/deploy-local-logging.sh.
         - name: dashboards
           configMap:
             name: folio-grafana-dashboards

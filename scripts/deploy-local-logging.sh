@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys the dev log viewer (Loki, Grafana Alloy and Grafana) to Docker Desktop Kubernetes, namespace "dev".
+# Deploys the dev monitoring: logs and metrics (Loki, Grafana Alloy, Prometheus and Grafana) to Docker Desktop Kubernetes, namespace "dev".
 # scripts/folio-pro.sh start k8s runs it; it can also be run alone:
 #
 #   bash scripts/deploy-local-logging.sh
@@ -35,18 +35,22 @@ printf '%s' "$password" |
   kubectl create secret generic "$SECRET" --namespace "$NAMESPACE" --from-file=password=/dev/stdin \
     --dry-run=client --output yaml | kubectl apply -f -
 
+dashboards=()
+for dashboard in "${logging_root}"/*-dashboard.json; do
+  dashboards+=("--from-file=${dashboard}")
+done
 kubectl create configmap folio-grafana-dashboards --namespace "$NAMESPACE" \
-  --from-file="${logging_root}/folio-logs-dashboard.json" --dry-run=client --output yaml | kubectl apply -f -
-kubectl apply -f "${logging_root}/loki.yaml" -f "${logging_root}/alloy.yaml" -f "${logging_root}/grafana.yaml"
+  "${dashboards[@]}" --dry-run=client --output yaml | kubectl apply -f -
+kubectl apply -f "${logging_root}/loki.yaml" -f "${logging_root}/alloy.yaml" -f "${logging_root}/prometheus.yaml" -f "${logging_root}/grafana.yaml"
 
 # Configuration files are read at startup, so restart a component when its configuration changed.
-for component in loki alloy grafana; do
+for component in loki alloy prometheus grafana; do
   checksum="$(cat "${logging_root}/${component}.yaml" | shasum -a 256 | cut -d' ' -f1)"
   kubectl patch deployment --namespace "$NAMESPACE" "folio-${component}" --type merge --patch \
     "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"folio-pro/config\":\"${checksum}\"}}}}}"
 done
 
-for component in loki alloy grafana; do
+for component in loki alloy prometheus grafana; do
   # The first run downloads the images.
   kubectl rollout status --namespace "$NAMESPACE" "deployment/folio-${component}" --timeout=600s
 done
@@ -57,3 +61,4 @@ printf '%s' "$password" |
     grafana cli admin reset-admin-password --password-from-stdin >/dev/null
 
 printf 'Dev logs: http://localhost:3000/d/folio-logs\n'
+printf 'Dashboards: http://localhost:3000/d/folio-overview\n'
