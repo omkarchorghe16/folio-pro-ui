@@ -22,6 +22,7 @@ For every code change, follow:
   - `.github/instructions/angular-ui-and-accessibility.instructions.md`
   - `.github/instructions/documentation-layout.instructions.md`
   - `.github/instructions/quality-gates.instructions.md`
+  - `.github/instructions/observability.instructions.md`
   - `.github/instructions/ai-llm.instructions.md` (prompts, providers, cost, output; skills `ai-analysis-feature`, `ai-prompt-and-evaluation`)
 
 Reusable workflows are in `.github/skills/*/SKILL.md` (components, HTTP services, testing). Use the

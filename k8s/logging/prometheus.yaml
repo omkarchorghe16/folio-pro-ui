@@ -1,0 +1,102 @@
+# Prometheus keeps the metrics of the two backends for the Grafana dashboards. It reads /actuator/prometheus through
+# their Services every 15 seconds. It is not published outside the cluster; look at the data in Grafana.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: folio-prometheus
+  namespace: dev
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+    scrape_configs:
+      # One target per app: each runs a single replica.
+      - job_name: folio-pro-api
+        metrics_path: /actuator/prometheus
+        static_configs:
+          - targets: ["folio-pro-api.dev.svc.cluster.local:80"]
+            labels: { app: folio-pro-api }
+      - job_name: folio-market-feed-svc
+        metrics_path: /actuator/prometheus
+        static_configs:
+          - targets: ["folio-market-feed-svc.dev.svc.cluster.local:80"]
+            labels: { app: folio-market-feed-svc }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: folio-prometheus
+  namespace: dev
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: folio-prometheus
+  namespace: dev
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: folio-prometheus
+  template:
+    metadata:
+      labels:
+        app: folio-prometheus
+    spec:
+      securityContext:
+        fsGroup: 65534
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.5.0
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=7d
+            - --storage.tsdb.retention.size=1500MB
+          ports:
+            - name: http
+              containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+            - name: data
+              mountPath: /prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: folio-prometheus
+        - name: data
+          persistentVolumeClaim:
+            claimName: folio-prometheus
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: folio-prometheus
+  namespace: dev
+spec:
+  selector:
+    app: folio-prometheus
+  ports:
+    - name: http
+      port: 9090
+      targetPort: http
+  type: ClusterIP

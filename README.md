@@ -19,8 +19,9 @@ configuration named in the table. A new machine needs the [one-time setup](docs/
 | **Stop everything** | `bash scripts/folio-pro.sh stop k8s` | Scales to 0, deletes nothing. A later push starts that service again. IntelliJ: **Stop All (Kubernetes)** |
 | **Open the app** | http://localhost:8090 | Kubernetes |
 | **Open the logs** | http://localhost:3000/d/folio-logs | Grafana: user `admin`, password `admin` ([change it](docs/logs.md)) |
+| **Open the dashboards** | http://localhost:3000/d/folio-overview | Same sign-in ([what they show](docs/monitoring.md)) |
 | Follow logs in a terminal | `bash scripts/folio-pro.sh logs k8s` | Add `errors` for warnings, errors and failed requests only |
-| Redeploy the log viewer | `bash scripts/deploy-local-logging.sh` | After changing `k8s/logging/` or `.env`; the pipeline does not deploy it |
+| Redeploy logs and dashboards | `bash scripts/deploy-local-logging.sh` | After changing `k8s/logging/` or `.env`; the pipeline does not deploy it |
 | Check what is running | `kubectl get pods -n dev` | Every pod should show `1/1 Running` |
 | Portfolio API Swagger | http://localhost:8090/swagger-ui.html | |
 | Market feed Swagger | `kubectl port-forward -n dev service/folio-market-feed-svc 8082:80` | Then open http://localhost:8082/swagger-ui.html |
@@ -50,6 +51,7 @@ question; `docs/code-map.md` lists, for every screen, its route, files, service 
 | Folder layout | [docs/project-structure.md](docs/project-structure.md) |
 | Running locally, Docker, Kubernetes, CI/CD | [docs/running-and-deploy.md](docs/running-and-deploy.md) |
 | Logs and finding a request | [docs/logs.md](docs/logs.md) |
+| Dashboards and metrics | [docs/monitoring.md](docs/monitoring.md) |
 | Architecture plan and decision log | [docs/architecture.md](docs/architecture.md) |
 
 ## Build

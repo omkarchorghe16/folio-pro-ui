@@ -22,7 +22,7 @@ readonly K8S_CONTEXT="docker-desktop"
 readonly K8S_NAMESPACE="dev"
 K8S_DEPLOYMENTS=(folio-pro-ui folio-pro-api folio-market-feed-svc)
 # The log viewer (scripts/deploy-local-logging.sh).
-LOGGING_DEPLOYMENTS=(folio-grafana folio-alloy folio-loki)
+LOGGING_DEPLOYMENTS=(folio-grafana folio-prometheus folio-alloy folio-loki)
 readonly LOGS_URL="http://localhost:3000/d/folio-logs"
 readonly K8S_URL="http://localhost:8090"
 readonly COMPOSE_URL="http://localhost:8080"
