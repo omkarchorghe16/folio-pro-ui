@@ -24,8 +24,8 @@
           *ngFor="let card of country.metrics"
           [title]="card.title"
           [value]="card.value"
+          [currency]="card.currency"
           [change]="card.change"
-          [detail]="card.detail"
           [tone]="card.tone"
           [valueTone]="card.valueTone"
         ></app-metric-card>

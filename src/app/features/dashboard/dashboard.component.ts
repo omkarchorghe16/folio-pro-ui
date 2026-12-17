@@ -127,22 +127,16 @@ export class DashboardComponent implements OnInit {
     return asset.assetType;
   }
 
-  private toMetrics({ summary, currency, sources }: CountryPortfolio): MetricCardModel[] {
+  private toMetrics({ summary, currency }: CountryPortfolio): MetricCardModel[] {
     const totals: PortfolioEntriesSummary['totals'] = summary?.totals;
     if (!totals) {
       return [];
     }
-    const hasMonthlyReturn = totals.monthlyReturnPercent !== null && totals.monthlyReturnPercent !== undefined;
-    const fromHoldings = Object.values(sources).some((value) => value.source === 'holdings');
-    const noReturnReason = fromHoldings ? 'not tracked for holdings' : 'needs the previous month';
     const profitTone = this.tone(totals.profit);
-    const returnTone = this.tone(totals.monthlyReturnPercent);
-    const comparedToInvested = { up: 'more than invested', down: 'less than invested', neutral: 'same as invested' }[profitTone];
     return [
-      { title: 'Net worth', value: this.money(totals.currentValue, currency), change: currency, tone: 'neutral', valueTone: profitTone, detail: comparedToInvested },
-      { title: 'Total invested', value: this.money(totals.investedAmount, currency), change: currency, tone: 'neutral', valueTone: 'neutral', detail: 'cost of what you hold' },
-      { title: 'Total profit', value: this.privacy.mask(formatSignedMoney(totals.profit, currency)), change: formatSignedPercent(totals.profitPercent), tone: profitTone, valueTone: profitTone, detail: 'value minus invested' },
-      { title: 'Monthly return', value: formatSignedPercent(totals.monthlyReturnPercent), change: currency, tone: 'neutral', valueTone: returnTone, detail: hasMonthlyReturn ? 'without new money' : noReturnReason },
+      { title: 'Net worth', value: this.money(totals.currentValue, currency), currency, change: '', tone: 'neutral', valueTone: profitTone },
+      { title: 'Total invested', value: this.money(totals.investedAmount, currency), currency, change: '', tone: 'neutral', valueTone: 'neutral' },
+      { title: 'Total profit', value: this.privacy.mask(formatSignedMoney(totals.profit, currency)), currency, change: formatSignedPercent(totals.profitPercent), tone: profitTone, valueTone: profitTone },
     ];
   }
 

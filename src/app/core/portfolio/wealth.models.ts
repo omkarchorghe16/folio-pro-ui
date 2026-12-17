@@ -1,10 +1,12 @@
 export interface MetricCardModel {
   title: string;
   value: string;
+  currency: string;
+  /** Percentage beside the amount; empty for none. */
   change: string;
   tone: 'up' | 'down' | 'neutral';
+  /** Colors the number itself. */
   valueTone: 'up' | 'down' | 'neutral';
-  detail: string;
 }
 
 export interface StockAsset {

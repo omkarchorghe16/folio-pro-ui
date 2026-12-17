@@ -1,9 +1,9 @@
 :host { display: block; }
 .metric-card { padding: 20px; }
 .metric-card__label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; }
-.metric-card__value { font-size: clamp(1.7rem, 2vw, 2.2rem); font-weight: 800; margin: 12px 0 10px; }
-.metric-card__meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.metric-card__detail { color: var(--muted); font-size: 0.76rem; }
+.metric-card__header { display: flex; align-items: center; gap: 8px; }
+.metric-card__amount { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.metric-card__value { font-size: clamp(1.7rem, 2vw, 2.2rem); font-weight: 800; }
 .metric-card__value.up { color: var(--positive); }
 .metric-card__value.down { color: var(--negative); }
 .badge.up { background: rgba(52, 211, 153, 0.12); color: var(--positive); }

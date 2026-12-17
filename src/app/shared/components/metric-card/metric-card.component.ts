@@ -7,11 +7,13 @@ import { Component, Input } from '@angular/core';
   imports: [CommonModule],
   template: `
     <div class="metric-card card">
-      <div class="metric-card__label">{{ title }}</div>
-      <div class="metric-card__value" [ngClass]="valueTone">{{ value }}</div>
-      <div class="metric-card__meta">
-        <span class="badge" [ngClass]="tone">{{ change }}</span>
-        <span class="metric-card__detail">{{ detail }}</span>
+      <div class="metric-card__header">
+        <span class="metric-card__label">{{ title }}</span>
+        <span class="badge neutral">{{ currency }}</span>
+      </div>
+      <div class="metric-card__amount">
+        <span class="metric-card__value" [ngClass]="valueTone">{{ value }}</span>
+        <span class="badge" *ngIf="change" [ngClass]="tone">{{ change }}</span>
       </div>
     </div>
   `,
@@ -20,9 +22,10 @@ import { Component, Input } from '@angular/core';
 export class MetricCardComponent {
   @Input() title = '';
   @Input() value = '';
+  @Input() currency = '';
+  /** A percentage shown beside the amount; empty for none. */
   @Input() change = '';
   @Input() tone: 'up' | 'down' | 'neutral' = 'neutral';
   /** Colors the number itself. */
   @Input() valueTone: 'up' | 'down' | 'neutral' = 'neutral';
-  @Input() detail = '';
 }

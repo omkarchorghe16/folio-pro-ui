@@ -66,22 +66,22 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   typed amount stands in while there are no priced holdings. **Use my amount** / **Use holdings** (All portfolios, and
   the dashboard's **View** popup) picks which counts, with both shown; typing a new Stocks or ETFs amount in the popup
   and saving picks the typed one. The choice is saved per user and country (`/portfolio-value-sources`). With holdings
-  in use, totals and allocation are worked out in the browser (`portfolio-valuation.ts`), *Monthly return* is `—`
-  (earlier months hold typed amounts only) and typed sub asset types of that row are not listed. Mutual funds are
+  in use, totals and allocation are worked out in the browser (`portfolio-valuation.ts`) and typed sub asset types of
+  that row are not listed. Mutual funds are
   typed amounts.
 - The **eye button** at the top of both pages hides money amounts and quantities as `••••`; percentages stay. Amounts
   are always visible when a page opens. The edit popups still show what you type.
 
 - **Portfolio entries** (summary cards and Portfolio allocation on the dashboard, All portfolios on the Portfolio page): every **Edit** opens the same popup for
   that country. Enter *Invested* (total cost still held) and *Current value* for
-  each asset type; there is no month or year to pick. Amounts are stored as the current calendar month, and
-  *Monthly return* uses those monthly snapshots. Earlier months stay saved but cannot be edited here. **＋ Add asset type** adds your own type and every type name can be edited; new and renamed types
+  each asset type; there is no month or year to pick. Amounts are stored as the current calendar month.
+  Earlier months stay saved but cannot be edited here. **＋ Add asset type** adds your own type and every type name can be edited; new and renamed types
   are kept per country. **＋ Sub asset type** adds any number of named entries (Home, Rental
   flat, …) under an asset type, which then shows their total; an asset type has either its own amounts or
   sub asset type amounts. Types are never deleted: **Hide** keeps them in saved months and leaves them out of new ones,
   and **Show hidden types** brings them back. In a new calendar month the popup is filled in from the latest saved amounts. Saving replaces
   that country's current month and stores the types in one request (`PUT /api/v1/users/{userId}/portfolio-entries/{US|India}/months/{yyyy-MM}`); totals,
-  allocation, profit and monthly return come from `GET …/portfolio-entries/{US|India}/summary`.
+  allocation and profit come from `GET …/portfolio-entries/{US|India}/summary`.
 - **Portfolio allocation**: **View** opens a popup with every asset type and sub asset type of that country
   (invested, current value, profit, share of the country's value) and **Edit** and a trash icon on each row.
 - **Delete** (trash icon in the View and Edit popups; immediate after a confirm in View, with Save in Edit) removes the
@@ -90,11 +90,9 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
 - **All portfolios**: one table for the US and one for India. Asset type rows show the number of their sub asset types;
   sub asset type rows below them are muted, with a ↳ and an empty *Asset type* cell. An asset type with sub asset types
   is their total, so it has no **Edit** (here and in View); its sub asset types do.
-- Net worth is green when it is more than invested and red when it is less; Total profit and Monthly return follow their
-  sign.
-- *Monthly return* is the change in profit divided by the previous calendar month's value, so new money is not
-  counted as a gain. It is `—` without the previous month. Realized profit from sales is not tracked, and an asset
-  added with an existing gain counts that gain in the month it is added.
+- Net worth is green when it is more than invested and red when it is less; Total profit follows its
+  sign. Each country has three cards (Net worth, Total invested, Total profit), with the currency beside the title and
+  the profit percentage beside the profit.
 - **Stocks & ETFs portfolio by sector** (US and India side by side, above the stocks & ETFs tables and from the same rows): money and
   percentage per sector, largest first; a sector opens to its stocks. *Invested* (quantity × average cost) or *Current
   value*. Holdings without a quantity (or, for current value, a price) are named and not counted.
