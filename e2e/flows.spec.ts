@@ -109,4 +109,37 @@ test.describe('flows', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
+
+  test('Dashboard and Portfolio value stocks from holdings, and the eye button hides the amounts', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [
+      { url: /\/portfolio-entries\/US\/summary/, body: {
+        userId: 1, country: 'US', currency: 'USD', history: [],
+        totals: { investedAmount: 900, currentValue: 800, profit: -100 },
+        assets: [{ assetType: 'STOCKS', name: 'Stocks', investedAmount: 900, currentValue: 800, profit: -100, subAssets: [] }],
+      } },
+      { url: /\/stock-holdings\/US$/, body: [{
+        id: 1, userId: 1, country: 'US', currency: 'USD', symbol: 'AAPL', name: 'Apple Inc.', assetType: 'STOCK',
+        quantity: 10, averageCost: 100,
+      }] },
+      { url: /\/api\/market\/us$/, method: 'POST',
+        body: { rows: [{ symbol: 'AAPL', price: { value: 150, source: 'FMP', asOf: null } }], refreshing: [] } },
+    ]);
+
+    for (const route of ['/dashboard', '/portfolio']) {
+      await page.goto(route);
+      const main = page.locator('.page-shell');
+      await expect(main.getByText('$1,500').first()).toBeVisible();
+
+      const eye = page.getByRole('button', { name: 'Hide amounts' });
+      await expect(eye).toHaveAttribute('aria-pressed', 'false');
+      await eye.click();
+      await expect(main.getByText('••••').first()).toBeVisible();
+      await expect(main.getByText(/\$\d/)).toHaveCount(0);
+      await eye.click();
+      await expect(main.getByText('$1,500').first()).toBeVisible();
+    }
+    await page.waitForLoadState('networkidle');
+    expect(errors).toEqual([]);
+  });
 });

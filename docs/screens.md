@@ -61,6 +61,17 @@ US (USD) and India (INR) are separate everywhere and never converted or added to
 summary cards and Portfolio allocation; the **Portfolio** page (`/portfolio`) shows All portfolios, Stocks & ETFs by
 sector and the US and India stocks & ETFs tables. The growth charts are not shown at the moment.
 
+- **Stocks and ETFs amounts** come from the holdings (quantity × average cost, and quantity × latest price), for
+  `STOCK` and `ETF` holdings separately. A holding without a quantity or price is left out, and the page says so. The
+  typed amount stands in while there are no priced holdings. **Use my amount** / **Use holdings** (All portfolios, and
+  the dashboard's **View** popup) picks which counts, with both shown; typing a new Stocks or ETFs amount in the popup
+  and saving picks the typed one. The choice is saved per user and country (`/portfolio-value-sources`). With holdings
+  in use, totals and allocation are worked out in the browser (`portfolio-valuation.ts`), *Monthly return* is `—`
+  (earlier months hold typed amounts only) and typed sub asset types of that row are not listed. Mutual funds are
+  typed amounts.
+- The **eye button** at the top of both pages hides money amounts and quantities as `••••`; percentages stay. Amounts
+  are always visible when a page opens. The edit popups still show what you type.
+
 - **Portfolio entries** (summary cards and Portfolio allocation on the dashboard, All portfolios on the Portfolio page): every **Edit** opens the same popup for
   that country. Enter *Invested* (total cost still held) and *Current value* for
   each asset type; there is no month or year to pick. Amounts are stored as the current calendar month, and
@@ -99,7 +110,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   are the saved ones at first; the page asks again while folio-market-feed-svc refreshes those older than 15 minutes.
   India prices show saved values first, then live ones, and reload
   every 60 seconds while the tab is visible and NSE is in normal hours. Quantity is optional. Holdings without a
-  price or quantity show `—` and are left out of the totals; profit % needs only the price. These widgets are a detailed breakdown and are not included in net worth.
+  price or quantity show `—` and are left out of the totals; profit % needs only the price. Their totals are the Stocks and ETFs amounts above.
 
 ## Sectors page
 

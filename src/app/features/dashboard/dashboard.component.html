@@ -5,10 +5,13 @@
         <h1>Portfolio dashboard</h1>
         <p>Your US and India portfolios, each in its own currency.</p>
       </div>
-      <span class="data-note">Portfolio values as you entered them · stock prices from market data</span>
+      <div class="page-tools">
+        <span class="data-note">Stocks and ETFs from your holdings · other amounts as you entered them</span>
+        <app-privacy-toggle></app-privacy-toggle>
+      </div>
     </div>
 
-    <section *ngFor="let country of countries; trackBy: trackMarket" [attr.aria-labelledby]="'summary-' + country.market">
+    <section *ngFor="let country of countries(); trackBy: trackMarket" [attr.aria-labelledby]="'summary-' + country.market">
       <div class="section-heading">
         <div>
           <span class="eyebrow">{{ country.currency }}</span>
@@ -27,6 +30,8 @@
           [valueTone]="card.valueTone"
         ></app-metric-card>
       </div>
+      <p class="state-note" *ngIf="country.sourceText">{{ country.sourceText }}. Change this with View below.</p>
+      <p class="state-note" *ngFor="let note of country.notes">{{ note }}</p>
       <p class="state-note text-success" role="status" *ngIf="country.saved">Saved {{ country.market }} changes.</p>
       <p class="state-note" role="status" *ngIf="country.loading && !country.summary">Loading {{ country.market }} portfolio…</p>
       <p class="dialog-error" role="alert" *ngIf="country.error">
@@ -48,7 +53,7 @@
         <p>Share of each portfolio's current value, in its own currency.</p>
       </div>
       <div class="country-grid">
-        <section class="card country-card" *ngFor="let country of countries; trackBy: trackMarket">
+        <section class="card country-card" *ngFor="let country of countries(); trackBy: trackMarket">
           <div class="country-header">
             <div>
               <span class="eyebrow">{{ country.market }} · {{ country.currency }}</span>
@@ -57,7 +62,7 @@
             <div class="panel-side">
               <ng-container *ngTemplateOutlet="editButton; context: { $implicit: country.market, label: 'allocation' }"></ng-container>
               <button type="button" class="secondary-button view-button" *ngIf="country.summary?.assets?.length"
-                [attr.aria-label]="'View ' + country.market + ' allocation'" (click)="viewedMarket = country.market">View</button>
+                [attr.aria-label]="'View ' + country.market + ' allocation'" (click)="viewedMarket.set(country.market)">View</button>
             </div>
           </div>
           <div class="allocation-list">
@@ -85,8 +90,11 @@
 
   <app-portfolio-entry-dialog *ngIf="entryDialog as target"
     [market]="target.market" [focusCode]="target.code"
-    (closed)="entryDialog = null" (saved)="onEntriesSaved(target.market)"></app-portfolio-entry-dialog>
+    (closed)="entryDialog = null" (saved)="onEntriesSaved(target.market, $event)"></app-portfolio-entry-dialog>
 
-  <app-portfolio-view-dialog *ngIf="viewedSummary as summary" [summary]="summary" (closed)="viewedMarket = null"
-    (edit)="editFromView(summary.country, $event)" (changed)="loadCountry(summary.country)"></app-portfolio-view-dialog>
+  <ng-container *ngIf="viewed as country">
+    <app-portfolio-view-dialog *ngIf="country.summary as summary" [summary]="summary" [sources]="country.sources"
+      (closed)="viewedMarket.set(null)" (edit)="editFromView(country.market, $event)"
+      (sourceChange)="changeSource(country.market, $event)" (changed)="reloadEntries(country.market)"></app-portfolio-view-dialog>
+  </ng-container>
 </app-shell>

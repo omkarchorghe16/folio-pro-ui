@@ -110,7 +110,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - Dashboard and Portfolio page: US and India amounts are never converted or added together. The dashboard has the summary
   cards and Portfolio allocation; the Portfolio page (`features/portfolio`) has All portfolios, Stocks & ETFs by sector and
   the stocks & ETFs panels, reusing the components in `features/dashboard`. Stock holdings are valued in the browser
-  (`holding-calculations.ts`) and stay out of the monthly net worth. The growth charts are hidden for now.
+  (`holding-calculations.ts`). Stocks and ETFs
+  amounts come from them unless the user chose the typed amount (`portfolio-valuation.ts`, `PortfolioStore`; the choice
+  is in 8081 `portfolio_manual_values`); do not copy holdings values into the monthly entries. Money and quantities on
+  these two pages go through `AmountPrivacy` (`shared/state/amount-privacy.ts`), so that the eye button hides them. The growth charts are hidden for now.
 - The dashboard, the Portfolio page, the Sectors page and the US and India watchlist pages use real backend data. All other screens use mock data from
   `core/portfolio/wealth.service.ts`.
 

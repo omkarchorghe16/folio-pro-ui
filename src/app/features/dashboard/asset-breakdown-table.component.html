@@ -19,7 +19,25 @@
             <th scope="row"><span class="asset-name">
               <img class="asset-icon" [src]="row.icon" alt="" width="20" height="20" />{{ row.assetName }}
               @if (row.subCount) { <span class="sub-count">{{ row.subCount }} sub {{ row.subCount === 1 ? 'type' : 'types' }}</span> }
-            </span></th>
+            </span>
+              @if (sourceOf(row); as value) {
+                <span class="value-source">
+                  @if (value.source === 'holdings') {
+                    From your holdings
+                    @if (value.manual) { · your amount {{ money(value.manual.currentValue) }} }
+                  } @else {
+                    Your amount
+                    @if (value.holdings) { · holdings {{ money(value.holdings.currentValue) }} }
+                  }
+                  @if (value.holdings && value.manual) {
+                    <button type="button" class="secondary-button"
+                      [attr.aria-label]="(value.source === 'holdings' ? 'Use my amount for ' : 'Use holdings for ') + market() + ' ' + row.assetName"
+                      (click)="sourceChange.emit({ assetType: row.code, manual: value.source === 'holdings' })">
+                      {{ value.source === 'holdings' ? 'Use my amount' : 'Use holdings' }}</button>
+                  }
+                </span>
+              }
+            </th>
             <td></td>
           }
           <td class="num">{{ money(row.amounts.investedAmount) }}</td>
@@ -34,7 +52,7 @@
                 <button type="button" class="edit-button" (click)="edit.emit(row.code)"
                   [attr.aria-label]="'Edit ' + market() + ' ' + row.assetName + (row.subName ? ', ' + row.subName : '')">Edit</button>
               }
-              @if (deletable()) {
+              @if (deletable() && sourceOf(row)?.source !== 'holdings') {
                 <app-delete-button [disabled]="deleting()" (pressed)="remove.emit(deleteTarget(row))"
                   [label]="'Delete ' + market() + ' ' + row.assetName + (row.subName ? ', ' + row.subName : '')"></app-delete-button>
               }

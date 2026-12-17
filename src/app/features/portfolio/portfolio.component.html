@@ -5,7 +5,10 @@
         <h1>Portfolio</h1>
         <p>Your US and India asset types and stock holdings, each in its own currency.</p>
       </div>
-      <span class="data-note">Portfolio values as you entered them · stock prices from market data</span>
+      <div class="page-tools">
+        <span class="data-note">Stocks and ETFs from your holdings · other amounts as you entered them</span>
+        <app-privacy-toggle></app-privacy-toggle>
+      </div>
     </div>
 
     <section class="card panel-block portfolios-panel" aria-labelledby="portfolios-heading">
@@ -13,16 +16,18 @@
         <span class="eyebrow">Asset types and sub asset types</span>
         <h2 id="portfolios-heading">All portfolios</h2>
       </div>
-      <div class="portfolio-table" *ngFor="let country of countries; trackBy: trackMarket">
+      <div class="portfolio-table" *ngFor="let country of countries(); trackBy: trackMarket">
         <h3>{{ country.market }} portfolio <span class="eyebrow">{{ country.currency }}</span></h3>
         <p class="state-note text-success" role="status" *ngIf="country.saved">Saved {{ country.market }} changes.</p>
         <p class="dialog-error" role="alert" *ngIf="country.error">
           {{ country.error }}
-          <button type="button" class="secondary-button" (click)="loadCountry(country.market)">Try again</button>
+          <button type="button" class="secondary-button" (click)="store.load(country.market)">Try again</button>
         </p>
+        <p class="state-note" *ngFor="let note of country.notes">{{ note }}</p>
         <app-asset-breakdown-table *ngIf="country.summary?.assets?.length; else noAssets"
           [market]="country.market" [assets]="country.summary!.assets" [editable]="true"
           [label]="country.market + ' portfolio table'"
+          [sources]="country.sources" (sourceChange)="store.setManual(country.market, $event.assetType, $event.manual)"
           (edit)="openEntryDialog(country.market, $event)"></app-asset-breakdown-table>
         <ng-template #noAssets>
           <p class="state-note">
@@ -36,10 +41,10 @@
 
     <app-sector-allocation [states]="holdings()"></app-sector-allocation>
 
-    <app-stock-holdings-panel *ngFor="let country of countries; trackBy: trackMarket" [market]="country.market"></app-stock-holdings-panel>
+    <app-stock-holdings-panel *ngFor="let country of countries(); trackBy: trackMarket" [market]="country.market"></app-stock-holdings-panel>
   </div>
 
   <app-portfolio-entry-dialog *ngIf="entryDialog as target"
     [market]="target.market" [focusCode]="target.code"
-    (closed)="entryDialog = null" (saved)="onEntriesSaved(target.market)"></app-portfolio-entry-dialog>
+    (closed)="entryDialog = null" (saved)="onEntriesSaved(target.market, $event)"></app-portfolio-entry-dialog>
 </app-shell>

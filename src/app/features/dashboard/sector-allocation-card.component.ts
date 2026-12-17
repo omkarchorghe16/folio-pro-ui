@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { MISSING, formatMoney } from './dashboard-format';
 import { AllocationBasis, HoldingsState, allocateBySector } from './sector-allocation-calculations';
 
@@ -39,8 +40,10 @@ export class SectorAllocationCardComponent {
     return state.rows.length ? 'No amounts to show yet.' : `No ${this.market()} stocks or ETFs yet. Add them in the table below.`;
   });
 
+  private readonly mask = injectAmountMask();
+
   money(value: number): string {
-    return formatMoney(value, this.currency());
+    return this.mask(formatMoney(value, this.currency()));
   }
 
   percent(share: number): string {

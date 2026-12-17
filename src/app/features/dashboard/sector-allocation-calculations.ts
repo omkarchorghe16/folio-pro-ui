@@ -5,6 +5,8 @@ export interface HoldingsState {
   rows: readonly HoldingRow[];
   loading: boolean;
   failed: boolean;
+  /** True while the first prices are on their way. */
+  pricing?: boolean;
 }
 
 /** Money that was put in, or what it is worth now. */
