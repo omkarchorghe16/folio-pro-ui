@@ -18,7 +18,8 @@ is added, moved or removed, change its row here in the same commit.
 | `/etfs` | `etf/` (`etf.component`, `etf-catalog-store.ts`, `etf-analysis`, `etf-type-analysis`, `etf-csv-actions`, `etf-view.ts`) | `etf/etf-catalog`, `etf/etf-analysis`, `etf/etf-type-analysis` | 8081 `/api/v1/etf-catalog/{market}`; 8082 `/api/etfs/{market}/analysis`, `/api/etf-types/{market}/analysis` |
 | `/crypto` | `crypto/` (`crypto-catalog-store.ts`, `crypto-analysis`, `crypto-dialog`, `crypto-view.ts`) | `crypto/crypto-catalog`, `crypto/crypto-analysis` | 8081 `/api/v1/crypto-catalog`; 8082 `/api/crypto/analysis` |
 | `/mutual-funds` | `mutual-funds/` (`mf-store.ts`, `mf-landing`, `mf-fund-table`, `mf-fund-detail`, `mf-analysis`, `mf-sync-status`, `mf-view.ts`) | `mutual-funds/mutual-fund`, `mutual-funds/mutual-fund-analysis`, `mutual-funds/mutual-fund-preferences` | 8082 `/api/mutual-funds`, `/api/mutual-funds/analysis`; 8081 `/api/v1/users/{id}/…` |
-| `/stocks`, `/profile`, `/settings` | `stocks/`, `profile/`, `settings/` | `portfolio/wealth` (mock data) | none |
+| `/stocks` | `stocks/` (`stocks.component`, `screener-table.component`) | `screener/screener`, `sectors/sector-research` (sector and industry lists) | 8082 `/api/screener`, `/api/screener/saved`; `/api/research/sectors` |
+| `/profile`, `/settings` | `profile/`, `settings/` | `portfolio/wealth` (mock data) | none |
 | `/admin` | `admin/` (`admin.component`, `admin-prompts.component` grouped by asset type, `prompt-dialog.component`) | `admin/admin-actions`, `admin/prompt`, `admin/log-links.ts`, `admin/api-docs.ts` | 8082 `/api/prompts` and the admin actions of both backends |
 
 ## Shared code

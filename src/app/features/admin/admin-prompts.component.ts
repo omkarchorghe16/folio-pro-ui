@@ -6,7 +6,7 @@ import { PromptDialogComponent } from './prompt-dialog.component';
 
 /** The groups of the prompts, in display order; a prompt whose key is in none of them goes to Other. */
 const GROUPS: { title: string; keys: string[] }[] = [
-  { title: 'Stocks', keys: ['stock-analysis', 'sector-analysis', 'ipo-analysis'] },
+  { title: 'Stocks', keys: ['stock-analysis', 'sector-analysis', 'ipo-analysis', 'screener'] },
   { title: 'ETFs', keys: ['etf-analysis', 'etf-type-analysis'] },
   { title: 'Mutual funds', keys: ['mf-category-analysis', 'mf-fund-analysis'] },
   { title: 'Crypto', keys: ['crypto-analysis'] },

@@ -5,7 +5,7 @@
 | `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
 | `/dashboard` | Dashboard: summary cards and Portfolio allocation | live: folio-portfolio-api (monthly entries) |
 | `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
-| `/stocks` | Stock screener | mock |
+| `/stocks` | **Stock screener**: market (US or India), drop-down filters (sector, industry, market cap, P/E, ROE, debt ratio, dividend yield, revenue growth, net profit margin) and a search box; Gemini or Groq lists the stocks that fit | live: saved and new AI lists from folio-market-feed-svc (`/api/screener`); sectors and industries from the sector catalog |
 | `/stock/{us\|india}/{symbol}` | **Stock analysis** of one stock, opened from the search box in the top bar | live: saved market values, your watchlists and the saved or new Gemini and Groq analysis |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved Gemini and Groq analyses from folio-market-feed-svc |
 | `/mutual-funds` | **Mutual Funds** (India): every fund Groww lists by type and category, top funds and fund houses, each fund's details, and AI analysis of a category or a fund | live: folio-market-feed-svc's own tables `mf_*` (synced from Groww's internal API; `/api/mutual-funds`) + favorites and order in folio-portfolio-api (`mutual_fund_*`, V23) |
@@ -35,7 +35,7 @@ symbol list, since the AI can write a wrong one. Crypto coins have no **+**: wat
 
 ## Admin page
 
-Opened from **Admin** in the right-hand rail. **AI prompts** at the top has one card per analysis prompt, grouped as Stocks (stock, sector, IPO), ETFs (ETF, ETF type), Mutual funds
+Opened from **Admin** in the right-hand rail. **AI prompts** at the top has one card per analysis prompt, grouped as Stocks (stock, sector, IPO, stock screener), ETFs (ETF, ETF type), Mutual funds
 (category, fund) and Crypto. Each card's **Edit** button opens a popup with the prompt in use, to edit, save (the popup closes once
 the save is done)
 or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the

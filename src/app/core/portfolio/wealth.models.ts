@@ -9,16 +9,6 @@ export interface MetricCardModel {
   valueTone: 'up' | 'down' | 'neutral';
 }
 
-export interface StockAsset {
-  symbol: string;
-  name: string;
-  price: number;
-  change: number;
-  sector: string;
-  score: number;
-  volume: string;
-}
-
 export interface CryptoAsset {
   symbol: string;
   name: string;

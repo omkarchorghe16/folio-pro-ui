@@ -68,6 +68,11 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   (`CryptoAnalysisService`, `/api/crypto/analysis` on 8082, in `proxy.conf.json`), built like `EtfTypeAnalysisComponent` but with
   a `kind` of `COIN` (found by ticker) or `GROUP` (found by name); `selectedGroupId` and `selectedCoinId` replace each other.
   Its prompt (`crypto-analysis-prompt.txt`) is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
+- Stock screener (`features/stocks`, `ScreenerService`, `/api/screener` on 8082, in `proxy.conf.json`): the filters are
+  `ScreenerFilters` and the choices of the drop-downs are in `core/screener/screener-options.ts`; their text is what the AI is
+  told, so it is data and the backend limits it to 60 characters. Saved lists load after a short pause when the filters change
+  (`POST /api/screener/saved`); the AI is called only by the Search buttons (`POST /api/screener`, which waits for the answer).
+  Its prompt (`screener-prompt.txt`) is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
 - Admin page logs links (`core/admin/log-links.ts`, `environment.logsBaseUrl`): they use the Grafana dashboard's uid
   `folio-logs`, its `app` and `search` variables and its panel ids (2 Errors, 3 Warnings, 4 All logs). Change them together
   with `k8s/logging/folio-logs-dashboard.json`.

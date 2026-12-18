@@ -1,0 +1,36 @@
+@if (rows().length) {
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Stocks that fit the filters">
+    <table>
+      <thead>
+        <tr>
+          <th>Symbol</th>
+          <th>Name</th>
+          <th>Sector</th>
+          <th>Market cap</th>
+          <th>P/E</th>
+          <th>ROE</th>
+          <th>Debt ratio</th>
+          <th>Dividend yield</th>
+          <th>Why it fits</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (stock of rows(); track stock.symbol) {
+          <tr>
+            <td>{{ stock.symbol }}<app-add-to-watchlist [market]="watchlistMarket()" [symbol]="stock.symbol" [name]="stock.name" /></td>
+            <td>{{ stock.name || '—' }}</td>
+            <td>{{ stock.sector || '—' }}@if (stock.industry) { <br /><small>{{ stock.industry }}</small> }</td>
+            <td>{{ stock.marketCap || '—' }}</td>
+            <td>{{ stock.peRatio === null ? '—' : (stock.peRatio | number:'1.0-1') }}</td>
+            <td>{{ stock.roePercent === null ? '—' : (stock.roePercent | number:'1.0-1') + '%' }}</td>
+            <td>{{ stock.debtToEquity === null ? '—' : (stock.debtToEquity | number:'1.0-2') }}</td>
+            <td>{{ stock.dividendYield === null ? '—' : (stock.dividendYield | number:'1.0-2') + '%' }}</td>
+            <td>{{ stock.reason || '—' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <p class="empty">The AI found no stocks that fit these filters. Try loosening one.</p>
+}

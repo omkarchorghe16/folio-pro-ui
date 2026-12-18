@@ -16,6 +16,7 @@ export const SHAPED_ANSWERS: Stub[] = [
   { url: /\/api\/mutual-funds\/groups/, body: { groups: [], fundCount: 0, dataAsOf: null } },
   { url: /\/api\/mutual-funds\/funds(\?|$)/, body: { funds: [], page: 0, size: 0, total: 0 } },
   { url: /\/api\/market\/(us|india)$/, method: 'POST', body: { rows: [], refreshing: [] } },
+  { url: /\/api\/screener\/saved$/, method: 'POST', body: [] },
 ];
 
 /**

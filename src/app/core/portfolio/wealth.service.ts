@@ -2,7 +2,6 @@ import { Injectable } from '@angular/core';
 import {
   CryptoAsset,
   PortfolioSummary,
-  StockAsset,
   WatchlistGroup,
   WatchlistItem,
   WatchlistMetricKey,
@@ -19,17 +18,6 @@ export class WealthService {
       monthlyReturn: 12.8,
       riskScore: 67,
     };
-  }
-
-  getTopStocks(): StockAsset[] {
-    return [
-      { symbol: 'AAPL', name: 'Apple', price: 214.22, change: 2.91, sector: 'Technology', score: 82, volume: '42.3M' },
-      { symbol: 'MSFT', name: 'Microsoft', price: 426.18, change: 1.87, sector: 'Technology', score: 89, volume: '21.8M' },
-      { symbol: 'NVDA', name: 'NVIDIA', price: 127.46, change: 4.2, sector: 'AI', score: 91, volume: '58.1M' },
-      { symbol: 'AMZN', name: 'Amazon', price: 183.35, change: 1.13, sector: 'Consumer', score: 78, volume: '31.4M' },
-      { symbol: 'TSLA', name: 'Tesla', price: 248.70, change: -2.35, sector: 'Automotive', score: 72, volume: '76.2M' },
-      { symbol: 'META', name: 'Meta Platforms', price: 538.90, change: -1.20, sector: 'Technology', score: 85, volume: '14.7M' },
-    ];
   }
 
   getWatchlist(): WatchlistItem[] {

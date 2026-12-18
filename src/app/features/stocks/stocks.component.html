@@ -2,78 +2,131 @@
   <div class="page-shell">
     <div class="page-header">
       <div>
-        <h1>Stocks</h1>
-        <p>Screen the market, compare sectors, and monitor trend strength.</p>
+        <h1>Stock screener</h1>
+        <p>Pick a market and the fundamentals you care about, then ask AI for stocks that fit.</p>
       </div>
       <div class="topbar-actions">
-        <span class="chip">Screener active</span>
+        <div class="market-control" role="group" aria-label="Market">
+          <button type="button" [class.selected]="filters().market === 'US'" [attr.aria-pressed]="filters().market === 'US'"
+            (click)="setMarket('US')">US</button>
+          <button type="button" [class.selected]="filters().market === 'INDIA'" [attr.aria-pressed]="filters().market === 'INDIA'"
+            (click)="setMarket('INDIA')">India</button>
+        </div>
       </div>
     </div>
 
-    <div class="resource-grid">
-      <section class="card panel-block">
-        <div class="panel-header">
-          <div>
-            <span class="eyebrow">Sector pulse</span>
-            <h3>Technology outperforms</h3>
+    <form (submit)="$event.preventDefault(); search('AUTO')">
+      <div class="resource-grid">
+        <section class="card panel-block" aria-labelledby="screen-where">
+          <div class="panel-header">
+            <div>
+              <span class="eyebrow">Where to look</span>
+              <h3 id="screen-where">Sector and size</h3>
+            </div>
           </div>
-        </div>
-        <div class="sector-list">
-          <div><span>Technology</span><strong>+3.8%</strong></div>
-          <div><span>Healthcare</span><strong>+1.9%</strong></div>
-          <div><span>Energy</span><strong>-0.7%</strong></div>
-          <div><span>Industrials</span><strong>+0.9%</strong></div>
-        </div>
-      </section>
-
-      <section class="card panel-block">
-        <div class="panel-header">
-          <div>
-            <span class="eyebrow">Fundamental view</span>
-            <h3>Quality rankings</h3>
+          <div class="filter-grid">
+            <label>Sector
+              <select [value]="filters().sector" (change)="onChoice('sector', $event)">
+                <option value="">Any sector</option>
+                @for (sector of sectors(); track sector.id) {
+                  <option [value]="sector.name" [selected]="sector.name === filters().sector">{{ sector.name }}</option>
+                }
+              </select>
+            </label>
+            <label>Industry
+              <select [value]="filters().industry" [disabled]="!filters().sector" (change)="onChoice('industry', $event)">
+                <option value="">Any industry</option>
+                @for (industry of industries(); track industry.id) {
+                  <option [value]="industry.name" [selected]="industry.name === filters().industry">{{ industry.name }}</option>
+                }
+              </select>
+            </label>
+            <label>{{ sizeFilter.label }}
+              <select [value]="filters()[sizeFilter.key]" (change)="onChoice(sizeFilter.key, $event)">
+                <option value="">Any size</option>
+                @for (option of sizeFilter.options; track option) {
+                  <option [value]="option" [selected]="option === filters()[sizeFilter.key]">{{ option }}</option>
+                }
+              </select>
+            </label>
           </div>
-        </div>
-        <div class="quality-list">
-          <div><span>ROE > 18%</span><strong>43 stocks</strong></div>
-          <div><span>Debt ratio < 0.35</span><strong>31 stocks</strong></div>
-          <div><span>Revenue growth > 10%</span><strong>27 stocks</strong></div>
-        </div>
-      </section>
-    </div>
+          @if (catalogError()) { <p class="research-error" role="alert">{{ catalogError() }}</p> }
+        </section>
 
-    <section class="card panel-block">
-      <div class="panel-header">
+        <section class="card panel-block" aria-labelledby="screen-fundamentals">
+          <div class="panel-header">
+            <div>
+              <span class="eyebrow">Fundamental view</span>
+              <h3 id="screen-fundamentals">Quality and value</h3>
+            </div>
+          </div>
+          <div class="filter-grid">
+            @for (group of fundamentals; track group.key) {
+              <label>{{ group.label }}
+                <select [value]="filters()[group.key]" (change)="onChoice(group.key, $event)">
+                  <option value="">Any</option>
+                  @for (option of group.options; track option) {
+                    <option [value]="option" [selected]="option === filters()[group.key]">{{ option }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+        </section>
+      </div>
+
+      <section class="card panel-block search-bar" aria-label="Ask AI">
+        <label class="idea">Anything else (optional)
+          <input type="search" [value]="filters().idea" [attr.maxlength]="ideaMaxLength"
+            placeholder="For example: cash rich, steady dividends, small debt" (change)="onChoice('idea', $event)" />
+        </label>
+        <div class="search-actions">
+          <button type="submit" class="research-button primary" [disabled]="!!running()">Search with AI</button>
+          @for (provider of providers; track provider) {
+            <button type="button" class="research-button" [disabled]="!!running()" (click)="search(provider)">
+              Ask {{ names[provider] }} only</button>
+          }
+          <button type="button" class="research-button" [disabled]="!!running() || !chosenCount()" (click)="reset()">Clear filters</button>
+        </div>
+        <p class="research-note">{{ chosenCount() ? chosenCount() + ' filter(s) chosen.' : 'No filters chosen: any listed company.' }}
+          Each search uses the free quota of the AI service, so it runs only when you press a button.</p>
+      </section>
+    </form>
+
+    <section class="card panel-block" aria-labelledby="screen-results">
+      <div class="panel-header results-header">
         <div>
           <span class="eyebrow">Market screen</span>
-          <h3>Stock universe</h3>
+          <h3 id="screen-results">Matching stocks</h3>
         </div>
+        @if (results().length > 1) {
+          <div role="group" aria-label="AI provider of the list">
+            @for (provider of providers; track provider) {
+              @if (hasResult(provider)) {
+                <button type="button" class="research-button" [attr.aria-pressed]="isPicked(provider)"
+                  (click)="picked.set(provider)">{{ names[provider] }}</button>
+              }
+            }
+          </div>
+        }
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Symbol</th>
-              <th>Name</th>
-              <th>Sector</th>
-              <th>Price</th>
-              <th>Change</th>
-              <th>Volume</th>
-              <th>Quality</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let stock of stocks">
-              <td>{{ stock.symbol }}</td>
-              <td>{{ stock.name }}</td>
-              <td>{{ stock.sector }}</td>
-              <td>&#36;{{ stock.price }}</td>
-              <td class="text-success">+{{ stock.change }}%</td>
-              <td>{{ stock.volume }}</td>
-              <td>{{ stock.score }}/100</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+
+      @if (running()) {
+        <app-ai-progress title="Asking the AI for stocks that fit…"
+          hint="This can take up to a minute. Please keep this page open." />
+      }
+      @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+
+      @if (result(); as shown) {
+        <p class="research-note">{{ names[shown.provider] }} ({{ shown.model }}) · {{ shown.generatedAt | date:'medium' }}.
+          AI estimates from training data, with no live prices or filings: check every figure before acting. Not investment advice.</p>
+        @if (shown.content.summary) { <p class="summary">{{ shown.content.summary }}</p> }
+        <app-screener-table [market]="shown.market" [rows]="shown.content.stocks" />
+        @if (shown.content.notes) { <p class="research-note">{{ shown.content.notes }}</p> }
+      } @else if (!running() && !loadingSaved()) {
+        <p class="empty">No list yet for these filters. Choose filters and press <strong>Search with AI</strong>.</p>
+      }
+      @if (loadingSaved() && !running()) { <app-ai-progress title="Looking for a saved list…" /> }
     </section>
   </div>
 </app-shell>
