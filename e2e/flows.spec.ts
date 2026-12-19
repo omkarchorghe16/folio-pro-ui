@@ -18,10 +18,22 @@ test.describe('flows', () => {
       ['Sectors', /\/sectors$/], ['ETFs', /\/etfs$/], ['Mutual Funds', /\/mutual-funds$/],
       ['US Watchlist', /\/watchlists\/us$/], ['India Watchlist', /\/watchlists\/india$/], ['Dashboard', /\/dashboard$/],
     ] as const) {
+      if (link.endsWith('Watchlist')) {
+        await nav.getByRole('button', { name: /Watchlists/ }).click();
+      }
       await nav.getByRole('link', { name: link, exact: true }).click();
       await expect(page).toHaveURL(path);
-      await expect(nav.getByRole('link', { name: link, exact: true })).toHaveClass(/active/);
+      if (link.endsWith('Watchlist')) {
+        await expect(nav.getByRole('button', { name: /Watchlists/ })).toHaveClass(/active/);
+      } else {
+        await expect(nav.getByRole('link', { name: link, exact: true })).toHaveClass(/active/);
+      }
     }
+    // The menu closes after a choice, and Escape closes it too.
+    await nav.getByRole('button', { name: /Watchlists/ }).click();
+    await expect(nav.getByRole('link', { name: 'US Watchlist' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(nav.getByRole('link', { name: 'US Watchlist' })).toHaveCount(0);
     await page.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
   });
@@ -68,6 +80,7 @@ test.describe('flows', () => {
     await expect(page.getByText('MSFT').first()).toBeVisible();
     await expect(page.getByRole('row', { name: /AAPL/ })).toContainText('190.5');
 
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /Watchlists/ }).click();
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'India Watchlist' }).click();
     await expect(page).toHaveURL(/\/watchlists\/india$/);
     await expect(page.getByText('AAPL')).toHaveCount(0);
@@ -418,41 +431,33 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Profile page: shows the account, saves an edit, changes the password and ends another sign-in', async ({ page }) => {
+  test('Profile page: shows the account, shows the first letter in the top bar, saves an edit, changes the password; no list of sign-ins', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const saved: unknown[] = [];
     const passwords: unknown[] = [];
-    const ended: string[] = [];
-    const chrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0 Safari/537.36';
-    const signIns = [
-      { id: 'a', accountId: 7, createdAt: '2026-12-18T10:00:00Z', lastActiveAt: '2026-12-18T11:00:00Z', expiresAt: '2027-01-17T10:00:00Z', ipAddress: '10.0.0.1', userAgent: chrome, current: true },
-      { id: 'b', accountId: 7, createdAt: '2026-12-17T10:00:00Z', lastActiveAt: '2026-12-17T11:00:00Z', expiresAt: '2027-01-16T10:00:00Z', ipAddress: '10.0.0.2', userAgent: 'curl/8.0', current: false },
-    ];
     await stubBackends(page, [
       { url: /\/api\/v1\/accounts\/me$/, method: 'PUT', body: { ...PROFILE_ANSWER, firstName: 'Meera' } },
       { url: /\/api\/v1\/accounts\/me\/password$/, method: 'POST', status: 204, body: null },
-      { url: /\/api\/v1\/accounts\/me\/sessions$/, body: signIns },
-      { url: /\/api\/v1\/accounts\/me\/sessions\/b$/, method: 'DELETE', status: 204, body: null },
-      { url: /\/api\/v1\/accounts\/me\/activity/, body: { activity: [{ id: 1, accountId: 7, sessionId: 'a', event: 'LOGIN_SUCCESS', detail: null, ipAddress: '10.0.0.1', userAgent: chrome, occurredAt: '2026-12-18T10:00:00Z' }], page: 0, size: 10, total: 1 } },
     ]);
-    await page.route(/\/api\/v1\/accounts\/me(\/password|\/sessions\/b)?$/, (route) => {
+    await page.route(/\/api\/v1\/accounts\/me(\/password)?$/, (route) => {
       const request = route.request();
       if (request.method() === 'PUT') { saved.push(request.postDataJSON()); }
       if (request.method() === 'POST') { passwords.push(request.postDataJSON()); }
-      if (request.method() === 'DELETE') { ended.push(request.url()); }
       return route.fallback();
     });
     await page.goto('/profile');
 
     await expect(page.getByRole('heading', { name: 'Asha Rao' })).toBeVisible();
     await expect(page.getByText('San Jose, California, United States')).toBeVisible();
-    await expect(page.getByText('This device')).toBeVisible();
-    await expect(page.getByRole('cell', { name: 'Signed in' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Profile', exact: true })).toHaveText('A');
+    await expect(page.getByText('This device')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /Signed in|sign-ins/i })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Edit profile' }).click();
     await page.getByLabel('First name').fill('Meera');
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Your profile was saved.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Profile', exact: true })).toHaveText('M');
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ firstName: 'Meera', lastName: 'Rao', countryCode: 'US', stateCode: 'CA' });
 
@@ -462,10 +467,6 @@ test.describe('flows', () => {
     await page.getByRole('button', { name: 'Change password' }).click();
     await expect(page.getByText('Your password was changed')).toBeVisible();
     expect(passwords).toEqual([{ currentPassword: 'Sunrise2026', newPassword: 'Moonrise2027' }]);
-
-    await page.getByRole('button', { name: 'Sign out curl/8.0' }).click();
-    await expect(page.getByText('Signed out curl/8.0.')).toBeVisible();
-    expect(ended).toHaveLength(1);
     expect(errors).toEqual([]);
   });
 

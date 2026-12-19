@@ -1,5 +1,7 @@
-import { Component, Input } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, HostListener, Input, OnInit, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter } from 'rxjs';
+import { UserInitial } from '../../../core/auth/user-initial';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SITE_INFO } from '../../../core/site/site-info';
 import { PreferencesService } from '../../../core/preferences/preferences.service';
@@ -24,10 +26,23 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
           @if (features.isEnabled('etfs')) { <a routerLink="/etfs" routerLinkActive="active">ETFs</a> }
           @if (features.isEnabled('crypto')) { <a routerLink="/crypto" routerLinkActive="active">Crypto</a> }
           @if (features.isEnabled('mutual-funds')) { <a routerLink="/mutual-funds" routerLinkActive="active">Mutual Funds</a> }
-          @if (features.isEnabled('watchlist-us')) { <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a> }
-          @if (features.isEnabled('watchlist-india')) { <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a> }
+          @if (features.isEnabled('watchlist-us') && features.isEnabled('watchlist-india')) {
+            <div class="nav-menu">
+              <button type="button" class="nav-menu-button" [class.active]="onWatchlists()" aria-haspopup="true"
+                [attr.aria-expanded]="watchlistMenuOpen()" (click)="toggleWatchlistMenu($event)">Watchlists <span aria-hidden="true">▾</span></button>
+              @if (watchlistMenuOpen()) {
+                <div class="nav-menu-list" role="group" aria-label="Watchlists">
+                  <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a>
+                  <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a>
+                </div>
+              }
+            </div>
+          } @else {
+            @if (features.isEnabled('watchlist-us')) { <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a> }
+            @if (features.isEnabled('watchlist-india')) { <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a> }
+          }
         </nav>
-        <div class="header-tools"><app-stock-search /><button class="icon-btn" type="button" [attr.aria-label]="preferences.theme() === 'DARK' ? 'Switch to the light theme' : 'Switch to the dark theme'" [title]="preferences.theme() === 'DARK' ? 'Light theme' : 'Dark theme'" (click)="preferences.toggleTheme()">{{ preferences.theme() === 'DARK' ? '☀' : '☾' }}</button><button class="icon-btn" aria-label="Notifications">♧</button><a class="avatar" routerLink="/profile" aria-label="Profile">A</a></div>
+        <div class="header-tools"><app-stock-search /><button class="icon-btn" type="button" [attr.aria-label]="preferences.theme() === 'DARK' ? 'Switch to the light theme' : 'Switch to the dark theme'" [title]="preferences.theme() === 'DARK' ? 'Light theme' : 'Dark theme'" (click)="preferences.toggleTheme()">{{ preferences.theme() === 'DARK' ? '☀' : '☾' }}</button><button class="icon-btn" aria-label="Notifications">♧</button><a class="avatar" routerLink="/profile" aria-label="Profile">{{ userInitial.initial() || '•' }}</a></div>
       </header>
       <div class="workspace" [class.workspace-wide-rail]="wideRail">
         <main class="main-panel"><ng-content></ng-content>
@@ -41,8 +56,11 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
   `,
   styleUrl: './shell.component.scss',
 })
-export class ShellComponent {
+export class ShellComponent implements OnInit {
   @Input() wideRail = false;
+  protected readonly userInitial = inject(UserInitial);
+  readonly watchlistMenuOpen = signal(false);
+  readonly onWatchlists = signal(false);
   protected readonly year = new Date().getFullYear();
   protected readonly productName = SITE_INFO.productName;
 
@@ -52,6 +70,26 @@ export class ShellComponent {
     protected readonly preferences: PreferencesService,
     private readonly router: Router,
   ) {}
+
+  ngOnInit(): void {
+    this.userInitial.ensureLoaded();
+    this.onWatchlists.set(this.router.url.startsWith('/watchlists'));
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
+      this.watchlistMenuOpen.set(false);
+      this.onWatchlists.set(this.router.url.startsWith('/watchlists'));
+    });
+  }
+
+  toggleWatchlistMenu(event: Event): void {
+    event.stopPropagation();
+    this.watchlistMenuOpen.update((open) => !open);
+  }
+
+  @HostListener('document:click')
+  @HostListener('document:keydown.escape')
+  closeMenus(): void {
+    this.watchlistMenuOpen.set(false);
+  }
 
   signOut(): void {
     this.auth.logout();

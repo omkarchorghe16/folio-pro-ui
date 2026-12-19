@@ -5,12 +5,12 @@ import { forkJoin, startWith } from 'rxjs';
 import { FORM_MESSAGES, NAME_PATTERN, dateOfBirthValidator } from '../../core/auth/account-form';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { Account, CountryOption, ProfileUpdate, RegistrationOptions } from '../../core/auth/auth.models';
+import { UserInitial } from '../../core/auth/user-initial';
 import { ProfileService } from '../../core/auth/profile.service';
 import { RegistrationService } from '../../core/auth/registration.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ProfileEmailComponent } from './profile-email.component';
 import { ProfileSecurityComponent } from './profile-security.component';
-import { ProfileSignInsComponent } from './profile-sign-ins.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { numberLocale } from '../../core/preferences/display-format';
 
@@ -21,7 +21,7 @@ import { numberLocale } from '../../core/preferences/display-format';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [AppDatePipe, ProfileEmailComponent, ProfileSecurityComponent, ProfileSignInsComponent, ReactiveFormsModule, ShellComponent],
+  imports: [AppDatePipe, ProfileEmailComponent, ProfileSecurityComponent, ReactiveFormsModule, ShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -29,6 +29,7 @@ import { numberLocale } from '../../core/preferences/display-format';
 export class ProfileComponent implements OnInit {
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly profileService = inject(ProfileService);
+  private readonly userInitial = inject(UserInitial);
   private readonly registrationService = inject(RegistrationService);
 
   readonly thisYear = new Date().getFullYear();
@@ -191,6 +192,7 @@ export class ProfileComponent implements OnInit {
       next: (account) => {
         this.isSaving.set(false);
         this.account.set(account);
+        this.userInitial.setFirstName(account.firstName);
         this.isEditing.set(false);
         this.savedMessage.set('Your profile was saved.');
       },
