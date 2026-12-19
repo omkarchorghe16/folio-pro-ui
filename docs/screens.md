@@ -45,7 +45,9 @@ service runs from its sources, to `src/main/resources/research/prompts/*-prompt.
 Kubernetes only the database is written. Delete removes the saved prompt and puts the file's earlier text back. A change
 applies to new analyses; saved ones change with **Fetch new**. Only the admin can open this page (`adminGuard`; the Admin link is hidden for everyone else), but the
 prompt and job endpoints themselves are not protected until the services check tokens (phase 3 of folio-accounts-api
-`docs/plan.md`). **Admin accounts** at the top lists the admins and adds one or sets a password (folio-accounts-api). **Sign-in activity** shows everyone's sign-ins, failures, sign-outs and password changes (filter by account id) and the active sign-ins, each of which the admin can end. **Logs (Grafana)** opens the [dev logs](logs.md) in a new tab:
+`docs/plan.md`). **Accounts** at the top has two links to their own pages (admin only, with a link back): **Admin accounts** (`/admin/admins`) lists the admins, adds one and sets a password (folio-accounts-api), and **Sign-in activity** (`/admin/activity`) shows everyone's sign-ins, failures, sign-outs and password changes (filter by account id) and the active sign-ins, each of which the admin can end. **Pages on or off** has a switch for every menu page (Dashboard, Portfolio, Sectors, Stock screener, IPO, ETFs, Crypto, Mutual Funds, US and India Watchlist). The choice is saved in folio-accounts-api (`feature_flags`) and applies to every user: an off page leaves the top menu and the side menu, and a direct link goes to the dashboard. The list is refreshed at most every 30 seconds, on navigation. Profile and Admin are always on. It only hides pages; the data services still answer.
+
+**Logs (Grafana)** opens the [dev logs](logs.md) in a new tab:
 for all apps the whole dashboard, **Errors only**, **Warnings only**, **Normal logs (all lines)**, errors of the last 24
 hours and the last 7 days; the same links for each app (`folio-pro-ui`, `folio-pro-api`, `folio-market-feed-svc`); a
 **Search logs** box for a request ID (`X-Request-ID`) or any text; and the terminal commands (`folio-pro.sh logs …`,

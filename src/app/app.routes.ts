@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard } from './core/auth/auth.guard';
+import { featureGuard } from './core/features/feature.guard';
 import { LoginComponent } from './features/login/login.component';
 import { StocksComponent } from './features/stocks/stocks.component';
 import { SettingsComponent } from './features/settings/settings.component';
@@ -26,16 +27,18 @@ export const routes: Routes = [
       {
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'dashboard',
+        canActivate: [featureGuard('dashboard')],
         loadComponent: () => import('./features/dashboard/dashboard.component').then((module) => module.DashboardComponent),
         title: 'Dashboard',
       },
       {
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'portfolio',
+        canActivate: [featureGuard('portfolio')],
         loadComponent: () => import('./features/portfolio/portfolio.component').then((module) => module.PortfolioComponent),
         title: 'Portfolio',
       },
-      { path: 'stocks', component: StocksComponent },
+      { path: 'stocks', component: StocksComponent, canActivate: [featureGuard('stocks')] },
       {
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'stock/:market/:symbol',
@@ -45,34 +48,39 @@ export const routes: Routes = [
       {
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'ipo',
+        canActivate: [featureGuard('ipo')],
         loadComponent: () => import('./features/ipo/ipo.component').then((module) => module.IpoComponent),
         title: 'IPO Screen',
       },
       {
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'etfs',
+        canActivate: [featureGuard('etfs')],
         loadComponent: () => import('./features/etf/etf.component').then((module) => module.EtfComponent),
         title: 'ETFs',
       },
       {
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'crypto',
+        canActivate: [featureGuard('crypto')],
         loadComponent: () => import('./features/crypto/crypto.component').then((module) => module.CryptoComponent),
         title: 'Crypto',
       },
       {
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'mutual-funds',
+        canActivate: [featureGuard('mutual-funds')],
         loadComponent: () =>
           import('./features/mutual-funds/mutual-funds.component').then((module) => module.MutualFundsComponent),
         title: 'Mutual Funds',
       },
       { path: 'watchlists', redirectTo: 'watchlists/us', pathMatch: 'full' },
-      { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist' },
-      { path: 'watchlists/india', loadComponent: loadWatchlists, data: { market: 'India' }, title: 'India Watchlist' },
+      { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist', canActivate: [featureGuard('watchlist-us')] },
+      { path: 'watchlists/india', loadComponent: loadWatchlists, data: { market: 'India' }, title: 'India Watchlist', canActivate: [featureGuard('watchlist-india')] },
       {
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'sectors',
+        canActivate: [featureGuard('sectors')],
         loadComponent: () => import('./features/sectors/sectors.component').then((module) => module.SectorsComponent),
         title: 'Sectors',
       },
@@ -84,6 +92,18 @@ export const routes: Routes = [
     },
       { path: 'settings', component: SettingsComponent },
       { path: 'admin', component: AdminComponent, title: 'Admin', canActivate: [adminGuard] },
+      {
+        path: 'admin/admins',
+        loadComponent: () => import('./features/admin/admin-admins-page.component').then((module) => module.AdminAdminsPageComponent),
+        title: 'Admin accounts',
+        canActivate: [adminGuard],
+      },
+      {
+        path: 'admin/activity',
+        loadComponent: () => import('./features/admin/admin-activity-page.component').then((module) => module.AdminActivityPageComponent),
+        title: 'Sign-in activity',
+        canActivate: [adminGuard],
+      },
     ],
   },
   { path: '**', redirectTo: 'login' },

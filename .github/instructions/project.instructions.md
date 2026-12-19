@@ -118,7 +118,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   `docker/nginx.conf.template`. Tests and e2e flows use `stubBackends(page, [], { signedIn: false })` to start signed out. The token carries a session id and
   works only while that sign-in is active, so a 401 from the accounts service on a call that needs the token means the
   sign-in was ended (from another device, by an admin, or by a password change): `authInterceptor` drops the session and goes
-  to `/login`. The Profile page and the registration form share their field rules in `core/auth/account-form.ts`.
+  to `/login`. Menu pages can be switched off by the admin (`core/features`, table `feature_flags` in folio-accounts-api): `authGuard` refreshes the list, `featureGuard('<key>')` closes a route and `ShellComponent` hides the links, so a new menu page needs a key in the `V4` migration style, a guard on its route and an `isEnabled` check in the shell. Sign out is the last button of the side menu. The Profile page and the registration form share their field rules in `core/auth/account-form.ts`.
 - Dashboard and Portfolio page: US and India amounts are never converted or added together. The dashboard has the summary
   cards and Portfolio allocation; the Portfolio page (`features/portfolio`) has All portfolios, Stocks & ETFs by sector and
   the stocks & ETFs panels, reusing the components in `features/dashboard`. Stock holdings are valued in the browser

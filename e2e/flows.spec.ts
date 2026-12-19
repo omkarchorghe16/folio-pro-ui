@@ -299,9 +299,12 @@ test.describe('flows', () => {
       return route.fallback();
     });
     await page.goto('/admin');
+    await expect(page.getByRole('link', { name: /Sign-in activity/ })).toHaveAttribute('href', '/admin/activity');
+    await page.getByRole('link', { name: /Admin accounts/ }).click();
+    await expect(page).toHaveURL(/\/admin\/admins$/);
     await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Admin' })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Tracking tools' }).getByRole('link', { name: /Admin/ })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Admin accounts' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Admin accounts', level: 1 })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'admin@folio-pro.local' })).toBeVisible();
 
     await page.getByLabel('Username').fill('ops.one');
@@ -312,6 +315,9 @@ test.describe('flows', () => {
     await page.getByRole('button', { name: 'Add admin' }).click();
 
     await expect(page.getByRole('status').filter({ hasText: 'Added ops.one' })).toBeVisible();
+    await page.getByRole('link', { name: 'Back to Admin' }).click();
+    await page.getByRole('link', { name: /Sign-in activity/ }).click();
+    await expect(page.getByRole('heading', { name: 'Sign-in activity', level: 1 })).toBeVisible();
     expect(sent).toEqual([{ username: 'ops.one', password: 'Sunrise2026', firstName: 'Ops', lastName: 'One', email: 'ops@example.com' }]);
     expect(errors).toEqual([]);
   });
@@ -370,6 +376,44 @@ test.describe('flows', () => {
   test('a sign-in ended elsewhere sends the person to the Sign in page', async ({ page }) => {
     await stubBackends(page, [{ url: /\/api\/v1\/accounts\/me$/, status: 401, body: { message: 'Sign in again' } }]);
     await page.goto('/profile');
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('pages the admin switched off are hidden from the menus and closed to a direct visit', async ({ page }) => {
+    const features = [
+      { key: 'dashboard', label: 'Dashboard', isEnabled: true },
+      { key: 'ipo', label: 'IPO', isEnabled: true },
+      { key: 'crypto', label: 'Crypto', isEnabled: false },
+    ];
+    await stubBackends(page, [{ url: /\/api\/v1\/accounts\/features$/, body: features }]);
+    await page.goto('/crypto');
+    await expect(page).toHaveURL(/\/dashboard$/);
+    const menu = page.getByRole('navigation', { name: 'Main navigation' });
+    await expect(menu.getByRole('link', { name: 'IPO' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Crypto' })).toHaveCount(0);
+  });
+
+  test('the admin switches a page off from the Admin page, and Sign out sits under Admin in the side menu', async ({ page }) => {
+    const features = [{ key: 'ipo', label: 'IPO', isEnabled: true }, { key: 'crypto', label: 'Crypto', isEnabled: true }];
+    const sent: unknown[] = [];
+    await stubBackends(page, [
+      { url: /\/api\/v1\/accounts\/features$/, body: features },
+      { url: /\/api\/v1\/admin\/features\/crypto$/, method: 'PUT', body: { key: 'crypto', label: 'Crypto', isEnabled: false } },
+    ], { role: 'ADMIN' });
+    await page.route(/\/api\/v1\/admin\/features\/crypto$/, (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fallback();
+    });
+    await page.goto('/admin');
+    await page.getByRole('switch', { name: 'Crypto' }).uncheck();
+    await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Crypto' })).toHaveCount(0);
+    expect(sent).toEqual([{ isEnabled: false }]);
+
+    const rail = page.getByRole('complementary', { name: 'Tracking tools' });
+    await expect(rail.getByRole('link').last()).toHaveText(/Admin/);
+    await expect(rail.getByRole('button').last()).toHaveAccessibleName('Sign out');
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+    await rail.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
 });
