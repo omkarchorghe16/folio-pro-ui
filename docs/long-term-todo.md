@@ -1,15 +1,20 @@
-# Long-term to-do list
+# Pending work on the web app
 
-Things the owner has decided to do later. Nothing here is built; when one starts, move it to the docs of the screen or
-service it becomes (`docs/screens.md`, `docs/code-map.md`) and delete it from here.
+What is not done yet, as of 2026-12-19, grouped by what is needed to start it. Nothing in the first three sections is
+built; when one starts, move it to the docs of the screen or service it becomes (`docs/screens.md`, `docs/code-map.md`)
+and delete it from here. Update this file in the same commit that finishes or adds an item.
 
-## Planned for the future
+## Planned features (decided, to build later)
 
 | Item | What it means | Notes |
 |---|---|---|
+| Technical analysis | Indicators on the stock page and in the AI analysis: moving averages, RSI, MACD, support and resistance, volume trend. | Today there is only a Trend and a 52-week range column. The product copy (`docs/brand-and-content.md`) does not claim it until it exists. Needs price history from the market feed service. |
 | Default watchlist | A Settings choice of which watchlist (US or India, and which list) opens first. | Not shown on the Settings page until built. |
 | Notifications | Price alerts, a daily portfolio summary and an evening market digest, with switches on the Settings page. | Needs a real alert system and an email or push service first; today nothing sends them, so no switches are shown. |
 | Two-factor sign-in | A second step at sign in (authenticator app or one-time code). | A project of its own in folio-accounts-api and the sign in page. Biggest security addition. |
+| Forgot password, email check, email change | The usual account recovery. | Needs email sending (same dependency as notifications). |
+| Email on a new sign-in or password change; limit sessions per account | A safety net for stolen passwords. | folio-accounts-api, needs email sending. |
+| Disable an admin | Switch an admin off without deleting the account. | folio-accounts-api and the Admin accounts page. |
 
 ## Decided, not yet visible
 
@@ -17,6 +22,29 @@ service it becomes (`docs/screens.md`, `docs/code-map.md`) and delete it from he
 |---|---|
 | Delete my account | The backend is done and soft (`DELETE /api/v1/accounts/me` marks the account `DELETED`, ends every sign in, keeps the data). There is no screen for it on purpose; add one only when asked. |
 
-## Not decided yet
+## Needs the owner (content and decisions)
 
-Nothing at the moment. (Theme was decided: dark by default, light as a choice; it is built.)
+| Item | What to do |
+|---|---|
+| Company details and app store links | Fill in **Admin > Website details** (legal name, phone, email, address, Android and iOS links). Until then the About page shows no contact card and no QR codes. |
+| Real screenshots | Replace the illustration on the sign in page with a real analysis screenshot once there is a good example (`docs/brand-and-content.md`, "Images and assets"). |
+| Admin account details | Account 1 still has placeholder personal details; edit them on the Profile page. |
+| Legal text review | The Disclaimer, Privacy policy and Terms are starter text in `core/site/site-info.ts`. Have them reviewed before a public launch. |
+
+## Platform and security
+
+| Item | State |
+|---|---|
+| Anonymous calls | folio-portfolio-api still answers a call with no token as the admin (`ALLOW_ANONYMOUS=true`, kept for the iOS app). Set it to `false` when the iOS app signs in. |
+| Token check in folio-market-feed-svc | It does not check tokens; it holds no personal data, but its admin endpoints and AI prompts should be admin-only before it is public. |
+| Production environment | The dev environment is Docker Desktop Kubernetes on one Mac. No always-on cluster, shared database or domain yet. |
+| Retention | Purge old `login_activity` lines and ended sessions; keep the sign-in limiter across restarts; trust `X-Forwarded-For` only from the proxy. |
+
+## Quality
+
+| Item | State |
+|---|---|
+| Light theme on real data | The light theme was checked on empty and sample screens. Look at the stock page, sector analysis, IPO, Mutual Funds and a watchlist with rows, and tune any color in `styles/_theme.scss`. The sector chart palette is fixed for both themes. |
+| Unit tests | Several dialogs and dashboard parts have none. Coverage is about 74% of statements (the gate is in `angular.json`). |
+| `watchlists.component.ts` | About 800 lines: loading lists and market data, favorites, sorting, saving. Split it. |
+| Dashboard decimals | Money on the Dashboard is whole dollars and rupees by design; a per-share price under a dollar or a rupee would lose its meaning. Revisit if penny stocks matter. |

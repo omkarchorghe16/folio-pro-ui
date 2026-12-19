@@ -1,9 +1,9 @@
-# Folio Pro (WealthPilot)
+# Folio Pro (earlier name: WealthPilot)
 
 Angular 22 front end for a personal wealth and market-research workspace: a dark, charcoal UI (a light theme is a Settings choice) with blue
 highlights and warm-yellow accents.
 
-Every screen uses real backend data. Sign in and registration are real (folio-accounts-api, port 8083), and the portfolio service checks the token, so every person sees only their own data.
+Every screen uses real backend data. Sign in, registration, profile and Settings are real (folio-accounts-api, port 8083), and the portfolio service checks the token, so every person sees only their own data.
 Nothing on any screen is investment advice.
 
 ## Quick start
@@ -50,6 +50,8 @@ question; `docs/code-map.md` lists, for every screen, its route, files, service 
 | Running locally, Docker, Kubernetes, CI/CD | [docs/running-and-deploy.md](docs/running-and-deploy.md) |
 | Logs and finding a request | [docs/logs.md](docs/logs.md) |
 | Dashboards and metrics | [docs/monitoring.md](docs/monitoring.md) |
+| What the product says about itself | [docs/brand-and-content.md](docs/brand-and-content.md) |
+| What is still to do | [docs/long-term-todo.md](docs/long-term-todo.md) |
 | Architecture plan and decision log | [docs/architecture.md](docs/architecture.md) |
 
 ## Build
@@ -71,7 +73,7 @@ Spec files sit next to the code. The pipeline runs them on every push and pull r
 
 - Unit tests cover the main pages and their rules; several dialogs and dashboard parts have none.
 - `watchlists.component.ts` is still ~800 lines: loading lists and market data, favorites, sorting and saving.
-- Data calls are not authenticated yet (only sign in and registration are real), and ports 8090 and 3000 are open to the local network.
+- folio-portfolio-api checks the token and answers each person's own data, but still answers a call with no token as the admin (`ALLOW_ANONYMOUS=true`, kept for the iOS app); folio-market-feed-svc does not check tokens (it holds no personal data). Ports 8090 and 3000 are open to the local network.
 - No production environment yet. The dev environment is Docker Desktop Kubernetes on one Mac (deployed by the
   self-hosted runner); there is no always-on cluster, shared database or ingress host.
 

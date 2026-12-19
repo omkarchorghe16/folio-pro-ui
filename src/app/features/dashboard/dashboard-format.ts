@@ -10,22 +10,21 @@ export function currencySymbol(currency: Currency): string {
   return currency === 'INR' ? '₹' : '$';
 }
 
-/** Whole amounts without decimals, others with two; Indian digit grouping for INR. */
+/** Money on the Dashboard is always whole rupees or dollars (no paise or cents); Indian digit grouping for INR. */
 export function formatMoney(value: OptionalNumber, currency: Currency): string {
   if (value === null || value === undefined) {
     return MISSING;
   }
-  const rounded = Math.round(value * 100) / 100;
-  const digits = Number.isInteger(rounded) ? 0 : 2;
+  const rounded = Math.round(value) || 0; // `|| 0` turns -0 (a loss under half a unit) into 0, so it never shows as "-$0"
   return new Intl.NumberFormat(numberLocale(currency === 'INR'), {
-    style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits,
+    style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 0,
   }).format(rounded);
 }
 
-/** Adds + to gains; losses already carry a minus sign. */
+/** Adds + to gains; losses already carry a minus sign. A gain that rounds to zero shows as 0, without a sign. */
 export function formatSignedMoney(value: OptionalNumber, currency: Currency): string {
   const text = formatMoney(value, currency);
-  return value !== null && value !== undefined && value > 0 ? `+${text}` : text;
+  return value !== null && value !== undefined && Math.round(value) > 0 ? `+${text}` : text;
 }
 
 export function formatSignedPercent(value: OptionalNumber): string {

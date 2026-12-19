@@ -15,7 +15,8 @@ Open the one file that answers your question; do not read the whole README.
 | Why is it built this way, and what was decided? | `docs/architecture.md` (decision log in section 10) |
 | What rules must code follow? | `.github/instructions/*.instructions.md` and `.github/skills/*/SKILL.md` |
 | What is known to be missing? | `README.md` (Known gaps) |
-| What is planned for later (default watchlist, notifications, two-factor sign in)? | `docs/long-term-todo.md` |
+| What does the product say about itself (sign in page, About, store listings), and what may it claim? | `docs/brand-and-content.md` |
+| What is still to do on the web app (features, decisions, security, quality)? | `docs/long-term-todo.md` |
 
 ## Keeping them current
 

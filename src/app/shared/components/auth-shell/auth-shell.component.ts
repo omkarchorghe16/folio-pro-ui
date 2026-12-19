@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
         <div class="brand-row">
           <div class="brand-mark">W</div>
           <div>
-            <div class="brand-name">WealthPilot</div>
+            <div class="brand-name">Folio Pro</div>
             <div class="brand-subtitle">Your personal wealth cockpit</div>
           </div>
         </div>

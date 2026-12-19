@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { BRAND } from '../../core/site/site-info';
+import { AnalysisPreviewComponent } from '../../shared/components/analysis-preview/analysis-preview.component';
+import { BrandPointsComponent } from '../../shared/components/brand-points/brand-points.component';
 import { LegalLinksComponent } from '../../shared/components/legal-links/legal-links.component';
 import { Router, RouterLink } from '@angular/router';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
@@ -9,7 +12,7 @@ import { PreferencesService } from '../../core/preferences/preferences.service';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [RouterLink, LegalLinksComponent],
+  imports: [RouterLink, LegalLinksComponent, BrandPointsComponent, AnalysisPreviewComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
@@ -19,6 +22,7 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly preferences = inject(PreferencesService);
 
+  protected readonly brand = BRAND;
   readonly error = signal('');
   readonly isSigningIn = signal(false);
 

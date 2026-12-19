@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard } from './core/auth/auth.guard';
 import { featureGuard } from './core/features/feature.guard';
-import { LoginComponent } from './features/login/login.component';
 import { StocksComponent } from './features/stocks/stocks.component';
 import { AdminComponent } from './features/admin/admin.component';
 
@@ -13,7 +12,7 @@ const loadLegal = () => import('./features/about/legal-page.component').then((mo
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
-  { path: 'login', component: LoginComponent },
+  { path: 'login', loadComponent: () => import('./features/login/login.component').then((module) => module.LoginComponent) },
   {
     // Loaded on demand to keep the initial bundle within its budget (it brings Angular Forms).
     path: 'register',

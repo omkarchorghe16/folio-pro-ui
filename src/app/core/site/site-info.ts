@@ -14,11 +14,52 @@ export interface SiteInfo {
   terms: string[];
 }
 
+/** One reason to use the product: shown on the sign in page and on the About page. */
+export interface BrandPoint {
+  icon: 'ai' | 'fundamentals' | 'long-term' | 'shield';
+  title: string;
+  text: string;
+}
+
+/**
+ * What Folio Pro is for, in one place: the sign in page (left side) and the About page both read it, so the two never
+ * disagree. Keep every claim true of the app today (AI analysis, fundamentals, long-term tracking); a feature that is
+ * only planned belongs in docs/long-term-todo.md, not here.
+ */
+export const BRAND = {
+  headline: 'AI research for long-term investors.',
+  intro:
+    'Understand a stock, ETF or sector before you buy it. Folio Pro reads the fundamentals, explains them in plain words, and keeps your long-term portfolio beside the research.',
+  points: [
+    {
+      icon: 'ai',
+      title: 'AI analysis in plain words',
+      text: 'Gemini, with Groq as a backup, writes an analysis of every stock, ETF, sector, fund and coin. It is saved, so you read it once and come back to it.',
+    },
+    {
+      icon: 'fundamentals',
+      title: 'Fundamentals first',
+      text: 'Screen by P/E, ROE, debt, dividend yield, growth and margins, then read what the numbers mean for that business.',
+    },
+    {
+      icon: 'long-term',
+      title: 'Built for the long term',
+      text: 'Monthly portfolio value, sector allocation and watchlists for the US and India. No day-trading ticker, no noise.',
+    },
+    {
+      icon: 'shield',
+      title: 'A research aid, not advice',
+      text: 'Folio Pro explains and you decide. Analyses are written by AI and can be wrong, so check them against the source.',
+    },
+  ] as BrandPoint[],
+} as const;
+
 export const SITE_INFO: SiteInfo = {
   productName: 'Folio Pro',
-  tagline: 'Track your portfolio, research sectors and watch the markets in one place.',
+  tagline: 'AI research for long-term investors in stocks and ETFs, US and India.',
   about: [
-    'Folio Pro brings your portfolio, watchlists, sector research, ETFs, crypto and mutual funds together for US and India markets.',
+    'Folio Pro is a research workspace for people who invest for years, not days.',
+    'Beside the research there is a portfolio dashboard, watchlists, sector research, ETFs, crypto and mutual funds, so what you learn and what you own stay in one place.',
     'Market data comes from third-party providers; AI-written analysis is a research aid, not a recommendation.',
   ],
   disclaimer: [

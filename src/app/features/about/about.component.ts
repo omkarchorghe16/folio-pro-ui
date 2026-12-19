@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SITE_INFO, appDownloads, companyRows } from '../../core/site/site-info';
+import { BRAND, SITE_INFO, appDownloads, companyRows } from '../../core/site/site-info';
 import { SiteSettingsService } from '../../core/site/site-settings.service';
+import { AnalysisPreviewComponent } from '../../shared/components/analysis-preview/analysis-preview.component';
+import { BrandPointsComponent } from '../../shared/components/brand-points/brand-points.component';
 import { InfoLayoutComponent } from '../../shared/components/info-layout/info-layout.component';
 import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.component';
 
@@ -9,7 +11,7 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
 @Component({
   selector: 'app-about',
   standalone: true,
-  imports: [InfoLayoutComponent, QrCodeComponent, RouterLink],
+  imports: [InfoLayoutComponent, QrCodeComponent, RouterLink, BrandPointsComponent, AnalysisPreviewComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-info-layout>
@@ -21,6 +23,14 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
           </div>
         </div>
         <div class="list-grid">
+          <section class="card panel-block wide">
+            <h3>{{ brand.headline }}</h3>
+            <p>{{ brand.intro }}</p>
+            <div class="what">
+              <app-brand-points />
+              <app-analysis-preview />
+            </div>
+          </section>
           <section class="card panel-block">
             <h3>Who we are</h3>
             @for (paragraph of info.about; track paragraph) { <p>{{ paragraph }}</p> }
@@ -55,6 +65,9 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
     `
       .panel-block { padding: 22px; color: var(--muted); }
       .panel-block h3 { margin: 0 0 12px; color: var(--c-dedee6); }
+      .wide { grid-column: 1 / -1; }
+      .what { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+      @media (max-width: 800px) { .what { grid-template-columns: 1fr; } }
       .company { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
       .company dt { color: var(--c-a6a6af); }
       .company dd { margin: 0; color: var(--c-dedee6); overflow-wrap: anywhere; }
@@ -66,6 +79,7 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
 export class AboutComponent implements OnInit {
   private readonly site = inject(SiteSettingsService);
   protected readonly info = SITE_INFO;
+  protected readonly brand = BRAND;
   protected readonly rows = computed(() => companyRows(this.site.settings()));
   protected readonly downloads = computed(() => appDownloads(this.site.settings()));
 

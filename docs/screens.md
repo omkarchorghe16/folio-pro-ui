@@ -2,9 +2,9 @@
 
 | Route | Screen | Data |
 |---|---|---|
-| `/login` | Sign in with email and password; the admin signs in with the name `admin` (no `@`). Signed-out visitors of any other screen land here. | folio-accounts-api (8083) |
+| `/login` | Sign in with email and password; the admin signs in with the name `admin` (no `@`). The left side tells what Folio Pro is for (headline, intro, four points and an illustration of an AI analysis card, from `BRAND` in `core/site/site-info.ts`; the illustration is hidden on a phone). Signed-out visitors of any other screen land here. | folio-accounts-api (8083) |
 | `/register` | Registration: about you, where you live, work and money (optional), risk and goals (optional), investment focus (at least one industry). Lists come from the service; its field messages show beside the fields. | folio-accounts-api (8083) |
-| `/dashboard` | Dashboard: summary cards and Portfolio allocation | live: folio-portfolio-api (monthly entries) |
+| `/dashboard` | Dashboard: summary cards and Portfolio allocation; every dollar and rupee amount is shown in whole units (no cents or paise), percentages keep their decimals | live: folio-portfolio-api (monthly entries) |
 | `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/stocks` | **Stock screener**: market (US or India), drop-down filters (sector, industry, market cap, P/E, ROE, debt ratio, dividend yield, revenue growth, net profit margin) and a search box; Gemini or Groq lists the stocks that fit | live: saved and new AI lists from folio-market-feed-svc (`/api/screener`); sectors and industries from the sector catalog |
 | `/stock/{us\|india}/{symbol}` | **Stock analysis** of one stock, opened from the search box in the top bar | live: saved market values, your watchlists and the saved or new Gemini and Groq analysis |
