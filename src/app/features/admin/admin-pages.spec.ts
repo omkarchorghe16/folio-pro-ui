@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { AdminActivityPageComponent } from './admin-activity-page.component';
 import { AdminAccessPageComponent } from './admin-access-page.component';
 import { AdminAdminsPageComponent } from './admin-admins-page.component';
+import { AdminSitePageComponent } from './admin-site-page.component';
 import { AdminLogsPageComponent } from './admin-logs-page.component';
 import { AdminComponent } from './admin.component';
 
@@ -48,10 +49,17 @@ describe('Admin sub pages', () => {
     expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
   });
 
+  it('the Website details page has the form and a link back', () => {
+    const page = render(AdminSitePageComponent);
+    expect(page.querySelector('h1')!.textContent).toBe('Website details');
+    expect(page.querySelectorAll('form.site-form input, form.site-form textarea').length).toBe(8);
+    expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
+  });
+
   it('the Admin page links to the sub pages instead of holding them', () => {
     const page = render(AdminComponent);
     const hrefs = [...page.querySelectorAll('a.page-link')].map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/admin/admins', '/admin/activity', '/admin/logs', '/admin/access']);
+    expect(hrefs).toEqual(['/admin/admins', '/admin/activity', '/admin/logs', '/admin/access', '/admin/site']);
     expect(page.querySelector('section[aria-labelledby="group-logs"]')).toBeNull();
     expect(page.querySelector('app-admin-access')).toBeNull();
     expect(page.querySelector('form.add-admin')).toBeNull();

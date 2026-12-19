@@ -1,24 +1,14 @@
-/**
- * Static website details shown on the About and Disclaimer pages and in the footer. They are not in a database on
- * purpose: they change rarely and need a release anyway. Edit this file; an empty value is simply not shown.
- * QR codes: put the image in `public/site/` (for example `public/site/qr-android.png`) and set `qrImage` to
- * `site/qr-android.png`.
- */
-export interface AppDownload {
-  /** Store name shown to the visitor. */
-  store: string;
-  /** Store page address; empty until the app is published. */
-  url: string;
-  /** Path of the QR image below `public/`, or empty. */
-  qrImage: string;
-}
+import { SiteSettings } from './site-settings.service';
 
+/**
+ * Static website text shown on the About, Disclaimer, Privacy and Terms pages and in the footer. It is not in a database
+ * on purpose: it changes rarely and wants a review. The company contact details and the app store links are different:
+ * the admin edits them on the Admin > Website details page (folio-accounts-api), so they are not here.
+ */
 export interface SiteInfo {
   productName: string;
   tagline: string;
   about: string[];
-  company: { legalName: string; phone: string; email: string; address: string; website: string; registration: string };
-  apps: { android: AppDownload; ios: AppDownload };
   disclaimer: string[];
   privacy: string[];
   terms: string[];
@@ -31,11 +21,6 @@ export const SITE_INFO: SiteInfo = {
     'Folio Pro brings your portfolio, watchlists, sector research, ETFs, crypto and mutual funds together for US and India markets.',
     'Market data comes from third-party providers; AI-written analysis is a research aid, not a recommendation.',
   ],
-  company: { legalName: '', phone: '', email: '', address: '', website: '', registration: '' },
-  apps: {
-    android: { store: 'Google Play', url: '', qrImage: '' },
-    ios: { store: 'App Store', url: '', qrImage: '' },
-  },
   disclaimer: [
     'Folio Pro is for information and research only. It is not investment, tax or legal advice, and it does not recommend buying or selling any security, fund or crypto asset.',
     'Prices and company data come from third-party providers and may be delayed, incomplete or wrong. AI analyses are estimates written by a model and can contain mistakes; check them against the source before acting.',
@@ -66,14 +51,21 @@ export const LEGAL_PAGES: { key: LegalKey; path: string; title: string; text: (i
 ];
 
 /** The company details that have a value, as label and text pairs, in display order. */
-export function companyRows(info: SiteInfo): { label: string; value: string }[] {
-  const c = info.company;
+export function companyRows(settings: SiteSettings): { label: string; value: string }[] {
   return [
-    { label: 'Company', value: c.legalName },
-    { label: 'Registration', value: c.registration },
-    { label: 'Phone', value: c.phone },
-    { label: 'Email', value: c.email },
-    { label: 'Address', value: c.address },
-    { label: 'Website', value: c.website },
+    { label: 'Company', value: settings.legalName },
+    { label: 'Registration', value: settings.registration },
+    { label: 'Phone', value: settings.phone },
+    { label: 'Email', value: settings.email },
+    { label: 'Address', value: settings.address },
+    { label: 'Website', value: settings.website },
   ].filter((row) => row.value.trim() !== '');
+}
+
+/** The app downloads that have a store link, in display order. */
+export function appDownloads(settings: SiteSettings): { store: string; url: string }[] {
+  return [
+    { store: 'Google Play', url: settings.androidUrl },
+    { store: 'App Store', url: settings.iosUrl },
+  ].filter((app) => app.url.trim() !== '');
 }

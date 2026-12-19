@@ -48,6 +48,10 @@ server {
         set $accounts_api "${ACCOUNTS_API_URL}";
         proxy_pass $accounts_api;
     }
+    location ^~ /api/v1/site {
+        set $accounts_api "${ACCOUNTS_API_URL}";
+        proxy_pass $accounts_api;
+    }
     location ^~ /api/v1/admin/ {
         set $accounts_api "${ACCOUNTS_API_URL}";
         proxy_pass $accounts_api;

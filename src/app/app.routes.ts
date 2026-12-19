@@ -118,6 +118,12 @@ export const routes: Routes = [
         canActivate: [adminGuard],
       },
       {
+        path: 'admin/site',
+        loadComponent: () => import('./features/admin/admin-site-page.component').then((module) => module.AdminSitePageComponent),
+        title: 'Website details',
+        canActivate: [adminGuard],
+      },
+      {
         path: 'admin/access',
         loadComponent: () => import('./features/admin/admin-access-page.component').then((module) => module.AdminAccessPageComponent),
         title: 'Page access by role',

@@ -1,12 +1,21 @@
-import { LEGAL_PAGES, SITE_INFO, SiteInfo, companyRows } from './site-info';
+import { LEGAL_PAGES, SITE_INFO, appDownloads, companyRows } from './site-info';
+import { EMPTY_SITE_SETTINGS } from './site-settings.service';
 
 describe('companyRows', () => {
   it('skips empty values and keeps the display order', () => {
-    const info: SiteInfo = { ...SITE_INFO, company: { ...SITE_INFO.company, legalName: 'Acme', phone: ' ', email: 'a@b.c' } };
-    expect(companyRows(info)).toEqual([
+    const settings = { ...EMPTY_SITE_SETTINGS, legalName: 'Acme', phone: ' ', email: 'a@b.c' };
+    expect(companyRows(settings)).toEqual([
       { label: 'Company', value: 'Acme' },
       { label: 'Email', value: 'a@b.c' },
     ]);
+  });
+});
+
+describe('appDownloads', () => {
+  it('lists only the stores that have a link', () => {
+    expect(appDownloads(EMPTY_SITE_SETTINGS)).toEqual([]);
+    expect(appDownloads({ ...EMPTY_SITE_SETTINGS, iosUrl: 'https://apps.apple.com/app/x' }))
+      .toEqual([{ store: 'App Store', url: 'https://apps.apple.com/app/x' }]);
   });
 });
 

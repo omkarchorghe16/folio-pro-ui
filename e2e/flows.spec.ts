@@ -282,9 +282,9 @@ test.describe('flows', () => {
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /^Admin/ })).toHaveCount(0);
-    // The side menu keeps Dashboard, Portfolio, Sectors, Screener, Crypto and Settings, each linking to its page, with no list shortcuts.
+    // The side menu keeps Dashboard, Portfolio, Sectors, Screener and Settings, each linking to its page, with no list shortcuts.
     const rail = page.getByRole('complementary', { name: 'Tracking tools' });
-    await expect(rail.getByRole('link')).toHaveText([/Dashboard/, /Portfolio/, /Sectors/, /Screener/, /Crypto/, /Settings/]);
+    await expect(rail.getByRole('link')).toHaveText([/Dashboard/, /Portfolio/, /Sectors/, /Screener/, /Settings/]);
     await expect(rail.getByRole('link', { name: /Screener/ })).toHaveAttribute('href', '/stocks');
 
     // The admin sees the page and the list, and adding one posts the form.

@@ -1,14 +1,16 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SITE_INFO, companyRows } from '../../core/site/site-info';
+import { SITE_INFO, appDownloads, companyRows } from '../../core/site/site-info';
+import { SiteSettingsService } from '../../core/site/site-settings.service';
 import { InfoLayoutComponent } from '../../shared/components/info-layout/info-layout.component';
 import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.component';
 
-/** About page: product text, company contact details and app downloads, all from `SITE_INFO`. */
+/** About page: product text from `SITE_INFO`, company details and app downloads as the admin saved them. */
 @Component({
   selector: 'app-about',
   standalone: true,
   imports: [InfoLayoutComponent, QrCodeComponent, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-info-layout>
       <div class="page-shell">
@@ -24,25 +26,22 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
             @for (paragraph of info.about; track paragraph) { <p>{{ paragraph }}</p> }
             <p><a routerLink="/disclaimer">Disclaimer</a> · <a routerLink="/privacy">Privacy policy</a> · <a routerLink="/terms">Terms of use</a></p>
           </section>
-          @if (rows.length > 0) {
+          @if (rows().length > 0) {
             <section class="card panel-block">
-              <h3>Company</h3>
+              <h3>Contact</h3>
               <dl class="company">
-                @for (row of rows; track row.label) { <dt>{{ row.label }}</dt><dd>{{ row.value }}</dd> }
+                @for (row of rows(); track row.label) { <dt>{{ row.label }}</dt><dd>{{ row.value }}</dd> }
               </dl>
             </section>
           }
-          @if (downloads.length > 0) {
+          @if (downloads().length > 0) {
             <section class="card panel-block">
               <h3>Get the app</h3>
               <div class="downloads">
-                @for (app of downloads; track app.store) {
+                @for (app of downloads(); track app.store) {
                   <figure>
-                    @if (app.qrImage) { <img [src]="app.qrImage" width="140" height="140" [alt]="'QR code for ' + app.store" /> }
-                    @else if (app.url) { <app-qr-code [value]="app.url" [label]="'QR code for ' + app.store" /> }
-                    <figcaption>
-                      @if (app.url) { <a [href]="app.url" target="_blank" rel="noopener noreferrer">{{ app.store }}</a> } @else { {{ app.store }} }
-                    </figcaption>
+                    <app-qr-code [value]="app.url" [label]="'QR code for ' + app.store" />
+                    <figcaption><a [href]="app.url" target="_blank" rel="noopener noreferrer">{{ app.store }}</a></figcaption>
                   </figure>
                 }
               </div>
@@ -61,12 +60,16 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
       .company dd { margin: 0; color: #dedee6; overflow-wrap: anywhere; }
       .downloads { display: flex; flex-wrap: wrap; gap: 24px; }
       figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
-      img { background: #fff; padding: 6px; border-radius: 8px; }
     `,
   ],
 })
-export class AboutComponent {
+export class AboutComponent implements OnInit {
+  private readonly site = inject(SiteSettingsService);
   protected readonly info = SITE_INFO;
-  protected readonly rows = companyRows(SITE_INFO);
-  protected readonly downloads = [SITE_INFO.apps.android, SITE_INFO.apps.ios].filter((app) => app.url || app.qrImage);
+  protected readonly rows = computed(() => companyRows(this.site.settings()));
+  protected readonly downloads = computed(() => appDownloads(this.site.settings()));
+
+  ngOnInit(): void {
+    this.site.ensureLoaded().subscribe();
+  }
 }

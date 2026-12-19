@@ -60,7 +60,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   the same save queue as favorite ETFs.
   Clicking a type shows `EtfTypeAnalysisComponent` (`EtfTypeAnalysisService`, `/api/etf-types/{us|india}/analysis` on 8082,
   also listed in `proxy.conf.json`), built like `IpoAnalysisComponent`; `selectedTypeId` and `selectedId` replace each other.
-- Crypto page (`features/crypto`, `CryptoCatalogService`, `/api/v1/crypto-catalog` on 8081): US only, so there is no market
+- Crypto page (`features/crypto`, `CryptoCatalogService`, `/api/v1/crypto-catalog` on 8081): US only, every account gets a copy of the owner's starting list the first time it opens the page empty (`CryptoStarterCatalog` in folio-portfolio-api, once per account), so there is no market
   switch. It reuses the Sectors page layout and styles (`sectors-page crypto-page`); `CryptoCatalogStore` holds the catalog
   and saves, `RowReorder` moves rows and its helpers are in `crypto-view.ts`. Unlike the ETF page, groups, coins, their order and the stars all
   belong to the user (`user_id` on `crypto_categories` and `crypto_coins`); there is no import or export on purpose, only
@@ -132,7 +132,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - The dashboard, the Portfolio page, the Sectors page and the US and India watchlist pages use real backend data. All other screens use mock data from
   `core/portfolio/wealth.service.ts`.
 
-- Website details (About, Disclaimer, Privacy, Terms, company contact, store links and QR codes) are static in `core/site/site-info.ts`, not in a database; those pages are open without sign in (routes outside `authGuard`) and use `InfoLayoutComponent`. Empty values are hidden. The legal text is the owner's to review.
+- Website pages (About, Disclaimer, Privacy, Terms) are open without sign in (routes outside `authGuard`, `InfoLayoutComponent`). Their text is static in `core/site/site-info.ts` and is the owner's to review. The company contact and the Android and iOS store links are in folio-accounts-api (`site_settings`, `SiteSettingsService`, `GET /api/v1/site` open, `PUT /api/v1/admin/site` admin) and edited on `/admin/site`; empty values are hidden, and a store link is drawn as a QR code in the browser (`QrCodeComponent`).
 
 ## Containers
 
