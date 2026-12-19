@@ -8,6 +8,25 @@ export interface Stub {
   status?: number;
 }
 
+/** The lists of the registration form, in the shape folio-accounts-api answers with. */
+export const REGISTRATION_OPTIONS = {
+  professions: [{ id: 1, name: 'Software engineer' }, { id: 2, name: 'Teacher or professor' }],
+  countries: [
+    { code: 'US', name: 'United States', currencyCode: 'USD', states: [{ code: 'CA', name: 'California' }, { code: 'NY', name: 'New York' }] },
+    { code: 'GB', name: 'United Kingdom', currencyCode: 'GBP', states: [] },
+  ],
+  sectors: [
+    { id: 1, name: 'Technology', industries: [{ id: 11, name: 'Software' }, { id: 12, name: 'Semiconductors' }] },
+    { id: 2, name: 'Healthcare', industries: [{ id: 21, name: 'Biotechnology' }] },
+  ],
+};
+
+/** A sign in answer of folio-accounts-api. */
+export const SIGN_IN_ANSWER = {
+  accessToken: 'test-access-token', refreshToken: 'test-refresh-token', tokenType: 'Bearer', expiresInSeconds: 900,
+  role: 'USER', accountId: 7,
+};
+
 /** Empty but correctly shaped answers for calls whose page reads fields from an object; every other call gets []. */
 export const SHAPED_ANSWERS: Stub[] = [
   { url: /\/portfolio-entries\/\w+\/summary/, body: { userId: 1, country: 'US', currency: 'USD', totals: null, assets: [], history: [] } },
@@ -17,13 +36,23 @@ export const SHAPED_ANSWERS: Stub[] = [
   { url: /\/api\/mutual-funds\/funds(\?|$)/, body: { funds: [], page: 0, size: 0, total: 0 } },
   { url: /\/api\/market\/(us|india)$/, method: 'POST', body: { rows: [], refreshing: [] } },
   { url: /\/api\/screener\/saved$/, method: 'POST', body: [] },
+  { url: /\/api\/v1\/registration\/options$/, body: REGISTRATION_OPTIONS },
+  { url: /\/api\/v1\/auth\/(login|admin\/login|refresh)$/, method: 'POST', body: SIGN_IN_ANSWER },
+  { url: /\/api\/v1\/registration$/, method: 'POST', status: 201, body: { id: 7, firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com' } },
 ];
 
 /**
  * Answers every backend call (any host) so nothing needs a running service. A flow passes `stubs` for the data it
  * clicks through; they win over SHAPED_ANSWERS, and anything else gets [] for a read and {} for a change.
  */
-export async function stubBackends(page: Page, stubs: Stub[] = []): Promise<void> {
+export async function stubBackends(page: Page, stubs: Stub[] = [], options: { signedIn?: boolean } = {}): Promise<void> {
+  if (options.signedIn !== false) {
+    // The screens need a signed-in person; this is the session the sign in page would have saved.
+    await page.addInitScript(() => sessionStorage.setItem('folio-session', JSON.stringify({
+      accessToken: 'test-access-token', refreshToken: 'test-refresh-token', role: 'USER', accountId: 7,
+      expiresAt: Date.now() + 3_600_000,
+    })));
+  }
   await page.route(/\/(api|v3|actuator)\//, (route) => {
     const request = route.request();
     const found = [...stubs, ...SHAPED_ANSWERS].find((stub) =>

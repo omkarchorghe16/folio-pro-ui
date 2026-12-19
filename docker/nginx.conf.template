@@ -4,6 +4,7 @@
 # The nginx image fills in ${...} from the environment at startup:
 #   PORTFOLIO_API_URL  folio-portfolio-api base URL (no trailing slash)
 #   MARKET_FEED_URL    folio-market-feed-svc base URL (no trailing slash)
+#   ACCOUNTS_API_URL   folio-accounts-api base URL (no trailing slash)
 #   NGINX_LOCAL_RESOLVERS  set by the image from /etc/resolv.conf (NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1)
 # Backend names are resolved per request, so nginx starts before the backends and follows a restarted container.
 # On Kubernetes, use fully qualified service names: nginx's resolver does not apply resolv.conf search domains.
@@ -33,7 +34,26 @@ server {
         return 200 "ok\n";
     }
 
-    # folio-portfolio-api: every /api/v1 path.
+    # folio-accounts-api: registration, sign in, the signed-in account and the admin lists. These prefixes are longer
+    # than /api/v1/, so they win over the rule below.
+    location ^~ /api/v1/auth/ {
+        set $accounts_api "${ACCOUNTS_API_URL}";
+        proxy_pass $accounts_api;
+    }
+    location ^~ /api/v1/registration {
+        set $accounts_api "${ACCOUNTS_API_URL}";
+        proxy_pass $accounts_api;
+    }
+    location ^~ /api/v1/accounts/ {
+        set $accounts_api "${ACCOUNTS_API_URL}";
+        proxy_pass $accounts_api;
+    }
+    location ^~ /api/v1/admin/ {
+        set $accounts_api "${ACCOUNTS_API_URL}";
+        proxy_pass $accounts_api;
+    }
+
+    # folio-portfolio-api: every other /api/v1 path.
     location ^~ /api/v1/ {
         set $portfolio_api "${PORTFOLIO_API_URL}";
         proxy_pass $portfolio_api;

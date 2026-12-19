@@ -1,10 +1,13 @@
 /**
  * Environment for the Docker image (`ng build --configuration production,container`), used by Docker Compose and
- * Kubernetes. The image's nginx serves the app and forwards /api/v1 (and folio-portfolio-api's Swagger UI) to
- * folio-portfolio-api and every other /api path to folio-market-feed-svc, so all data calls use the page's origin.
+ * Kubernetes. The image's nginx serves the app and forwards /api/v1/auth, registration, accounts and admin to
+ * folio-accounts-api, every other /api/v1 path (and folio-portfolio-api's Swagger UI) to folio-portfolio-api and every
+ * other /api path to folio-market-feed-svc, so all data calls use the page's origin.
  */
 export const environment = {
   apiBaseUrl: '',
+  // folio-accounts-api paths (/api/v1/auth, registration, accounts, admin) also go through nginx.
+  accountsBaseUrl: '',
   // SectorsService (/api/sectors, /api/stocks) also goes through nginx.
   marketFeedBaseUrl: '',
   // Only for the folio-market-feed-svc Swagger link on the Admin page. Compose publishes the service on this port;

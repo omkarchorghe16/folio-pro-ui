@@ -1,7 +1,7 @@
-# Runs all of Folio Pro in Docker: this UI (nginx on http://localhost:8080) plus both backends.
+# Runs all of Folio Pro in Docker: this UI (nginx on http://localhost:8080) plus the three backends.
 # The backends come from their own compose files in the sibling repositories, with their own .env files, so
-# ../folio-portfolio-api/.env and ../folio-market-feed-svc/.env must exist (copy each .env.example).
-# PostgreSQL is not started here: both backends use the folio_pro database on the Mac host.
+# ../folio-portfolio-api/.env, ../folio-market-feed-svc/.env and ../folio-accounts-api/.env must exist (copy each .env.example).
+# PostgreSQL is not started here: the backends use the folio_pro database on the Mac host.
 #
 #   docker compose up --build -d
 #   docker compose ps
@@ -12,6 +12,7 @@ name: folio-pro
 include:
   - ../folio-portfolio-api/compose.yaml     # service folio-pro-api, http://localhost:8081
   - ../folio-market-feed-svc/compose.yaml   # service news-scheduler, http://localhost:8082
+  - ../folio-accounts-api/compose.yaml      # service folio-accounts-api, http://localhost:8083
 
 services:
   folio-pro-ui:
@@ -23,8 +24,10 @@ services:
     depends_on:
       - folio-pro-api
       - news-scheduler
+      - folio-accounts-api
     ports:
       - "127.0.0.1:8080:80"
     environment:
       PORTFOLIO_API_URL: http://folio-pro-api:8081
       MARKET_FEED_URL: http://news-scheduler:8082
+      ACCOUNTS_API_URL: http://folio-accounts-api:8083

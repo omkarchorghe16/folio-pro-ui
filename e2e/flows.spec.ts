@@ -166,4 +166,104 @@ test.describe('flows', () => {
     await page.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
   });
+
+  test('a signed-out visitor is sent to sign in, and signing in opens the dashboard', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [], { signedIn: false });
+    await page.goto('/portfolio');
+    await expect(page).toHaveURL(/\/login$/);
+
+    await page.getByLabel('Email').fill('asha@example.com');
+    await page.getByLabel('Password').fill('Sunrise2026');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/login$/);
+    expect(errors).toEqual([]);
+  });
+
+  test('a wrong password shows the service\'s message and stays on the page', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [{
+      url: /\/api\/v1\/auth\/login$/, method: 'POST', status: 401,
+      body: { status: 401, message: 'Email or password is not correct', details: {} },
+    }], { signedIn: false });
+    await page.goto('/login');
+
+    await page.getByLabel('Email').fill('asha@example.com');
+    await page.getByLabel('Password').fill('wrong');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    await expect(page.getByRole('alert')).toContainText('Email or password is not correct');
+    await expect(page).toHaveURL(/\/login$/);
+    // The failed request is a normal answer, so the only console message is the browser's note about the 401.
+    expect(errors.filter((error) => !error.includes('401'))).toEqual([]);
+  });
+
+  test('registering: required answers are checked, then the account is created', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const sent: unknown[] = [];
+    await stubBackends(page, [], { signedIn: false });
+    // Registered after the stubs, so it sees the request first and passes it on.
+    await page.route(/\/api\/v1\/registration$/, (route) => {
+      if (route.request().method() === 'POST') {
+        sent.push(route.request().postDataJSON());
+      }
+      return route.fallback();
+    });
+    await page.goto('/login');
+    await page.getByRole('link', { name: 'Create an account' }).click();
+    await expect(page).toHaveURL(/\/register$/);
+
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'This is required' }).first()).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Pick at least one industry' })).toBeVisible();
+    expect(sent).toEqual([]);
+
+    await page.getByLabel('First name').fill('Asha');
+    await page.getByLabel('Last name').fill('Rao');
+    await page.getByLabel('Email').fill('asha@example.com');
+    await page.getByLabel(/^Password \*/).fill('Sunrise2026');
+    await page.getByLabel('Confirm password').fill('Sunrise2026');
+    await page.getByLabel('Date of birth').fill('1990-05-17');
+    await page.getByLabel('Country').selectOption('US');
+    await expect(page.getByLabel(/^State \*/)).toBeVisible();
+    await page.getByLabel(/^State \*/).selectOption('CA');
+    await page.getByRole('button', { name: 'Software', exact: true }).click();
+    await page.getByRole('button', { name: 'Biotechnology' }).click();
+    await page.getByRole('button', { name: 'Create account' }).click();
+
+    await expect(page.getByRole('heading', { name: 'You are registered' })).toBeVisible();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      firstName: 'Asha', email: 'asha@example.com', countryCode: 'US', stateCode: 'CA', industryIds: [11, 21],
+      professionId: null, riskTolerance: null, annualIncome: null,
+    });
+    expect(errors).toEqual([]);
+  });
+
+  test('registering with an email that is taken marks the email field', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [{
+      url: /\/api\/v1\/registration$/, method: 'POST', status: 409,
+      body: { status: 409, message: 'An account with this email already exists', details: { email: 'An account with this email already exists' } },
+    }], { signedIn: false });
+    await page.goto('/register');
+    await page.getByLabel('First name').fill('Asha');
+    await page.getByLabel('Last name').fill('Rao');
+    await page.getByLabel('Email').fill('asha@example.com');
+    await page.getByLabel(/^Password \*/).fill('Sunrise2026');
+    await page.getByLabel('Confirm password').fill('Sunrise2026');
+    await page.getByLabel('Date of birth').fill('1990-05-17');
+    await page.getByLabel('Country').selectOption('GB');
+    await page.getByRole('button', { name: 'Software', exact: true }).click();
+    await page.getByRole('button', { name: 'Create account' }).click();
+
+    await expect(page.getByText('An account with this email already exists').first()).toBeVisible();
+    await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+    expect(errors.filter((error) => !error.includes('409'))).toEqual([]);
+  });
 });

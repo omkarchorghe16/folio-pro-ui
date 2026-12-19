@@ -1,14 +1,15 @@
 # Code map
 
 Where to look for each screen. Paths are under `src/app/`. **8081** is folio-portfolio-api, **8082** is
-folio-market-feed-svc. Keep this file in step with `app.routes.ts` and the services: when a route, service or endpoint
+folio-market-feed-svc, **8083** is folio-accounts-api. Keep this file in step with `app.routes.ts` and the services: when a route, service or endpoint
 is added, moved or removed, change its row here in the same commit.
 
 ## Screens
 
 | Route | Page and parts (`features/`) | Services (`core/`) | Endpoints |
 |---|---|---|---|
-| `/login`, `/register` | `login/`, `register/` | none | none (prototype) |
+| `/login` | `login/` | `auth/auth.service`, `auth/accounts-error` | 8083 `/api/v1/auth/login`, `/auth/admin/login`, `/auth/refresh`, `/auth/logout` |
+| `/register` | `register/` (loaded on demand) | `auth/registration.service`, `auth/accounts-error` | 8083 `/api/v1/registration/options`, `/api/v1/registration` |
 | `/dashboard` | `dashboard/` (`dashboard.component`, `portfolio-entry-dialog`, `stock-holdings-panel`, `sector-allocation*`, `holding-calculations.ts`, `portfolio-entry-rows.ts`, `portfolio-store.ts`, `portfolio-valuation.ts`, `holding-states.service.ts`) | `portfolio/portfolio-entries`, `portfolio/portfolio-value-sources`, `portfolio/stock-holdings`, `portfolio/holding-prices` | 8081 `/api/v1/users/{id}/…`; prices from 8082 `/api/market/{us\|india}` |
 | `/portfolio` | `portfolio/` | same as the dashboard | same as the dashboard |
 | `/stock/:market/:symbol` | `stock-page/` | `watchlists/stock-analysis`, `market/us-market`, `market/india-market`, `market/us-symbols`, `market/nse-symbols` | 8082 `/api/stocks/{market}/…`, `/api/market/…`, `/api/us/nasdaq/symbols`, `/api/india/nse/symbols` |
@@ -33,7 +34,8 @@ is added, moved or removed, change its row here in the same commit.
 | Hiding amounts (Dashboard, Portfolio) | `shared/state/amount-privacy.ts`, `shared/components/privacy-toggle` |
 | The + beside a ticker (add to a watchlist) | `shared/components/add-to-watchlist`, `core/watchlists/watchlist-additions.service.ts` (`watchlists/watchlist-additions`), `watchlists/watchlists` (8081 `/api/v1/watchlists/{us\|india}/{id}/items`) |
 | Prompt text helpers | `shared/utils/prompt-text.ts` |
-| HTTP error text | `core/http/api-error.ts` |
+| HTTP error text | `core/http/api-error.ts` (8081), `core/auth/accounts-error.ts` (8083) |
+| Sign in session, route guard, token on calls | `core/auth/auth.service.ts`, `auth.guard.ts` (on every route except `/login`, `/register`), `auth.interceptor.ts` (adds the token to 8083 `/accounts` and `/admin` calls only) |
 | Dev proxy paths for 8082 | `proxy.conf.json` (repository root); nginx for images: `docker/nginx.conf.template` |
 | Base URLs and the user id | `src/environments/` |
 

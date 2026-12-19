@@ -3,7 +3,7 @@
 ```text
 src/
   main.ts                 bootstrap: zone change detection, HttpClient, router
-  environments/           apiBaseUrl (8081) and currentUserId (1); environment.container.ts for the image
+  environments/           apiBaseUrl (8081), accountsBaseUrl (8083) and currentUserId (1); environment.container.ts for the image
   app/
     app.routes.ts         routes, including /watchlists/us and /watchlists/india
     core/                 typed services (all HTTP) and their models, one folder per area:

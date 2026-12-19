@@ -26,6 +26,8 @@ spec:
               value: http://folio-pro-api.dev.svc.cluster.local
             - name: MARKET_FEED_URL
               value: http://folio-market-feed-svc.dev.svc.cluster.local
+            - name: ACCOUNTS_API_URL
+              value: http://folio-accounts-api.dev.svc.cluster.local
           readinessProbe:
             httpGet:
               path: /healthz

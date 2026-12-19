@@ -1,5 +1,7 @@
 export const environment = {
   apiBaseUrl: 'http://localhost:8081',
+  // folio-accounts-api: registration, sign in and the admin lists (CORS allows http://localhost:4200).
+  accountsBaseUrl: 'http://localhost:8083',
   // Most folio-market-feed-svc data calls go through the dev proxy (relative /api/... paths). SectorsService calls
   // /api/sectors and /api/stocks on this host directly (CORS).
   marketFeedBaseUrl: 'http://localhost:8082',

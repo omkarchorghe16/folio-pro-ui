@@ -1,0 +1,68 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router, provideRouter } from '@angular/router';
+import { Observable, of, throwError } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { AuthSession } from '../../core/auth/auth.models';
+import { LoginComponent } from './login.component';
+
+function session(role: 'USER' | 'ADMIN'): AuthSession {
+  return { accessToken: 'a', refreshToken: null, role, accountId: null, expiresAt: Date.now() + 1000 };
+}
+
+describe('LoginComponent', () => {
+  let fixture: ComponentFixture<LoginComponent>;
+  let login: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.spyOn>;
+
+  function setUp(answer: Observable<AuthSession>): HTMLElement {
+    login = vi.fn().mockReturnValue(answer);
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [provideRouter([]), { provide: AuthService, useValue: { login } }],
+    });
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function submit(root: HTMLElement, identifier: string, password: string): void {
+    (root.querySelector('#identifier') as HTMLInputElement).value = identifier;
+    (root.querySelector('#password') as HTMLInputElement).value = password;
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+  }
+
+  it('asks for both answers before calling the service', () => {
+    const root = setUp(of(session('USER')));
+    submit(root, 'asha@example.com', '');
+    expect(login).not.toHaveBeenCalled();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('Enter your email and password');
+  });
+
+  it('opens the dashboard after a person signs in', () => {
+    const root = setUp(of(session('USER')));
+    submit(root, 'asha@example.com', 'pw');
+    expect(login).toHaveBeenCalledWith('asha@example.com', 'pw');
+    expect(navigate).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('opens Admin after the admin signs in', () => {
+    const root = setUp(of(session('ADMIN')));
+    submit(root, 'admin', 'pw');
+    expect(navigate).toHaveBeenCalledWith('/admin');
+  });
+
+  it('shows the service message when sign in is refused', () => {
+    const root = setUp(throwError(() => new HttpErrorResponse({ status: 401, error: { message: 'Email or password is not correct' } })));
+    submit(root, 'asha@example.com', 'bad');
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('Email or password is not correct');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('links to the registration page', () => {
+    const root = setUp(of(session('USER')));
+    expect(root.querySelector('a[href="/register"]')).not.toBeNull();
+  });
+});

@@ -2,7 +2,8 @@
 
 | Route | Screen | Data |
 |---|---|---|
-| `/login`, `/register` | Sign-in / sign-up prototype | none (not connected) |
+| `/login` | Sign in with email and password; the admin signs in with the name `admin` (no `@`). Signed-out visitors of any other screen land here. | folio-accounts-api (8083) |
+| `/register` | Registration: about you, where you live, work and money (optional), risk and goals (optional), investment focus (at least one industry). Lists come from the service; its field messages show beside the fields. | folio-accounts-api (8083) |
 | `/dashboard` | Dashboard: summary cards and Portfolio allocation | live: folio-portfolio-api (monthly entries) |
 | `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/stocks` | **Stock screener**: market (US or India), drop-down filters (sector, industry, market cap, P/E, ROE, debt ratio, dividend yield, revenue growth, net profit margin) and a search box; Gemini or Groq lists the stocks that fit | live: saved and new AI lists from folio-market-feed-svc (`/api/screener`); sectors and industries from the sector catalog |
@@ -41,8 +42,8 @@ the save is done)
 or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the
 service runs from its sources, to `src/main/resources/research/prompts/*-prompt.txt`; the database wins. In Docker and
 Kubernetes only the database is written. Delete removes the saved prompt and puts the file's earlier text back. A change
-applies to new analyses; saved ones change with **Fetch new**. There is no login, so anyone who reaches the app can edit
-the prompts. **Logs (Grafana)** opens the [dev logs](logs.md) in a new tab:
+applies to new analyses; saved ones change with **Fetch new**. Signing in is required, but every signed-in person (not only the admin) can edit
+the prompts until the services check tokens (phase 3 of folio-accounts-api `docs/plan.md`). **Logs (Grafana)** opens the [dev logs](logs.md) in a new tab:
 for all apps the whole dashboard, **Errors only**, **Warnings only**, **Normal logs (all lines)**, errors of the last 24
 hours and the last 7 days; the same links for each app (`folio-pro-ui`, `folio-pro-api`, `folio-market-feed-svc`); a
 **Search logs** box for a request ID (`X-Request-ID`) or any text; and the terminal commands (`folio-pro.sh logs …`,

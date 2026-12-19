@@ -25,9 +25,20 @@ test.describe('smoke', () => {
   test.beforeEach(async ({ page }) => stubBackends(page));
 
   test('the sign-in page opens', async ({ page }) => {
+    await stubBackends(page, [], { signedIn: false });
     const errors = collectScriptErrors(page);
     await page.goto('/login');
     await expect(page.locator('form')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('the registration page opens with its lists', async ({ page }) => {
+    await stubBackends(page, [], { signedIn: false });
+    const errors = collectScriptErrors(page);
+    await page.goto('/register');
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Software' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
   });
 

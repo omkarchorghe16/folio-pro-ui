@@ -12,6 +12,7 @@ FROM nginx:1.27-alpine
 # Defaults match the Compose service names and ports; k8s/deployment.yaml overrides them.
 ENV PORTFOLIO_API_URL=http://folio-pro-api:8081 \
     MARKET_FEED_URL=http://news-scheduler:8082 \
+    ACCOUNTS_API_URL=http://folio-accounts-api:8083 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /build/dist/folio-pro-ui/browser /usr/share/nginx/html

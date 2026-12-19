@@ -5,8 +5,8 @@ highlights and warm-yellow accents.
 
 The **dashboard**, the **Portfolio** page, the **Sectors**, **ETFs**, **Crypto** and **Mutual Funds** pages and the **US and India watchlist pages** use real backend data. Every other screen
 (stock screener, IPO, profile, settings) still shows mock data from
-`core/portfolio/wealth.service.ts`. Login is a UI prototype only; there is no authentication, and every
-backend call acts as user `1`. Nothing on any screen is investment advice.
+`core/portfolio/wealth.service.ts`. Sign in and registration are real (folio-accounts-api, port 8083), but the two data services do not check the token yet, so every
+backend call still acts as user `1`. Nothing on any screen is investment advice.
 
 ## Quick start
 
@@ -73,7 +73,7 @@ Spec files sit next to the code. The pipeline runs them on every push and pull r
 
 - Unit tests cover the main pages and their rules; several dialogs and dashboard parts have none.
 - `watchlists.component.ts` is still ~800 lines: loading lists and market data, favorites, sorting and saving.
-- There is no authentication, and ports 8090 and 3000 are open to the local network.
+- Data calls are not authenticated yet (only sign in and registration are real), and ports 8090 and 3000 are open to the local network.
 - No production environment yet. The dev environment is Docker Desktop Kubernetes on one Mac (deployed by the
   self-hosted runner); there is no always-on cluster, shared database or ingress host.
 

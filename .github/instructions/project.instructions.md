@@ -111,7 +111,11 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   columns (`src/styles/_analysis-layout.scss`). Mark a table or chart card `wide` to span the columns, and keep a long
   list or table as a direct child of `.research-card` so it scrolls inside the card; print must show everything. The
   stock table of an analysis is `shared/components/stock-table`.
-- There is no authentication; the user ID is `environment.currentUserId` (1).
+- Sign in and registration are real and live in `../folio-accounts-api` (8083, `core/auth/`); the data services do not check
+  the token yet, so the user ID is still `environment.currentUserId` (1). Every route except `/login` and `/register` sits
+  behind `authGuard`. `accountsBaseUrl` (environment files) and the nginx `ACCOUNTS_API_URL` point at the accounts service;
+  its paths `/api/v1/auth`, `registration`, `accounts` and `admin` must stay ahead of the `/api/v1/` portfolio rule in
+  `docker/nginx.conf.template`. Tests and e2e flows use `stubBackends(page, [], { signedIn: false })` to start signed out.
 - Dashboard and Portfolio page: US and India amounts are never converted or added together. The dashboard has the summary
   cards and Portfolio allocation; the Portfolio page (`features/portfolio`) has All portfolios, Stocks & ETFs by sector and
   the stocks & ETFs panels, reusing the components in `features/dashboard`. Stock holdings are valued in the browser

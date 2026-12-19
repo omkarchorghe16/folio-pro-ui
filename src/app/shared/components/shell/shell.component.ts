@@ -1,5 +1,6 @@
 import { Component, Input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 import { StockSearchComponent } from '../stock-search/stock-search.component';
 
 @Component({
@@ -22,7 +23,7 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
           <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a>
           <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a>
         </nav>
-        <div class="header-tools"><app-stock-search /><button class="icon-btn" aria-label="Notifications">♧</button><a class="avatar" routerLink="/profile" aria-label="Profile">A</a></div>
+        <div class="header-tools"><app-stock-search /><button class="icon-btn" aria-label="Notifications">♧</button><button class="icon-btn" type="button" aria-label="Sign out" title="Sign out" (click)="signOut()">⏻</button><a class="avatar" routerLink="/profile" aria-label="Profile">A</a></div>
       </header>
       <div class="workspace" [class.workspace-wide-rail]="wideRail">
         <main class="main-panel"><ng-content></ng-content></main>
@@ -36,4 +37,11 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
 })
 export class ShellComponent {
   @Input() wideRail = false;
+
+  constructor(private readonly auth: AuthService, private readonly router: Router) {}
+
+  signOut(): void {
+    this.auth.logout();
+    void this.router.navigateByUrl('/login');
+  }
 }
