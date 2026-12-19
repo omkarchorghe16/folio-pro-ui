@@ -1,0 +1,72 @@
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { SITE_INFO, companyRows } from '../../core/site/site-info';
+import { InfoLayoutComponent } from '../../shared/components/info-layout/info-layout.component';
+import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.component';
+
+/** About page: product text, company contact details and app downloads, all from `SITE_INFO`. */
+@Component({
+  selector: 'app-about',
+  standalone: true,
+  imports: [InfoLayoutComponent, QrCodeComponent, RouterLink],
+  template: `
+    <app-info-layout>
+      <div class="page-shell">
+        <div class="page-header">
+          <div>
+            <h1>About {{ info.productName }}</h1>
+            <p>{{ info.tagline }}</p>
+          </div>
+        </div>
+        <div class="list-grid">
+          <section class="card panel-block">
+            <h3>Who we are</h3>
+            @for (paragraph of info.about; track paragraph) { <p>{{ paragraph }}</p> }
+            <p><a routerLink="/disclaimer">Disclaimer</a> · <a routerLink="/privacy">Privacy policy</a> · <a routerLink="/terms">Terms of use</a></p>
+          </section>
+          @if (rows.length > 0) {
+            <section class="card panel-block">
+              <h3>Company</h3>
+              <dl class="company">
+                @for (row of rows; track row.label) { <dt>{{ row.label }}</dt><dd>{{ row.value }}</dd> }
+              </dl>
+            </section>
+          }
+          @if (downloads.length > 0) {
+            <section class="card panel-block">
+              <h3>Get the app</h3>
+              <div class="downloads">
+                @for (app of downloads; track app.store) {
+                  <figure>
+                    @if (app.qrImage) { <img [src]="app.qrImage" width="140" height="140" [alt]="'QR code for ' + app.store" /> }
+                    @else if (app.url) { <app-qr-code [value]="app.url" [label]="'QR code for ' + app.store" /> }
+                    <figcaption>
+                      @if (app.url) { <a [href]="app.url" target="_blank" rel="noopener noreferrer">{{ app.store }}</a> } @else { {{ app.store }} }
+                    </figcaption>
+                  </figure>
+                }
+              </div>
+            </section>
+          }
+        </div>
+      </div>
+    </app-info-layout>
+  `,
+  styles: [
+    `
+      .panel-block { padding: 22px; color: var(--muted); }
+      .panel-block h3 { margin: 0 0 12px; color: #dedee6; }
+      .company { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+      .company dt { color: #a6a6af; }
+      .company dd { margin: 0; color: #dedee6; overflow-wrap: anywhere; }
+      .downloads { display: flex; flex-wrap: wrap; gap: 24px; }
+      figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+      img { background: #fff; padding: 6px; border-radius: 8px; }
+    `,
+  ],
+})
+export class AboutComponent {
+  protected readonly info = SITE_INFO;
+  protected readonly rows = companyRows(SITE_INFO);
+  protected readonly downloads = [SITE_INFO.apps.android, SITE_INFO.apps.ios].filter((app) => app.url || app.qrImage);
+}

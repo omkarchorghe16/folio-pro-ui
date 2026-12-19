@@ -1,13 +1,15 @@
 import { Component, Input } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { SITE_INFO } from '../../../core/site/site-info';
 import { FeatureFlagsService } from '../../../core/features/feature-flags.service';
+import { LegalLinksComponent } from '../legal-links/legal-links.component';
 import { StockSearchComponent } from '../stock-search/stock-search.component';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, StockSearchComponent],
+  imports: [RouterLink, RouterLinkActive, StockSearchComponent, LegalLinksComponent],
   template: `
     <div class="shell-layout">
       <header class="topbar">
@@ -27,9 +29,10 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
         <div class="header-tools"><app-stock-search /><button class="icon-btn" aria-label="Notifications">♧</button><a class="avatar" routerLink="/profile" aria-label="Profile">A</a></div>
       </header>
       <div class="workspace" [class.workspace-wide-rail]="wideRail">
-        <main class="main-panel"><ng-content></ng-content></main>
+        <main class="main-panel"><ng-content></ng-content>
+          <footer class="site-footer"><app-legal-links /><span>© {{ year }} {{ productName }}</span></footer></main>
         <aside class="tool-rail" aria-label="Tracking tools">
-          @if (features.isEnabled('dashboard')) { <a routerLink="/dashboard" routerLinkActive="active">⌂<small>Dashboard</small></a> }@if (features.isEnabled('portfolio')) { <a routerLink="/portfolio" routerLinkActive="active">◷<small>Portfolio</small></a> }@if (features.isEnabled('sectors')) { <a routerLink="/sectors" routerLinkActive="active">◫<small>Sectors</small></a> }@if (features.isEnabled('stocks')) { <a routerLink="/stocks" routerLinkActive="active">☷<small>Screener</small></a> }<a routerLink="/settings" routerLinkActive="active">⚙<small>Settings</small></a>@if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" aria-label="Admin (side menu)">⚒<small>Admin</small></a><a routerLink="/admin/logs" routerLinkActive="active" aria-label="Logs (side menu)">☰<small>Logs</small></a> }
+          @if (features.isEnabled('dashboard')) { <a routerLink="/dashboard" routerLinkActive="active">⌂<small>Dashboard</small></a> }@if (features.isEnabled('portfolio')) { <a routerLink="/portfolio" routerLinkActive="active">◷<small>Portfolio</small></a> }@if (features.isEnabled('sectors')) { <a routerLink="/sectors" routerLinkActive="active">◫<small>Sectors</small></a> }@if (features.isEnabled('stocks')) { <a routerLink="/stocks" routerLinkActive="active">☷<small>Screener</small></a> }@if (features.isEnabled('crypto')) { <a routerLink="/crypto" routerLinkActive="active">₿<small>Crypto</small></a> }<a routerLink="/settings" routerLinkActive="active">⚙<small>Settings</small></a>@if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" aria-label="Admin (side menu)">⚒<small>Admin</small></a><a routerLink="/admin/logs" routerLinkActive="active" aria-label="Logs (side menu)">☰<small>Logs</small></a> }
           <button type="button" class="rail-signout" aria-label="Sign out" title="Sign out" (click)="signOut()">⏻<small>Sign out</small></button>
         </aside>
       </div>
@@ -39,6 +42,8 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
 })
 export class ShellComponent {
   @Input() wideRail = false;
+  protected readonly year = new Date().getFullYear();
+  protected readonly productName = SITE_INFO.productName;
 
   constructor(
     protected readonly auth: AuthService,

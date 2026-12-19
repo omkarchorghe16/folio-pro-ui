@@ -28,6 +28,7 @@
       <button class="primary-button sign-in" type="submit" [disabled]="isSigningIn()">
         {{ isSigningIn() ? 'Signing in…' : 'Sign in' }}</button>
       <p class="create-account">New here? <a routerLink="/register">Create an account</a></p>
+      <app-legal-links class="legal" />
     </form>
   </section>
 </main>

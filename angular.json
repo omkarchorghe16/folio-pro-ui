@@ -18,6 +18,7 @@
           "builder": "@angular/build:application",
           "options": {
             "outputPath": "dist/folio-pro-ui",
+            "allowedCommonJsDependencies": ["qrcode", "dijkstrajs"],
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [

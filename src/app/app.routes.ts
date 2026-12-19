@@ -10,6 +10,8 @@ import { AdminComponent } from './features/admin/admin.component';
 const loadWatchlists = () =>
   import('./features/watchlists/watchlists.component').then((module) => module.WatchlistsComponent);
 
+const loadLegal = () => import('./features/about/legal-page.component').then((module) => module.LegalPageComponent);
+
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
@@ -19,6 +21,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/register/register.component').then((module) => module.RegisterComponent),
     title: 'Create account',
   },
+  // About and legal pages are open to everyone, signed in or not.
+  { path: 'about', loadComponent: () => import('./features/about/about.component').then((module) => module.AboutComponent), title: 'About' },
+  { path: 'disclaimer', loadComponent: loadLegal, data: { legal: 'disclaimer' }, title: 'Disclaimer' },
+  { path: 'privacy', loadComponent: loadLegal, data: { legal: 'privacy' }, title: 'Privacy policy' },
+  { path: 'terms', loadComponent: loadLegal, data: { legal: 'terms' }, title: 'Terms of use' },
   {
     // Everything except sign in and registration needs a signed-in person.
     path: '',

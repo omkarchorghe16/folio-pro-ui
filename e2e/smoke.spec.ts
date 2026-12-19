@@ -18,6 +18,10 @@ const SCREENS: { route: string; name: string }[] = [
   { route: '/stocks', name: 'Stock screener' },
   { route: '/profile', name: 'Profile' },
   { route: '/settings', name: 'Settings' },
+  { route: '/about', name: 'About' },
+  { route: '/disclaimer', name: 'Disclaimer' },
+  { route: '/privacy', name: 'Privacy policy' },
+  { route: '/terms', name: 'Terms of use' },
 ];
 
 test.describe('smoke', () => {

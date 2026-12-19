@@ -132,6 +132,8 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - The dashboard, the Portfolio page, the Sectors page and the US and India watchlist pages use real backend data. All other screens use mock data from
   `core/portfolio/wealth.service.ts`.
 
+- Website details (About, Disclaimer, Privacy, Terms, company contact, store links and QR codes) are static in `core/site/site-info.ts`, not in a database; those pages are open without sign in (routes outside `authGuard`) and use `InfoLayoutComponent`. Empty values are hidden. The legal text is the owner's to review.
+
 ## Containers
 
 - `Dockerfile` builds with `--configuration production,container` (`environment.container.ts`: `apiBaseUrl` and `marketFeedBaseUrl` are `''`)

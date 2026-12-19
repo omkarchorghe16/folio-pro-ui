@@ -17,6 +17,8 @@
 | `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites and sector order in folio-portfolio-api |
 | `/profile` | Profile: the account's details (read from folio-accounts-api), an Edit form with the registration rules (email is read-only), password change, where the account is signed in (end any other sign-in) and its recent activity | folio-accounts-api (8083) |
 | `/settings` | Settings | mock |
+| `/about` | About: product text, company details, app store links and QR codes (drawn from the store URL when no image is set) | static (`core/site/site-info.ts`) |
+| `/disclaimer`, `/privacy`, `/terms` | Disclaimer, Privacy policy, Terms of use (open without signing in; linked from the footer, sign in and register) | static (`core/site/site-info.ts`) |
 | `/admin` | Edit the AI prompts; run scheduled jobs and other backend calls on demand; links to Admin accounts, Sign-in activity, Logs and monitoring (`/admin/logs`) and Page access by role (`/admin/access`) | real (8081, 8082, 8083) |
 
 ## Stock search and stock analysis
