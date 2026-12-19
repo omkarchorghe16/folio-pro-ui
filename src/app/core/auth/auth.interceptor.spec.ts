@@ -31,6 +31,22 @@ describe('authInterceptor', () => {
     controller = TestBed.inject(HttpTestingController);
   });
 
+  it('adds the token to the two calls that add a sector or an industry, and to no other call of the market data service', () => {
+    for (const url of ['/api/research/sectors', '/api/research/sectors/3/industries?market=US']) {
+      http.post(url, {}).subscribe();
+      const request = controller.expectOne(url);
+      expect(request.request.headers.get('Authorization')).toBe('Bearer abc');
+      request.flush({});
+    }
+    for (const [method, url] of [['GET', '/api/research/sectors?market=US'], ['POST', '/api/research/sectors/3/analyses?market=US'],
+      ['GET', '/api/research/sectors/3/industries?market=US']] as const) {
+      http.request(method, url, { body: method === 'POST' ? {} : undefined }).subscribe();
+      const request = controller.expectOne((candidate) => candidate.url === url);
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      request.flush({});
+    }
+  });
+
   it('adds the token to the calls of the accounts service and of the data service', () => {
     for (const url of [
       'http://localhost:8083/api/v1/accounts/me', 'http://localhost:8083/api/v1/admin/professions',

@@ -14,7 +14,7 @@ import { AuthService } from './auth.service';
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  if (!auth.accessToken() || !needsAccessToken(request.url)) {
+  if (!auth.accessToken() || !needsAccessToken(request.url, request.method)) {
     return next(request);
   }
   return auth.ensureSignedIn().pipe(

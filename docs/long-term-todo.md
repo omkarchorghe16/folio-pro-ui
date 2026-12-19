@@ -38,9 +38,8 @@ and delete it from here. Update this file in the same commit that finishes or ad
 | Item | State |
 |---|---|
 | Anonymous calls | folio-portfolio-api still answers a call with no token as the admin (`ALLOW_ANONYMOUS=true`, kept for the iOS app). Set it to `false` when the iOS app signs in. |
-| Token check in folio-market-feed-svc | It does not check tokens; it holds no personal data, but its admin endpoints and AI prompts should be admin-only before it is public. |
+| Token check in folio-market-feed-svc | It checks an admin token only when a sector or an industry is added. It holds no personal data, but its other admin endpoints (the admin actions, the AI prompts) should be admin-only too before it is public. |
 | Production environment | The dev environment is Docker Desktop Kubernetes on one Mac. No always-on cluster, shared database or domain yet. |
-| Admin-only writes in the data services | Adding sectors and industries (folio-market-feed-svc) and importing ETF CSV files or adding ETF types (folio-portfolio-api) are hidden from normal users in the UI only. Make those endpoints refuse a non-admin token as well. |
 | Retention | Purge old `login_activity` lines and ended sessions; keep the sign-in limiter across restarts; trust `X-Forwarded-For` only from the proxy. |
 
 ## Quality

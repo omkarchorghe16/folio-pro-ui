@@ -347,5 +347,5 @@ The UI reads the role of the signed-in account (`AuthService.isAdmin`, from the 
 | Sectors | Filter, read, favorite (star), drag to reorder | The **＋** Add sector button and the **＋ Add industry** button |
 | ETFs | Filter, read, favorite, drag to reorder, **Export CSV** | **Import CSV** and **Add ETF type** |
 
-These are UI restrictions: a normal user does not see the buttons and the popups cannot be opened. The data services are not yet admin-only for these writes (see `docs/long-term-todo.md`).
+A normal user does not see the buttons, and the services refuse the calls too: folio-portfolio-api answers 403 to a signed-in non-admin for adding or deleting ETF groups and ETFs, putting an ETF in a group and the CSV import; folio-market-feed-svc answers 401 or 403 unless the call carries an admin token for adding a sector or an industry (the UI sends the token on those two calls only). A call to folio-portfolio-api with no token is still let through while `ALLOW_ANONYMOUS` is true (the iOS app).
 
