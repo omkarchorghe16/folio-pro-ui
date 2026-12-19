@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild,
 } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { Etf, EtfGroup, EtfMarket } from '../../core/etf/etf.models';
 import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favorite-bar.component';
@@ -29,6 +30,8 @@ import { viewGroups } from './etf-view';
 })
 export class EtfComponent implements OnInit {
   private readonly features = inject(FeatureFlagsService);
+  /** Only admins add ETF types and import CSV files; everyone else can export, favorite, reorder and read. */
+  readonly isAdmin = inject(AuthService).isAdmin;
   private readonly allMarkets: readonly { value: EtfMarket; label: string }[] = [
     { value: 'US', label: 'US' }, { value: 'India', label: 'India' },
   ];

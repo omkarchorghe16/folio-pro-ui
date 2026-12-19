@@ -1,3 +1,4 @@
+import { signInAs } from '../../core/auth/sign-in-as.testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -28,6 +29,7 @@ describe('SectorsComponent', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    signInAs('ADMIN');
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
@@ -37,7 +39,12 @@ describe('SectorsComponent', () => {
     http.expectOne(SECTORS).flush(sectors);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // A signed-in session makes the top bar ask for the person's name; that is not what these specs are about.
+    http.match((request) => request.url.includes('/api/v1/accounts/'));
+    http.verify();
+    sessionStorage.clear();
+  });
 
   function names(): string[] {
     fixture.detectChanges();
@@ -282,5 +289,40 @@ describe('SectorsComponent', () => {
 
     expect(savedOrder()).toEqual([3, 2, 1]);
     expect(names()).toEqual(['Chemicals', 'Aviation', 'Banking']);
+  });
+});
+
+describe('SectorsComponent for a normal user', () => {
+  let fixture: ComponentFixture<SectorsComponent>;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    signInAs('USER');
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(SectorsComponent);
+    fixture.detectChanges();
+    http.expectOne(SECTORS).flush(sectors);
+    http.expectOne(FAVORITES).flush({ userId: 1, market: 'US', sectorIds: [] });
+    http.expectOne(ORDER).flush({ userId: 1, market: 'US', sectorIds: [] });
+    fixture.detectChanges();
+  });
+
+  afterEach(() => sessionStorage.clear());
+
+  it('has no Add sector button or Add industry button, and keeps favorites and drag handles', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('[aria-label="Add sector"]')).toBeNull();
+    expect(page.querySelector('.filter-row input')).not.toBeNull();
+    expect(page.querySelector('.favorite-star')).not.toBeNull();
+    expect(page.querySelector('.drag-handle')).not.toBeNull();
+    expect(fixture.componentInstance.isAdmin()).toBe(false);
+
+    (page.querySelector('.sector-pick') as HTMLButtonElement).click();
+    http.match((request) => request.url.includes('/api/research/sectors/1')).forEach((request) => request.flush(
+      request.request.url.endsWith('/industries') ? [] : {
+        sectorId: 1, sectorName: 'Aviation', industryId: null, description: null, market: 'US', analyses: [], pending: [] }));
+    fixture.detectChanges();
+    expect(page.textContent).not.toContain('Add industry');
   });
 });

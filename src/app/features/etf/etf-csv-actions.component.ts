@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { EtfMarket } from '../../core/etf/etf.models';
 import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
 import { apiErrorMessage } from '../../core/http/api-error';
@@ -13,12 +14,14 @@ const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: ':host { display: contents; }',
   template: `
+    @if (isAdmin()) {
     <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="csvInput.click()"
       title="Import CSV" aria-label="Import CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></button>
-    <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="exportCsv()"
-      title="Export CSV" aria-label="Export CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg></button>
     <input #csvInput type="file" hidden accept=".csv,text/csv" aria-label="Choose ETF CSV to import"
       (change)="importCsv($event)">
+    }
+    <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="exportCsv()"
+      title="Export CSV" aria-label="Export CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg></button>
   `,
 })
 export class EtfCsvActionsComponent {
@@ -29,6 +32,8 @@ export class EtfCsvActionsComponent {
   readonly imported = output<EtfMarket>();
 
   readonly isBusy = signal(false);
+  /** Importing changes the shared catalog, so only admins get the button. */
+  readonly isAdmin = inject(AuthService).isAdmin;
   private readonly etfCatalogService = inject(EtfCatalogService);
 
   exportCsv(): void {
@@ -49,6 +54,9 @@ export class EtfCsvActionsComponent {
   }
 
   importCsv(event: Event): void {
+    if (!this.isAdmin()) {
+      return;
+    }
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) {

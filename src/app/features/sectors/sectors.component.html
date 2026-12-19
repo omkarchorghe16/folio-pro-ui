@@ -19,8 +19,10 @@
         <div class="filter-row">
           <input type="search" aria-label="Filter sectors" placeholder="Filter sectors" [value]="filter()"
             (input)="updateFilter($event)">
-          <button type="button" class="research-button icon-only" aria-label="Add sector" title="Add sector"
-            (click)="isAdding.set(true)">＋</button>
+          @if (isAdmin()) {
+            <button type="button" class="research-button icon-only" aria-label="Add sector" title="Add sector"
+              (click)="isAdding.set(true)">＋</button>
+          }
         </div>
         <div role="status">
           @if (isLoading()) { <p class="research-note">Loading sectors…</p> }
@@ -74,7 +76,7 @@
                   @if (industriesError()) {
                     <li class="research-error" role="alert">{{ industriesError() }}
                       <button type="button" class="research-button" (click)="loadIndustries()">Try again</button></li>
-                  } @else {
+                  } @else if (isAdmin()) {
                     <li><button type="button" class="research-button" (click)="isAddingIndustry.set(true)">＋ Add industry</button></li>
                   }
                 </ul>
@@ -95,10 +97,10 @@
       </div>
     </div>
   </div>
-  @if (isAdding()) {
+  @if (isAdding() && isAdmin()) {
     <app-add-sector-dialog [market]="market()" (closed)="isAdding.set(false)" (added)="showAdded($event)" />
   }
-  @if (isAddingIndustry() && selected(); as sector) {
+  @if (isAdmin() && isAddingIndustry() && selected(); as sector) {
     <app-add-sector-dialog [market]="market()" [sector]="sector" (closed)="isAddingIndustry.set(false)"
       (added)="showAddedIndustry($event)" />
   }

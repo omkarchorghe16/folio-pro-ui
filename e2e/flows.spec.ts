@@ -483,6 +483,27 @@ test.describe('flows', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
+  test('a normal user cannot add sectors, industries or ETF types or import ETFs, and an admin can', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page);
+    await page.goto('/sectors');
+    await expect(page.getByLabel('Filter sectors')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add sector' })).toHaveCount(0);
+    await page.goto('/etfs');
+    await expect(page.getByLabel('Filter ETFs')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Import CSV' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add ETF type' })).toHaveCount(0);
+
+    await stubBackends(page, [], { role: 'ADMIN' });
+    await page.goto('/sectors');
+    await expect(page.getByRole('button', { name: 'Add sector' })).toBeVisible();
+    await page.goto('/etfs');
+    await expect(page.getByRole('button', { name: 'Import CSV' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add ETF type' })).toBeVisible();
+    expect(errors.filter((error) => !error.includes('404'))).toEqual([]);
+  });
+
   test('a market the admin switched off for the role is hidden on the page and the page opens on the other one', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const features = [

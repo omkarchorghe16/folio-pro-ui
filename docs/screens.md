@@ -130,7 +130,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
 ## Sectors page
 
 - **US** and **India** are separate sector lists with separate saved analyses. The starter lists come from
-  folio-market-feed-svc; the **＋** button beside the filter adds a missing one for the shown market. Sectors cannot be changed or removed.
+  folio-market-feed-svc; the **＋** button beside the filter (admins only) adds a missing one for the shown market. Sectors cannot be changed or removed.
 - The ☆ beside a sector marks it as your favorite (★). Favorites are listed first, then the other sectors, each A to Z.
   They are saved per user and market in folio-portfolio-api
   (`GET`/`PUT /api/v1/users/{userId}/favorite-sectors/{us|india}`); without it the list still works and the stars are off.
@@ -337,3 +337,15 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   after a confirm (`DELETE /api/v1/watchlists/{us|india}/{id}/items/{symbol}?userId=1`). It is hidden on
   the Favorites view.
 - **Import CSV** adds to the current market: a column named like one of your existing watchlists adds its new symbols there (symbols already in it are skipped), and other columns create new watchlists. Nothing is deleted. **Export CSV** downloads all of the user's watchlists for the current market, whichever list is selected, in the same format (every watchlist name in row 1, each list's ticker symbols in its column from row 2; cells that would start a spreadsheet formula, such as `=HYPERLINK(...)`, are written as plain text) from `GET /api/v1/watchlists/export?market=…&userId=1` (8081), so the file can be imported again.
+
+## Who can change what (role of the signed-in person)
+
+The UI reads the role of the signed-in account (`AuthService.isAdmin`, from the sign-in tokens) and shows only what the role may do:
+
+| Page | Everyone | Admins only |
+|---|---|---|
+| Sectors | Filter, read, favorite (star), drag to reorder | The **＋** Add sector button and the **＋ Add industry** button |
+| ETFs | Filter, read, favorite, drag to reorder, **Export CSV** | **Import CSV** and **Add ETF type** |
+
+These are UI restrictions: a normal user does not see the buttons and the popups cannot be opened. The data services are not yet admin-only for these writes (see `docs/long-term-todo.md`).
+

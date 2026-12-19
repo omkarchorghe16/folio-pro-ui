@@ -15,6 +15,7 @@ import { showTop } from '../../shared/utils/show-top';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
 import { SectorDetailComponent } from './sector-detail.component';
 import { moveWithinGroup, orderSectors } from './sector-order';
+import { AuthService } from '../../core/auth/auth.service';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
 
@@ -28,6 +29,8 @@ import { PreferencesService, marketOf } from '../../core/preferences/preferences
 })
 export class SectorsComponent implements OnInit {
   private readonly features = inject(FeatureFlagsService);
+  /** Only admins add sectors and industries; everyone else can filter, favorite, reorder and read. */
+  readonly isAdmin = inject(AuthService).isAdmin;
   private readonly allMarkets: readonly { value: ResearchMarket; label: string }[] = [
     { value: 'US', label: 'US' }, { value: 'INDIA', label: 'India' },
   ];

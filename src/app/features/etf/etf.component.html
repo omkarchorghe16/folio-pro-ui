@@ -18,8 +18,10 @@
       <nav class="card sector-list" aria-label="ETFs">
         <input type="search" aria-label="Filter ETFs" placeholder="Filter by ETF symbol, name or type"
           [value]="filter()" (input)="filter.set(textOf($event))">
-        <div class="etf-actions" role="group" aria-label="Add, import and export">
-          <button type="button" class="research-button" (click)="dialog.set(true)">Add ETF type</button>
+        <div class="etf-actions" role="group" [attr.aria-label]="isAdmin() ? 'Add, import and export' : 'Export'">
+          @if (isAdmin()) {
+            <button type="button" class="research-button" (click)="dialog.set(true)">Add ETF type</button>
+          }
           <app-etf-csv-actions [market]="market()" (notice)="notice.set($event)" (imported)="afterImport($event)" />
         </div>
         <div role="status">
@@ -113,13 +115,13 @@
                         </button>
                       </li>
                     } @empty {
-                      <li class="research-note">No ETF here yet. Import a CSV to add ETFs.</li>
+                      <li class="research-note">{{ isAdmin() ? 'No ETF here yet. Import a CSV to add ETFs.' : 'No ETF here yet.' }}</li>
                     }
                   </ul>
                 }
               </li>
             } @empty {
-              <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : 'None yet. Import a CSV, or add an ETF type.' }}</li>
+              <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : isAdmin() ? 'None yet. Import a CSV, or add an ETF type.' : 'None yet.' }}</li>
             }
           </ul>
         }
@@ -141,7 +143,7 @@
         }
       </div>
     </div>
-    @if (dialog()) {
+    @if (dialog() && isAdmin()) {
       <app-etf-dialog [market]="market()" (closed)="dialog.set(false)" (added)="afterAdd()" />
     }
   </div>
