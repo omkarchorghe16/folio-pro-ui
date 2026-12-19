@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>WealthPilot</title>
     <base href="/">
+    <script>
+      // Sets the colour theme before the first paint (the last one used in this browser), so a light page never flashes dark.
+      try { document.documentElement.dataset.theme = localStorage.getItem('folio-theme') === 'light' ? 'light' : 'dark'; } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+    </script>
   </head>
   <body>
     <app-root></app-root>

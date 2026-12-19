@@ -14,6 +14,7 @@ describe('PreferencesService', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    localStorage.clear();
     signedIn.set(true);
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { isSignedIn: signedIn } }],
@@ -78,6 +79,26 @@ describe('PreferencesService', () => {
     expect(service.analysisChoice()).toBe('AUTO');
     service.preferences.set({ ...DEFAULT_PREFERENCES, aiProvider: 'GROQ' });
     expect(service.analysisChoice()).toBe('GROQ');
+  });
+
+  it('starts in the last theme used in this browser, applies the saved one, and toggles and saves it', () => {
+    expect(service.theme()).toBe('DARK');
+    service.toggleTheme();
+    TestBed.tick();
+    const put = http.expectOne((req) => req.method === 'PUT');
+    expect(put.request.body.theme).toBe('LIGHT');
+    put.flush({ ...DEFAULT_PREFERENCES, theme: 'LIGHT' });
+    TestBed.tick();
+    expect(document.documentElement.dataset['theme']).toBe('light');
+    expect(localStorage.getItem('folio-theme')).toBe('light');
+  });
+
+  it('goes back to the earlier theme when saving the new one fails', () => {
+    service.toggleTheme();
+    http.expectOne((req) => req.method === 'PUT').flush('no', { status: 500, statusText: 'Server Error' });
+    TestBed.tick();
+    expect(service.theme()).toBe('DARK');
+    expect(document.documentElement.dataset['theme']).toBe('dark');
   });
 
   it('spells the market the way each page does', () => {

@@ -23,6 +23,6 @@ import { AdminAccountsComponent } from './admin-accounts.component';
       </div>
     </app-shell>
   `,
-  styles: '.back-link { display: inline-block; margin-bottom: 10px; color: #9dc0ff; font-size: .8rem; }',
+  styles: '.back-link { display: inline-block; margin-bottom: 10px; color: var(--c-9dc0ff); font-size: .8rem; }',
 })
 export class AdminAdminsPageComponent {}

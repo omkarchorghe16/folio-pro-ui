@@ -30,7 +30,7 @@ import { downloadTextFile } from '../../shared/utils/download-file';
         </div>
 
         <div class="list-grid">
-          <form class="card panel-block" (ngSubmit)="save()">
+          <form class="card panel-block prefs" (ngSubmit)="save()">
             <div class="panel-header">
               <span class="eyebrow">Preferences</span>
               <h3>Start and defaults</h3>
@@ -45,6 +45,12 @@ import { downloadTextFile } from '../../shared/utils/download-file';
             <select id="default-market" name="defaultMarket" [ngModel]="draft().defaultMarket" (ngModelChange)="change({ defaultMarket: $event })">
               <option value="US">US</option>
               <option value="INDIA">India</option>
+            </select>
+
+            <label for="theme">Theme</label>
+            <select id="theme" name="theme" [ngModel]="draft().theme" (ngModelChange)="change({ theme: $event })">
+              <option value="DARK">Dark (default)</option>
+              <option value="LIGHT">Light</option>
             </select>
 
             <label for="date-format">Date format</label>
@@ -124,18 +130,20 @@ import { downloadTextFile } from '../../shared/utils/download-file';
   `,
   styles: [
     `
-      .panel-block { padding: 22px; display: grid; gap: 10px; align-content: start; }
+      .panel-block { padding: 22px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+      .prefs { grid-column: span 2; }
+      @media (max-width: 700px) { .prefs { grid-column: auto; } }
       .panel-header { margin-bottom: 8px; }
       .panel-header h3 { margin: 8px 0 0; font-size: 1.3rem; }
       label { color: var(--muted); font-size: .8rem; }
-      select { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: #17171a; color: #dedee6; }
+      select { width: 100%; min-width: 0; font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--c-17171a); color: var(--c-dedee6); }
       select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-      .check { display: flex; gap: 10px; align-items: center; margin-top: 8px; color: #dedee6; font-size: .9rem; }
-      .check input { width: 18px; height: 18px; accent-color: #4b8cff; }
+      .check { display: flex; gap: 10px; align-items: center; margin-top: 8px; color: var(--c-dedee6); font-size: .9rem; }
+      .check input { width: 18px; height: 18px; accent-color: var(--c-4b8cff); }
       .hint { margin: 0; color: var(--muted); font-size: .75rem; }
-      .saved { margin: 0; color: #87d9a8; }
+      .saved { margin: 0; color: var(--c-87d9a8); }
       .setting-list { margin: 0; padding-left: 18px; display: grid; gap: 10px; color: var(--muted); }
-      .setting-list a { color: #9dc0ff; }
+      .setting-list a { color: var(--c-9dc0ff); }
     `,
   ],
 })

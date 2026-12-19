@@ -11,7 +11,7 @@ h3 { margin:8px 0 0; font-size:1.65rem; letter-spacing:-.02em; }
 details { border-top:1px solid var(--border); }
 summary { display:grid; grid-template-columns:minmax(110px,1.1fr) minmax(60px,1.3fr) minmax(74px,auto) 48px 10px; align-items:center; gap:12px; padding:9px 4px; border-radius:5px; cursor:pointer; list-style:none; }
 summary::-webkit-details-marker { display:none; }
-summary:hover,details[open] summary { background:#ffffff08; }
+summary:hover,details[open] summary { background:var(--c-ffffff08); }
 summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 .sector-name { min-width:0; font-size:.8rem; font-weight:600; overflow-wrap:anywhere; }
 .sector-name small { display:block; margin-top:3px; overflow:hidden; color:var(--muted); font-size:.68rem; font-weight:400; text-overflow:ellipsis; white-space:nowrap; }

@@ -2,14 +2,14 @@ section { margin-bottom:28px; }
 h2 { margin:0 0 5px; font-size:1.05rem; }
 ul { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; margin:0; padding:0; list-style:none; }
 /* Each card takes the next of six colors for its top edge, glow, icon and Edit button. */
-.prompt-card { --hue:#6ea8ff; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto 1fr auto; gap:8px 12px; padding:16px; border:1px solid color-mix(in srgb,var(--hue) 35%,var(--border)); border-top:3px solid var(--hue); border-radius:12px; background:linear-gradient(160deg,color-mix(in srgb,var(--hue) 18%,var(--panel)),var(--panel) 65%); transition:transform .15s,box-shadow .15s; }
-.prompt-card:nth-child(6n+2) { --hue:#4dd0c4; }
-.prompt-card:nth-child(6n+3) { --hue:#b794ff; }
-.prompt-card:nth-child(6n+4) { --hue:#f2ca63; }
-.prompt-card:nth-child(6n+5) { --hue:#ff8fa3; }
-.prompt-card:nth-child(6n+6) { --hue:#6fd98b; }
+.prompt-card { --hue:var(--c-6ea8ff); display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto 1fr auto; gap:8px 12px; padding:16px; border:1px solid color-mix(in srgb,var(--hue) 35%,var(--border)); border-top:3px solid var(--hue); border-radius:12px; background:linear-gradient(160deg,color-mix(in srgb,var(--hue) 18%,var(--panel)),var(--panel) 65%); transition:transform .15s,box-shadow .15s; }
+.prompt-card:nth-child(6n+2) { --hue:var(--c-4dd0c4); }
+.prompt-card:nth-child(6n+3) { --hue:var(--c-b794ff); }
+.prompt-card:nth-child(6n+4) { --hue:var(--c-f2ca63); }
+.prompt-card:nth-child(6n+5) { --hue:var(--c-ff8fa3); }
+.prompt-card:nth-child(6n+6) { --hue:var(--c-6fd98b); }
 .prompt-card:hover,.prompt-card:focus-within { transform:translateY(-2px); box-shadow:0 10px 24px color-mix(in srgb,var(--hue) 28%,transparent); }
-.prompt-icon { display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:var(--hue); color:#10131a; font-size:1.05rem; }
+.prompt-icon { display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:var(--hue); color:var(--c-10131a); font-size:1.05rem; }
 h4 { align-self:center; margin:0; font-size:.92rem; line-height:1.35; }
 .prompt-state { grid-column:1 / -1; align-self:start; margin:0; color:var(--muted); font-size:.72rem; }
 .prompt-state.edited { color:var(--hue); }

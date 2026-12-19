@@ -27,12 +27,12 @@ import { ShellComponent } from '../shell/shell.component';
   `,
   styles: [
     `
-      .public-page { min-height: 100vh; background: #202023; color: #dedee6; padding: 0 clamp(18px, 4vw, 70px); }
-      header { display: flex; justify-content: space-between; align-items: center; height: 54px; border-bottom: 1px solid #36363a; }
+      .public-page { min-height: 100vh; background: var(--c-202023); color: var(--c-dedee6); padding: 0 clamp(18px, 4vw, 70px); }
+      header { display: flex; justify-content: space-between; align-items: center; height: 54px; border-bottom: 1px solid var(--c-36363a); }
       .brand { font-weight: 700; letter-spacing: 3px; font-size: 13px; }
-      .brand b { color: #4b8cff; letter-spacing: 0; }
+      .brand b { color: var(--c-4b8cff); letter-spacing: 0; }
       main { padding: 24px 0; }
-      footer { padding: 14px 0 28px; border-top: 1px solid #36363a; }
+      footer { padding: 14px 0 28px; border-top: 1px solid var(--c-36363a); }
     `,
   ],
 })

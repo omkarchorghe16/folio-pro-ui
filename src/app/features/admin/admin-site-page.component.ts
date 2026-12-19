@@ -44,14 +44,14 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
     </app-shell>
   `,
   styles: `
-    .back-link { display: inline-block; margin-bottom: 10px; color: #9dc0ff; font-size: .8rem; }
+    .back-link { display: inline-block; margin-bottom: 10px; color: var(--c-9dc0ff); font-size: .8rem; }
     .site-form { display: grid; gap: 14px; padding: 22px; max-width: 640px; }
     label { display: grid; gap: 6px; color: var(--muted); font-size: .78rem; }
-    input, textarea { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: #17171a; color: #dedee6; }
+    input, textarea { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--c-17171a); color: var(--c-dedee6); }
     input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-    [aria-invalid='true'] { border-color: #ff8a8a; }
-    .field-error { color: #ff8a8a; }
-    .saved { margin: 0; color: #87d9a8; }
+    [aria-invalid='true'] { border-color: var(--c-ff8a8a); }
+    .field-error { color: var(--c-ff8a8a); }
+    .saved { margin: 0; color: var(--c-87d9a8); }
   `,
 })
 export class AdminSitePageComponent implements OnInit {

@@ -52,10 +52,10 @@ import { ACCESS_ROLES, AccessRole, FeatureAccess, FeatureFlagsService } from '..
     tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
     tbody th { font-weight: 600; }
     label { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
-    input { width: 18px; height: 18px; accent-color: #4b8cff; }
+    input { width: 18px; height: 18px; accent-color: var(--c-4b8cff); }
     input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .state { color: #87d9a8; font-size: .72rem; font-weight: 700; text-transform: uppercase; }
-    .state.off { color: #ff8a8a; }
+    .state { color: var(--c-87d9a8); font-size: .72rem; font-weight: 700; text-transform: uppercase; }
+    .state.off { color: var(--c-ff8a8a); }
     .note { margin: 12px 0 0; color: var(--muted); font-size: .78rem; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   `,

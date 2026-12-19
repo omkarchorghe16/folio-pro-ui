@@ -7,11 +7,11 @@
 $buttons: '.research-button,.secondary-button,.tool-button,.edit-button,.description-view-button,.primary-button,.save-button,.add-stocks-button,.run-button';
 $primary: '.primary-button,.save-button,.add-stocks-button,.run-button,.research-button.primary';
 
-:is(#{$buttons}) { min-height:34px; padding:0 14px; border:1px solid #4a4a53; border-radius:6px; background:#2f2f35; color:var(--text); font-size:.76rem; font-weight:600; line-height:1.2; white-space:nowrap; }
-:is(#{$buttons}):hover:not(:disabled) { border-color:#62626d; background:#3a3a42; }
-:is(#{$buttons})[aria-pressed="true"] { border-color:var(--primary); background:#4b8cff33; color:#b8d0ff; }
+:is(#{$buttons}) { min-height:34px; padding:0 14px; border:1px solid var(--c-4a4a53); border-radius:6px; background:var(--c-2f2f35); color:var(--text); font-size:.76rem; font-weight:600; line-height:1.2; white-space:nowrap; }
+:is(#{$buttons}):hover:not(:disabled) { border-color:var(--c-62626d); background:var(--c-3a3a42); }
+:is(#{$buttons})[aria-pressed="true"] { border-color:var(--primary); background:var(--c-4b8cff33); color:var(--c-b8d0ff); }
 :is(#{$primary}) { border-color:var(--primary); background:var(--primary); color:white; }
-:is(#{$primary}):hover:not(:disabled) { border-color:#3977e9; background:#3977e9; }
+:is(#{$primary}):hover:not(:disabled) { border-color:var(--c-3977e9); background:var(--c-3977e9); }
 :is(#{$buttons}):disabled { cursor:not-allowed; opacity:.5; }
 :is(#{$buttons}):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 :is(#{$buttons}).icon-only { display:inline-grid; place-items:center; flex:none; width:34px; height:34px; padding:0; }
@@ -22,11 +22,11 @@ a:is(#{$buttons}) { display:inline-flex; align-items:center; justify-content:cen
 .favorite-strip { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:-5px 0 14px; }
 .favorite-label { margin-right:4px; color:var(--muted); font-size:.72rem; }
 .favorite-empty { color:var(--muted); font-size:.72rem; }
-.favorite-chip { min-height:28px; padding:0 10px; border:1px solid #4a4a53; border-radius:6px; background:#2f2f35; color:var(--text); font-size:.72rem; font-weight:600; white-space:nowrap; }
-.favorite-chip.selected { border-color:var(--primary); background:#4b8cff33; color:#b8d0ff; }
+.favorite-chip { min-height:28px; padding:0 10px; border:1px solid var(--c-4a4a53); border-radius:6px; background:var(--c-2f2f35); color:var(--text); font-size:.72rem; font-weight:600; white-space:nowrap; }
+.favorite-chip.selected { border-color:var(--primary); background:var(--c-4b8cff33); color:var(--c-b8d0ff); }
 .favorite-chip span { color:var(--accent); }
 /* A small + beside a ticker in running text or a table. */
 :is(#{$buttons}).icon-only.compact { width:22px; height:22px; min-height:22px; font-size:.95rem; line-height:1; }
 
 /* The + beside a symbol in the screener list: a soft blue, like that page's filter groups. */
-.symbol-cell .icon-only.compact { border-color:#4b8cff66; background:#4b8cff24; color:#9dc0ff; }
+.symbol-cell .icon-only.compact { border-color:var(--c-4b8cff66); background:var(--c-4b8cff24); color:var(--c-9dc0ff); }

@@ -58,11 +58,11 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
   `,
   styles: `
     .admins-table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
-    .admins-table th, .admins-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #293448; }
-    .admins-table input, .add-admin input { height: 32px; margin: 0 6px 0 0; padding: 0 8px; border: 1px solid #293448; border-radius: 6px; background: #0a0d13; color: #e7ebf4; }
+    .admins-table th, .admins-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--c-293448); }
+    .admins-table input, .add-admin input { height: 32px; margin: 0 6px 0 0; padding: 0 8px; border: 1px solid var(--c-293448); border-radius: 6px; background: var(--c-0a0d13); color: var(--c-e7ebf4); }
     .add-admin { display: grid; gap: 4px; max-width: 360px; margin-bottom: 24px; }
-    .add-admin label { display: grid; gap: 4px; font-size: 12px; color: #94a1b7; }
-    .field-error { min-height: 14px; color: #ff8a8a; font-size: 12px; }
+    .add-admin label { display: grid; gap: 4px; font-size: 12px; color: var(--c-94a1b7); }
+    .field-error { min-height: 14px; color: var(--c-ff8a8a); font-size: 12px; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   `,
 })

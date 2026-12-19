@@ -23,9 +23,9 @@ const READING_LINE_PIXELS = 170;
     </nav>
   `,
   styles: [`
-    nav { display:flex; gap:4px; padding:8px; overflow-x:auto; border:1px solid var(--border); border-radius:10px; background:#1e1e20f2; box-shadow:0 8px 18px #0006; }
+    nav { display:flex; gap:4px; padding:8px; overflow-x:auto; border:1px solid var(--border); border-radius:10px; background:var(--c-1e1e20f2); box-shadow:0 8px 18px var(--c-0006); }
     button { flex-shrink:0; min-height:32px; padding:0 12px; border:0; border-radius:99px; background:transparent; color:var(--muted); font-size:.76rem; font-weight:600; }
-    button:hover { background:#ffffff0f; color:var(--text); }
+    button:hover { background:var(--c-ffffff0f); color:var(--text); }
     button[aria-current="true"] { background:var(--primary); color:white; }
   `],
 })

@@ -19,11 +19,16 @@ export interface Preferences {
   compactTables: boolean;
   /** The provider a new analysis starts with; Gemini unless the person picked Groq. */
   aiProvider: AiProvider;
+  theme: Theme;
 }
+
+export type Theme = 'DARK' | 'LIGHT';
+
+const THEME_KEY = 'folio-theme';
 
 export const DEFAULT_PREFERENCES: Preferences = {
   startPage: null, defaultMarket: 'US', hideAmounts: false, dateFormat: 'DMY', numberFormat: 'AUTO', compactTables: false,
-  aiProvider: 'GEMINI',
+  aiProvider: 'GEMINI', theme: 'DARK',
 };
 
 /** The route of each page key of `feature_flags` (folio-accounts-api); a page the web app does not know is not offered. */
@@ -54,19 +59,30 @@ export function marketOf(preferences: Preferences, spelling: 'India' | 'INDIA'):
 @Injectable({ providedIn: 'root' })
 export class PreferencesService {
   private readonly http = inject(HttpClient);
+  private readonly document = inject(DOCUMENT);
   private loaded = false;
 
   readonly preferences = signal<Preferences>(DEFAULT_PREFERENCES);
+  /**
+   * The theme on screen. It starts as the last one used in this browser (the page already shows it, see index.html) and
+   * changes only when preferences are loaded or saved, so signing out does not flip the sign in page to another theme.
+   */
+  readonly theme = signal<Theme>(storedTheme());
 
   constructor() {
     const auth = inject(AuthService);
-    const body = inject(DOCUMENT).body;
+    const body = this.document.body;
     // What the helpers of every page read, and the class that tightens every table.
     effect(() => {
       const { dateFormat, numberFormat, compactTables } = this.preferences();
       displayFormats.date.set(dateFormat);
       displayFormats.number.set(numberFormat);
       body.classList.toggle('compact-tables', compactTables);
+    });
+    effect(() => {
+      const theme = this.theme();
+      this.document.documentElement.dataset['theme'] = theme.toLowerCase();
+      try { localStorage.setItem(THEME_KEY, theme.toLowerCase()); } catch { /* private mode: the choice lasts for this visit */ }
     });
     effect(() => {
       if (!auth.isSignedIn()) {
@@ -86,6 +102,7 @@ export class PreferencesService {
       map((answer): Preferences => ({ ...DEFAULT_PREFERENCES, ...(answer && !Array.isArray(answer) ? answer : {}), startPage: answer?.startPage ?? null })),
       tap((preferences) => {
         this.preferences.set(preferences);
+        this.theme.set(preferences.theme);
         this.loaded = true;
       }),
       catchError(() => of(this.preferences())),
@@ -97,9 +114,18 @@ export class PreferencesService {
       map((saved): Preferences => ({ ...saved, startPage: saved.startPage ?? null })),
       tap((saved) => {
         this.preferences.set(saved);
+        this.theme.set(saved.theme);
         this.loaded = true;
       }),
     );
+  }
+
+  /** The top bar's sun and moon button: switches the theme at once and saves it; goes back if the save fails. */
+  toggleTheme(): void {
+    const previous = this.theme();
+    const next: Theme = previous === 'DARK' ? 'LIGHT' : 'DARK';
+    this.theme.set(next);
+    this.save({ ...this.preferences(), theme: next }).subscribe({ error: () => this.theme.set(previous) });
   }
 
   /**
@@ -114,5 +140,13 @@ export class PreferencesService {
   startRoute(isAdmin: boolean): string {
     const chosen = this.preferences().startPage;
     return (chosen && PAGE_ROUTES[chosen]) || (isAdmin ? '/admin' : '/dashboard');
+  }
+}
+
+function storedTheme(): Theme {
+  try {
+    return localStorage.getItem(THEME_KEY) === 'light' ? 'LIGHT' : 'DARK';
+  } catch {
+    return 'DARK';
   }
 }

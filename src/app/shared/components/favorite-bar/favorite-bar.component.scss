@@ -1,4 +1,4 @@
 :host { display:contents; }
 /* A movable chip has no handle: the whole chip is dragged, so a touch drag must not scroll the page. */
 .favorite-chip.movable { cursor:grab; touch-action:none; user-select:none; }
-.favorite-chip.dragging { border-color:var(--primary); background:#4b8cff33; box-shadow:0 6px 16px #0008; cursor:grabbing; }
+.favorite-chip.dragging { border-color:var(--primary); background:var(--c-4b8cff33); box-shadow:0 6px 16px var(--c-0008); cursor:grabbing; }

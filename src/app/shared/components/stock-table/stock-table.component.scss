@@ -4,12 +4,12 @@ th,td { padding:6px 10px; border-bottom:1px solid var(--border); text-align:left
 thead th { position:sticky; top:0; z-index:1; background:var(--panel-raised); color:var(--muted); font-size:.68rem; white-space:nowrap; }
 tbody th { font-weight:600; }
 small { display:block; color:var(--muted); font-weight:500; }
-.size-row th { background:#4b8cff1f; color:#9dc0ff; font-size:.7rem; letter-spacing:.03em; text-transform:uppercase; }
+.size-row th { background:var(--c-4b8cff1f); color:var(--c-9dc0ff); font-size:.7rem; letter-spacing:.03em; text-transform:uppercase; }
 .weight { white-space:nowrap; }
-.weight-track { display:block; width:56px; height:4px; margin-top:4px; border-radius:99px; background:#ffffff14; }
-.weight-track span { display:block; height:100%; border-radius:99px; background:#4b8cff; }
+.weight-track { display:block; width:56px; height:4px; margin-top:4px; border-radius:99px; background:var(--c-ffffff14); }
+.weight-track span { display:block; height:100%; border-radius:99px; background:var(--c-4b8cff); }
 @media print {
   .stock-scroll { max-height:none; overflow:visible; }
   thead th { position:static; }
-  .size-row th { color:#3d3a8c; }
+  .size-row th { color:var(--c-3d3a8c); }
 }

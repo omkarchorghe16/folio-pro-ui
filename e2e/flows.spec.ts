@@ -328,7 +328,7 @@ test.describe('flows', () => {
     await stubBackends(page, [
       { url: /\/api\/v1\/accounts\/features$/, body: [
         { key: 'dashboard', label: 'Dashboard', isEnabled: true }, { key: 'sectors', label: 'Sectors', isEnabled: true }] },
-      { url: /\/api\/v1\/accounts\/me\/preferences$/, method: 'PUT', body: { startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true, dateFormat: 'ISO', numberFormat: 'INDIAN', compactTables: true, aiProvider: 'GROQ' } },
+      { url: /\/api\/v1\/accounts\/me\/preferences$/, method: 'PUT', body: { startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true, dateFormat: 'ISO', numberFormat: 'INDIAN', compactTables: true, aiProvider: 'GROQ', theme: 'LIGHT' } },
     ]);
     await page.route(/\/api\/v1\/accounts\/me\/preferences$/, (route) => {
       if (route.request().method() === 'PUT') { saved.push(route.request().postDataJSON()); }
@@ -340,16 +340,43 @@ test.describe('flows', () => {
     await page.getByLabel('Date format').selectOption('ISO');
     await page.getByLabel('Number format').selectOption('INDIAN');
     await page.getByLabel('AI provider for new analyses').selectOption('GROQ');
+    await page.getByLabel('Theme', { exact: true }).selectOption('LIGHT');
     await page.getByLabel(/Compact tables/).check();
     await page.getByLabel(/Hide money amounts/).check();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Saved.');
     expect(saved).toEqual([{
       startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true, dateFormat: 'ISO', numberFormat: 'INDIAN', compactTables: true,
-      aiProvider: 'GROQ',
+      aiProvider: 'GROQ', theme: 'LIGHT',
     }]);
     await expect(page.locator('body')).toHaveClass(/compact-tables/);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.waitForLoadState('networkidle');
+    expect(errors).toEqual([]);
+  });
+
+  test('Theme: the top bar button switches between dark and light, saves it, and the next visit starts in it', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const saved: Array<{ theme: string }> = [];
+    const answer = (theme: string) => ({ defaultMarket: 'US', hideAmounts: false, dateFormat: 'DMY', numberFormat: 'AUTO', compactTables: false, aiProvider: 'GEMINI', theme });
+    await stubBackends(page, []);
+    // Like the real service: a save is remembered and answered by the next load.
+    await page.route(/\/api\/v1\/accounts\/me\/preferences$/, (route) => {
+      if (route.request().method() === 'PUT') {
+        saved.push(route.request().postDataJSON());
+        return route.fulfill({ json: answer(saved[saved.length - 1].theme) });
+      }
+      return route.fulfill({ json: answer(saved.length ? saved[saved.length - 1].theme : 'DARK') });
+    });
+    await page.goto('/dashboard');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('button', { name: 'Switch to the light theme' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(saved).toEqual([expect.objectContaining({ theme: 'LIGHT' })]);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.getByRole('button', { name: 'Switch to the dark theme' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(errors).toEqual([]);
   });
 

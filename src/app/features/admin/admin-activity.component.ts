@@ -65,9 +65,9 @@ const PAGE_SIZE = 20;
   `,
   styles: `
     .activity-table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
-    .activity-table th, .activity-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #293448; }
+    .activity-table th, .activity-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--c-293448); }
     .filter { display: flex; align-items: end; gap: 10px; margin-bottom: 8px; }
-    .filter input { height: 32px; margin-left: 6px; padding: 0 8px; border: 1px solid #293448; border-radius: 6px; background: #0a0d13; color: #e7ebf4; }
+    .filter input { height: 32px; margin-left: 6px; padding: 0 8px; border: 1px solid var(--c-293448); border-radius: 6px; background: var(--c-0a0d13); color: var(--c-e7ebf4); }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   `,
 })

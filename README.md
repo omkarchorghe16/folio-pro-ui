@@ -1,6 +1,6 @@
 # Folio Pro (WealthPilot)
 
-Angular 22 front end for a personal wealth and market-research workspace: a dark, charcoal UI with blue
+Angular 22 front end for a personal wealth and market-research workspace: a dark, charcoal UI (a light theme is a Settings choice) with blue
 highlights and warm-yellow accents.
 
 Every screen uses real backend data. Sign in and registration are real (folio-accounts-api, port 8083), and the portfolio service checks the token, so every person sees only their own data.

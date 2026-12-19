@@ -19,6 +19,4 @@ service it becomes (`docs/screens.md`, `docs/code-map.md`) and delete it from he
 
 ## Not decided yet
 
-| Item | Question |
-|---|---|
-| Theme (light or dark) | The app is dark only. A theme choice touches every page's colors, so it needs a decision first. |
+Nothing at the moment. (Theme was decided: dark by default, light as a choice; it is built.)

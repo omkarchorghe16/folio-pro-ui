@@ -6,7 +6,7 @@ th.num { width:12%; }
 tbody th { color:var(--text); font-size:13px; letter-spacing:0; text-transform:none; }
 .actions { text-align:right; white-space:nowrap; }
 .asset-row th { font-weight:700; }
-.sub-row > * { background:#ffffff05; }
+.sub-row > * { background:var(--c-ffffff05); }
 .sub-row td { color:var(--muted); }
 .asset-icon { flex:none; width:20px; height:20px; }
 .sub-arrow { margin-right:8px; color:var(--muted); }

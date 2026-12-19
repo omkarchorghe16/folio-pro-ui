@@ -4,10 +4,10 @@ app-dashboard {
   .dialog-error { margin:10px 0; color:var(--negative); font-size:.78rem; }
 }
 .dashboard-dialog {
-  width:min(720px,calc(100vw - 32px)); max-height:90vh; padding:22px; overflow:auto; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text); box-shadow:0 20px 70px #0009;
+  width:min(720px,calc(100vw - 32px)); max-height:90vh; padding:22px; overflow:auto; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text); box-shadow:0 20px 70px var(--c-0009);
   &.wide { width:min(920px,calc(100vw - 32px)); }
   &.narrow { width:min(480px,calc(100vw - 32px)); }
-  &::backdrop { background:#0009; }
+  &::backdrop { background:var(--c-0009); }
   .dialog-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
   .dialog-header h2 { margin:6px 0 0; font-size:1.25rem; }
   .dialog-close { border:0; background:transparent; color:var(--muted); font-size:1.6rem; line-height:1; }

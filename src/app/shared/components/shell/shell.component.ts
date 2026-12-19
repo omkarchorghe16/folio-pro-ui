@@ -2,6 +2,7 @@ import { Component, Input } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SITE_INFO } from '../../../core/site/site-info';
+import { PreferencesService } from '../../../core/preferences/preferences.service';
 import { FeatureFlagsService } from '../../../core/features/feature-flags.service';
 import { LegalLinksComponent } from '../legal-links/legal-links.component';
 import { StockSearchComponent } from '../stock-search/stock-search.component';
@@ -26,7 +27,7 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
           @if (features.isEnabled('watchlist-us')) { <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a> }
           @if (features.isEnabled('watchlist-india')) { <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a> }
         </nav>
-        <div class="header-tools"><app-stock-search /><button class="icon-btn" aria-label="Notifications">♧</button><a class="avatar" routerLink="/profile" aria-label="Profile">A</a></div>
+        <div class="header-tools"><app-stock-search /><button class="icon-btn" type="button" [attr.aria-label]="preferences.theme() === 'DARK' ? 'Switch to the light theme' : 'Switch to the dark theme'" [title]="preferences.theme() === 'DARK' ? 'Light theme' : 'Dark theme'" (click)="preferences.toggleTheme()">{{ preferences.theme() === 'DARK' ? '☀' : '☾' }}</button><button class="icon-btn" aria-label="Notifications">♧</button><a class="avatar" routerLink="/profile" aria-label="Profile">A</a></div>
       </header>
       <div class="workspace" [class.workspace-wide-rail]="wideRail">
         <main class="main-panel"><ng-content></ng-content>
@@ -48,6 +49,7 @@ export class ShellComponent {
   constructor(
     protected readonly auth: AuthService,
     protected readonly features: FeatureFlagsService,
+    protected readonly preferences: PreferencesService,
     private readonly router: Router,
   ) {}
 

@@ -54,10 +54,10 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
   styles: [
     `
       .panel-block { padding: 22px; color: var(--muted); }
-      .panel-block h3 { margin: 0 0 12px; color: #dedee6; }
+      .panel-block h3 { margin: 0 0 12px; color: var(--c-dedee6); }
       .company { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
-      .company dt { color: #a6a6af; }
-      .company dd { margin: 0; color: #dedee6; overflow-wrap: anywhere; }
+      .company dt { color: var(--c-a6a6af); }
+      .company dd { margin: 0; color: var(--c-dedee6); overflow-wrap: anywhere; }
       .downloads { display: flex; flex-wrap: wrap; gap: 24px; }
       figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
     `,

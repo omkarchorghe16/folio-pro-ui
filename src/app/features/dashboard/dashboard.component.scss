@@ -13,7 +13,7 @@
 .allocation-row { display:grid; grid-template-columns:minmax(125px,1fr) minmax(70px,1.3fr) 48px; align-items:center; gap:10px; font-size:.76rem; }
 .allocation-name { color:var(--muted); }
 .allocation-row strong { text-align:right; font-size:.74rem; }
-.allocation-track { height:6px; overflow:hidden; border-radius:99px; background:#ffffff12; }
+.allocation-track { height:6px; overflow:hidden; border-radius:99px; background:var(--c-ffffff12); }
 .allocation-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--primary),var(--accent)); }
 @media(max-width:900px) { .country-grid { grid-template-columns:1fr; } }
 @media(max-width:620px) {

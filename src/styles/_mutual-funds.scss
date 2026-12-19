@@ -12,7 +12,7 @@
   [data-trend="up"] { color:var(--positive); }
   [data-trend="down"] { color:var(--negative); }
   .mf-sub { display:block; margin-top:2px; color:var(--muted); font-size:.7rem; }
-  .link-button { padding:0; border:0; background:transparent; color:#9dc0ff; font:inherit; text-align:left; }
+  .link-button { padding:0; border:0; background:transparent; color:var(--c-9dc0ff); font:inherit; text-align:left; }
   .link-button:hover { text-decoration:underline; }
   .favorite-star { width:28px; height:28px; border:0; border-radius:5px; background:transparent; color:var(--muted); font-size:1rem; }
   .favorite-star[aria-pressed="true"] { color:var(--accent); }

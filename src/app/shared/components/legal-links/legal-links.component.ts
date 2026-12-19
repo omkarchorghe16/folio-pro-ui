@@ -16,8 +16,8 @@ import { LEGAL_PAGES } from '../../../core/site/site-info';
   styles: [
     `
       .legal-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; }
-      a { color: #8d9ab0; }
-      a:hover, a:focus-visible { color: #f3ce68; }
+      a { color: var(--c-8d9ab0); }
+      a:hover, a:focus-visible { color: var(--c-f3ce68); }
     `,
   ],
 })

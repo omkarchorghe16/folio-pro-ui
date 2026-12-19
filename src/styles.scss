@@ -1,4 +1,5 @@
 /* Global styles, one file per area. The order matters: later files override earlier ones. */
+@use 'styles/theme';
 @use 'styles/base';
 @use 'styles/watchlists';
 @use 'styles/dashboard';
