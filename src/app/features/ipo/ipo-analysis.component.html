@@ -72,7 +72,7 @@
             <h4>Listed peers</h4>
             <ul class="ipo-ai-list">
               @for (peer of analysis.content.peers; track peer.name) {
-                <li><div class="head">{{ peer.name }}@if (peer.symbol) { <span class="tile-note">{{ peer.symbol }}</span> <app-add-to-watchlist [market]="listing().market" [symbol]="peer.symbol" [name]="peer.name" /> }</div>
+                <li><div class="head"><app-stock-link [market]="listing().market" [symbol]="peer.symbol">{{ peer.name }}</app-stock-link>@if (peer.symbol) { <span class="tile-note"><app-stock-link [market]="listing().market" [symbol]="peer.symbol">{{ peer.symbol }}</app-stock-link></span> <app-add-to-watchlist [market]="listing().market" [symbol]="peer.symbol" [name]="peer.name" /> }</div>
                   @if (peer.comparison) { <div class="note">{{ peer.comparison }}</div> }</li>
               }
             </ul>

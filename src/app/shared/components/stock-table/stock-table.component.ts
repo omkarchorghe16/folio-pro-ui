@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { StockLinkComponent } from '../stock-link/stock-link.component';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { StockRow } from '../../../core/sectors/sector-research.models';
@@ -16,7 +17,7 @@ const SIZES: readonly { key: StockRow['capSize']; name: string }[] = [
 @Component({
   selector: 'app-stock-table',
   standalone: true,
-  imports: [AddToWatchlistComponent, DecimalPipe],
+  imports: [StockLinkComponent, AddToWatchlistComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-table.component.html',
   styleUrl: './stock-table.component.scss',

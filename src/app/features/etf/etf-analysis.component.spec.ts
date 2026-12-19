@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
 import { EtfAnalyses, EtfAnalysisContent } from '../../core/etf/etf.models';
@@ -29,7 +30,7 @@ describe('EtfAnalysisComponent', () => {
   function render(): HTMLElement {
     TestBed.configureTestingModule({
       imports: [EtfAnalysisComponent],
-      providers: [{ provide: EtfAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
+      providers: [provideRouter([]), { provide: EtfAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
     });
     fixture = TestBed.createComponent(EtfAnalysisComponent);
     fixture.componentRef.setInput('market', 'US');
@@ -65,7 +66,10 @@ describe('EtfAnalysisComponent', () => {
 
     expect(page.querySelector('app-ai-progress')).toBeNull();
     expect(text(page)).toContain('SPY tracks the S&P 500.');
-    expect(text(page)).toContain('AppleAAPL+7.1%');
+    expect(text(page)).toMatch(/Apple.*AAPL.*\+7\.1%/);
+    // The company name and the ticker open the full analysis of the stock in another tab.
+    const links = [...page.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')].filter((link) => link.getAttribute('href') === '/stock/us/AAPL');
+    expect(links.length).toBe(2);
     expect(text(page)).toContain('Technology—');
     expect(text(page)).toContain('Estimates only.');
     expect(page.querySelector('app-sector-audio')).not.toBeNull();
@@ -146,7 +150,7 @@ describe('EtfAnalysisComponent', () => {
     requestAnalysis.mockReturnValue(of(state({ failures: [{ provider: 'GEMINI', message: 'Busy' }] })));
     TestBed.configureTestingModule({
       imports: [EtfAnalysisComponent],
-      providers: [{ provide: EtfAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
+      providers: [provideRouter([]), { provide: EtfAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
     });
     const popup = TestBed.createComponent(EtfAnalysisComponent);
     popup.componentRef.setInput('market', 'US');

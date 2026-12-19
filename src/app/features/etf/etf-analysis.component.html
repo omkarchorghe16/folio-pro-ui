@@ -97,7 +97,7 @@
           <h4>Largest holdings</h4>
           <ul class="ipo-ai-list">
             @for (item of c.holdings; track $index) {
-              <li><div class="head">{{ item.name || item.symbol }}@if (item.name && item.symbol) { <span class="tile-note">{{ item.symbol }}</span> }
+              <li><div class="head"><app-stock-link [market]="market()" [symbol]="item.symbol">{{ item.name || item.symbol }}</app-stock-link>@if (item.name && item.symbol) { <span class="tile-note"><app-stock-link [market]="market()" [symbol]="item.symbol">{{ item.symbol }}</app-stock-link></span> }
                 @if (item.symbol) { <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }
                 <span class="tile-note">{{ percent(item.weightPercent) }}</span></div></li>
             }
@@ -156,7 +156,7 @@
           <p class="tile-note">Small and mid-sized funds first: ideas beyond the biggest ETFs.</p>
           <ul class="ipo-ai-list">
             @for (item of c.alternatives; track item.name) {
-              <li><div class="head">{{ item.name }}<app-scale-badge [scale]="item.scale" [size]="item.aum" />@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }</div>
+              <li><div class="head"><app-stock-link [market]="market()" [symbol]="item.symbol">{{ item.name }}</app-stock-link><app-scale-badge [scale]="item.scale" [size]="item.aum" />@if (item.symbol) { <span class="tile-note"><app-stock-link [market]="market()" [symbol]="item.symbol">{{ item.symbol }}</app-stock-link></span> <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }</div>
                 @if (item.comparison) { <div class="note">{{ item.comparison }}</div> }</li>
             }
           </ul>

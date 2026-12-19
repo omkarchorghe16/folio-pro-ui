@@ -15,6 +15,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { companyName } from '../../shared/components/stock-search/stock-matches';
 import { indiaApiSymbol } from '../../shared/utils/india-symbol';
 import { toPromptText } from '../../shared/utils/prompt-text';
+import { EtfAnalysisComponent } from '../etf/etf-analysis.component';
 import { StockAnalysisComponent } from '../watchlists/stock-analysis/stock-analysis.component';
 import { figureGroups, priceRanges, toStockItem } from './stock-view';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
@@ -27,6 +28,8 @@ interface Listing {
   name: string;
   exchange: string | null;
   isListed: boolean;
+  /** True when the symbol list names it an ETF: it gets the ETF analysis instead of the stock analysis. */
+  isEtf: boolean;
   /** Null when the watchlists could not be loaded. */
   watchlists: string[] | null;
 }
@@ -43,7 +46,7 @@ interface StockData {
 @Component({
   selector: 'app-stock-page',
   standalone: true,
-  imports: [AddToWatchlistComponent, AppNumberPipe, ShellComponent, ResearchLinksComponent, StockAnalysisComponent],
+  imports: [AddToWatchlistComponent, EtfAnalysisComponent, AppNumberPipe, ShellComponent, ResearchLinksComponent, StockAnalysisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.scss',
@@ -92,7 +95,7 @@ export class StockPageComponent {
       takeUntilDestroyed(),
     ).subscribe(([listing, row]) => {
       this.data.set({ listing, row });
-      if (!this.subject() && !this.isUnknown()) {
+      if (!this.subject() && !this.isUnknown() && !listing.isEtf) {
         this.subject.set({
           market: listing.market,
           symbol: listing.symbol,
@@ -114,8 +117,8 @@ export class StockPageComponent {
   }
 
   private listing(market: WatchlistMarket, symbol: string): Observable<Listing> {
-    const symbols$: Observable<{ symbol: string; name: string | null; exchange?: string | null }[]> = market === 'US'
-      ? this.usSymbols.search(symbol, 20, 'EQUITY') : this.nseSymbols.search(symbol, 20, 'EQUITY');
+    const symbols$: Observable<{ symbol: string; name: string | null; exchange?: string | null; type?: string }[]> = market === 'US'
+      ? this.usSymbols.search(symbol, 20) : this.nseSymbols.search(symbol, 20);
     return combineLatest([
       symbols$.pipe(catchError(() => of([]))),
       this.watchlists.getWatchlists(market).pipe(catchError(() => of<ApiWatchlist[] | null>(null))),
@@ -131,6 +134,7 @@ export class StockPageComponent {
         name: savedName || companyName(listed?.name) || symbol,
         exchange: listed?.exchange ?? null,
         isListed: !!listed,
+        isEtf: listed?.type === 'ETF',
         watchlists: holding?.map((list) => list.name) ?? null,
       };
     }));

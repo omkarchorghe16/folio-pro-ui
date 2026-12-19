@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
 import { StockAnalyses, StockAnalysisContent, StockSubject } from '../../../core/watchlists/stock-analysis.models';
@@ -29,7 +30,7 @@ describe('StockAnalysisComponent', () => {
   function render(): HTMLElement {
     TestBed.configureTestingModule({
       imports: [StockAnalysisComponent],
-      providers: [{ provide: StockAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
+      providers: [provideRouter([]), { provide: StockAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
     });
     fixture = TestBed.createComponent(StockAnalysisComponent);
     fixture.componentRef.setInput('subject', subject);

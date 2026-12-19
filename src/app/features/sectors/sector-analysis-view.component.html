@@ -46,7 +46,7 @@
       <thead><tr><th scope="col">Company</th><th scope="col">Ticker</th><th scope="col">Role</th></tr></thead>
       <tbody>
         @for (company of content().companies; track $index) {
-          <tr><td>{{ company.name }}</td><td><app-ticker-badge [name]="company.name" [symbol]="company.symbol" [checks]="tickerChecks()" /><app-add-to-watchlist [market]="market()" [symbol]="company.symbol" [name]="company.name" /></td><td>{{ company.role || '—' }}</td></tr>
+          <tr><td><app-stock-link [market]="market()" [symbol]="company.symbol">{{ company.name }}</app-stock-link></td><td><app-ticker-badge [name]="company.name" [symbol]="company.symbol" [market]="market()" [checks]="tickerChecks()" /><app-add-to-watchlist [market]="market()" [symbol]="company.symbol" [name]="company.name" /></td><td>{{ company.role || '—' }}</td></tr>
         }
       </tbody>
     </table></div>

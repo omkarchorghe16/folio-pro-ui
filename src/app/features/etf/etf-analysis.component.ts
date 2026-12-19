@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild,
 } from '@angular/core';
+import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import { EtfAnalyses, EtfAnalysis, EtfMarket, EtfSubject } from '../../core/etf/etf.models';
@@ -35,7 +36,7 @@ interface Action {
 @Component({
   selector: 'app-etf-analysis',
   standalone: true,
-  imports: [AddToWatchlistComponent, FundamentalsCardComponent, ScaleBadgeComponent, StockTableComponent, AppDatePipe, SectorAudioComponent, AiProgressComponent, EtfResearchLinksComponent],
+  imports: [StockLinkComponent, AddToWatchlistComponent, FundamentalsCardComponent, ScaleBadgeComponent, StockTableComponent, AppDatePipe, SectorAudioComponent, AiProgressComponent, EtfResearchLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf-analysis.component.html',
 })

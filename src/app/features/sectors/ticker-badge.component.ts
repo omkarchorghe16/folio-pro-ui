@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { TickerCheck } from '../../core/sectors/sector-research.models';
 
 /** The check of this company and ticker, if one was made. */
@@ -26,10 +27,11 @@ const MARKS = { MATCH: '✓', OTHER_COMPANY: '⚠', NOT_LISTED: '?' } as const;
 @Component({
   selector: 'app-ticker-badge',
   standalone: true,
+  imports: [StockLinkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (symbol(); as ticker) {
-      <span class="ticker">{{ ticker }}</span>
+      <span class="ticker"><app-stock-link [market]="market()" [symbol]="ticker">{{ ticker }}</app-stock-link></span>
       @if (check(); as result) {
         <span class="ticker-check" [attr.data-status]="result.status" [title]="verdict()">
           <span aria-hidden="true">{{ marks[result.status] }}</span>
@@ -42,6 +44,8 @@ const MARKS = { MATCH: '✓', OTHER_COMPANY: '⚠', NOT_LISTED: '?' } as const;
 export class TickerBadgeComponent {
   readonly name = input.required<string>();
   readonly symbol = input<string | null>(null);
+  /** When given, the ticker opens the full analysis of the stock in another tab. */
+  readonly market = input<string | null>(null);
   readonly checks = input<readonly TickerCheck[]>([]);
   readonly marks = MARKS;
   readonly check = computed(() => findTickerCheck(this.checks(), this.name(), this.symbol() ?? ''));

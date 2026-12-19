@@ -10,7 +10,7 @@
       @let priceAsOf = stock.metrics?.['priceAsOf'];
       <header class="card hero">
         <div>
-          <p class="eyebrow">{{ listing.market === 'US' ? 'US stock' : 'NSE stock' }}@if (exchange) { · {{ exchange }} }</p>
+          <p class="eyebrow">{{ listing.market === 'US' ? 'US' : 'NSE' }} {{ listing.isEtf ? 'ETF' : 'stock' }}@if (exchange) { · {{ exchange }} }</p>
           <h1>{{ stock.name }} <span class="ticker">{{ listing.symbol }}</span>
             @if (!isUnknown()) { <app-add-to-watchlist [market]="listing.market" [symbol]="listing.symbol" [name]="stock.name" /> }</h1>
           @if (stock.sector || industry) {
@@ -73,7 +73,10 @@
       @if (stock.profileData?.['description']; as description) {
         <section class="card about"><h2>About the company</h2><p>{{ description }}</p></section>
       }
-      @if (subject(); as subject) {
+      @if (listing.isEtf && !isUnknown()) {
+        <h2 class="section-title">AI analysis</h2>
+        <app-etf-analysis [market]="listing.market" [symbol]="listing.symbol" [name]="stock.name" [autoAnalyse]="true" />
+      } @else if (subject(); as subject) {
         <h2 class="section-title">AI analysis</h2>
         <app-stock-analysis [subject]="subject" />
       }

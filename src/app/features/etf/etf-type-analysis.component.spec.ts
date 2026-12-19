@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { EtfTypeAnalyses, EtfTypeAnalysis, EtfTypeAnalysisContent } from '../../core/etf/etf.models';
@@ -35,7 +36,7 @@ describe('EtfTypeAnalysisComponent', () => {
   function render(): HTMLElement {
     TestBed.configureTestingModule({
       imports: [EtfTypeAnalysisComponent],
-      providers: [{ provide: EtfTypeAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
+      providers: [provideRouter([]), { provide: EtfTypeAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
     });
     fixture = TestBed.createComponent(EtfTypeAnalysisComponent);
     fixture.componentRef.setInput('market', 'US');

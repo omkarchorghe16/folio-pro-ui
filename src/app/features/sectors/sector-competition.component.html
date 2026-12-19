@@ -60,9 +60,9 @@
         <th scope="col">Negative</th></tr></thead>
       <tbody>
         @for (company of data().competitors; track $index) {
-          <tr><th scope="row">{{ company.name }}
+          <tr><th scope="row"><app-stock-link [market]="market()" [symbol]="company.symbol">{{ company.name }}</app-stock-link>
             <small>@if (company.symbol) {
-              <app-ticker-badge [name]="company.name" [symbol]="company.symbol" [checks]="tickerChecks()" />
+              <app-ticker-badge [name]="company.name" [symbol]="company.symbol" [market]="market()" [checks]="tickerChecks()" />
               <app-add-to-watchlist [market]="market()" [symbol]="company.symbol" [name]="company.name" />
             }</small></th>
             <td>@if (company.position) {

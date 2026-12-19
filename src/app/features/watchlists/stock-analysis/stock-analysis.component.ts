@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { StockLinkComponent } from '../../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import {
@@ -32,7 +33,7 @@ interface Action {
 @Component({
   selector: 'app-stock-analysis',
   standalone: true,
-  imports: [AddToWatchlistComponent, FundamentalsCardComponent, ScaleBadgeComponent, AppDatePipe, AiProgressComponent, DonutChartComponent],
+  imports: [StockLinkComponent, AddToWatchlistComponent, FundamentalsCardComponent, ScaleBadgeComponent, AppDatePipe, AiProgressComponent, DonutChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-analysis.component.html',
   styleUrl: './stock-analysis.component.scss',

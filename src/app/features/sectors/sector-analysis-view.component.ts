@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { SectorAnalysisContent, TickerCheck } from '../../core/sectors/sector-research.models';
 import { SectorChartsComponent } from './sector-charts.component';
 import { SectorCompetitionComponent } from './sector-competition.component';
@@ -14,7 +15,7 @@ import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 @Component({
   selector: 'app-sector-analysis-view',
   standalone: true,
-  imports: [AddToWatchlistComponent, StockTableComponent, SectorChartsComponent, SectorCompetitionComponent, SectorOutlookComponent, TickerBadgeComponent],
+  imports: [StockLinkComponent, AddToWatchlistComponent, StockTableComponent, SectorChartsComponent, SectorCompetitionComponent, SectorOutlookComponent, TickerBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sector-analysis-view.component.html',
 })

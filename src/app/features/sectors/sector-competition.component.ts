@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SectorCompetition, TickerCheck } from '../../core/sectors/sector-research.models';
 import { DonutChartComponent } from './donut-chart.component';
@@ -12,7 +13,7 @@ import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 @Component({
   selector: 'app-sector-competition',
   standalone: true,
-  imports: [AddToWatchlistComponent, DecimalPipe, DonutChartComponent, TickerBadgeComponent],
+  imports: [StockLinkComponent, AddToWatchlistComponent, DecimalPipe, DonutChartComponent, TickerBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sector-competition.component.html',
   // The cards join the parent's grid.

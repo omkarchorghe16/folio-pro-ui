@@ -38,6 +38,7 @@ is added, moved or removed, change its row here in the same commit.
 | Favorites plus dragging and saving a list (Sectors, IPO) | `shared/state/favorite-ordered-list.ts` |
 | Row dragging and arrow-key moves (ETF, Crypto, Mutual Funds) | `shared/state/row-reorder.ts`, `shared/state/save-queue.ts` |
 | Hiding amounts (Dashboard, Portfolio) | `shared/state/amount-privacy.ts`, `shared/components/privacy-toggle` |
+| A company name or ticker in an AI answer (opens `/stock/{market}/{symbol}` in a new tab) | `shared/components/stock-link` (used by `sectors/sector-analysis-view`, `sector-competition`, `ticker-badge`, `ipo/ipo-analysis`, `watchlists/stock-analysis`, `etf/etf-analysis`, `etf/etf-type-analysis`, `shared/components/stock-table`, `stocks/screener-table`); the page is `stock-page` | none |
 | The + beside a ticker (add to a watchlist) | `shared/components/add-to-watchlist`, `core/watchlists/watchlist-additions.service.ts` (`watchlists/watchlist-additions`), `watchlists/watchlists` (8081 `/api/v1/watchlists/{us\|india}/{id}/items`) |
 | Prompt text helpers | `shared/utils/prompt-text.ts` |
 | HTTP error text | `core/http/api-error.ts` (8081), `core/auth/accounts-error.ts` (8083) |

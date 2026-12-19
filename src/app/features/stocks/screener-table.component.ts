@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ScreenerStock } from '../../core/screener/screener.models';
 import { ResearchMarket } from '../../core/sectors/sector-research.models';
@@ -8,7 +9,7 @@ import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlis
 @Component({
   selector: 'app-screener-table',
   standalone: true,
-  imports: [AddToWatchlistComponent, DecimalPipe],
+  imports: [StockLinkComponent, AddToWatchlistComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './screener-table.component.html',
   styleUrl: './screener-table.component.scss',

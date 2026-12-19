@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild,
 } from '@angular/core';
+import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import { EtfMarket, EtfShare, EtfTypeAnalyses, EtfTypeAnalysis } from '../../core/etf/etf.models';
@@ -39,7 +40,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
 @Component({
   selector: 'app-etf-type-analysis',
   standalone: true,
-  imports: [AddToWatchlistComponent, StockTableComponent, AppDatePipe, DonutChartComponent, SectorAudioComponent, AiProgressComponent],
+  imports: [StockLinkComponent, AddToWatchlistComponent, StockTableComponent, AppDatePipe, DonutChartComponent, SectorAudioComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf-type-analysis.component.html',
 })

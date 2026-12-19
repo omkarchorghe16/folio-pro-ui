@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild,
 } from '@angular/core';
+import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import { IpoAnalyses, IpoAnalysis, IpoListing } from '../../core/ipo/ipo.models';
@@ -28,7 +29,7 @@ interface Action {
 @Component({
   selector: 'app-ipo-analysis',
   standalone: true,
-  imports: [AddToWatchlistComponent, AppDatePipe, SectorAudioComponent, AiProgressComponent],
+  imports: [StockLinkComponent, AddToWatchlistComponent, AppDatePipe, SectorAudioComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ipo-analysis.component.html',
 })

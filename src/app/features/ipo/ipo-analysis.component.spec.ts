@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
@@ -37,7 +38,7 @@ describe('IpoAnalysisComponent', () => {
   function render(): HTMLElement {
     TestBed.configureTestingModule({
       imports: [IpoAnalysisComponent],
-      providers: [{ provide: IpoService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
+      providers: [provideRouter([]), { provide: IpoService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
     });
     fixture = TestBed.createComponent(IpoAnalysisComponent);
     fixture.componentRef.setInput('listing', LISTING);
