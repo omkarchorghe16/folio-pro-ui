@@ -3,9 +3,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
 import { IpoPreferencesService } from './ipo-preferences.service';
+import { currentUserId } from '../auth/current-user';
 
 describe('IpoPreferencesService', () => {
-  const base = `${environment.apiBaseUrl}/api/v1/users/${environment.currentUserId}`;
+  const base = `${environment.apiBaseUrl}/api/v1/users/${currentUserId()}`;
   let service: IpoPreferencesService;
   let http: HttpTestingController;
 

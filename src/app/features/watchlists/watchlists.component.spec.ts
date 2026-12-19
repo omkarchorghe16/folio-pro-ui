@@ -21,6 +21,10 @@ const watchlists: ApiWatchlist[] = [{
 }];
 
 describe('WatchlistsComponent', () => {
+  // The user ID of every call is the signed-in account.
+  beforeEach(() => sessionStorage.setItem('folio-session', JSON.stringify({ accountId: 1 })));
+  afterEach(() => sessionStorage.removeItem('folio-session'));
+
   let page: ComponentFixture<WatchlistsComponent>;
   const setStockFavorite = vi.fn();
   const watchMarketData = vi.fn();

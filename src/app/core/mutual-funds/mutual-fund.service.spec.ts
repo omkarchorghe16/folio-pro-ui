@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { MutualFundAnalysisService } from './mutual-fund-analysis.service';
 import { MutualFundPreferencesService } from './mutual-fund-preferences.service';
 import { MutualFundService } from './mutual-fund.service';
+import { currentUserId } from '../auth/current-user';
 
 describe('mutual fund services', () => {
   let http: HttpTestingController;
@@ -41,7 +42,7 @@ describe('mutual fund services', () => {
 
   it('saves favorites and order in folio-portfolio-api for the current user', () => {
     const service = TestBed.inject(MutualFundPreferencesService);
-    const base = `${environment.apiBaseUrl}/api/v1/users/${environment.currentUserId}`;
+    const base = `${environment.apiBaseUrl}/api/v1/users/${currentUserId()}`;
 
     service.setFundFavorite('122639', true).subscribe();
     const favorite = http.expectOne(`${base}/favorite-mutual-funds/122639`);

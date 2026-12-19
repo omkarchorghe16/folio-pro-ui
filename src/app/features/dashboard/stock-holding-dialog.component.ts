@@ -4,7 +4,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, finalize, map, of, switchMap, tap, timeout } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { StockHolding, StockHoldingAssetType } from '../../core/portfolio/stock-holdings.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
@@ -14,6 +13,7 @@ import { SectorsService } from '../../core/sectors/sectors.service';
 import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
 import { UsSymbolsService } from '../../core/market/us-symbols.service';
 import { currencySymbol, parseDecimal } from './dashboard-format';
+import { currentUserId } from '../../core/auth/current-user';
 
 const SEARCH_DEBOUNCE_MS = 250;
 const SUGGESTION_LIMIT = 8;
@@ -233,9 +233,9 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
     const sector = this.sector() || null;
     return holding
       ? this.stockHoldingsService.updateHoldingPosition(
-        environment.currentUserId, this.market(), holding.id, { quantity, averageCost, sector })
+        currentUserId(), this.market(), holding.id, { quantity, averageCost, sector })
       : this.stockHoldingsService.createHolding(
-        environment.currentUserId, this.market(), { ...choice, quantity, averageCost, sector });
+        currentUserId(), this.market(), { ...choice, quantity, averageCost, sector });
   }
 
   private moveTo(index: number): void {

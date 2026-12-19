@@ -3,7 +3,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Observable, Subscription, catchError, concatMap, forkJoin, from, map, of } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { StockSubject } from '../../core/watchlists/stock-analysis.models';
 import { toPromptText } from '../../shared/utils/prompt-text';
 import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../core/portfolio/wealth.models';
@@ -41,6 +40,7 @@ import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favor
 import { WatchlistDropdownComponent } from './watchlist-dropdown/watchlist-dropdown.component';
 import { saveStocksErrorMessage } from '../../core/watchlists/save-stocks-error';
 import { WatchlistTableComponent } from './watchlist-table/watchlist-table.component';
+import { currentUserId } from '../../core/auth/current-user';
 
 const DEFAULT_COLUMN_KEYS: WatchlistColumnKey[] = ['symbol', 'name', 'assetType', 'price', 'change', 'trend'];
 const FAVORITES_LIST_ID = '__favorites__';
@@ -275,7 +275,7 @@ export class WatchlistsComponent implements OnDestroy {
     this.watchlistOrderSubscription?.unsubscribe();
     const ids = this.watchlists.map((watchlist) => watchlist.id);
     this.watchlistOrderSubscription = this.watchlistsService
-      .saveWatchlistOrder(this.selectedMarket, ids, environment.currentUserId).subscribe({
+      .saveWatchlistOrder(this.selectedMarket, ids, currentUserId()).subscribe({
         next: () => {
           this.savedWatchlistOrder = ids;
         },
@@ -317,7 +317,7 @@ export class WatchlistsComponent implements OnDestroy {
     const isFavorite = !this.isFavoriteWatchlist(watchlist);
     this.favoriteUpdatesInFlight.add(watchlist.id);
     this.setWatchlistFavoriteLocally(watchlist.id, isFavorite);
-    this.watchlistsService.setFavorite(watchlist.id, isFavorite, environment.currentUserId).subscribe({
+    this.watchlistsService.setFavorite(watchlist.id, isFavorite, currentUserId()).subscribe({
       next: (saved) => {
         this.favoriteUpdatesInFlight.delete(watchlist.id);
         this.setWatchlistFavoriteLocally(watchlist.id, saved.isFavorite === true);
@@ -407,7 +407,7 @@ export class WatchlistsComponent implements OnDestroy {
     const market = this.selectedMarket;
     this.isSavingStocks = true;
     this.addStocksMessage = '';
-    this.watchlistsService.addItems(market, watchlist.id, items, environment.currentUserId).subscribe({
+    this.watchlistsService.addItems(market, watchlist.id, items, currentUserId()).subscribe({
       next: (saved) => {
         this.isSavingStocks = false;
         this.watchlists = this.watchlists.map((list) => list.id !== watchlist.id ? list : {
@@ -438,7 +438,7 @@ export class WatchlistsComponent implements OnDestroy {
     this.favoriteSymbolsInFlight.add(requestKey);
     this.markFavoriteSymbol(market, symbol, isFavorite);
     this.statusMessage = `${symbol} ${isFavorite ? 'added to' : 'removed from'} favorites.`;
-    this.watchlistsService.setStockFavorite(market, symbol, isFavorite, environment.currentUserId).subscribe({
+    this.watchlistsService.setStockFavorite(market, symbol, isFavorite, currentUserId()).subscribe({
       next: () => this.favoriteSymbolsInFlight.delete(requestKey),
       error: (error: unknown) => {
         console.error(`[Watchlists] Failed to save favorite ${symbol} (${market})`, error);
@@ -474,7 +474,7 @@ export class WatchlistsComponent implements OnDestroy {
     const pending = stored.filter((symbol) => listed.has(symbol) && !this.favoriteSymbolsByMarket[market].has(symbol));
     pending.forEach((symbol) => this.favoriteSymbolsByMarket[market].add(symbol));
     from(pending).pipe(
-      concatMap((symbol) => this.watchlistsService.setStockFavorite(market, symbol, true, environment.currentUserId)),
+      concatMap((symbol) => this.watchlistsService.setStockFavorite(market, symbol, true, currentUserId())),
     ).subscribe({
       complete: () => clearStoredFavorites(market),
       error: (error: unknown) => {
@@ -498,7 +498,7 @@ export class WatchlistsComponent implements OnDestroy {
     }
     this.deletingSymbols.add(item.symbol);
     const market = this.selectedMarket;
-    this.watchlistsService.removeItem(market, watchlist.id, item.symbol, environment.currentUserId).subscribe({
+    this.watchlistsService.removeItem(market, watchlist.id, item.symbol, currentUserId()).subscribe({
       next: () => {
         this.deletingSymbols.delete(item.symbol);
         this.dropItemFromWatchlist(watchlist.id, item.symbol);
@@ -569,7 +569,7 @@ export class WatchlistsComponent implements OnDestroy {
     this.columnEditorMessage = '';
     // Invalidate any preferences request still in flight; it would carry the old columns.
     this.columnPreferencesRequestId++;
-    this.columnPreferencesService.savePreferences(environment.currentUserId, columnKeys).subscribe({
+    this.columnPreferencesService.savePreferences(currentUserId(), columnKeys).subscribe({
       next: () => {
         this.isSavingColumns = false;
         this.columnsEditorOpen = false;
@@ -829,7 +829,7 @@ export class WatchlistsComponent implements OnDestroy {
    * not saved any yet, and any other failure is logged; both fall back to the default columns.
    */
   private fetchColumnPreferences(): Observable<WatchlistColumnKey[]> {
-    return this.columnPreferencesService.getPreferences(environment.currentUserId).pipe(
+    return this.columnPreferencesService.getPreferences(currentUserId()).pipe(
       map((response) => {
         const savedColumns = this.columnKeysFromResponse(response);
         return savedColumns.length ? savedColumns : [...DEFAULT_COLUMN_KEYS];

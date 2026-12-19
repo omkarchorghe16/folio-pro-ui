@@ -302,7 +302,7 @@ test.describe('flows', () => {
     await expect(page.getByRole('link', { name: /Sign-in activity/ })).toHaveAttribute('href', '/admin/activity');
     await page.getByRole('link', { name: /Admin accounts/ }).click();
     await expect(page).toHaveURL(/\/admin\/admins$/);
-    await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Admin' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Admin' })).toHaveCount(0);
     await expect(page.getByRole('complementary', { name: 'Tracking tools' }).getByRole('link', { name: /Admin/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Admin accounts', level: 1 })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'admin@folio-pro.local' })).toBeVisible();
@@ -393,24 +393,35 @@ test.describe('flows', () => {
     await expect(menu.getByRole('link', { name: 'Crypto' })).toHaveCount(0);
   });
 
-  test('the admin switches a page off from the Admin page, and Sign out sits under Admin in the side menu', async ({ page }) => {
+  test('the admin chooses page access per role, and the side menu has Admin, Logs, then Sign out', async ({ page }) => {
     const features = [{ key: 'ipo', label: 'IPO', isEnabled: true }, { key: 'crypto', label: 'Crypto', isEnabled: true }];
+    const matrix = (user: boolean) => [
+      { key: 'ipo', label: 'IPO', access: { ADMIN: true, USER: true } },
+      { key: 'crypto', label: 'Crypto', access: { ADMIN: true, USER: user } },
+    ];
     const sent: unknown[] = [];
     await stubBackends(page, [
       { url: /\/api\/v1\/accounts\/features$/, body: features },
-      { url: /\/api\/v1\/admin\/features\/crypto$/, method: 'PUT', body: { key: 'crypto', label: 'Crypto', isEnabled: false } },
+      { url: /\/api\/v1\/admin\/features$/, body: matrix(true) },
+      { url: /\/api\/v1\/admin\/features\/crypto\/roles\/USER$/, method: 'PUT', body: matrix(false) },
     ], { role: 'ADMIN' });
-    await page.route(/\/api\/v1\/admin\/features\/crypto$/, (route) => {
+    await page.route(/\/api\/v1\/admin\/features\/crypto\/roles\/USER$/, (route) => {
       sent.push(route.request().postDataJSON());
       return route.fallback();
     });
     await page.goto('/admin');
-    await page.getByRole('switch', { name: 'Crypto' }).uncheck();
-    await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Crypto' })).toHaveCount(0);
+    await page.getByRole('link', { name: /Page access by role/ }).click();
+    await expect(page).toHaveURL(/\/admin\/access$/);
+    await page.getByRole('switch', { name: 'Crypto for Users' }).uncheck();
+    await expect(page.getByRole('switch', { name: 'Crypto for Users' })).not.toBeChecked();
     expect(sent).toEqual([{ isEnabled: false }]);
 
     const rail = page.getByRole('complementary', { name: 'Tracking tools' });
-    await expect(rail.getByRole('link').last()).toHaveText(/Admin/);
+    await expect(rail.getByRole('link').nth(-2)).toHaveText(/Admin/);
+    await expect(rail.getByRole('link').last()).toHaveText(/Logs/);
+    await rail.getByRole('link', { name: /Logs/ }).click();
+    await expect(page).toHaveURL(/\/admin\/logs$/);
+    await expect(page.getByRole('heading', { name: 'Logs and monitoring', level: 1 })).toBeVisible();
     await expect(rail.getByRole('button').last()).toHaveAccessibleName('Sign out');
     await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out' })).toHaveCount(0);
     await rail.getByRole('button', { name: 'Sign out' }).click();

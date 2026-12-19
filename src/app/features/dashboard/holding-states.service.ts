@@ -1,12 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, scan, startWith, switchMap, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { HoldingPricesService } from '../../core/portfolio/holding-prices.service';
 import { HoldingPrice, StockHolding } from '../../core/portfolio/stock-holdings.models';
 import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { toHoldingRow } from './holding-calculations';
 import { HoldingsState } from './sector-allocation-calculations';
+import { currentUserId } from '../../core/auth/current-user';
 
 /** One country's holdings with their prices, for a page without the holdings table (which has its own). */
 @Injectable({ providedIn: 'root' })
@@ -16,7 +16,7 @@ export class HoldingStatesService {
 
   /** Failures are states, not errors. */
   watch(market: WatchlistMarket): Observable<HoldingsState> {
-    return this.stockHoldingsService.listHoldings(environment.currentUserId, market).pipe(
+    return this.stockHoldingsService.listHoldings(currentUserId(), market).pipe(
       switchMap((holdings) => this.priced(market, holdings)),
       catchError(() => of<HoldingsState>({ rows: [], loading: false, failed: true })),
     );

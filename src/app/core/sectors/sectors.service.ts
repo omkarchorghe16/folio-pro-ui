@@ -7,6 +7,7 @@ import { WatchlistMarket } from '../portfolio/wealth.models';
 import { FmpProfilesService } from '../market/fmp-profiles.service';
 import { TapetideProfileService } from '../market/tapetide-profile.service';
 import { ApiWatchlist, WatchlistsService } from '../watchlists/watchlists.service';
+import { currentUserId } from '../auth/current-user';
 
 /** A list of favourites among the US sectors; not the sector of a stock. */
 const TOP_LIST = 'TOP';
@@ -127,7 +128,7 @@ export class SectorsService {
 
   private listIndiaWatchlists(): Observable<ApiWatchlist[]> {
     return this.watchlistsService.getWatchlists('India').pipe(
-      map((watchlists) => watchlists.filter((watchlist) => watchlist.userId === environment.currentUserId)),
+      map((watchlists) => watchlists.filter((watchlist) => watchlist.userId === currentUserId())),
     );
   }
 }

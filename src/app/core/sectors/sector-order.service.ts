@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ResearchMarket } from './sector-research.models';
+import { currentUserId } from '../auth/current-user';
 
 interface SectorOrderResponse {
   userId: number;
@@ -14,7 +15,10 @@ interface SectorOrderResponse {
 @Injectable({ providedIn: 'root' })
 export class SectorOrderService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl}/api/v1/users/${environment.currentUserId}/sector-order`;
+  /** Read per call: the user is whoever is signed in now. */
+  private get url(): string {
+    return `${environment.apiBaseUrl}/api/v1/users/${currentUserId()}/sector-order`;
+  }
 
   /** Sector ids from the top of the list down; empty for A to Z. */
   getSectorOrder(market: ResearchMarket): Observable<number[]> {

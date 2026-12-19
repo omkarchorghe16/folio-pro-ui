@@ -3,12 +3,16 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { MfPreferences } from './mutual-fund.models';
+import { currentUserId } from '../auth/current-user';
 
 /** The user's favorite mutual funds and categories, and own order of them, saved by folio-portfolio-api (8081). */
 @Injectable({ providedIn: 'root' })
 export class MutualFundPreferencesService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl}/api/v1/users/${environment.currentUserId}`;
+  /** Read per call: the user is whoever is signed in now. */
+  private get url(): string {
+    return `${environment.apiBaseUrl}/api/v1/users/${currentUserId()}`;
+  }
 
   getPreferences(): Observable<MfPreferences> {
     return this.http.get<MfPreferences>(`${this.url}/mutual-fund-preferences`);

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ResearchMarket } from './sector-research.models';
+import { currentUserId } from '../auth/current-user';
 
 interface FavoriteSectorsResponse {
   userId: number;
@@ -14,7 +15,10 @@ interface FavoriteSectorsResponse {
 @Injectable({ providedIn: 'root' })
 export class FavoriteSectorsService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl}/api/v1/users/${environment.currentUserId}/favorite-sectors`;
+  /** Read per call: the user is whoever is signed in now. */
+  private get url(): string {
+    return `${environment.apiBaseUrl}/api/v1/users/${currentUserId()}/favorite-sectors`;
+  }
 
   listFavoriteSectorIds(market: ResearchMarket): Observable<number[]> {
     return this.http.get<FavoriteSectorsResponse>(this.marketUrl(market)).pipe(map((response) => response.sectorIds));

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
 import { EtfCatalogService } from './etf-catalog.service';
+import { currentUserId } from '../auth/current-user';
 
 describe('EtfCatalogService', () => {
   const base = `${environment.apiBaseUrl}/api/v1/etf-catalog`;
@@ -20,7 +21,7 @@ describe('EtfCatalogService', () => {
   it('reads the catalog of each market for the user', () => {
     service.getCatalog('India').subscribe();
     const request = http.expectOne((candidate) => candidate.url === `${base}/india`);
-    expect(request.request.params.get('userId')).toBe(String(environment.currentUserId));
+    expect(request.request.params.get('userId')).toBe(String(currentUserId()));
     request.flush({ market: 'India', categories: [], etfs: [] });
 
     service.getCatalog('US').subscribe();
@@ -33,7 +34,7 @@ describe('EtfCatalogService', () => {
     const request = http.expectOne((candidate) => candidate.url === `${base}/india/category-favorites/4`);
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({ isFavorite: true });
-    expect(request.request.params.get('userId')).toBe(String(environment.currentUserId));
+    expect(request.request.params.get('userId')).toBe(String(currentUserId()));
     request.flush(null);
   });
 
@@ -68,7 +69,7 @@ describe('EtfCatalogService', () => {
     const request = http.expectOne((candidate) => candidate.url === `${base}/us/favorites/4`);
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({ isFavorite: true });
-    expect(request.request.params.get('userId')).toBe(String(environment.currentUserId));
+    expect(request.request.params.get('userId')).toBe(String(currentUserId()));
     request.flush(null);
   });
 

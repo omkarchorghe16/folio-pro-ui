@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CryptoCatalog, CryptoCoin, CryptoGroup, NewCryptoCoin, NewCryptoGroup } from './crypto.models';
+import { currentUserId } from '../auth/current-user';
 
 /** The Crypto page's groups, coins, order and favorites, saved per user by folio-portfolio-api (8081). */
 @Injectable({ providedIn: 'root' })
@@ -41,6 +42,6 @@ export class CryptoCatalogService {
   }
 
   private user(): { userId: number } {
-    return { userId: environment.currentUserId };
+    return { userId: currentUserId() };
   }
 }

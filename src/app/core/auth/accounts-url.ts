@@ -5,7 +5,12 @@ export function accountsUrl(path: string): string {
   return `${environment.accountsBaseUrl}${path}`;
 }
 
-/** Paths that need the access token. Sign in, refresh and registration are open. */
+/**
+ * Calls that carry the access token: every versioned call of folio-accounts-api (except sign in, refresh, logout and
+ * registration, which are open) and of folio-portfolio-api, which only answers for the person in the token. The market
+ * data service (paths under /api, not /api/v1) gets none.
+ */
 export function needsAccessToken(url: string): boolean {
-  return /\/api\/v1\/(accounts|admin)\//.test(url) && url.startsWith(environment.accountsBaseUrl);
+  const isOurService = url.startsWith(environment.accountsBaseUrl) || url.startsWith(environment.apiBaseUrl);
+  return isOurService && /\/api\/v1\//.test(url) && !/\/api\/v1\/(auth|registration)\//.test(url);
 }

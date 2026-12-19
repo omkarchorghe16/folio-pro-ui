@@ -4,7 +4,9 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AdminActivityPageComponent } from './admin-activity-page.component';
+import { AdminAccessPageComponent } from './admin-access-page.component';
 import { AdminAdminsPageComponent } from './admin-admins-page.component';
+import { AdminLogsPageComponent } from './admin-logs-page.component';
 import { AdminComponent } from './admin.component';
 
 describe('Admin sub pages', () => {
@@ -32,10 +34,26 @@ describe('Admin sub pages', () => {
     expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
   });
 
-  it('the Admin page links to both pages instead of holding them', () => {
+  it('the Logs page holds the log dashboard links and has a link back', () => {
+    const page = render(AdminLogsPageComponent);
+    expect(page.querySelector('h1')!.textContent).toBe('Logs and monitoring');
+    expect(page.querySelector('.log-search')).not.toBeNull();
+    expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
+  });
+
+  it('the Page access page shows the matrix and has a link back', () => {
+    const page = render(AdminAccessPageComponent);
+    expect(page.querySelector('h1')!.textContent).toBe('Page access by role');
+    expect(page.querySelector('app-admin-access table')).not.toBeNull();
+    expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
+  });
+
+  it('the Admin page links to the sub pages instead of holding them', () => {
     const page = render(AdminComponent);
     const hrefs = [...page.querySelectorAll('a.page-link')].map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/admin/admins', '/admin/activity']);
+    expect(hrefs).toEqual(['/admin/admins', '/admin/activity', '/admin/logs', '/admin/access']);
+    expect(page.querySelector('section[aria-labelledby="group-logs"]')).toBeNull();
+    expect(page.querySelector('app-admin-access')).toBeNull();
     expect(page.querySelector('form.add-admin')).toBeNull();
     expect(page.querySelector('app-admin-activity')).toBeNull();
   });

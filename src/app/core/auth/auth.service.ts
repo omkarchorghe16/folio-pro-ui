@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { accountsUrl } from './accounts-url';
 import { AuthSession, TokenResponse } from './auth.models';
 
@@ -17,6 +17,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly current = signal<AuthSession | null>(readStoredSession());
 
+  private renewal: Observable<boolean> | null = null;
   readonly session = this.current.asReadonly();
   readonly isSignedIn = computed(() => this.current() !== null);
   readonly isAdmin = computed(() => this.current()?.role === 'ADMIN');
@@ -50,14 +51,18 @@ export class AuthService {
       this.clear();
       return of(false);
     }
-    return this.http.post<TokenResponse>(accountsUrl('/api/v1/auth/refresh'), { refreshToken: session.refreshToken }).pipe(
+    // Calls made together share one renewal: a refresh token works once, so a second renewal would fail and sign out.
+    this.renewal ??= this.http.post<TokenResponse>(accountsUrl('/api/v1/auth/refresh'), { refreshToken: session.refreshToken }).pipe(
       tap((tokens) => this.start(tokens)),
       map(() => true),
       catchError(() => {
         this.clear();
         return of(false);
       }),
+      finalize(() => (this.renewal = null)),
+      shareReplay(1),
     );
+    return this.renewal;
   }
 
   /**

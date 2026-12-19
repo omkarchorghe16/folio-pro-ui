@@ -1,7 +1,7 @@
 # Logs
 
 **[Open the dev logs](http://localhost:3000/d/folio-logs)** — the UI and both APIs on one page (Kubernetes setup). The
-**Admin** page links to it too, with ready-made links for errors only, warnings only, all lines and each app, and a search box.
+**Admin** page links to its Logs and monitoring page (`/admin/logs`, also the Logs icon in the side menu), which has with ready-made links for errors only, warnings only, all lines and each app, and a search box.
 
 Sign in as `admin` with the password `admin`. If Grafana asks for a new password, choose **Skip**; a password changed
 in Grafana is overwritten by the next deploy. To use another one, set `GRAFANA_ADMIN_PASSWORD` in the git-ignored

@@ -7,14 +7,6 @@
 .action-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .action-header h3 { margin:8px 0 0; font-size:1rem; }
 .service-badge { display:inline-block; padding:3px 8px; border:1px solid #4b8cff55; border-radius:99px; background:#4b8cff18; color:#9dc0ff; font-size:.66rem; font-weight:600; }
-.service-badge.service-logs { border-color:#f2ca6355; background:#f2ca6318; color:#f2ca63; }
-.log-links { display:flex; flex-wrap:wrap; gap:6px; }
-.log-links a { padding:6px 10px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); color:var(--text); font-size:.74rem; text-decoration:none; }
-.log-links a:hover { border-color:var(--primary); }
-.log-search { display:grid; gap:6px; }
-.log-search label { color:var(--muted); font-size:.72rem; }
-.log-search div { display:flex; gap:6px; }
-.log-search input { flex:1; min-width:0; min-height:36px; padding:0 10px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); color:var(--text); }
 .group-heading code { color:var(--text); font-size:.74rem; }
 .action-meta.commands div { grid-template-columns:minmax(0,1fr); gap:2px; }
 .service-badge.service-8081 { border-color:#4dd0c455; background:#4dd0c418; color:#4dd0c4; }

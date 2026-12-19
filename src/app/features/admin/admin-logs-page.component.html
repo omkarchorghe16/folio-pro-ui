@@ -1,0 +1,84 @@
+<app-shell>
+  <div class="page-shell admin-page">
+    <a class="back-link" routerLink="/admin">← Back to Admin</a>
+    <div class="page-header">
+      <div>
+        <h1>Logs and monitoring</h1>
+        <p>Open the Grafana log dashboard for the UI and both APIs, search a request ID, or follow the logs in a terminal.</p>
+      </div>
+    </div>
+
+    <section class="admin-group" aria-labelledby="group-logs">
+      <div class="group-heading">
+        <h2 id="group-logs">Logs (Grafana)</h2>
+        <p>The UI and both APIs in one Grafana dashboard, opened in a new tab. Sign in as <code>admin</code> (password
+          <code>admin</code> unless <code>GRAFANA_ADMIN_PASSWORD</code> is set in <code>.env</code>). Grafana shows the
+          Kubernetes setup (<code>folio-pro.sh start k8s</code>); for Docker Compose use the terminal commands below.</p>
+      </div>
+      <div class="action-grid">
+        <article class="card action-card">
+          <header class="action-header">
+            <div>
+              <span class="service-badge service-logs">all apps</span>
+              <h3>All logs and errors</h3>
+            </div>
+            <a class="run-button swagger-button" [href]="logLink({})" target="_blank" rel="noopener noreferrer"
+              aria-label="Open the logs dashboard of all apps in a new tab">Open logs</a>
+          </header>
+          <p class="action-description">Warnings and errors over time, then the error, warning and full log lines of
+            all three apps for the last hour. Change the time range at the top right (up to 7 days).</p>
+          <nav class="log-links" aria-label="Logs of all apps">
+            <a [href]="logLink({ panel: 'errors' })" target="_blank" rel="noopener noreferrer">Errors only</a>
+            <a [href]="logLink({ panel: 'warnings' })" target="_blank" rel="noopener noreferrer">Warnings only</a>
+            <a [href]="logLink({ panel: 'all' })" target="_blank" rel="noopener noreferrer">Normal logs (all lines)</a>
+            <a [href]="logLink({ panel: 'errors', from: 'now-24h' })" target="_blank" rel="noopener noreferrer">Errors, last 24 hours</a>
+            <a [href]="logLink({ from: 'now-7d' })" target="_blank" rel="noopener noreferrer">Last 7 days</a>
+          </nav>
+          <form class="log-search" (submit)="searchLogs($event, searchInput.value)">
+            <label for="log-search-input">Find a request ID or any text</label>
+            <div>
+              <input #searchInput id="log-search-input" type="search" placeholder="X-Request-ID, symbol, error text…">
+              <button type="submit" class="run-button swagger-button">Search logs</button>
+            </div>
+          </form>
+          <dl class="action-meta">
+            <div><dt>Dashboard</dt><dd><code>{{ dashboardUrl }}</code></dd></div>
+          </dl>
+        </article>
+        @for (item of logApps; track item.app) {
+        <article class="card action-card">
+          <header class="action-header">
+            <div>
+              <span class="service-badge service-logs">{{ item.app }}</span>
+              <h3>{{ item.app }} logs</h3>
+            </div>
+            <a class="run-button swagger-button" [href]="logLink({ app: item.app })" target="_blank" rel="noopener noreferrer"
+              [attr.aria-label]="'Open the logs of ' + item.app + ' in a new tab'">Open logs</a>
+          </header>
+          <p class="action-description">{{ item.description }}</p>
+          <nav class="log-links" [attr.aria-label]="'Logs of ' + item.app">
+            <a [href]="logLink({ app: item.app, panel: 'errors' })" target="_blank" rel="noopener noreferrer">Errors only</a>
+            <a [href]="logLink({ app: item.app, panel: 'warnings' })" target="_blank" rel="noopener noreferrer">Warnings only</a>
+            <a [href]="logLink({ app: item.app, panel: 'all' })" target="_blank" rel="noopener noreferrer">Normal logs (all lines)</a>
+            <a [href]="logLink({ app: item.app, panel: 'errors', from: 'now-24h' })" target="_blank" rel="noopener noreferrer">Errors, last 24 hours</a>
+          </nav>
+        </article>
+        }
+        <article class="card action-card">
+          <header class="action-header">
+            <div>
+              <span class="service-badge service-logs">terminal</span>
+              <h3>Logs in a terminal</h3>
+            </div>
+          </header>
+          <p class="action-description">Run in the folio-pro-ui folder. Ctrl+C stops following.</p>
+          <dl class="action-meta commands">
+            @for (item of logCommands; track item.label) {
+              <div><dt>{{ item.label }}</dt><dd><code>{{ item.command }}</code></dd></div>
+            }
+          </dl>
+        </article>
+      </div>
+    </section>
+  </div>
+</app-shell>

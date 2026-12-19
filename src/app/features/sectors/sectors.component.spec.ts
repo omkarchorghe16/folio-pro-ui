@@ -6,10 +6,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { ResearchSector } from '../../core/sectors/sector-research.models';
 import { SectorsComponent } from './sectors.component';
+import { currentUserId } from '../../core/auth/current-user';
 
 const SECTORS = '/api/research/sectors?market=US';
-const FAVORITES = `${environment.apiBaseUrl}/api/v1/users/${environment.currentUserId}/favorite-sectors/us`;
-const ORDER = `${environment.apiBaseUrl}/api/v1/users/${environment.currentUserId}/sector-order/us`;
+const FAVORITES = `${environment.apiBaseUrl}/api/v1/users/${currentUserId()}/favorite-sectors/us`;
+const ORDER = `${environment.apiBaseUrl}/api/v1/users/${currentUserId()}/sector-order/us`;
 
 const sectors: ResearchSector[] = ['Aviation', 'Banking', 'Chemicals']
   .map((name, index) => ({ id: index + 1, name, description: null, builtIn: true, savedProviders: [] }));

@@ -1,7 +1,6 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, map, of } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { Currency, PortfolioEntriesSummary, currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.service';
@@ -9,6 +8,7 @@ import { PortfolioValueSourcesService } from '../../core/portfolio/portfolio-val
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { HeldAssetType, ValueSources, applyHoldings } from './portfolio-valuation';
 import { HoldingsState } from './sector-allocation-calculations';
+import { currentUserId } from '../../core/auth/current-user';
 
 export const MARKETS: readonly WatchlistMarket[] = ['US', 'India'];
 
@@ -54,8 +54,8 @@ export class PortfolioStore {
   load(market: WatchlistMarket): void {
     this.update(market, { loading: true, error: '' });
     forkJoin({
-      summary: this.entriesService.getSummary(environment.currentUserId, market),
-      manual: this.valueSourcesService.getManualAssetTypes(environment.currentUserId, market).pipe(
+      summary: this.entriesService.getSummary(currentUserId(), market),
+      manual: this.valueSourcesService.getManualAssetTypes(currentUserId(), market).pipe(
         map((types) => ({ types, failed: false })),
         catchError(() => of({ types: [] as string[], failed: true })),
       ),
@@ -71,7 +71,7 @@ export class PortfolioStore {
 
   setManual(market: WatchlistMarket, assetType: string, manual: boolean): void {
     this.update(market, { error: '' });
-    this.valueSourcesService.setManual(environment.currentUserId, market, assetType, manual)
+    this.valueSourcesService.setManual(currentUserId(), market, assetType, manual)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (types) => this.update(market, { manualTypes: new Set(types), sourcesFailed: false }),

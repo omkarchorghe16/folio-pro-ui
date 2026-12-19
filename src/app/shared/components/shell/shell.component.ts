@@ -23,14 +23,13 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
           @if (features.isEnabled('mutual-funds')) { <a routerLink="/mutual-funds" routerLinkActive="active">Mutual Funds</a> }
           @if (features.isEnabled('watchlist-us')) { <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a> }
           @if (features.isEnabled('watchlist-india')) { <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a> }
-          @if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active">Admin</a> }
         </nav>
         <div class="header-tools"><app-stock-search /><button class="icon-btn" aria-label="Notifications">♧</button><a class="avatar" routerLink="/profile" aria-label="Profile">A</a></div>
       </header>
       <div class="workspace" [class.workspace-wide-rail]="wideRail">
         <main class="main-panel"><ng-content></ng-content></main>
         <aside class="tool-rail" aria-label="Tracking tools">
-          @if (features.isEnabled('dashboard')) { <a routerLink="/dashboard" routerLinkActive="active">⌂<small>Dashboard</small></a> }@if (features.isEnabled('portfolio')) { <a routerLink="/portfolio" routerLinkActive="active">◷<small>Portfolio</small></a> }@if (features.isEnabled('sectors')) { <a routerLink="/sectors" routerLinkActive="active">◫<small>Sectors</small></a> }@if (features.isEnabled('stocks')) { <a routerLink="/stocks" routerLinkActive="active">☷<small>Screener</small></a> }<a routerLink="/settings" routerLinkActive="active">⚙<small>Settings</small></a>@if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active" aria-label="Admin (side menu)">⚒<small>Admin</small></a> }
+          @if (features.isEnabled('dashboard')) { <a routerLink="/dashboard" routerLinkActive="active">⌂<small>Dashboard</small></a> }@if (features.isEnabled('portfolio')) { <a routerLink="/portfolio" routerLinkActive="active">◷<small>Portfolio</small></a> }@if (features.isEnabled('sectors')) { <a routerLink="/sectors" routerLinkActive="active">◫<small>Sectors</small></a> }@if (features.isEnabled('stocks')) { <a routerLink="/stocks" routerLinkActive="active">☷<small>Screener</small></a> }<a routerLink="/settings" routerLinkActive="active">⚙<small>Settings</small></a>@if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" aria-label="Admin (side menu)">⚒<small>Admin</small></a><a routerLink="/admin/logs" routerLinkActive="active" aria-label="Logs (side menu)">☰<small>Logs</small></a> }
           <button type="button" class="rail-signout" aria-label="Sign out" title="Sign out" (click)="signOut()">⏻<small>Sign out</small></button>
         </aside>
       </div>

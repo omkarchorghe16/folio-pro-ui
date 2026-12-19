@@ -104,6 +104,18 @@ export const routes: Routes = [
         title: 'Sign-in activity',
         canActivate: [adminGuard],
       },
+      {
+        path: 'admin/logs',
+        loadComponent: () => import('./features/admin/admin-logs-page.component').then((module) => module.AdminLogsPageComponent),
+        title: 'Logs and monitoring',
+        canActivate: [adminGuard],
+      },
+      {
+        path: 'admin/access',
+        loadComponent: () => import('./features/admin/admin-access-page.component').then((module) => module.AdminAccessPageComponent),
+        title: 'Page access by role',
+        canActivate: [adminGuard],
+      },
     ],
   },
   { path: '**', redirectTo: 'login' },

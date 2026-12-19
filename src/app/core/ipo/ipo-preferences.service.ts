@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { IpoMarket } from './ipo.models';
+import { currentUserId } from '../auth/current-user';
 
 interface FavoriteIposResponse {
   userId: number;
@@ -20,7 +21,10 @@ interface IpoOrderResponse {
 @Injectable({ providedIn: 'root' })
 export class IpoPreferencesService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl}/api/v1/users/${environment.currentUserId}`;
+  /** Read per call: the user is whoever is signed in now. */
+  private get url(): string {
+    return `${environment.apiBaseUrl}/api/v1/users/${currentUserId()}`;
+  }
 
   listFavoriteIds(market: IpoMarket): Observable<string[]> {
     return this.http.get<FavoriteIposResponse>(this.favoritesUrl(market)).pipe(map((response) => response.ipoIds));

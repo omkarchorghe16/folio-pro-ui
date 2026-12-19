@@ -2,15 +2,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AdminComponent } from './admin.component';
+import { AdminLogsPageComponent } from './admin-logs-page.component';
 
-describe('AdminComponent logs', () => {
+describe('AdminLogsPageComponent', () => {
   function render(): HTMLElement {
     TestBed.configureTestingModule({
-      imports: [AdminComponent],
+      imports: [AdminLogsPageComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
-    const fixture = TestBed.createComponent(AdminComponent);
+    const fixture = TestBed.createComponent(AdminLogsPageComponent);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }

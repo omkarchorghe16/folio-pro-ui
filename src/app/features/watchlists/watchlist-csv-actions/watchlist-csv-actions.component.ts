@@ -1,10 +1,10 @@
 import { HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { environment } from '../../../../environments/environment';
 import { WatchlistGroup, WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { WatchlistExportService } from '../../../core/watchlists/watchlist-export.service';
 import { WatchlistImportMarket, WatchlistImportService } from '../../../core/watchlists/watchlist-import.service';
 import { importErrorMessage, importSummaryMessage } from '../watchlist-messages';
+import { currentUserId } from '../../../core/auth/current-user';
 
 const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -39,7 +39,7 @@ export class WatchlistCsvActionsComponent {
   exportCsv(): void {
     const market = this.market;
     this.isExporting = true;
-    this.watchlistExportService.exportWatchlists(market, environment.currentUserId).subscribe({
+    this.watchlistExportService.exportWatchlists(market, currentUserId()).subscribe({
       next: ({ blob, fileName }) => {
         this.isExporting = false;
         this.downloadFile(blob, fileName ?? `${market.toLowerCase()}-watchlists.csv`);
@@ -82,7 +82,7 @@ export class WatchlistCsvActionsComponent {
     const market: WatchlistImportMarket = this.market === 'US' ? 'USA' : 'India';
     this.isImporting = true;
     this.status.emit(`Uploading ${file.name} to ${market} watchlists…`);
-    this.watchlistImportService.importWatchlists(file, market, environment.currentUserId).subscribe({
+    this.watchlistImportService.importWatchlists(file, market, currentUserId()).subscribe({
       next: (event) => {
         if (event.type === HttpEventType.UploadProgress) {
           const percent = event.total ? Math.round((event.loaded / event.total) * 100) : undefined;

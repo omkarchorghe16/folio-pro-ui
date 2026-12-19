@@ -1,6 +1,7 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { Router } from '@angular/router';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
@@ -11,16 +12,18 @@ describe('authInterceptor', () => {
   let token: string | null;
   let expire: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.fn>;
+  let ensureSignedIn: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     token = 'abc';
     expire = vi.fn();
     navigate = vi.fn();
+    ensureSignedIn = vi.fn().mockReturnValue(of(true));
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { accessToken: () => token, expire } },
+        { provide: AuthService, useValue: { accessToken: () => token, expire, ensureSignedIn } },
         { provide: Router, useValue: { navigateByUrl: navigate } },
       ],
     });
@@ -28,8 +31,11 @@ describe('authInterceptor', () => {
     controller = TestBed.inject(HttpTestingController);
   });
 
-  it('adds the token to the accounts and admin calls', () => {
-    for (const url of ['http://localhost:8083/api/v1/accounts/me', 'http://localhost:8083/api/v1/admin/professions']) {
+  it('adds the token to the calls of the accounts service and of the data service', () => {
+    for (const url of [
+      'http://localhost:8083/api/v1/accounts/me', 'http://localhost:8083/api/v1/admin/professions',
+      'http://localhost:8081/api/v1/watchlists', 'http://localhost:8081/api/v1/users/7/stock-holdings/us',
+    ]) {
       http.get(url).subscribe();
       const request = controller.expectOne(url);
       expect(request.request.headers.get('Authorization')).toBe('Bearer abc');
@@ -37,13 +43,20 @@ describe('authInterceptor', () => {
     }
   });
 
-  it('leaves sign in, registration and other services alone', () => {
+  it('swaps a token that is near its end before the call', () => {
+    ensureSignedIn.mockImplementation(() => { token = 'renewed'; return of(true); });
+    http.get('http://localhost:8081/api/v1/watchlists').subscribe();
+    const request = controller.expectOne('http://localhost:8081/api/v1/watchlists');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer renewed');
+    request.flush({});
+  });
+
+  it('leaves sign in, registration and the market data service alone', () => {
     http.post('http://localhost:8083/api/v1/auth/login', {}).subscribe();
     http.get('http://localhost:8083/api/v1/registration/options').subscribe();
-    http.get('http://localhost:8081/api/v1/watchlists').subscribe();
+    http.get('/api/market/us').subscribe();
     for (const url of [
-      'http://localhost:8083/api/v1/auth/login', 'http://localhost:8083/api/v1/registration/options',
-      'http://localhost:8081/api/v1/watchlists',
+      'http://localhost:8083/api/v1/auth/login', 'http://localhost:8083/api/v1/registration/options', '/api/market/us',
     ]) {
       const request = controller.expectOne(url);
       expect(request.request.headers.has('Authorization')).toBe(false);

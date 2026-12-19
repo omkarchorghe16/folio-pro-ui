@@ -143,4 +143,17 @@ describe('AuthService', () => {
     expect(sessionStorage.getItem('folio-session')).toBeNull();
     http.expectNone('http://localhost:8083/api/v1/auth/logout');
   });
+
+  it('shares one renewal between calls made together, since a refresh token works once', () => {
+    const { service, http } = createService({
+      accessToken: 'a', refreshToken: 'r', role: 'USER', accountId: 7, expiresAt: Date.now() + 1000,
+    });
+    const results: boolean[] = [];
+    service.ensureSignedIn().subscribe((value) => results.push(value));
+    service.ensureSignedIn().subscribe((value) => results.push(value));
+    const refresh = http.expectOne('http://localhost:8083/api/v1/auth/refresh');
+    refresh.flush({ accessToken: 'b', refreshToken: 'r2', tokenType: 'Bearer', expiresInSeconds: 900, role: 'USER', accountId: 7 });
+    expect(results).toEqual([true, true]);
+    expect(service.accessToken()).toBe('b');
+  });
 });

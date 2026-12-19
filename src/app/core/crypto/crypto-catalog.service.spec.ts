@@ -3,10 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
 import { CryptoCatalogService } from './crypto-catalog.service';
+import { currentUserId } from '../auth/current-user';
 
 describe('CryptoCatalogService', () => {
   const base = `${environment.apiBaseUrl}/api/v1/crypto-catalog`;
-  const userId = String(environment.currentUserId);
+  const userId = String(currentUserId());
   let service: CryptoCatalogService;
   let http: HttpTestingController;
 

@@ -4,10 +4,8 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { API_DOCS } from '../../core/admin/api-docs';
 import { ADMIN_ACTIONS, AdminAction, AdminActionGroup } from '../../core/admin/admin-actions';
-import { LOG_APPS, LOG_COMMANDS, LOGS_DASHBOARD_URL, LogLinkOptions, logsUrl } from '../../core/admin/log-links';
 import { AdminActionResult, AdminActionsService } from '../../core/admin/admin-actions.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { AdminFeaturesComponent } from './admin-features.component';
 import { AdminPromptsComponent } from './admin-prompts.component';
 
 const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
@@ -16,13 +14,13 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 ];
 
 /**
- * Admin page: the AI prompt editor (AdminPromptsComponent), links into the dev logs (Grafana, log-links.ts), Swagger links for each backend (API_DOCS), then one card
+ * Admin page: the AI prompt editor (AdminPromptsComponent), links to the sub pages, Swagger links for each backend (API_DOCS), then one card
  * per entry in ADMIN_ACTIONS, each with a Run button and the result of its last run.
  */
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [AdminFeaturesComponent, AdminPromptsComponent, CommonModule, RouterLink, ShellComponent],
+  imports: [AdminPromptsComponent, CommonModule, RouterLink, ShellComponent],
   // Results arrive in HTTP callbacks, so the view must refresh without OnPush inputs changing.
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './admin.component.html',
@@ -31,9 +29,6 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 export class AdminComponent implements OnDestroy {
   readonly groups = GROUPS;
   readonly apiDocs = API_DOCS;
-  readonly logApps = LOG_APPS;
-  readonly logCommands = LOG_COMMANDS;
-  readonly dashboardUrl = LOGS_DASHBOARD_URL;
   results: Record<string, AdminActionResult> = {};
   private readonly running = new Set<string>();
   private readonly subscriptions = new Subscription();
@@ -60,16 +55,6 @@ export class AdminComponent implements OnDestroy {
         console.error(`[Admin] ${action.name} failed`, result);
       }
     }));
-  }
-
-  logLink(options: LogLinkOptions): string {
-    return logsUrl(options);
-  }
-
-  /** Opens the logs of all apps, every panel filtered by the text. */
-  searchLogs(event: Event, text: string): void {
-    event.preventDefault();
-    window.open(logsUrl({ search: text, from: 'now-24h' }), '_blank', 'noopener');
   }
 
   /** Shows 8081 URLs without the host so both services read the same way. */

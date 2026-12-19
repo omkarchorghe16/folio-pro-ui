@@ -5,7 +5,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable, catchError, map, of } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 import { NseSymbolsService } from '../../../core/market/nse-symbols.service';
 import { UsSymbolsService } from '../../../core/market/us-symbols.service';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
@@ -14,6 +13,7 @@ import { WatchlistAdditionsService } from '../../../core/watchlists/watchlist-ad
 import { ApiWatchlist, WatchlistsService } from '../../../core/watchlists/watchlists.service';
 import { companyName } from '../stock-search/stock-matches';
 import { watchlistSymbol } from './watchlist-symbol';
+import { currentUserId } from '../../../core/auth/current-user';
 
 /** Filters and ticks any of the market's watchlists and saves the stock or ETF to all of them. */
 @Component({
@@ -132,7 +132,7 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
     };
     for (const list of targets) {
       // Not cancelled with the dialog, so that an open page still hears of a save that was under way.
-      this.watchlistsService.addItems(this.market(), list.id, [item], environment.currentUserId).subscribe({
+      this.watchlistsService.addItems(this.market(), list.id, [item], currentUserId()).subscribe({
         next: ([saved]) => {
           this.watchlists.update((lists) => lists!.map((other) =>
             other.id === list.id ? { ...other, items: [...other.items, saved] } : other));

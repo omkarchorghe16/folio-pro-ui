@@ -9,6 +9,10 @@ import { AddToWatchlistComponent } from './add-to-watchlist.component';
 import { watchlistSymbol } from './watchlist-symbol';
 
 describe('AddToWatchlistComponent', () => {
+  // The user ID of every call is the signed-in account.
+  beforeEach(() => sessionStorage.setItem('folio-session', JSON.stringify({ accountId: 1 })));
+  afterEach(() => sessionStorage.removeItem('folio-session'));
+
   const item = { id: 1, symbol: 'INFY', name: 'Infosys', isFavorite: false };
   const list = (id: number, name: string, items: typeof item[]) =>
     ({ id, name, market: 'India', currency: 'INR', userId: 1, isFavorite: false, items });

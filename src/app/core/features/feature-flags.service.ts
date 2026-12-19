@@ -3,11 +3,22 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { accountsUrl } from '../auth/accounts-url';
 
-/** One switch of the web app, kept in folio-accounts-api so that the admin's choice reaches every user. */
+/** One page of the web app as the signed-in person's role sees it; the admin's choice is kept in folio-accounts-api. */
 export interface Feature {
   key: string;
   label: string;
   isEnabled: boolean;
+}
+
+/** The roles an admin gives page access to, in the order of the matrix columns. */
+export const ACCESS_ROLES = ['ADMIN', 'USER'] as const;
+export type AccessRole = (typeof ACCESS_ROLES)[number];
+
+/** One page with whether each role may open it (admin matrix). */
+export interface FeatureAccess {
+  key: string;
+  label: string;
+  access: Record<AccessRole, boolean>;
 }
 
 /** How long a loaded list is trusted before a page load asks again. */
@@ -45,11 +56,15 @@ export class FeatureFlagsService {
     );
   }
 
-  /** Admin only: turns a page on or off for every user. */
-  setEnabled(key: string, isEnabled: boolean): Observable<Feature> {
-    return this.http.put<Feature>(accountsUrl(`/api/v1/admin/features/${encodeURIComponent(key)}`), { isEnabled }).pipe(
-      tap((saved) => this.features.update((list) => (list ?? []).map((feature) => feature.key === saved.key ? saved : feature))),
-    );
+  /** Admin only: every page with the access of every role. */
+  loadAccess(): Observable<FeatureAccess[]> {
+    return this.http.get<FeatureAccess[]>(accountsUrl('/api/v1/admin/features'));
+  }
+
+  /** Admin only: lets a role open a page or not, for everyone of that role. Answers the whole matrix. */
+  setAccess(key: string, role: AccessRole, isEnabled: boolean): Observable<FeatureAccess[]> {
+    return this.http.put<FeatureAccess[]>(
+      accountsUrl(`/api/v1/admin/features/${encodeURIComponent(key)}/roles/${role}`), { isEnabled });
   }
 
   /** Forgets the list, for example at sign out. */

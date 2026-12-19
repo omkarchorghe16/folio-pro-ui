@@ -3,7 +3,6 @@ import {
   ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges,
 } from '@angular/core';
 import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { NseSymbol, NseSymbolsService } from '../../../core/market/nse-symbols.service';
 import { UsSymbol, UsSymbolsService } from '../../../core/market/us-symbols.service';
@@ -35,7 +34,6 @@ export class AddStocksDialogComponent implements OnInit, OnChanges, OnDestroy {
   @Output() readonly save = new EventEmitter<WatchlistItem[]>();
   @Output() readonly closed = new EventEmitter<void>();
 
-  readonly currentUserId = environment.currentUserId;
   stockSearchText = '';
   stagedStocks: WatchlistItem[] = [];
   message = '';

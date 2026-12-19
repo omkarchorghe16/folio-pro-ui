@@ -4,7 +4,6 @@ import {
   input, output, signal, viewChild,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { PortfolioMonth, currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { apiErrorMessage } from '../../core/http/api-error';
@@ -17,6 +16,7 @@ import {
   toRows,
   toSaveRequest, toggleHiddenRow, withNewSubAsset, withoutSubAsset,
 } from './portfolio-entry-rows';
+import { currentUserId } from '../../core/auth/current-user';
 
 const MAX_NAME_LENGTH = 60;
 
@@ -200,7 +200,7 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     }
     this.saving.set(true);
     this.portfolioEntriesService.saveMonth(
-      environment.currentUserId, this.market(), this.month, request,
+      currentUserId(), this.market(), this.month, request,
     ).subscribe({
       next: () => this.saved.emit(retypedHeldTypes(this.rows(), JSON.parse(this.loadedRows) as AssetRow[])),
       error: (error: unknown) => {
@@ -255,7 +255,7 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     this.notice.set('Loading…');
     this.rows.set([]);
     this.loadSubscription = this.portfolioEntriesService
-      .getMonth(environment.currentUserId, this.market(), this.month)
+      .getMonth(currentUserId(), this.market(), this.month)
       .subscribe({
         next: (month) => {
           if (!month.assetTypes || !month.subAssetTypes) {

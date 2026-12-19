@@ -3,7 +3,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, filter, interval } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { HoldingPrice, StockHolding } from '../../core/portfolio/stock-holdings.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
@@ -15,6 +14,7 @@ import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPe
 import { toHoldingRow, totalHoldings } from './holding-calculations';
 import { HoldingsState } from './sector-allocation-calculations';
 import { StockHoldingDialogComponent } from './stock-holding-dialog.component';
+import { currentUserId } from '../../core/auth/current-user';
 
 const INDIA_REFRESH_MS = 60_000;
 
@@ -105,7 +105,7 @@ export class StockHoldingsPanelComponent implements OnInit {
       return;
     }
     this.removingId.set(holding.id);
-    this.stockHoldingsService.deleteHolding(environment.currentUserId, this.market(), holding.id).subscribe({
+    this.stockHoldingsService.deleteHolding(currentUserId(), this.market(), holding.id).subscribe({
       next: () => {
         this.removingId.set(null);
         this.loadHoldings();
@@ -120,7 +120,7 @@ export class StockHoldingsPanelComponent implements OnInit {
   loadHoldings(): void {
     this.loading.set(true);
     this.error.set('');
-    this.stockHoldingsService.listHoldings(environment.currentUserId, this.market())
+    this.stockHoldingsService.listHoldings(currentUserId(), this.market())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (holdings) => {

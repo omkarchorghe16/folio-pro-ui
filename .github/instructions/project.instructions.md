@@ -73,7 +73,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   told, so it is data and the backend limits it to 60 characters. Saved lists load after a short pause when the filters change
   (`POST /api/screener/saved`); the AI is called only by the Search buttons (`POST /api/screener`, which waits for the answer).
   Its prompt (`screener-prompt.txt`) is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
-- Admin page logs links (`core/admin/log-links.ts`, `environment.logsBaseUrl`): they use the Grafana dashboard's uid
+- Logs page (`/admin/logs`) links (`core/admin/log-links.ts`, `environment.logsBaseUrl`): they use the Grafana dashboard's uid
   `folio-logs`, its `app` and `search` variables and its panel ids (2 Errors, 3 Warnings, 4 All logs). Change them together
   with `k8s/logging/folio-logs-dashboard.json`.
 - Mutual Funds page (`features/mutual-funds`, India only): the catalog comes from folio-market-feed-svc
@@ -111,8 +111,11 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   columns (`src/styles/_analysis-layout.scss`). Mark a table or chart card `wide` to span the columns, and keep a long
   list or table as a direct child of `.research-card` so it scrolls inside the card; print must show everything. The
   stock table of an analysis is `shared/components/stock-table`.
-- Sign in and registration are real and live in `../folio-accounts-api` (8083, `core/auth/`); the data services do not check
-  the token yet, so the user ID is still `environment.currentUserId` (1). Every route except `/login` and `/register` sits
+- Sign in and registration are real and live in `../folio-accounts-api` (8083, `core/auth/`); folio-portfolio-api checks the
+  token: the user ID of every data call is the signed-in account's id (`currentUserId()` in `core/auth/current-user.ts`, read per
+  call, never kept in a field), `authInterceptor` sends the token to every `/api/v1` call of the accounts and portfolio services (not
+  to folio-market-feed-svc, whose AI analyses and caches are shared by all users), and the admin (account 1) owns the data stored
+  before sign in. Every route except `/login` and `/register` sits
   behind `authGuard`. `accountsBaseUrl` (environment files) and the nginx `ACCOUNTS_API_URL` point at the accounts service;
   its paths `/api/v1/auth`, `registration`, `accounts` and `admin` must stay ahead of the `/api/v1/` portfolio rule in
   `docker/nginx.conf.template`. Tests and e2e flows use `stubBackends(page, [], { signedIn: false })` to start signed out. The token carries a session id and

@@ -1,5 +1,4 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
-import { environment } from '../../../environments/environment';
 import { PortfolioEntriesSummary } from '../../core/portfolio/portfolio-entries.models';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.service';
@@ -7,6 +6,7 @@ import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { AssetBreakdownTableComponent, DeleteTarget, SourceChange } from './asset-breakdown-table.component';
 import { ValueSources } from './portfolio-valuation';
 import { currentMonth, formatMoney, formatSignedMoney, gainClass } from './dashboard-format';
+import { currentUserId } from '../../core/auth/current-user';
 
 /** Breakdown of one country's asset types and sub asset types, with edit and delete for each. */
 @Component({
@@ -75,7 +75,7 @@ export class PortfolioViewDialogComponent implements AfterViewInit {
     this.notice.set('');
     this.error.set('');
     this.portfolioEntriesService
-      .deleteType(environment.currentUserId, this.summary().country, currentMonth(), target.code)
+      .deleteType(currentUserId(), this.summary().country, currentMonth(), target.code)
       .subscribe({
         next: () => {
           this.deleting.set(false);
