@@ -1,6 +1,7 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 
@@ -8,14 +9,19 @@ describe('authInterceptor', () => {
   let http: HttpClient;
   let controller: HttpTestingController;
   let token: string | null;
+  let expire: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     token = 'abc';
+    expire = vi.fn();
+    navigate = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { accessToken: () => token } },
+        { provide: AuthService, useValue: { accessToken: () => token, expire } },
+        { provide: Router, useValue: { navigateByUrl: navigate } },
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -51,5 +57,20 @@ describe('authInterceptor', () => {
     const request = controller.expectOne('http://localhost:8083/api/v1/accounts/me');
     expect(request.request.headers.has('Authorization')).toBe(false);
     request.flush({});
+  });
+
+  it('drops the session and goes to sign in when the service says the sign-in is over', () => {
+    let failed = false;
+    http.get('http://localhost:8083/api/v1/accounts/me').subscribe({ error: () => (failed = true) });
+    controller.expectOne('http://localhost:8083/api/v1/accounts/me').flush({}, { status: 401, statusText: 'x' });
+    expect(failed).toBe(true);
+    expect(expire).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledWith('/login');
+  });
+
+  it('keeps the session for other failures, such as a wrong current password', () => {
+    http.post('http://localhost:8083/api/v1/accounts/me/password', {}).subscribe({ error: () => undefined });
+    controller.expectOne('http://localhost:8083/api/v1/accounts/me/password').flush({}, { status: 400, statusText: 'x' });
+    expect(expire).not.toHaveBeenCalled();
   });
 });

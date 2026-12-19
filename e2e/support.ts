@@ -27,6 +27,16 @@ export const SIGN_IN_ANSWER = {
   role: 'USER', accountId: 7,
 };
 
+/** A saved account, as the profile page reads it. */
+export const PROFILE_ANSWER = {
+  id: 7, firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com', dateOfBirth: '1990-05-17', age: 36,
+  countryCode: 'US', countryName: 'United States', currencyCode: 'USD', stateCode: 'CA', stateName: 'California',
+  city: 'San Jose', address: null, profession: null, annualIncome: 120000, riskTolerance: 60, riskCapacity: null,
+  retirementTargetAmount: null, retirementTargetYear: null, currentYearTarget: null,
+  investmentFocus: [{ industryId: 1, industryName: 'Software', sectorName: 'Technology' }],
+  createdAt: '2026-12-18T00:00:00Z',
+};
+
 /** Empty but correctly shaped answers for calls whose page reads fields from an object; every other call gets []. */
 export const SHAPED_ANSWERS: Stub[] = [
   { url: /\/portfolio-entries\/\w+\/summary/, body: { userId: 1, country: 'US', currency: 'USD', totals: null, assets: [], history: [] } },
@@ -37,6 +47,9 @@ export const SHAPED_ANSWERS: Stub[] = [
   { url: /\/api\/market\/(us|india)$/, method: 'POST', body: { rows: [], refreshing: [] } },
   { url: /\/api\/screener\/saved$/, method: 'POST', body: [] },
   { url: /\/api\/v1\/registration\/options$/, body: REGISTRATION_OPTIONS },
+  { url: /\/api\/v1\/accounts\/me$/, body: PROFILE_ANSWER },
+  { url: /\/api\/v1\/accounts\/me\/activity/, body: { activity: [], page: 0, size: 10, total: 0 } },
+  { url: /\/api\/v1\/admin\/activity/, body: { activity: [], page: 0, size: 20, total: 0 } },
   { url: /\/api\/v1\/auth\/(login|admin\/login|refresh)$/, method: 'POST', body: SIGN_IN_ANSWER },
   { url: /\/api\/v1\/registration$/, method: 'POST', status: 201, body: { id: 7, firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com' } },
 ];

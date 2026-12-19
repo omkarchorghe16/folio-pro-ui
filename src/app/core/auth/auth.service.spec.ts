@@ -133,4 +133,14 @@ describe('AuthService', () => {
     expect(request.request.body).toEqual({ refreshToken: 'r' });
     request.flush({}, { status: 500, statusText: 'x' });
   });
+
+  it('drops the session without a call when the service ended it', () => {
+    const { service, http } = createService({
+      accessToken: 'a', refreshToken: 'r', role: 'USER', accountId: 7, expiresAt: Date.now() + 600_000,
+    });
+    service.expire();
+    expect(service.isSignedIn()).toBe(false);
+    expect(sessionStorage.getItem('folio-session')).toBeNull();
+    http.expectNone('http://localhost:8083/api/v1/auth/logout');
+  });
 });

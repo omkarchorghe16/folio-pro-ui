@@ -98,3 +98,65 @@ export interface NewAdmin {
   lastName: string;
   email: string;
 }
+
+/** The saved account as the profile page shows and edits it (everything except the password). */
+export interface Account {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  dateOfBirth: string;
+  age: number;
+  countryCode: string;
+  countryName: string;
+  currencyCode: string;
+  stateCode: string | null;
+  stateName: string | null;
+  city: string | null;
+  address: string | null;
+  profession: NamedOption | null;
+  annualIncome: number | null;
+  riskTolerance: number | null;
+  riskCapacity: number | null;
+  retirementTargetAmount: number | null;
+  retirementTargetYear: number | null;
+  currentYearTarget: number | null;
+  investmentFocus: { industryId: number; industryName: string; sectorName: string }[];
+  createdAt: string;
+}
+
+/** What a profile save sends: the whole form, without the email and password. */
+export type ProfileUpdate = Omit<RegistrationRequest, 'email' | 'password'>;
+
+export interface SignIn {
+  id: string;
+  accountId: number;
+  createdAt: string;
+  lastActiveAt: string;
+  expiresAt: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  current: boolean;
+}
+
+export type ActivityEventName =
+  | 'LOGIN_SUCCESS' | 'LOGIN_FAILED' | 'LOGIN_BLOCKED' | 'LOGOUT' | 'SESSION_ENDED' | 'PASSWORD_CHANGED'
+  | 'PASSWORD_CHANGE_FAILED' | 'PROFILE_UPDATED';
+
+export interface ActivityLine {
+  id: number;
+  accountId: number | null;
+  sessionId: string | null;
+  event: ActivityEventName;
+  detail: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  occurredAt: string;
+}
+
+export interface ActivityPage {
+  activity: ActivityLine[];
+  page: number;
+  size: number;
+  total: number;
+}

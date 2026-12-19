@@ -3,42 +3,176 @@
     <div class="page-header">
       <div>
         <h1>Profile</h1>
-        <p>Review your preferences, financial goals, and investment identity.</p>
-      </div>
-      <div class="topbar-actions">
-        <span class="chip">Verified</span>
+        <p>Your details, your password, and where you are signed in.</p>
       </div>
     </div>
 
-    <div class="profile-grid">
-      <section class="card panel-block">
+    @if (loadError()) {
+      <p class="form-error" role="alert">{{ loadError() }} <button type="button" class="secondary-button" (click)="load()">Try again</button></p>
+    } @else if (!account()) {
+      <p class="loading" role="status">Loading your profile…</p>
+    } @else {
+      @let person = account()!;
+      <section class="card panel-block" aria-labelledby="details-heading">
         <div class="profile-card">
-          <div class="avatar">AM</div>
-          <div>
-            <h3>Alex Morgan</h3>
-            <p>Growth investor · Risk profile: Moderate</p>
+          <div class="avatar" aria-hidden="true">{{ initials() }}</div>
+          <div class="profile-name">
+            <h2 id="details-heading">{{ person.firstName }} {{ person.lastName }}</h2>
+            <p>{{ person.email }} · member since {{ person.createdAt | date: 'mediumDate' }}</p>
           </div>
+          @if (!isEditing()) {
+            <button type="button" class="primary-button edit-button" (click)="startEdit()">Edit profile</button>
+          }
         </div>
+        @if (savedMessage()) { <p class="saved" role="status">{{ savedMessage() }}</p> }
 
-        <div class="profile-fields">
-          <div><span>Location</span><strong>New York, US</strong></div>
-          <div><span>Email</span><strong>alex@wealthpilot.io</strong></div>
-          <div><span>Investment focus</span><strong>Tech, AI, Healthcare</strong></div>
-        </div>
+        @if (!isEditing()) {
+          <dl class="profile-fields">
+            <div><dt>Date of birth</dt><dd>{{ person.dateOfBirth | date: 'mediumDate' }} (age {{ person.age }})</dd></div>
+            <div><dt>Location</dt><dd>{{ text(location(person)) }}</dd></div>
+            <div><dt>Address</dt><dd>{{ text(person.address) }}</dd></div>
+            <div><dt>Profession</dt><dd>{{ text(person.profession?.name) }}</dd></div>
+            <div><dt>Annual income</dt><dd>{{ money(person.annualIncome, person.currencyCode) }}</dd></div>
+            <div><dt>Risk tolerance</dt><dd>{{ riskText(person.riskTolerance) }}</dd></div>
+            <div><dt>Risk capacity</dt><dd>{{ riskText(person.riskCapacity) }}</dd></div>
+            <div><dt>Retirement target</dt>
+              <dd>{{ money(person.retirementTargetAmount, person.currencyCode) }}{{ person.retirementTargetYear ? ' by ' + person.retirementTargetYear : '' }}</dd></div>
+            <div><dt>Target for this year</dt><dd>{{ money(person.currentYearTarget, person.currencyCode) }}</dd></div>
+            <div class="wide"><dt>Investment focus</dt>
+              <dd>
+                @for (industry of person.investmentFocus; track industry.industryId) {
+                  <span class="chip" [title]="industry.sectorName">{{ industry.industryName }}</span>
+                } @empty { — }
+              </dd></div>
+          </dl>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+            <div class="row">
+              <label>First name <span class="required-mark" aria-hidden="true">*</span>
+                <input formControlName="firstName" autocomplete="given-name" [attr.aria-invalid]="errorOf('firstName') ? 'true' : null">
+                <span class="field-error" role="alert">{{ errorOf('firstName') }}</span>
+              </label>
+              <label>Last name <span class="required-mark" aria-hidden="true">*</span>
+                <input formControlName="lastName" autocomplete="family-name" [attr.aria-invalid]="errorOf('lastName') ? 'true' : null">
+                <span class="field-error" role="alert">{{ errorOf('lastName') }}</span>
+              </label>
+            </div>
+            <div class="row">
+              <label>Email
+                <input [value]="person.email" readonly aria-describedby="email-note">
+                <span class="hint" id="email-note">The email cannot be changed yet.</span>
+              </label>
+              <label>Date of birth <span class="required-mark" aria-hidden="true">*</span>
+                <input type="date" formControlName="dateOfBirth" [max]="today" [attr.aria-invalid]="errorOf('dateOfBirth') ? 'true' : null">
+                <span class="field-error" role="alert">{{ errorOf('dateOfBirth') }}</span>
+              </label>
+            </div>
+            <div class="row">
+              <label>Country <span class="required-mark" aria-hidden="true">*</span>
+                <select formControlName="countryCode" [attr.aria-invalid]="errorOf('countryCode') ? 'true' : null">
+                  @for (country of options()!.countries; track country.code) {
+                    <option [value]="country.code">{{ country.name }}</option>
+                  }
+                </select>
+                <span class="field-error" role="alert">{{ errorOf('countryCode') }}</span>
+              </label>
+              @if (states().length) {
+                <label>State <span class="required-mark" aria-hidden="true">*</span>
+                  <select formControlName="stateCode" [attr.aria-invalid]="errorOf('stateCode') ? 'true' : null">
+                    <option value="">Choose a state</option>
+                    @for (state of states(); track state.code) {
+                      <option [value]="state.code">{{ state.name }}</option>
+                    }
+                  </select>
+                  <span class="field-error" role="alert">{{ errorOf('stateCode') }}</span>
+                </label>
+              }
+            </div>
+            <div class="row">
+              <label>City
+                <input formControlName="city" autocomplete="address-level2" [attr.aria-invalid]="errorOf('city') ? 'true' : null">
+                <span class="field-error" role="alert">{{ errorOf('city') }}</span>
+              </label>
+              <label>Address
+                <input formControlName="address" autocomplete="street-address" [attr.aria-invalid]="errorOf('address') ? 'true' : null">
+                <span class="field-error" role="alert">{{ errorOf('address') }}</span>
+              </label>
+            </div>
+            <div class="row">
+              <label>Profession
+                <select formControlName="professionId">
+                  <option value="">Prefer not to say</option>
+                  @for (profession of options()!.professions; track profession.id) {
+                    <option [value]="profession.id">{{ profession.name }}</option>
+                  }
+                </select>
+                <span class="field-error" role="alert">{{ errorOf('professionId') }}</span>
+              </label>
+              <label>Annual income{{ currency() ? ' (' + currency() + ')' : '' }}
+                <input type="number" min="0" formControlName="annualIncome" inputmode="decimal" [attr.aria-invalid]="errorOf('annualIncome') ? 'true' : null">
+                <span class="field-error" role="alert">{{ errorOf('annualIncome') }}</span>
+              </label>
+            </div>
+            <div class="row">
+              <div class="slider">
+                <label for="profile-risk-tolerance">Risk tolerance
+                  <output>{{ riskTolerance() === null ? 'Not set' : riskTolerance() + ' / 100' }}</output></label>
+                <input id="profile-risk-tolerance" type="range" min="0" max="100" step="5" [value]="riskTolerance() ?? 50" (input)="setRisk('tolerance', $event)">
+                @if (riskTolerance() !== null) { <button type="button" class="link-button" (click)="clearRisk('tolerance')">Clear</button> }
+                <span class="field-error" role="alert">{{ errorOf('riskTolerance') }}</span>
+              </div>
+              <div class="slider">
+                <label for="profile-risk-capacity">Risk capacity
+                  <output>{{ riskCapacity() === null ? 'Not set' : riskCapacity() + ' / 100' }}</output></label>
+                <input id="profile-risk-capacity" type="range" min="0" max="100" step="5" [value]="riskCapacity() ?? 50" (input)="setRisk('capacity', $event)">
+                @if (riskCapacity() !== null) { <button type="button" class="link-button" (click)="clearRisk('capacity')">Clear</button> }
+                <span class="field-error" role="alert">{{ errorOf('riskCapacity') }}</span>
+              </div>
+            </div>
+            <div class="row">
+              <label>Retirement target{{ currency() ? ' (' + currency() + ')' : '' }}
+                <input type="number" min="0" formControlName="retirementTargetAmount" inputmode="decimal" [attr.aria-invalid]="errorOf('retirementTargetAmount') ? 'true' : null">
+                <span class="field-error" role="alert">{{ errorOf('retirementTargetAmount') }}</span>
+              </label>
+              <label>Retirement year
+                <input type="number" [min]="thisYear" formControlName="retirementTargetYear" inputmode="numeric" [attr.aria-invalid]="errorOf('retirementTargetYear') ? 'true' : null">
+                <span class="field-error" role="alert">{{ errorOf('retirementTargetYear') }}</span>
+              </label>
+              <label>Target for this year{{ currency() ? ' (' + currency() + ')' : '' }}
+                <input type="number" min="0" formControlName="currentYearTarget" inputmode="decimal" [attr.aria-invalid]="errorOf('currentYearTarget') ? 'true' : null">
+                <span class="field-error" role="alert">{{ errorOf('currentYearTarget') }}</span>
+              </label>
+            </div>
+
+            <fieldset>
+              <legend>Investment focus <span class="required-mark" aria-hidden="true">*</span></legend>
+              @for (sector of options()!.sectors; track sector.id) {
+                <div class="sector" role="group" [attr.aria-label]="sector.name">
+                  <h3>{{ sector.name }}</h3>
+                  <div class="chips">
+                    @for (industry of sector.industries; track industry.id) {
+                      <button type="button" class="chip pick" [attr.aria-pressed]="isIndustryPicked(industry.id)"
+                        (click)="toggleIndustry(industry.id)">{{ industry.name }}</button>
+                    }
+                  </div>
+                </div>
+              }
+              @if (submitted() && industryIds().length === 0 || errorOf('industryIds')) {
+                <span class="field-error" role="alert">{{ errorOf('industryIds') || 'Pick at least one industry' }}</span>
+              }
+            </fieldset>
+
+            @if (saveError()) { <p class="form-error" role="alert">{{ saveError() }}</p> }
+            <div class="actions">
+              <button type="submit" class="primary-button" [disabled]="isSaving()">{{ isSaving() ? 'Saving…' : 'Save changes' }}</button>
+              <button type="button" class="secondary-button" (click)="cancelEdit()" [disabled]="isSaving()">Cancel</button>
+            </div>
+          </form>
+        }
       </section>
 
-      <section class="card panel-block">
-        <div class="panel-header">
-          <span class="eyebrow">Goals</span>
-          <h3>Strategy profile</h3>
-        </div>
-        <ul class="goal-list">
-          <li>Retirement target: $2.4M by 2038</li>
-          <li>Annual income target: $120K</li>
-          <li>Risk target: 55/100</li>
-          <li>Allocation bias: growth + income blend</li>
-        </ul>
-      </section>
-    </div>
+      <app-profile-security />
+      <app-profile-sign-ins />
+    }
   </div>
 </app-shell>

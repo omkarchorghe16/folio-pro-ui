@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Stub, collectScriptErrors, stubBackends } from './support';
+import { PROFILE_ANSWER, Stub, collectScriptErrors, stubBackends } from './support';
 
 /**
  * Flows: the main paths clicked through in a real browser, with every backend call answered by the test. Each flow
@@ -304,5 +304,62 @@ test.describe('flows', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Added ops.one' })).toBeVisible();
     expect(sent).toEqual([{ username: 'ops.one', password: 'Sunrise2026', firstName: 'Ops', lastName: 'One', email: 'ops@example.com' }]);
     expect(errors).toEqual([]);
+  });
+
+  test('Profile page: shows the account, saves an edit, changes the password and ends another sign-in', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const saved: unknown[] = [];
+    const passwords: unknown[] = [];
+    const ended: string[] = [];
+    const chrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0 Safari/537.36';
+    const signIns = [
+      { id: 'a', accountId: 7, createdAt: '2026-12-18T10:00:00Z', lastActiveAt: '2026-12-18T11:00:00Z', expiresAt: '2027-01-17T10:00:00Z', ipAddress: '10.0.0.1', userAgent: chrome, current: true },
+      { id: 'b', accountId: 7, createdAt: '2026-12-17T10:00:00Z', lastActiveAt: '2026-12-17T11:00:00Z', expiresAt: '2027-01-16T10:00:00Z', ipAddress: '10.0.0.2', userAgent: 'curl/8.0', current: false },
+    ];
+    await stubBackends(page, [
+      { url: /\/api\/v1\/accounts\/me$/, method: 'PUT', body: { ...PROFILE_ANSWER, firstName: 'Meera' } },
+      { url: /\/api\/v1\/accounts\/me\/password$/, method: 'POST', status: 204, body: null },
+      { url: /\/api\/v1\/accounts\/me\/sessions$/, body: signIns },
+      { url: /\/api\/v1\/accounts\/me\/sessions\/b$/, method: 'DELETE', status: 204, body: null },
+      { url: /\/api\/v1\/accounts\/me\/activity/, body: { activity: [{ id: 1, accountId: 7, sessionId: 'a', event: 'LOGIN_SUCCESS', detail: null, ipAddress: '10.0.0.1', userAgent: chrome, occurredAt: '2026-12-18T10:00:00Z' }], page: 0, size: 10, total: 1 } },
+    ]);
+    await page.route(/\/api\/v1\/accounts\/me(\/password|\/sessions\/b)?$/, (route) => {
+      const request = route.request();
+      if (request.method() === 'PUT') { saved.push(request.postDataJSON()); }
+      if (request.method() === 'POST') { passwords.push(request.postDataJSON()); }
+      if (request.method() === 'DELETE') { ended.push(request.url()); }
+      return route.fallback();
+    });
+    await page.goto('/profile');
+
+    await expect(page.getByRole('heading', { name: 'Asha Rao' })).toBeVisible();
+    await expect(page.getByText('San Jose, California, United States')).toBeVisible();
+    await expect(page.getByText('This device')).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Signed in' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Edit profile' }).click();
+    await page.getByLabel('First name').fill('Meera');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Your profile was saved.')).toBeVisible();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ firstName: 'Meera', lastName: 'Rao', countryCode: 'US', stateCode: 'CA' });
+
+    await page.getByLabel('Current password').fill('Sunrise2026');
+    await page.getByLabel('New password', { exact: true }).fill('Moonrise2027');
+    await page.getByLabel('Confirm new password').fill('Moonrise2027');
+    await page.getByRole('button', { name: 'Change password' }).click();
+    await expect(page.getByText('Your password was changed')).toBeVisible();
+    expect(passwords).toEqual([{ currentPassword: 'Sunrise2026', newPassword: 'Moonrise2027' }]);
+
+    await page.getByRole('button', { name: 'Sign out curl/8.0' }).click();
+    await expect(page.getByText('Signed out curl/8.0.')).toBeVisible();
+    expect(ended).toHaveLength(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('a sign-in ended elsewhere sends the person to the Sign in page', async ({ page }) => {
+    await stubBackends(page, [{ url: /\/api\/v1\/accounts\/me$/, status: 401, body: { message: 'Sign in again' } }]);
+    await page.goto('/profile');
+    await expect(page).toHaveURL(/\/login$/);
   });
 });

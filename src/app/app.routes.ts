@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { adminGuard, authGuard } from './core/auth/auth.guard';
 import { LoginComponent } from './features/login/login.component';
 import { StocksComponent } from './features/stocks/stocks.component';
-import { ProfileComponent } from './features/profile/profile.component';
 import { SettingsComponent } from './features/settings/settings.component';
 import { AdminComponent } from './features/admin/admin.component';
 
@@ -77,7 +76,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/sectors/sectors.component').then((module) => module.SectorsComponent),
         title: 'Sectors',
       },
-      { path: 'profile', component: ProfileComponent },
+      {
+      // Loaded on demand to keep the initial bundle within its budget (it brings Angular Forms).
+      path: 'profile',
+      loadComponent: () => import('./features/profile/profile.component').then((module) => module.ProfileComponent),
+      title: 'Profile',
+    },
       { path: 'settings', component: SettingsComponent },
       { path: 'admin', component: AdminComponent, title: 'Admin', canActivate: [adminGuard] },
     ],

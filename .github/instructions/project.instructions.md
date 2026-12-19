@@ -115,7 +115,10 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   the token yet, so the user ID is still `environment.currentUserId` (1). Every route except `/login` and `/register` sits
   behind `authGuard`. `accountsBaseUrl` (environment files) and the nginx `ACCOUNTS_API_URL` point at the accounts service;
   its paths `/api/v1/auth`, `registration`, `accounts` and `admin` must stay ahead of the `/api/v1/` portfolio rule in
-  `docker/nginx.conf.template`. Tests and e2e flows use `stubBackends(page, [], { signedIn: false })` to start signed out.
+  `docker/nginx.conf.template`. Tests and e2e flows use `stubBackends(page, [], { signedIn: false })` to start signed out. The token carries a session id and
+  works only while that sign-in is active, so a 401 from the accounts service on a call that needs the token means the
+  sign-in was ended (from another device, by an admin, or by a password change): `authInterceptor` drops the session and goes
+  to `/login`. The Profile page and the registration form share their field rules in `core/auth/account-form.ts`.
 - Dashboard and Portfolio page: US and India amounts are never converted or added together. The dashboard has the summary
   cards and Portfolio allocation; the Portfolio page (`features/portfolio`) has All portfolios, Stocks & ETFs by sector and
   the stocks & ETFs panels, reusing the components in `features/dashboard`. Stock holdings are valued in the browser

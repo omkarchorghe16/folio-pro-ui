@@ -15,7 +15,8 @@
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
 | `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites and sector order in folio-portfolio-api |
-| `/profile`, `/settings` | Profile and settings | mock |
+| `/profile` | Profile: the account's details (read from folio-accounts-api), an Edit form with the registration rules (email is read-only), password change, where the account is signed in (end any other sign-in) and its recent activity | folio-accounts-api (8083) |
+| `/settings` | Settings | mock |
 | `/admin` | Edit the AI prompts; run scheduled jobs and other backend calls on demand | real (8081, 8082) |
 
 ## Stock search and stock analysis
@@ -44,7 +45,7 @@ service runs from its sources, to `src/main/resources/research/prompts/*-prompt.
 Kubernetes only the database is written. Delete removes the saved prompt and puts the file's earlier text back. A change
 applies to new analyses; saved ones change with **Fetch new**. Only the admin can open this page (`adminGuard`; the Admin link is hidden for everyone else), but the
 prompt and job endpoints themselves are not protected until the services check tokens (phase 3 of folio-accounts-api
-`docs/plan.md`). **Admin accounts** at the top lists the admins and adds one or sets a password (folio-accounts-api). **Logs (Grafana)** opens the [dev logs](logs.md) in a new tab:
+`docs/plan.md`). **Admin accounts** at the top lists the admins and adds one or sets a password (folio-accounts-api). **Sign-in activity** shows everyone's sign-ins, failures, sign-outs and password changes (filter by account id) and the active sign-ins, each of which the admin can end. **Logs (Grafana)** opens the [dev logs](logs.md) in a new tab:
 for all apps the whole dashboard, **Errors only**, **Warnings only**, **Normal logs (all lines)**, errors of the last 24
 hours and the last 7 days; the same links for each app (`folio-pro-ui`, `folio-pro-api`, `folio-market-feed-svc`); a
 **Search logs** box for a request ID (`X-Request-ID`) or any text; and the terminal commands (`folio-pro.sh logs …`,

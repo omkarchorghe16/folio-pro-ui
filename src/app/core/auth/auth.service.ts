@@ -60,6 +60,14 @@ export class AuthService {
     );
   }
 
+  /**
+   * Drops the session here without telling the service: used when the service says the sign in is over (it was ended
+   * from another device, or the token ran out).
+   */
+  expire(): void {
+    this.clear();
+  }
+
   /** Ends the sign in here at once and tells the service to end the refresh token (a failure is not shown). */
   logout(): void {
     const refreshToken = this.current()?.refreshToken;

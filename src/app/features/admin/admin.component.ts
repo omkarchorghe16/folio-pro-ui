@@ -7,6 +7,7 @@ import { LOG_APPS, LOG_COMMANDS, LOGS_DASHBOARD_URL, LogLinkOptions, logsUrl } f
 import { AdminActionResult, AdminActionsService } from '../../core/admin/admin-actions.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AdminAccountsComponent } from './admin-accounts.component';
+import { AdminActivityComponent } from './admin-activity.component';
 import { AdminPromptsComponent } from './admin-prompts.component';
 
 const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
@@ -21,7 +22,7 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [AdminAccountsComponent, AdminPromptsComponent, CommonModule, ShellComponent],
+  imports: [AdminAccountsComponent, AdminActivityComponent, AdminPromptsComponent, CommonModule, ShellComponent],
   // Results arrive in HTTP callbacks, so the view must refresh without OnPush inputs changing.
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './admin.component.html',
