@@ -8,7 +8,7 @@
 # "local-<date and time>" images. It keeps this run's images, other tags (Docker Compose uses "local") and the
 # pipeline's commit images, which the pipeline removes itself.
 #
-# Needs the sibling repositories ../folio-portfolio-api and ../folio-market-feed-svc, and their ignored secret
+# Needs the sibling repositories ../folio-portfolio-api, ../folio-market-feed-svc and ../folio-accounts-api, and their ignored secret
 # files: ../folio-portfolio-api/application-k8s.env and ../folio-market-feed-svc/application-secrets.yml.
 # Each backend is deployed and smoke-tested by its own scripts/deploy-local-k8s.sh. The app then opens at
 # http://localhost:8090 (LoadBalancer service).
@@ -30,6 +30,7 @@ done
 ui_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 portfolio_root="$(cd "${ui_root}/.." && pwd)/folio-portfolio-api"
 market_feed_root="$(cd "${ui_root}/.." && pwd)/folio-market-feed-svc"
+accounts_root="$(cd "${ui_root}/.." && pwd)/folio-accounts-api"
 image="folio-pro-ui:${tag}"
 port_forward_pid=""
 port_forward_log=""
@@ -54,7 +55,8 @@ fi
 # Check everything the backend scripts need before spending time on image builds.
 for required in \
   "${portfolio_root}/scripts/deploy-local-k8s.sh" \
-  "${market_feed_root}/scripts/deploy-local-k8s.sh"; do
+  "${market_feed_root}/scripts/deploy-local-k8s.sh" \
+  "${accounts_root}/scripts/deploy-local-k8s.sh"; do
   if [[ ! -f "$required" ]]; then
     printf 'Missing %s. Clone the backend repositories next to folio-pro-ui.\n' "$required" >&2
     exit 1
@@ -72,6 +74,7 @@ done
 printf '==> Building images (tag %s)\n' "$tag"
 docker build --tag "folio-pro-api:${tag}" "$portfolio_root"
 docker build --tag "folio-market-feed-svc:${tag}" "$market_feed_root"
+docker build --tag "folio-accounts-api:${tag}" "$accounts_root"
 docker build --tag "$image" "$ui_root"
 
 printf '==> Deploying folio-portfolio-api\n'
@@ -81,6 +84,9 @@ APP_SECRETS_FILE="${APP_SECRETS_FILE_PORTFOLIO:-${portfolio_root}/application-k8
 printf '==> Deploying folio-market-feed-svc\n'
 APP_SECRETS_FILE="${APP_SECRETS_FILE_MARKET_FEED:-${market_feed_root}/application-secrets.yml}" \
   bash "${market_feed_root}/scripts/deploy-local-k8s.sh" "$tag"
+
+printf '==> Deploying folio-accounts-api\n'
+bash "${accounts_root}/scripts/deploy-local-k8s.sh" "$tag"
 
 printf '==> Deploying folio-pro-ui\n'
 kubectl apply -f "${ui_root}/k8s/00-namespace.yaml"
@@ -108,7 +114,7 @@ done
 
 # The UI, then one read-only call through nginx to each backend. The Origin header makes the backends apply their
 # CORS check, as they do for the browser's requests.
-for path in / /api/v1/watchlists?market=USA /api/digest/health; do
+for path in / /api/v1/watchlists?market=USA /api/digest/health /api/v1/registration/options; do
   passed=false
   for _ in {1..15}; do
     if curl --connect-timeout 2 --max-time 10 --fail --silent --output /dev/null \
@@ -127,7 +133,7 @@ done
 
 # Only after every smoke test passed. Timestamps newer than this run's belong to a run that started later.
 printf '==> Removing older local images\n'
-for repository in folio-pro-api folio-market-feed-svc folio-pro-ui; do
+for repository in folio-pro-api folio-market-feed-svc folio-accounts-api folio-pro-ui; do
   while read -r old_tag; do
     [[ $old_tag =~ ^local-[0-9]{14}$ && $old_tag != "$tag" ]] || continue
     if [[ $tag =~ ^local-[0-9]{14}$ && $old_tag > $tag ]]; then

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts or stops all of Folio Pro (UI, folio-portfolio-api, folio-market-feed-svc) on this Mac with one command.
+# Starts or stops all of Folio Pro (UI, folio-portfolio-api, folio-market-feed-svc, folio-accounts-api) on this Mac with one command.
 # The IntelliJ run configurations in .run/ ("Start All (Kubernetes)", "Start All (Docker Compose)", ...) call it.
 #
 #   bash scripts/folio-pro.sh start k8s       # Docker Desktop Kubernetes, opens http://localhost:8090
@@ -20,7 +20,7 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:${HOME}/.docker/bin:/Applications/
 
 readonly K8S_CONTEXT="docker-desktop"
 readonly K8S_NAMESPACE="dev"
-K8S_DEPLOYMENTS=(folio-pro-ui folio-pro-api folio-market-feed-svc)
+K8S_DEPLOYMENTS=(folio-pro-ui folio-pro-api folio-market-feed-svc folio-accounts-api)
 # The log viewer (scripts/deploy-local-logging.sh).
 LOGGING_DEPLOYMENTS=(folio-grafana folio-prometheus folio-alloy folio-loki)
 readonly LOGS_URL="http://localhost:3000/d/folio-logs"
@@ -44,6 +44,7 @@ ui_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 workspace_root="$(cd "${ui_root}/.." && pwd)"
 portfolio_root="${workspace_root}/folio-portfolio-api"
 market_feed_root="${workspace_root}/folio-market-feed-svc"
+accounts_root="${workspace_root}/folio-accounts-api"
 
 step() {
   printf '\n==> %s\n' "$*"
@@ -94,8 +95,8 @@ ensure_docker() {
 
 ensure_repositories() {
   local repo
-  for repo in "$portfolio_root" "$market_feed_root"; do
-    [[ -d "$repo" ]] || fail "Missing ${repo}. Clone folio-portfolio-api and folio-market-feed-svc next to folio-pro-ui."
+  for repo in "$portfolio_root" "$market_feed_root" "$accounts_root"; do
+    [[ -d "$repo" ]] || fail "Missing ${repo}. Clone folio-portfolio-api, folio-market-feed-svc and folio-accounts-api next to folio-pro-ui."
   done
 }
 
@@ -167,7 +168,7 @@ folio-market-feed-svc. Copy application-secrets.example.yml there and fill it in
 
 ensure_compose_env() {
   local env_file
-  for env_file in "${portfolio_root}/.env" "${market_feed_root}/.env"; do
+  for env_file in "${portfolio_root}/.env" "${market_feed_root}/.env" "${accounts_root}/.env"; do
     [[ -f "$env_file" ]] || fail "Missing ${env_file}. Copy .env.example to .env in that repository and fill it in."
   done
 }
@@ -245,9 +246,10 @@ start_docker() {
   step 'Building and starting containers (first run downloads dependencies and takes a few minutes)'
   compose up --build -d
   step "Waiting for ${COMPOSE_URL}"
-  if ! wait_for_url "${COMPOSE_URL}/api/v1/watchlists?market=USA" || ! wait_for_url "${COMPOSE_URL}/api/digest/health"; then
+  if ! wait_for_url "${COMPOSE_URL}/api/v1/watchlists?market=USA" || ! wait_for_url "${COMPOSE_URL}/api/digest/health" \
+     || ! wait_for_url "${COMPOSE_URL}/api/v1/registration/options"; then
     compose ps
-    fail "The backends did not answer through ${COMPOSE_URL}. See: docker compose logs folio-pro-api news-scheduler"
+    fail "The backends did not answer through ${COMPOSE_URL}. See: docker compose logs folio-pro-api news-scheduler folio-accounts-api"
   fi
   compose ps
   printf '\nFolio Pro is running in Docker Compose: %s\n' "$COMPOSE_URL"

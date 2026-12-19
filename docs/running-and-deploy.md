@@ -7,6 +7,7 @@ The dashboard and watchlist pages need all three services (the Sectors page need
 | Angular UI | this repo | 4200 | `npm install` then `npm start` |
 | Portfolio and watchlists API | `../folio-portfolio-api` | 8081 | IntelliJ or `mvn spring-boot:run` |
 | Market data (Finnhub, FMP, Tapetide, Upstox) | `../folio-market-feed-svc` | 8082 | IntelliJ or `mvn spring-boot:run` |
+| Registration, sign in, admin lists | `../folio-accounts-api` | 8083 | IntelliJ or `mvn spring-boot:run` (needed for `/login` and `/register`) |
 
 Both backends use the shared PostgreSQL database `folio_pro`. Start the database first (next section), then the
 backends, then the UI. Open http://localhost:4200.
@@ -50,11 +51,12 @@ The same three services can run as containers instead of `npm start` and `mvn sp
 
 | Path | Goes to |
 |---|---|
-| `/api/v1/*`, `/swagger-ui.html`, `/swagger-ui/*`, `/v3/api-docs*` | folio-portfolio-api |
+| `/api/v1/auth/*`, `/api/v1/registration*`, `/api/v1/accounts/*`, `/api/v1/admin/*` | folio-accounts-api |
+| every other `/api/v1/*`, `/swagger-ui.html`, `/swagger-ui/*`, `/v3/api-docs*` | folio-portfolio-api |
 | every other `/api/*` (`/api/fmp`, `/api/india`, `/api/us`, `/api/digest`, …) | folio-market-feed-svc |
 | everything else | the Angular app (`index.html` for app routes) |
 
-Both setups expect the backends in sibling folders (`../folio-portfolio-api`, `../folio-market-feed-svc`) and keep
+Both setups expect the backends in sibling folders (`../folio-portfolio-api`, `../folio-market-feed-svc`, `../folio-accounts-api`) and keep
 PostgreSQL on the Mac (`folio_pro` on `localhost:5432`, reached from containers as `host.docker.internal`). No
 local Java, Maven or Node is needed: every image builds its own sources. Only Docker Desktop is required.
 
@@ -81,15 +83,18 @@ because two copies of folio-market-feed-svc would both send the scheduled digest
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/). For Kubernetes, enable it under
    **Settings → Kubernetes → Enable Kubernetes**, cluster type **kubeadm** or **kind** (each deploy tags new images, so the cluster
    runs the new build), then **Apply & restart**.
-2. Clone `folio-portfolio-api` and `folio-market-feed-svc` next to `folio-pro-ui`.
+2. Clone `folio-portfolio-api`, `folio-market-feed-svc` and `folio-accounts-api` next to `folio-pro-ui`.
 3. Create the git-ignored settings files once:
    - `../folio-portfolio-api/.env` from `.env.example` (set `POSTGRES_PASSWORD`). The Kubernetes start creates
      `../folio-portfolio-api/application-k8s.env` from it when that file is missing.
    - `../folio-market-feed-svc/.env` from `.env.example` (Docker Compose) and
      `../folio-market-feed-svc/application-secrets.yml` from `application-secrets.example.yml` (Kubernetes): database
      login and provider keys.
+   - `../folio-accounts-api/.env` from `.env.example` (Docker Compose, set `POSTGRES_PASSWORD`). The Kubernetes deploy creates
+     `../folio-accounts-api/application-k8s.env` itself when it is missing (database values copied from
+     folio-portfolio-api's file, admin `admin` / `admin`, a new token signing key).
 4. Stop any backends started with IntelliJ or `mvn spring-boot:run` before **Start All (Docker Compose)**: Compose
-   publishes the same ports 8081 and 8082.
+   publishes the same ports 8081, 8082 and 8083.
 
 **Using the Docker Desktop app**
 
