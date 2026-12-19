@@ -18,8 +18,7 @@
     <p class="modal-error" *ngIf="message" role="status">{{ message }}</p>
     <footer class="modal-actions">
       <button type="button" class="tool-button" (click)="closed.emit()">Cancel</button>
-      <button type="button" class="save-button" [disabled]="!name.trim()"
-        (click)="submit()">Save watchlist</button>
+      <button type="button" class="save-button" (click)="submit()">Save watchlist</button>
     </footer>
   </section>
 </div>

@@ -48,7 +48,7 @@ const MAX_CHARACTERS = 100_000;
               <button type="button" class="research-button delete" (click)="remove()" [disabled]="busy()">Delete saved prompt</button>
             }
             <button type="button" class="research-button" (click)="requestClose()">Close</button>
-            <button type="submit" class="research-button primary" [disabled]="busy() || !content().trim()">{{ busy() ? 'Working…' : 'Save' }}</button>
+            <button type="submit" class="research-button primary" [disabled]="busy()">{{ busy() ? 'Working…' : 'Save' }}</button>
           </footer>
         </form>
       } @else {
@@ -101,7 +101,11 @@ export class PromptDialogComponent implements OnInit, AfterViewInit {
 
   save(event: Event): void {
     event.preventDefault();
-    if (this.busy() || !this.content().trim()) {
+    if (this.busy()) {
+      return;
+    }
+    if (!this.content().trim()) {
+      this.error.set('The prompt cannot be empty. Write the prompt, or use Delete saved prompt to go back to the built-in one.');
       return;
     }
     this.start();

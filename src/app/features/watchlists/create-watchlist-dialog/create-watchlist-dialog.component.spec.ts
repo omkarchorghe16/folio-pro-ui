@@ -38,11 +38,13 @@ describe('CreateWatchlistDialogComponent', () => {
     expect(page.textContent).toContain('US watchlists');
   });
 
-  it('keeps Save disabled until a name is typed', () => {
+  it('asks for a name when Save is pressed without one', () => {
     const save = [...page.querySelectorAll('button')].find((button) => button.textContent?.includes('Save watchlist'))!;
-    expect(save.disabled).toBe(true);
-    type('Dividends');
     expect(save.disabled).toBe(false);
+    save.click();
+    fixture.detectChanges();
+    expect(created).toEqual([]);
+    expect(page.querySelector('.modal-error')?.textContent).toContain('Enter a name for the watchlist.');
   });
 
   it('emits the trimmed name', () => {

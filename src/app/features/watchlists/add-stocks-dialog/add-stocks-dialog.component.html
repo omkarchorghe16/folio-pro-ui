@@ -16,7 +16,7 @@
           [placeholder]="market === 'India' ? 'e.g. Reliance or RELIANCE' : 'e.g. Apple or AAPL'"
           [value]="stockSearchText"
           (input)="updateStockSearch($event)">
-        <button type="submit" class="save-button" [disabled]="!stockSearchText.trim()">Add</button>
+        <button type="submit" class="save-button">Add</button>
       </div>
     </form>
     <p class="suggestion-status" *ngIf="isSearchingSymbols" role="status">Searching {{ symbolListLabel }} symbols…</p>
@@ -52,9 +52,8 @@
     <p class="modal-error" *ngIf="message" role="status">{{ message }}</p>
     <footer class="modal-actions">
       <button type="button" class="tool-button" (click)="closed.emit()">Cancel</button>
-      <button type="button" class="save-button" [disabled]="stagedStocks.length === 0 || saving"
-        (click)="save.emit(stagedStocks)">
-        {{ saving ? 'Saving…' : 'Save ' + stagedStocks.length + ' ' + (stagedStocks.length === 1 ? 'stock' : 'stocks') }}
+      <button type="button" class="save-button" [disabled]="saving" (click)="saveStaged()">
+        {{ saving ? 'Saving…' : stagedStocks.length ? 'Save ' + stagedStocks.length + ' ' + (stagedStocks.length === 1 ? 'stock' : 'stocks') : 'Save' }}
       </button>
     </footer>
   </section>

@@ -17,6 +17,11 @@ export class AdminAccountsService {
     return this.http.post<AdminAccount>(accountsUrl('/api/v1/admin/admins'), admin);
   }
 
+  /** Emails the admin a fresh link to choose a password; the earlier link stops working. */
+  resendInvite(adminId: number): Observable<void> {
+    return this.http.post<void>(accountsUrl(`/api/v1/admin/admins/${adminId}/invite`), {});
+  }
+
   changePassword(adminId: number, newPassword: string): Observable<void> {
     return this.http.put<void>(accountsUrl(`/api/v1/admin/admins/${adminId}/password`), { newPassword });
   }

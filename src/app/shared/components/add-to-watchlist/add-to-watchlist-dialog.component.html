@@ -26,7 +26,7 @@
         <input #filterBox type="search" autocomplete="off" placeholder="Type to filter" [value]="filter()" (input)="setFilter($event)"
           [disabled]="saving()">
       </label>
-      <fieldset>
+      <fieldset [attr.aria-invalid]="error() === 'Tick at least one watchlist.' ? 'true' : null">
         <legend>Which watchlists? Tick one or more.</legend>
         @for (list of visibleLists(); track list.id) {
           <label [class.holds]="holds(list)">
@@ -44,7 +44,7 @@
     @if (error()) { <p class="dialog-error" role="alert">{{ error() }}</p> }
     <footer class="dialog-actions">
       <button type="button" class="secondary-button" (click)="close()">Close</button>
-      <button type="submit" class="primary-button" [disabled]="!selectedIds().length || saving()">
+      <button type="submit" class="primary-button" [disabled]="saving()">
         {{ saving() ? 'Adding…' : selectedIds().length > 1 ? 'Add to ' + selectedIds().length + ' watchlists' : 'Add' }}</button>
     </footer>
   </form>

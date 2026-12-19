@@ -2,12 +2,14 @@
   <div class="page-shell sectors-page">
     <div class="page-header">
       <div><h1>Sectors</h1><p>US and India sectors with saved AI analysis.</p></div>
-      <div role="group" aria-label="Market">
-        @for (option of markets; track option.value) {
-          <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
-            (click)="showMarket(option.value)">{{ option.label }}</button>
-        }
-      </div>
+      @if (markets().length > 1) {
+        <div role="group" aria-label="Market">
+          @for (option of markets(); track option.value) {
+            <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
+              (click)="showMarket(option.value)">{{ option.label }}</button>
+          }
+        </div>
+      }
     </div>
     <app-favorite-bar label="Favorite sectors" [favorites]="list.favorites()" [selectedId]="selected()?.id ?? null"
       [canReorder]="!!list.customOrder()" (selected)="selectFavorite($event)" (orderChange)="list.arrangeFavorites($event)"

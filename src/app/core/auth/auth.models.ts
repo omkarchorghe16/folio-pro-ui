@@ -93,7 +93,8 @@ export interface AdminAccount {
 
 export interface NewAdmin {
   username: string;
-  password: string;
+  /** Left out, the new admin gets an email with a link to choose their own. */
+  password?: string;
   firstName: string;
   lastName: string;
   email: string;

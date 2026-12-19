@@ -13,18 +13,15 @@ const ADMIN: AdminAccount = {
 describe('AdminAccountsComponent', () => {
   let fixture: ComponentFixture<AdminAccountsComponent>;
   let component: AdminAccountsComponent;
-  let service: { getAdmins: ReturnType<typeof vi.fn>; createAdmin: ReturnType<typeof vi.fn>; changePassword: ReturnType<typeof vi.fn> };
+  let service: { getAdmins: ReturnType<typeof vi.fn>; resendInvite: ReturnType<typeof vi.fn>; changePassword: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    service = { getAdmins: vi.fn().mockReturnValue(of([ADMIN])), createAdmin: vi.fn(), changePassword: vi.fn() };
+    service = { getAdmins: vi.fn().mockReturnValue(of([ADMIN])), resendInvite: vi.fn(), changePassword: vi.fn() };
     TestBed.configureTestingModule({ imports: [AdminAccountsComponent], providers: [{ provide: AdminAccountsService, useValue: service }] });
     fixture = TestBed.createComponent(AdminAccountsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
-
-  const submit = (event = new Event('submit')) =>
-    component.addAdmin(event, ' ops ', 'Sunrise2026', 'Ops', 'One', 'ops@example.com');
 
   it('lists the admins', () => {
     expect(fixture.nativeElement.textContent).toContain('admin@folio-pro.local');
@@ -37,29 +34,33 @@ describe('AdminAccountsComponent', () => {
     expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('could not be loaded');
   });
 
-  it('adds an admin, trimming the username, and shows it in the list', () => {
-    service.createAdmin.mockReturnValue(of({ ...ADMIN, id: 2, username: 'ops' }));
-    submit({ preventDefault: vi.fn(), target: document.createElement('form') } as unknown as Event);
-    expect(service.createAdmin).toHaveBeenCalledWith({
-      username: 'ops', password: 'Sunrise2026', firstName: 'Ops', lastName: 'One', email: 'ops@example.com',
-    });
+  it('opens the Add an admin popup from the button and closes it again', () => {
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Add an admin')!.click();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-add-admin-dialog')).not.toBeNull();
+    component.dialogOpen.set(false);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-add-admin-dialog')).toBeNull();
+  });
+
+  it('shows the new admin, closes the popup and says where the email went', () => {
+    component.dialogOpen.set(true);
+    component.onAdded({ ...ADMIN, id: 2, username: 'ops', email: 'ops@example.com' });
     expect(component.admins().length).toBe(2);
+    expect(component.dialogOpen()).toBe(false);
     expect(component.message()).toContain('Added ops');
+    expect(component.message()).toContain('ops@example.com');
   });
 
-  it('marks the fields the service refused', () => {
-    service.createAdmin.mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 409, error: { details: { username: 'An admin with this username already exists' } },
-    })));
-    submit();
-    expect(component.problem('username')).toBe('An admin with this username already exists');
-    expect(component.formError()).toContain('need your attention');
-  });
-
-  it('shows a general message when adding fails without field messages', () => {
-    service.createAdmin.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
-    submit();
-    expect(component.formError()).toContain('not reachable');
+  it('sends an invitation again, or says why it could not', () => {
+    service.resendInvite.mockReturnValue(of(undefined));
+    component.resendInvite(ADMIN);
+    expect(service.resendInvite).toHaveBeenCalledWith(1);
+    expect(component.message()).toContain('new invitation was sent to admin@folio-pro.local');
+    service.resendInvite.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    component.resendInvite(ADMIN);
+    expect(component.message()).toContain('not reachable');
   });
 
   it('changes a password and clears the box', () => {

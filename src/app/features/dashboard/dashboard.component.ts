@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
@@ -57,13 +58,17 @@ export class DashboardComponent implements OnInit {
   private readonly holdings = signal<Partial<Record<WatchlistMarket, HoldingsState>>>({});
   private readonly holdingRequests: Partial<Record<WatchlistMarket, Subscription>> = {};
 
-  readonly countries = computed<CountryView[]>(() => MARKETS.map((market) => {
+  private readonly features = inject(FeatureFlagsService);
+  /** The countries the person's role may use on this page. */
+  private readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('dashboard', market)));
+
+  readonly countries = computed<CountryView[]>(() => this.shownMarkets().map((market) => {
     const country = this.store.view(market, this.holdings()[market]);
     return { ...country, metrics: this.toMetrics(country), sourceText: sourceText(country) };
   }));
 
   ngOnInit(): void {
-    MARKETS.forEach((market) => this.loadCountry(market));
+    this.shownMarkets().forEach((market) => this.loadCountry(market));
   }
 
   loadCountry(market: WatchlistMarket): void {

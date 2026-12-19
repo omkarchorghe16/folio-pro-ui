@@ -86,6 +86,7 @@ export class AddStocksDialogComponent implements OnInit, OnChanges, OnDestroy {
     event.preventDefault();
     const query = this.stockSearchText.trim();
     if (!query) {
+      this.message = 'Type a stock name or ticker symbol first.';
       return;
     }
     const match = this.symbolSuggestions.find((item) => item.symbol.toLowerCase() === query.toLowerCase())
@@ -115,6 +116,18 @@ export class AddStocksDialogComponent implements OnInit, OnChanges, OnDestroy {
       sector: '—',
       volume: '—',
     });
+  }
+
+  /** Saves the staged stocks, or says that there are none. */
+  saveStaged(): void {
+    if (this.saving) {
+      return;
+    }
+    if (!this.stagedStocks.length) {
+      this.message = 'Add at least one stock before saving.';
+      return;
+    }
+    this.save.emit(this.stagedStocks);
   }
 
   stageStock(item: WatchlistItem): void {

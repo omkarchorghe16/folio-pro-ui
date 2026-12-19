@@ -12,6 +12,7 @@ import { moveWithinGroup } from '../sectors/sector-order';
 import { IpoDetailComponent } from './ipo-detail.component';
 import { loadIpoLists } from './ipo-lists';
 import { IPO_STATUS_TABS, filterIpos, formatDay, formatOfferSize, formatPriceRange, orderIpos, sortIpos } from './ipo-view';
+import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
 
 type IssueFilter = 'all' | 'regular' | 'sme';
@@ -25,14 +26,18 @@ type IssueFilter = 'all' | 'regular' | 'sme';
   templateUrl: './ipo.component.html',
 })
 export class IpoComponent implements OnInit {
-  readonly markets: readonly { value: IpoMarket; label: string }[] = [
+  private readonly features = inject(FeatureFlagsService);
+  private readonly allMarkets: readonly { value: IpoMarket; label: string }[] = [
     { value: 'US', label: 'US' }, { value: 'India', label: 'India' },
   ];
+  /** The markets the person's role may use on this page. */
+  readonly markets = computed(() => this.allMarkets.filter((option) => this.features.allowsMarket('ipo', option.value)));
   readonly issueTypes: readonly { value: IssueFilter; label: string }[] = [
     { value: 'all', label: 'All' }, { value: 'regular', label: 'Mainboard' }, { value: 'sme', label: 'SME' },
   ];
 
-  readonly market = signal<IpoMarket>(marketOf(inject(PreferencesService).preferences(), 'India'));
+  readonly market = signal<IpoMarket>(this.features.pickMarket('ipo',
+    marketOf(inject(PreferencesService).preferences(), 'India'), ['US', 'India']));
   readonly status = signal('expected');
   readonly filter = signal('');
   readonly issueFilter = signal<IssueFilter>('all');

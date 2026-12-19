@@ -2,12 +2,14 @@
   <div class="page-shell sectors-page ipo-page">
     <div class="page-header">
       <div><h1>IPO Screen</h1><p>Upcoming, open and recently listed IPOs in the US and India.</p></div>
-      <div role="group" aria-label="Market">
-        @for (option of markets; track option.value) {
-          <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
-            (click)="showMarket(option.value)">{{ option.label }}</button>
-        }
-      </div>
+      @if (markets().length > 1) {
+        <div role="group" aria-label="Market">
+          @for (option of markets(); track option.value) {
+            <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
+              (click)="showMarket(option.value)">{{ option.label }}</button>
+          }
+        </div>
+      }
     </div>
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="IPOs">

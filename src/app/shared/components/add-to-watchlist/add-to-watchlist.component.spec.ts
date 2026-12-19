@@ -20,6 +20,7 @@ describe('AddToWatchlistComponent', () => {
 
   beforeAll(() => {
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')); };
   });
 
   function render(symbol: string | null) {
@@ -58,7 +59,7 @@ describe('AddToWatchlistComponent', () => {
     TestBed.inject(WatchlistAdditionsService).added$.subscribe((addition) => added.push(addition));
 
     expect(boxes(page).map((box) => [box.disabled, box.checked])).toEqual([[true, true], [false, false]]);
-    expect(page.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+    expect(page.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
 
     boxes(page)[1].click();
     fixture.detectChanges();
@@ -66,7 +67,6 @@ describe('AddToWatchlistComponent', () => {
     fixture.detectChanges();
 
     expect(addItems).toHaveBeenCalledWith('India', 2, [{ symbol: 'INFY', name: expect.stringContaining('Infosys') }], 1);
-    expect(page.textContent).toContain('INFY added to Ideas.');
     expect(added.map((addition) => addition.watchlistId)).toEqual([2]);
   });
 

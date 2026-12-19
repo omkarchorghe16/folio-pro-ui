@@ -53,6 +53,7 @@ describe('AddToWatchlistDialogComponent', () => {
     addItems.mockReset();
     usSearch.mockReset().mockReturnValue(of([{ symbol: 'AAPL', name: 'Apple Inc. - Common Stock' }]));
     HTMLDialogElement.prototype.showModal = vi.fn();
+    HTMLDialogElement.prototype.close = vi.fn();
     sessionStorage.setItem('folio-session', JSON.stringify({ accountId: 1 }));
   });
   afterEach(() => sessionStorage.removeItem('folio-session'));
@@ -100,10 +101,11 @@ describe('AddToWatchlistDialogComponent', () => {
     expect(page.textContent).toContain('No watchlist matches');
   });
 
-  it('keeps Add disabled until a list is ticked and counts the ticked lists', () => {
+  it('counts the ticked lists on the Add button', () => {
     render();
     const add = () => [...page.querySelectorAll('button')].find((button) => button.type === 'submit')!;
-    expect(add().disabled).toBe(true);
+    expect(add().disabled).toBe(false);
+    expect(add().textContent?.trim()).toBe('Add');
     tick(1);
     expect(add().textContent?.trim()).toBe('Add');
     tick(2);
@@ -129,10 +131,12 @@ describe('AddToWatchlistDialogComponent', () => {
     expect(addItems).toHaveBeenCalledTimes(2);
     expect(addItems).toHaveBeenCalledWith('US', 2, [{ symbol: 'AAPL', name: 'Apple Inc.' }], 1);
     expect(announced.map((addition) => addition.watchlistName)).toEqual(['Ideas', 'Dividends']);
-    expect(page.querySelector('.text-success')?.textContent).toContain('AAPL added to Ideas, Dividends.');
+    expect(component.notice()).toContain('AAPL added to Ideas, Dividends.');
     expect(component.selectedIds()).toEqual([]);
     expect(component.saving()).toBe(false);
     expect(boxes().map((box) => box.disabled)).toEqual([true, true, true]);
+    // Everything was saved, so the popup closes.
+    expect(HTMLDialogElement.prototype.close).toHaveBeenCalledTimes(1);
   });
 
   it('names the lists that failed and why, and still reports those that worked', () => {
@@ -149,10 +153,23 @@ describe('AddToWatchlistDialogComponent', () => {
     expect(component.selectedIds()).toEqual([3]);
   });
 
-  it('does nothing without a ticked list', () => {
+  it('says to tick a list, instead of saving, when none is ticked, and clears the message once one is', () => {
     render();
     submit();
     expect(addItems).not.toHaveBeenCalled();
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Tick at least one watchlist.');
+    expect(HTMLDialogElement.prototype.close).not.toHaveBeenCalled();
+    tick(1);
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('stays open when a save fails, so the person can read why', () => {
+    addItems.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    render();
+    tick(1);
+    submit();
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('was not added to Ideas');
+    expect(HTMLDialogElement.prototype.close).not.toHaveBeenCalled();
   });
 
   it('warns when the ticker is not in the symbol list, and says nothing when the list cannot be read', () => {

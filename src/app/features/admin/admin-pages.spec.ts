@@ -21,10 +21,10 @@ describe('Admin sub pages', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('the Admin accounts page lists the admins and has the add form and a link back', () => {
+  it('the Admin accounts page lists the admins and has the Add an admin button and a link back', () => {
     const page = render(AdminAdminsPageComponent);
     expect(page.querySelector('h1')!.textContent).toBe('Admin accounts');
-    expect(page.querySelector('form.add-admin')).not.toBeNull();
+    expect(page.querySelector('button.add-admin-button')).not.toBeNull();
     expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
   });
 

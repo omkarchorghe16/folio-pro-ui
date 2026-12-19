@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild,
 } from '@angular/core';
+import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { Etf, EtfGroup, EtfMarket } from '../../core/etf/etf.models';
 import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favorite-bar.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
@@ -27,9 +28,12 @@ import { viewGroups } from './etf-view';
   templateUrl: './etf.component.html',
 })
 export class EtfComponent implements OnInit {
-  readonly markets: readonly { value: EtfMarket; label: string }[] = [
+  private readonly features = inject(FeatureFlagsService);
+  private readonly allMarkets: readonly { value: EtfMarket; label: string }[] = [
     { value: 'US', label: 'US' }, { value: 'India', label: 'India' },
   ];
+  /** The markets the person's role may use on this page. */
+  readonly markets = computed(() => this.allMarkets.filter((option) => this.features.allowsMarket('etfs', option.value)));
 
   readonly store = inject(EtfCatalogStore);
   readonly market = this.store.market;

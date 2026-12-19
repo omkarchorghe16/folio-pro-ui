@@ -6,12 +6,14 @@
         <p>Pick a market and the fundamentals you care about, then ask AI for stocks that fit.</p>
       </div>
       <div class="topbar-actions">
-        <div class="market-control" role="group" aria-label="Market">
-          <button type="button" [class.selected]="filters().market === 'US'" [attr.aria-pressed]="filters().market === 'US'"
-            (click)="setMarket('US')">US</button>
-          <button type="button" [class.selected]="filters().market === 'INDIA'" [attr.aria-pressed]="filters().market === 'INDIA'"
-            (click)="setMarket('INDIA')">India</button>
-        </div>
+        @if (allowedMarkets().length > 1) {
+          <div class="market-control" role="group" aria-label="Market">
+            @for (option of allowedMarkets(); track option) {
+              <button type="button" [class.selected]="filters().market === option" [attr.aria-pressed]="filters().market === option"
+                (click)="setMarket(option)">{{ option === 'US' ? 'US' : 'India' }}</button>
+            }
+          </div>
+        }
       </div>
     </div>
 

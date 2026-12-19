@@ -170,13 +170,15 @@ test.describe('flows', () => {
     await expect(dialog.getByLabel('Find a watchlist')).toBeFocused();
     await dialog.getByLabel('Find a watchlist').fill('ide');
     await expect(dialog.getByRole('checkbox')).toHaveCount(1);
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(dialog.getByRole('alert')).toHaveText('Tick at least one watchlist.');
     await dialog.getByRole('checkbox', { name: 'Ideas' }).check();
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
     const saved = page.waitForRequest((request) => request.method() === 'POST' && /watchlists\/us\/1\/items/.test(request.url()));
     await dialog.getByRole('button', { name: 'Add', exact: true }).click();
 
     expect((await saved).postDataJSON().items[0].symbol).toBe('AAPL');
-    await expect(dialog.getByRole('status').filter({ hasText: 'AAPL added to Ideas.' })).toBeVisible();
-    await dialog.press('Escape');
+    // The popup closes by itself once the stock is saved.
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('.lists')).toContainText('Ideas');
     await page.waitForLoadState('networkidle');
@@ -358,18 +360,23 @@ test.describe('flows', () => {
     await expect(page.getByRole('heading', { name: 'Admin accounts', level: 1 })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'admin@folio-pro.local' })).toBeVisible();
 
-    await page.getByLabel('Username').fill('ops.one');
-    await page.getByLabel('Password', { exact: true }).fill('Sunrise2026');
-    await page.getByLabel('First name').fill('Ops');
-    await page.getByLabel('Last name').fill('One');
-    await page.getByLabel('Email').fill('ops@example.com');
-    await page.getByRole('button', { name: 'Add admin' }).click();
+    await page.getByRole('button', { name: 'Add an admin' }).click();
+    const popup = page.getByRole('dialog', { name: 'Add an admin' });
+    await expect(popup.getByLabel(/Password/)).toHaveCount(0);
+    await popup.getByRole('button', { name: /Add admin and send/ }).click();
+    await expect(popup.getByText('Fill in every box before adding the admin.')).toBeVisible();
+    await popup.getByLabel('Username').fill('ops.one');
+    await popup.getByLabel('First name').fill('Ops');
+    await popup.getByLabel('Last name').fill('One');
+    await popup.getByLabel('Email').fill('ops@example.com');
+    await popup.getByRole('button', { name: /Add admin and send/ }).click();
 
+    await expect(popup).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Added ops.one' })).toBeVisible();
     await page.getByRole('link', { name: 'Back to Admin' }).click();
     await page.getByRole('link', { name: /Sign-in activity/ }).click();
     await expect(page.getByRole('heading', { name: 'Sign-in activity', level: 1 })).toBeVisible();
-    expect(sent).toEqual([{ username: 'ops.one', password: 'Sunrise2026', firstName: 'Ops', lastName: 'One', email: 'ops@example.com' }]);
+    expect(sent).toEqual([{ username: 'ops.one', firstName: 'Ops', lastName: 'One', email: 'ops@example.com' }]);
     expect(errors).toEqual([]);
   });
 
@@ -474,6 +481,23 @@ test.describe('flows', () => {
     await stubBackends(page, [{ url: /\/api\/v1\/accounts\/me$/, status: 401, body: { message: 'Sign in again' } }]);
     await page.goto('/profile');
     await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('a market the admin switched off for the role is hidden on the page and the page opens on the other one', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const features = [
+      { key: 'dashboard', label: 'Dashboard', isEnabled: true },
+      { key: 'ipo', label: 'IPO', isEnabled: true, usEnabled: false, indiaEnabled: true, markets: ['US', 'INDIA'] },
+      { key: 'etfs', label: 'ETFs', isEnabled: true, usEnabled: true, indiaEnabled: true, markets: ['US', 'INDIA'] },
+    ];
+    await stubBackends(page, [{ url: /\/api\/v1\/accounts\/features$/, body: features }]);
+    await page.goto('/ipo');
+    await expect(page.getByRole('heading', { name: 'IPO Screen' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Market' })).toHaveCount(0);
+    await expect(page.getByRole('tablist', { name: 'India IPO status' })).toBeVisible();
+    await page.goto('/etfs');
+    await expect(page.getByRole('group', { name: 'Market' }).getByRole('button')).toHaveCount(2);
+    expect(errors.filter((error) => !error.includes('404'))).toEqual([]);
   });
 
   test('pages the admin switched off are hidden from the menus and closed to a direct visit', async ({ page }) => {

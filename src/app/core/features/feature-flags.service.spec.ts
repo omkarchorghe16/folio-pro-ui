@@ -56,6 +56,44 @@ describe('FeatureFlagsService and featureGuard', () => {
     request.flush(matrix);
   });
 
+  it('hides a market of a page for the role, and closes a page whose markets are all off', () => {
+    service.features.set([
+      { key: 'ipo', label: 'IPO', isEnabled: true, usEnabled: false, indiaEnabled: true, markets: ['US', 'INDIA'] },
+      { key: 'etfs', label: 'ETFs', isEnabled: true, usEnabled: false, indiaEnabled: false, markets: ['US', 'INDIA'] },
+      { key: 'mutual-funds', label: 'Mutual Funds', isEnabled: true, usEnabled: true, indiaEnabled: false, markets: ['INDIA'] },
+      { key: 'sectors', label: 'Sectors', isEnabled: false, usEnabled: true, indiaEnabled: true, markets: ['US', 'INDIA'] },
+      { key: 'crypto', label: 'Crypto', isEnabled: true, usEnabled: true, indiaEnabled: true, markets: [] },
+    ]);
+    expect(service.enabledMarkets('ipo')).toEqual(['INDIA']);
+    expect(service.isEnabled('ipo')).toBe(true);
+    expect(service.isEnabled('etfs')).toBe(false);
+    expect(service.isEnabled('mutual-funds')).toBe(false);
+    expect(service.isEnabled('sectors')).toBe(false);
+    expect(service.enabledMarkets('sectors')).toEqual([]);
+    expect(service.isEnabled('crypto')).toBe(true);
+    // Nothing is hidden before the list arrives or for a page the list does not know.
+    expect(service.enabledMarkets('unknown')).toEqual(['US', 'INDIA']);
+    service.reset();
+    expect(service.enabledMarkets('ipo')).toEqual(['US', 'INDIA']);
+  });
+
+  it('picks the preferred market when it is allowed and otherwise the first allowed one', () => {
+    service.features.set([{ key: 'ipo', label: 'IPO', isEnabled: true, usEnabled: false, indiaEnabled: true, markets: ['US', 'INDIA'] }]);
+    expect(service.pickMarket('ipo', 'US', ['US', 'India'])).toBe('India');
+    expect(service.pickMarket('ipo', 'India', ['US', 'India'])).toBe('India');
+    expect(service.allowsMarket('ipo', 'India')).toBe(true);
+    expect(service.allowsMarket('ipo', 'US')).toBe(false);
+    expect(service.pickMarket('etfs', 'US', ['US', 'India'])).toBe('US');
+  });
+
+  it('saves one market cell of the matrix', () => {
+    service.setMarketAccess('ipo', 'USER', 'US', false).subscribe();
+    const request = http.expectOne('http://localhost:8083/api/v1/admin/features/ipo/roles/USER/markets/US');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ isEnabled: false });
+    request.flush([]);
+  });
+
   it('lets a visit through when the page is on, and otherwise sends it to the dashboard, or Profile', () => {
     const run = (key: string): boolean | string => {
       let outcome: boolean | UrlTree = false;

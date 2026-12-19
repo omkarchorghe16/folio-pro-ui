@@ -102,9 +102,11 @@ describe('PromptDialogComponent', () => {
     render();
     type('   ');
     const save = [...page.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Save')!;
-    expect(save.disabled).toBe(true);
-    component.save(new Event('submit'));
+    expect(save.disabled).toBe(false);
+    save.click();
+    fixture.detectChanges();
     expect(savePrompt).not.toHaveBeenCalled();
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('prompt cannot be empty');
   });
 
   it('keeps the dialog open and says so when saving fails', () => {

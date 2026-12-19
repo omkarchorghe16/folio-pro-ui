@@ -67,7 +67,18 @@ describe('AddStocksDialogComponent', () => {
     expect(page.querySelector('.eyebrow')?.textContent).toBe('Ideas');
     expect(page.textContent).toContain('No stocks added yet.');
     expect(page.textContent).toContain('0 selected');
-    expect([...page.querySelectorAll('button')].find((b) => b.textContent?.includes('Save 0'))!.disabled).toBe(true);
+    const save = [...page.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save')!;
+    expect(save.disabled).toBe(false);
+  });
+
+  it('says what is missing when Save is pressed with nothing staged, and does not emit', () => {
+    render();
+    const saved: unknown[] = [];
+    component.save.subscribe((stocks) => saved.push(stocks));
+    [...page.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save')!.click();
+    fixture.detectChanges();
+    expect(saved).toEqual([]);
+    expect(page.querySelector('.modal-error')?.textContent).toContain('Add at least one stock before saving.');
   });
 
   it('searches the US list after a pause and stages a picked suggestion', () => {
@@ -158,6 +169,7 @@ describe('AddStocksDialogComponent', () => {
     type('  ');
     addFromInput();
     expect(component.stagedStocks).toEqual([]);
+    expect(component.message).toContain('Type a stock name or ticker');
     type('aapl');
     addFromInput();
     type('msft');

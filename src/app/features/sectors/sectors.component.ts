@@ -15,6 +15,7 @@ import { showTop } from '../../shared/utils/show-top';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
 import { SectorDetailComponent } from './sector-detail.component';
 import { moveWithinGroup, orderSectors } from './sector-order';
+import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
 
 /** Sectors page: the US or India sector list beside the picked sector's AI analysis. Styles: src/styles. */
@@ -26,10 +27,14 @@ import { PreferencesService, marketOf } from '../../core/preferences/preferences
   templateUrl: './sectors.component.html',
 })
 export class SectorsComponent implements OnInit {
-  readonly markets: readonly { value: ResearchMarket; label: string }[] = [
+  private readonly features = inject(FeatureFlagsService);
+  private readonly allMarkets: readonly { value: ResearchMarket; label: string }[] = [
     { value: 'US', label: 'US' }, { value: 'INDIA', label: 'India' },
   ];
-  readonly market = signal<ResearchMarket>(marketOf(inject(PreferencesService).preferences(), 'INDIA'));
+  /** The markets the person's role may use on this page. */
+  readonly markets = computed(() => this.allMarkets.filter((option) => this.features.allowsMarket('sectors', option.value)));
+  readonly market = signal<ResearchMarket>(this.features.pickMarket('sectors',
+    marketOf(inject(PreferencesService).preferences(), 'INDIA'), ['US', 'INDIA']));
   readonly sectors = signal<ResearchSector[]>([]);
   readonly selected = signal<ResearchSector | null>(null);
   /** The industries of the selected sector. */

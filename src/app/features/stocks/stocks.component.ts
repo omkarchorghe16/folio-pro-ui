@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { FUNDAMENTAL_FILTERS, IDEA_MAX_LENGTH, SIZE_FILTER, ScreenerOptionGroup } from '../../core/screener/screener-options';
@@ -61,9 +62,14 @@ export class StocksComponent {
 
   private readonly service = inject(ScreenerService);
   private readonly research = inject(SectorResearchService);
+  private readonly features = inject(FeatureFlagsService);
+  /** The markets the person's role may use on this page. */
+  readonly allowedMarkets = computed(() => this.features.enabledMarkets('stocks'));
 
   constructor() {
-    this.loadSectors('US');
+    const first = this.features.pickMarket<ResearchMarket>('stocks', 'US', ['US', 'INDIA']);
+    this.filters.set({ ...NO_FILTERS, market: first });
+    this.loadSectors(first);
     // Saved lists follow the filters after a short pause; this never calls an AI provider.
     toObservable(this.filters).pipe(
       debounceTime(300),

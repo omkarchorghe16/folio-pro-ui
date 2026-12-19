@@ -100,6 +100,7 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
     if (this.holds(list) || this.saving()) {
       return;
     }
+    this.error.set('');
     this.selectedIds.update((ids) => ids.includes(list.id) ? ids.filter((id) => id !== list.id) : [...ids, list.id]);
   }
 
@@ -111,7 +112,12 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
   add(event: Event): void {
     event.preventDefault();
     const targets = (this.watchlists() ?? []).filter((list) => this.selectedIds().includes(list.id) && !this.holds(list));
-    if (!targets.length || this.saving()) {
+    if (this.saving()) {
+      return;
+    }
+    if (!targets.length) {
+      this.notice.set('');
+      this.error.set('Tick at least one watchlist.');
       return;
     }
     this.saving.set(true);
@@ -129,6 +135,10 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
       this.saving.set(false);
       this.notice.set(done.length ? `${this.symbol()} added to ${done.join(', ')}.` : '');
       this.error.set(failed.length ? `${this.symbol()} was not added to ${failed.join(', ')}. ${problem}`.trim() : '');
+      if (!failed.length) {
+        // Everything was saved: the popup has done its job, and the page behind shows the addition.
+        this.close();
+      }
     };
     for (const list of targets) {
       // Not cancelled with the dialog, so that an open page still hears of a save that was under way.

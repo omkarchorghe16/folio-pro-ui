@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, viewChildren } from '@angular/core';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { PrivacyToggleComponent } from '../../shared/components/privacy-toggle/privacy-toggle.component';
@@ -41,11 +42,14 @@ export class PortfolioComponent implements OnInit {
     return states;
   });
   readonly store = inject(PortfolioStore);
-  readonly countries = computed(() => MARKETS.map((market) => this.store.view(market, this.holdings()[market])));
+  private readonly features = inject(FeatureFlagsService);
+  /** The countries the person's role may use on this page. */
+  private readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('portfolio', market)));
+  readonly countries = computed(() => this.shownMarkets().map((market) => this.store.view(market, this.holdings()[market])));
   private readonly holdingPanels = viewChildren(StockHoldingsPanelComponent);
 
   ngOnInit(): void {
-    MARKETS.forEach((market) => this.store.load(market));
+    this.shownMarkets().forEach((market) => this.store.load(market));
   }
 
   openEntryDialog(market: WatchlistMarket, code: string | null = null): void {
