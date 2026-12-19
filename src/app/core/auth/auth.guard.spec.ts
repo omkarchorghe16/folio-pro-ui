@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { Observable, of } from 'rxjs';
-import { authGuard } from './auth.guard';
+import { adminGuard, authGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 
 describe('authGuard', () => {
@@ -25,4 +25,20 @@ describe('authGuard', () => {
     expect(result instanceof UrlTree).toBe(true);
     expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/login');
   });
+});
+
+describe('adminGuard', () => {
+  function run(isSignedIn: boolean, isAdmin: boolean): string | true {
+    TestBed.configureTestingModule({
+      providers: [{ provide: AuthService, useValue: { ensureSignedIn: () => of(isSignedIn), isAdmin: () => isAdmin } }],
+    });
+    let result: boolean | UrlTree = false as boolean | UrlTree;
+    (TestBed.runInInjectionContext(() => adminGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Observable<boolean | UrlTree>)
+      .subscribe((value) => (result = value));
+    return typeof result === 'boolean' ? true : TestBed.inject(Router).serializeUrl(result);
+  }
+
+  it('lets the admin through', () => expect(run(true, true)).toBe(true));
+  it('sends a person to the dashboard', () => expect(run(true, false)).toBe('/dashboard'));
+  it('sends a signed-out visitor to sign in', () => expect(run(false, false)).toBe('/login'));
 });

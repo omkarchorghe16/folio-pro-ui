@@ -16,7 +16,6 @@ const SCREENS: { route: string; name: string }[] = [
   { route: '/crypto', name: 'Crypto' },
   { route: '/mutual-funds', name: 'Mutual Funds' },
   { route: '/stocks', name: 'Stock screener' },
-  { route: '/admin', name: 'Admin' },
   { route: '/profile', name: 'Profile' },
   { route: '/settings', name: 'Settings' },
 ];

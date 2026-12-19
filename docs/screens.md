@@ -42,8 +42,9 @@ the save is done)
 or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the
 service runs from its sources, to `src/main/resources/research/prompts/*-prompt.txt`; the database wins. In Docker and
 Kubernetes only the database is written. Delete removes the saved prompt and puts the file's earlier text back. A change
-applies to new analyses; saved ones change with **Fetch new**. Signing in is required, but every signed-in person (not only the admin) can edit
-the prompts until the services check tokens (phase 3 of folio-accounts-api `docs/plan.md`). **Logs (Grafana)** opens the [dev logs](logs.md) in a new tab:
+applies to new analyses; saved ones change with **Fetch new**. Only the admin can open this page (`adminGuard`; the Admin link is hidden for everyone else), but the
+prompt and job endpoints themselves are not protected until the services check tokens (phase 3 of folio-accounts-api
+`docs/plan.md`). **Admin accounts** at the top lists the admins and adds one or sets a password (folio-accounts-api). **Logs (Grafana)** opens the [dev logs](logs.md) in a new tab:
 for all apps the whole dashboard, **Errors only**, **Warnings only**, **Normal logs (all lines)**, errors of the last 24
 hours and the last 7 days; the same links for each app (`folio-pro-ui`, `folio-pro-api`, `folio-market-feed-svc`); a
 **Search logs** box for a request ID (`X-Request-ID`) or any text; and the terminal commands (`folio-pro.sh logs …`,

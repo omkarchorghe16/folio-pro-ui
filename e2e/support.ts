@@ -45,13 +45,14 @@ export const SHAPED_ANSWERS: Stub[] = [
  * Answers every backend call (any host) so nothing needs a running service. A flow passes `stubs` for the data it
  * clicks through; they win over SHAPED_ANSWERS, and anything else gets [] for a read and {} for a change.
  */
-export async function stubBackends(page: Page, stubs: Stub[] = [], options: { signedIn?: boolean } = {}): Promise<void> {
+export async function stubBackends(page: Page, stubs: Stub[] = [], options: { signedIn?: boolean; role?: 'USER' | 'ADMIN' } = {}): Promise<void> {
   if (options.signedIn !== false) {
     // The screens need a signed-in person; this is the session the sign in page would have saved.
-    await page.addInitScript(() => sessionStorage.setItem('folio-session', JSON.stringify({
-      accessToken: 'test-access-token', refreshToken: 'test-refresh-token', role: 'USER', accountId: 7,
+    const role = options.role ?? 'USER';
+    await page.addInitScript((signedInRole) => sessionStorage.setItem('folio-session', JSON.stringify({
+      accessToken: 'test-access-token', refreshToken: 'test-refresh-token', role: signedInRole, accountId: 7,
       expiresAt: Date.now() + 3_600_000,
-    })));
+    })), role);
   }
   await page.route(/\/(api|v3|actuator)\//, (route) => {
     const request = route.request();

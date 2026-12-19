@@ -28,7 +28,7 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
       <div class="workspace" [class.workspace-wide-rail]="wideRail">
         <main class="main-panel"><ng-content></ng-content></main>
         <aside class="tool-rail" aria-label="Tracking tools">
-          <a routerLink="/dashboard">⌂<small>Dashboard</small></a><a routerLink="/watchlists/us">☆<small>US List</small></a><a routerLink="/watchlists/india">☆<small>India List</small></a><a routerLink="/portfolio">◷<small>Portfolio</small></a><a routerLink="/sectors" routerLinkActive="active">◫<small>Sectors</small></a><a routerLink="/stocks">☷<small>Screener</small></a><a routerLink="/settings">⚙<small>Settings</small></a><a routerLink="/admin" routerLinkActive="active" aria-label="Admin">⚒<small>Admin</small></a>
+          <a routerLink="/dashboard">⌂<small>Dashboard</small></a><a routerLink="/watchlists/us">☆<small>US List</small></a><a routerLink="/watchlists/india">☆<small>India List</small></a><a routerLink="/portfolio">◷<small>Portfolio</small></a><a routerLink="/sectors" routerLinkActive="active">◫<small>Sectors</small></a><a routerLink="/stocks">☷<small>Screener</small></a><a routerLink="/settings">⚙<small>Settings</small></a>@if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active" aria-label="Admin">⚒<small>Admin</small></a> }
         </aside>
       </div>
     </div>
@@ -38,7 +38,7 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
 export class ShellComponent {
   @Input() wideRail = false;
 
-  constructor(private readonly auth: AuthService, private readonly router: Router) {}
+  constructor(protected readonly auth: AuthService, private readonly router: Router) {}
 
   signOut(): void {
     this.auth.logout();

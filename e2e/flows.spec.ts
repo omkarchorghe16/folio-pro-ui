@@ -89,7 +89,7 @@ test.describe('flows', () => {
       ] },
       { url: /\/api\/prompts\/etf-analysis$/, body: detail },
       { url: /\/api\/prompts\/etf-analysis$/, method: 'PUT', body: { ...detail, saved: true, content: 'Study {{symbol}}' } },
-    ]);
+    ], { role: 'ADMIN' });
     await page.goto('/admin');
 
     // The prompts are grouped by asset type.
@@ -265,5 +265,44 @@ test.describe('flows', () => {
     await expect(page.getByText('An account with this email already exists').first()).toBeVisible();
     await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
     expect(errors.filter((error) => !error.includes('409'))).toEqual([]);
+  });
+
+  test('Admin page: only the admin opens it, and the admin adds another admin', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const admin = { id: 1, username: 'admin', firstName: 'Admin', lastName: 'Account', email: 'admin@folio-pro.local', status: 'ACTIVE', createdAt: '2026-12-18T00:00:00Z' };
+    const added = { ...admin, id: 2, username: 'ops.one', firstName: 'Ops', lastName: 'One', email: 'ops@example.com' };
+    const sent: unknown[] = [];
+
+    // A normal person is sent to the dashboard and has no Admin link.
+    await stubBackends(page);
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+
+    // The admin sees the page and the list, and adding one posts the form.
+    await stubBackends(page, [
+      { url: /\/api\/v1\/admin\/admins$/, body: [admin] },
+      { url: /\/api\/v1\/admin\/admins$/, method: 'POST', status: 201, body: added },
+    ], { role: 'ADMIN' });
+    await page.route(/\/api\/v1\/admin\/admins$/, (route) => {
+      if (route.request().method() === 'POST') {
+        sent.push(route.request().postDataJSON());
+      }
+      return route.fallback();
+    });
+    await page.goto('/admin');
+    await expect(page.getByRole('heading', { name: 'Admin accounts' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'admin@folio-pro.local' })).toBeVisible();
+
+    await page.getByLabel('Username').fill('ops.one');
+    await page.getByLabel('Password', { exact: true }).fill('Sunrise2026');
+    await page.getByLabel('First name').fill('Ops');
+    await page.getByLabel('Last name').fill('One');
+    await page.getByLabel('Email').fill('ops@example.com');
+    await page.getByRole('button', { name: 'Add admin' }).click();
+
+    await expect(page.getByRole('status').filter({ hasText: 'Added ops.one' })).toBeVisible();
+    expect(sent).toEqual([{ username: 'ops.one', password: 'Sunrise2026', firstName: 'Ops', lastName: 'One', email: 'ops@example.com' }]);
+    expect(errors).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
+import { adminGuard, authGuard } from './core/auth/auth.guard';
 import { LoginComponent } from './features/login/login.component';
 import { StocksComponent } from './features/stocks/stocks.component';
 import { ProfileComponent } from './features/profile/profile.component';
@@ -79,7 +79,7 @@ export const routes: Routes = [
       },
       { path: 'profile', component: ProfileComponent },
       { path: 'settings', component: SettingsComponent },
-      { path: 'admin', component: AdminComponent, title: 'Admin' },
+      { path: 'admin', component: AdminComponent, title: 'Admin', canActivate: [adminGuard] },
     ],
   },
   { path: '**', redirectTo: 'login' },

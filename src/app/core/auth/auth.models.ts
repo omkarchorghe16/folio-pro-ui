@@ -79,3 +79,22 @@ export interface RegisteredAccount {
   lastName: string;
   email: string;
 }
+
+/** An admin account as the admin list shows it. */
+export interface AdminAccount {
+  id: number;
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface NewAdmin {
+  username: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+}
