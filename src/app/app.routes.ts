@@ -3,7 +3,6 @@ import { adminGuard, authGuard } from './core/auth/auth.guard';
 import { featureGuard } from './core/features/feature.guard';
 import { LoginComponent } from './features/login/login.component';
 import { StocksComponent } from './features/stocks/stocks.component';
-import { SettingsComponent } from './features/settings/settings.component';
 import { AdminComponent } from './features/admin/admin.component';
 
 /** Loaded on demand to keep the initial bundle within its budget. */
@@ -97,7 +96,12 @@ export const routes: Routes = [
       loadComponent: () => import('./features/profile/profile.component').then((module) => module.ProfileComponent),
       title: 'Profile',
     },
-      { path: 'settings', component: SettingsComponent },
+      {
+        // Loaded on demand to keep the initial bundle within its budget (it brings Angular Forms).
+        path: 'settings',
+        loadComponent: () => import('./features/settings/settings.component').then((module) => module.SettingsComponent),
+        title: 'Settings',
+      },
       { path: 'admin', component: AdminComponent, title: 'Admin', canActivate: [adminGuard] },
       {
         path: 'admin/admins',

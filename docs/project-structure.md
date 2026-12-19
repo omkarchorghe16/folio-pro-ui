@@ -9,7 +9,7 @@ src/
     core/                 typed services (all HTTP) and their models, one folder per area:
       watchlists/         lists, CSV import and export, saved columns (8081); AI analysis of a stock (8082)
       market/             combined US and India market data, symbol search, FMP and Tapetide (8082)
-      portfolio/          monthly entries, stock holdings and their prices (8081, 8082), mock data (wealth.service.ts)
+      portfolio/          monthly entries, stock holdings and their prices (8081, 8082), watchlist models (wealth.models.ts)
       sectors/            sector research and lists (8082), favorite sectors and sector order (8081)
       etf/  crypto/       catalog (8081) and AI analyses (8082)
       ipo/                IPO screen (8082), favorites and order (8081)

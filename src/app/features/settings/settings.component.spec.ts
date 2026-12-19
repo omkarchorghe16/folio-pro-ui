@@ -1,0 +1,45 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { FeatureFlagsService } from '../../core/features/feature-flags.service';
+import { SettingsComponent } from './settings.component';
+
+describe('SettingsComponent', () => {
+  it('offers only the pages the person may open, and saves a change', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.inject(FeatureFlagsService).features.set([
+      { key: 'dashboard', label: 'Dashboard', isEnabled: true },
+      { key: 'crypto', label: 'Crypto', isEnabled: false },
+      { key: 'sectors', label: 'Sectors', isEnabled: true },
+    ]);
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    http.expectOne((req) => req.url.endsWith('/api/v1/accounts/me/preferences'))
+      .flush({ defaultMarket: 'US', hideAmounts: false });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const options = [...root.querySelectorAll('#start-page option')].map((option) => option.textContent!.trim());
+    expect(options).toEqual(['Dashboard (default)', 'Dashboard', 'Sectors']);
+    const save = root.querySelector('button[type=submit]') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+
+    const market = root.querySelector('#default-market') as HTMLSelectElement;
+    market.value = 'INDIA';
+    market.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(save.disabled).toBe(false);
+
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    const request = http.expectOne((req) => req.method === 'PUT' && req.url.endsWith('/api/v1/accounts/me/preferences'));
+    expect(request.request.body).toEqual({ startPage: null, defaultMarket: 'INDIA', hideAmounts: false });
+    request.flush({ defaultMarket: 'INDIA', hideAmounts: false });
+    fixture.detectChanges();
+    expect(root.querySelector('[role=status]')?.textContent).toContain('Saved');
+  });
+});

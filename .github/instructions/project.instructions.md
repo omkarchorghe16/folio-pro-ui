@@ -129,9 +129,9 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
   amounts come from them unless the user chose the typed amount (`portfolio-valuation.ts`, `PortfolioStore`; the choice
   is in 8081 `portfolio_manual_values`); do not copy holdings values into the monthly entries. Money and quantities on
   these two pages go through `AmountPrivacy` (`shared/state/amount-privacy.ts`), so that the eye button hides them. The growth charts are hidden for now.
-- The dashboard, the Portfolio page, the Sectors page and the US and India watchlist pages use real backend data. All other screens use mock data from
-  `core/portfolio/wealth.service.ts`.
+- Every screen uses a real backend; there is no mock data service. A new screen starts with its own typed service.
 
+- Settings page (`features/settings`, `PreferencesService`, `GET/PUT /api/v1/accounts/me/preferences` on 8083): start page, default market and hide amounts, saved per account. A page that should honor a choice reads `PreferencesService.preferences()` when it starts (`marketOf` spells the market the way the page does); `AmountPrivacy` starts from `hideAmounts`. A new menu page needs its route in `PAGE_ROUTES` to be offered as a start page.
 - Website pages (About, Disclaimer, Privacy, Terms) are open without sign in (routes outside `authGuard`, `InfoLayoutComponent`). Their text is static in `core/site/site-info.ts` and is the owner's to review. The company contact and the Android and iOS store links are in folio-accounts-api (`site_settings`, `SiteSettingsService`, `GET /api/v1/site` open, `PUT /api/v1/admin/site` admin) and edited on `/admin/site`; empty values are hidden, and a store link is drawn as a QR code in the browser (`QrCodeComponent`).
 
 ## Containers

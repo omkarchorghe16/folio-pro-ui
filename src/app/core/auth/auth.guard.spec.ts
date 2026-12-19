@@ -3,17 +3,21 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@a
 import { Observable, of } from 'rxjs';
 import { adminGuard, authGuard } from './auth.guard';
 import { FeatureFlagsService } from '../features/feature-flags.service';
+import { PreferencesService } from '../preferences/preferences.service';
 import { AuthService } from './auth.service';
 
 describe('authGuard', () => {
   const ensureFresh = vi.fn().mockReturnValue(of(undefined));
+  const ensureLoaded = vi.fn().mockReturnValue(of(undefined));
 
   function run(isSignedIn: boolean): boolean | UrlTree {
     ensureFresh.mockClear();
+    ensureLoaded.mockClear();
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { ensureSignedIn: () => of(isSignedIn) } },
         { provide: FeatureFlagsService, useValue: { ensureFresh } },
+        { provide: PreferencesService, useValue: { ensureLoaded } },
       ],
     });
     let result: boolean | UrlTree = false;
@@ -26,6 +30,7 @@ describe('authGuard', () => {
   it('lets a signed-in person through', () => {
     expect(run(true)).toBe(true);
     expect(ensureFresh).toHaveBeenCalledOnce();
+    expect(ensureLoaded).toHaveBeenCalledOnce();
   });
 
   it('sends anyone else to sign in', () => {
@@ -33,6 +38,7 @@ describe('authGuard', () => {
     expect(result instanceof UrlTree).toBe(true);
     expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/login');
     expect(ensureFresh).not.toHaveBeenCalled();
+    expect(ensureLoaded).not.toHaveBeenCalled();
   });
 });
 

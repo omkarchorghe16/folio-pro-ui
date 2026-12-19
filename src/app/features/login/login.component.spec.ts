@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AuthSession } from '../../core/auth/auth.models';
+import { PreferencesService } from '../../core/preferences/preferences.service';
 import { LoginComponent } from './login.component';
 
 function session(role: 'USER' | 'ADMIN'): AuthSession {
@@ -14,12 +15,24 @@ describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
   let login: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.spyOn>;
+  let chosenStart: string | null;
 
   function setUp(answer: Observable<AuthSession>): HTMLElement {
     login = vi.fn().mockReturnValue(answer);
+    chosenStart = null;
     TestBed.configureTestingModule({
       imports: [LoginComponent],
-      providers: [provideRouter([]), { provide: AuthService, useValue: { login } }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { login } },
+        {
+          provide: PreferencesService,
+          useValue: {
+            load: () => of({}),
+            startRoute: (isAdmin: boolean) => chosenStart ?? (isAdmin ? '/admin' : '/dashboard'),
+          },
+        },
+      ],
     });
     navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture = TestBed.createComponent(LoginComponent);
@@ -39,6 +52,13 @@ describe('LoginComponent', () => {
     submit(root, 'asha@example.com', '');
     expect(login).not.toHaveBeenCalled();
     expect(root.querySelector('[role=alert]')?.textContent).toContain('Enter your email and password');
+  });
+
+  it('opens the start page a person chose in Settings', () => {
+    const root = setUp(of(session('USER')));
+    chosenStart = '/sectors';
+    submit(root, 'asha@example.com', 'pw');
+    expect(navigate).toHaveBeenCalledWith('/sectors');
   });
 
   it('opens the dashboard after a person signs in', () => {

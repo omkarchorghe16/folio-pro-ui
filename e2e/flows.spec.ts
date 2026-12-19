@@ -322,6 +322,29 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Settings page: picks a start page and market and saves them', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const saved: unknown[] = [];
+    await stubBackends(page, [
+      { url: /\/api\/v1\/accounts\/features$/, body: [
+        { key: 'dashboard', label: 'Dashboard', isEnabled: true }, { key: 'sectors', label: 'Sectors', isEnabled: true }] },
+      { url: /\/api\/v1\/accounts\/me\/preferences$/, method: 'PUT', body: { startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true } },
+    ]);
+    await page.route(/\/api\/v1\/accounts\/me\/preferences$/, (route) => {
+      if (route.request().method() === 'PUT') { saved.push(route.request().postDataJSON()); }
+      return route.fallback();
+    });
+    await page.goto('/settings');
+    await page.getByLabel('Page to open after sign in').selectOption('sectors');
+    await page.getByLabel(/Market to show first/).selectOption('INDIA');
+    await page.getByLabel(/Hide money amounts/).check();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('status')).toHaveText('Saved.');
+    expect(saved).toEqual([{ startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true }]);
+    await page.waitForLoadState('networkidle');
+    expect(errors).toEqual([]);
+  });
+
   test('Profile page: shows the account, saves an edit, changes the password and ends another sign-in', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const saved: unknown[] = [];

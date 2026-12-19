@@ -15,6 +15,7 @@ import { showTop } from '../../shared/utils/show-top';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
 import { SectorDetailComponent } from './sector-detail.component';
 import { moveWithinGroup, orderSectors } from './sector-order';
+import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
 
 /** Sectors page: the US or India sector list beside the picked sector's AI analysis. Styles: src/styles. */
 @Component({
@@ -28,7 +29,7 @@ export class SectorsComponent implements OnInit {
   readonly markets: readonly { value: ResearchMarket; label: string }[] = [
     { value: 'US', label: 'US' }, { value: 'INDIA', label: 'India' },
   ];
-  readonly market = signal<ResearchMarket>('US');
+  readonly market = signal<ResearchMarket>(marketOf(inject(PreferencesService).preferences(), 'INDIA'));
   readonly sectors = signal<ResearchSector[]>([]);
   readonly selected = signal<ResearchSector | null>(null);
   /** The industries of the selected sector. */

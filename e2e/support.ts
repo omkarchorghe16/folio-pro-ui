@@ -49,6 +49,7 @@ export const SHAPED_ANSWERS: Stub[] = [
   { url: /\/api\/v1\/registration\/options$/, body: REGISTRATION_OPTIONS },
   { url: /\/api\/v1\/accounts\/me$/, body: PROFILE_ANSWER },
   { url: /\/api\/v1\/accounts\/me\/activity/, body: { activity: [], page: 0, size: 10, total: 0 } },
+  { url: /\/api\/v1\/accounts\/me\/preferences$/, body: { defaultMarket: 'US', hideAmounts: false } },
   { url: /\/api\/v1\/site$/, body: { legalName: '', registration: '', phone: '', email: '', address: '', website: '', androidUrl: '', iosUrl: '' } },
   { url: /\/api\/v1\/admin\/activity/, body: { activity: [], page: 0, size: 20, total: 0 } },
   { url: /\/api\/v1\/auth\/(login|admin\/login|refresh)$/, method: 'POST', body: SIGN_IN_ANSWER },

@@ -3,6 +3,7 @@ import { LegalLinksComponent } from '../../shared/components/legal-links/legal-l
 import { Router, RouterLink } from '@angular/router';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { AuthService } from '../../core/auth/auth.service';
+import { PreferencesService } from '../../core/preferences/preferences.service';
 
 /** The first page: sign in with email and password. The admin signs in here with the admin name instead of an email. */
 @Component({
@@ -16,6 +17,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly preferences = inject(PreferencesService);
 
   readonly error = signal('');
   readonly isSigningIn = signal(false);
@@ -30,8 +32,11 @@ export class LoginComponent {
     this.isSigningIn.set(true);
     this.auth.login(identifier, password).subscribe({
       next: (session) => {
-        this.isSigningIn.set(false);
-        void this.router.navigateByUrl(session.role === 'ADMIN' ? '/admin' : '/dashboard');
+        // The start page is the person's own choice; a failed load simply opens the default one.
+        this.preferences.load().subscribe(() => {
+          this.isSigningIn.set(false);
+          void this.router.navigateByUrl(this.preferences.startRoute(session.role === 'ADMIN'));
+        });
       },
       error: (failure: unknown) => {
         this.isSigningIn.set(false);

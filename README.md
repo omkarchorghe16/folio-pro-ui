@@ -3,10 +3,8 @@
 Angular 22 front end for a personal wealth and market-research workspace: a dark, charcoal UI with blue
 highlights and warm-yellow accents.
 
-The **dashboard**, the **Portfolio** page, the **Sectors**, **ETFs**, **Crypto** and **Mutual Funds** pages and the **US and India watchlist pages** use real backend data. Every other screen
-(stock screener, IPO, profile, settings) still shows mock data from
-`core/portfolio/wealth.service.ts`. Sign in and registration are real (folio-accounts-api, port 8083), but the two data services do not check the token yet, so every
-backend call still acts as user `1`. Nothing on any screen is investment advice.
+Every screen uses real backend data. Sign in and registration are real (folio-accounts-api, port 8083), and the portfolio service checks the token, so every person sees only their own data.
+Nothing on any screen is investment advice.
 
 ## Quick start
 

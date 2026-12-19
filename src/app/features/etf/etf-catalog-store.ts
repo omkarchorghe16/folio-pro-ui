@@ -6,6 +6,7 @@ import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { QueuedSave, createSaveQueue } from '../../shared/state/save-queue';
 import { moveKey, reorderWithin } from '../../shared/utils/list-order';
+import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
 
 interface EtfSave extends QueuedSave {
   market: EtfMarket;
@@ -19,7 +20,7 @@ interface EtfSave extends QueuedSave {
  */
 @Injectable()
 export class EtfCatalogStore {
-  readonly market = signal<EtfMarket>('US');
+  readonly market = signal<EtfMarket>(marketOf(inject(PreferencesService).preferences(), 'India'));
   readonly catalog = signal<EtfCatalog | null>(null);
   readonly isLoading = signal(true);
   readonly loadError = signal('');
