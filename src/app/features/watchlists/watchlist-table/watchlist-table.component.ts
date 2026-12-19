@@ -7,13 +7,14 @@ import { websiteUrl } from '../../../shared/utils/research-links';
 import { WeekRange, weekRange } from '../market-data/week-range';
 import { columnValue, formatCell } from '../column-values';
 import { WatchlistColumn, WatchlistColumnKey } from '../watchlist-columns';
+import { AppNumberPipe } from '../../../shared/pipes/app-number.pipe';
 
 /** The watchlist's table. It shows the rows it is given and reports what the user clicks. */
 @Component({
   selector: 'app-watchlist-table',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ResearchLinksComponent, CommonModule],
+  imports: [ResearchLinksComponent, CommonModule, AppNumberPipe],
   templateUrl: './watchlist-table.component.html',
   styles: [':host { display:contents; }'],
 })

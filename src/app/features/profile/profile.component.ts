@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,6 +10,8 @@ import { RegistrationService } from '../../core/auth/registration.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ProfileSecurityComponent } from './profile-security.component';
 import { ProfileSignInsComponent } from './profile-sign-ins.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { numberLocale } from '../../core/preferences/display-format';
 
 /**
  * Profile page: what the account holds (read from folio-accounts-api), an Edit form that follows the registration rules,
@@ -19,7 +20,7 @@ import { ProfileSignInsComponent } from './profile-sign-ins.component';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [DatePipe, ProfileSecurityComponent, ProfileSignInsComponent, ReactiveFormsModule, ShellComponent],
+  imports: [AppDatePipe, ProfileSecurityComponent, ProfileSignInsComponent, ReactiveFormsModule, ShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -96,7 +97,7 @@ export class ProfileComponent implements OnInit {
     if (value === null || value === undefined) {
       return '—';
     }
-    return new Intl.NumberFormat('en', { style: 'currency', currency: currencyCode, maximumFractionDigits: 0 }).format(value);
+    return new Intl.NumberFormat(numberLocale(currencyCode === 'INR'), { style: 'currency', currency: currencyCode, maximumFractionDigits: 0 }).format(value);
   }
 
   text(value: string | number | null | undefined): string {

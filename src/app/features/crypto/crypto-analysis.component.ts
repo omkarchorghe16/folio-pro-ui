@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild,
 } from '@angular/core';
@@ -13,6 +12,8 @@ import { researchErrorMessage } from '../../core/sectors/sector-research.service
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { toAnalysisAge } from '../sectors/analysis-age';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { PreferencesService } from '../../core/preferences/preferences.service';
 
 interface Action {
   call: Observable<CryptoAnalyses>;
@@ -28,11 +29,12 @@ const label = (value: string): string => value.replace(/_/g, ' ');
 @Component({
   selector: 'app-crypto-analysis',
   standalone: true,
-  imports: [DatePipe, SectorAudioComponent, AiProgressComponent],
+  imports: [AppDatePipe, SectorAudioComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './crypto-analysis.component.html',
 })
 export class CryptoAnalysisComponent {
+  private readonly preferences = inject(PreferencesService);
   readonly kind = input.required<CryptoSubjectKind>();
   readonly name = input.required<string>();
   /** The coin's ticker; empty for a group. */
@@ -50,9 +52,9 @@ export class CryptoAnalysisComponent {
   readonly requesting = signal(false);
   private readonly picked = signal<AiProvider | null>(null);
 
-  /** The picked provider; else the first with a saved analysis, else the one writing, else Gemini. */
+  /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
   readonly shownProvider = computed<AiProvider>(() => this.picked()
-    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? 'GEMINI');
+    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.preferences().aiProvider);
   readonly shown = computed<CryptoAnalysis | undefined>(() =>
     this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));

@@ -117,7 +117,7 @@
       @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
 
       @if (result(); as shown) {
-        <p class="research-note">{{ names[shown.provider] }} ({{ shown.model }}) · {{ shown.generatedAt | date:'medium' }}.
+        <p class="research-note">{{ names[shown.provider] }} ({{ shown.model }}) · {{ shown.generatedAt | appDate:'dateTime' }}.
           AI estimates from training data, with no live prices or filings: check every figure before acting. Not investment advice.</p>
         @if (shown.content.summary) { <p class="summary">{{ shown.content.summary }}</p> }
         <app-screener-table [market]="shown.market" [rows]="shown.content.stocks" />

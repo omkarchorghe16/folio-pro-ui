@@ -1,8 +1,8 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { PromptSummary } from '../../core/admin/prompt.models';
 import { PromptService } from '../../core/admin/prompt.service';
 import { PromptDialogComponent } from './prompt-dialog.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 /** The groups of the prompts, in display order; a prompt whose key is in none of them goes to Other. */
 const GROUPS: { title: string; keys: string[] }[] = [
@@ -16,7 +16,7 @@ const GROUPS: { title: string; keys: string[] }[] = [
 @Component({
   selector: 'app-admin-prompts',
   standalone: true,
-  imports: [DatePipe, PromptDialogComponent],
+  imports: [AppDatePipe, PromptDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="group-prompts">
@@ -34,7 +34,7 @@ const GROUPS: { title: string; keys: string[] }[] = [
                 <span class="prompt-icon" aria-hidden="true">✦</span>
                 <h4>{{ prompt.title }}</h4>
                 <p class="prompt-state" [class.edited]="prompt.saved">
-                  {{ prompt.saved ? 'Edited ' + (prompt.updatedAt | date:'medium') : 'From the prompt file' }}</p>
+                  {{ prompt.saved ? 'Edited ' + (prompt.updatedAt | appDate:'dateTime') : 'From the prompt file' }}</p>
                 <button type="button" class="research-button prompt-edit" (click)="selected.set(prompt)" aria-haspopup="dialog"
                   [attr.aria-label]="'Edit ' + prompt.title"><span aria-hidden="true">✎</span> Edit</button>
               </li>

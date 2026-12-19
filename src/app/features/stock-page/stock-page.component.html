@@ -31,10 +31,10 @@
         </div>
         <div class="quote">
           @if (stock.price !== undefined) {
-            <p class="price">{{ listing.market === 'US' ? '$' : '₹' }}{{ stock.price | number:'1.2-2' }}</p>
+            <p class="price">{{ listing.market === 'US' ? '$' : '₹' }}{{ stock.price | appNumber:'1.2-2':listing.market !== 'US' }}</p>
             @if (stock.change !== undefined) {
               <p class="change" [class.down]="stock.change < 0">{{ stock.change < 0 ? '▼' : '▲' }}
-                {{ stock.change | number:'1.2-2' }}%</p>
+                {{ stock.change | appNumber:'1.2-2' }}%</p>
             }
             @if (priceAsOf) { <p class="research-note">As of {{ priceAsOf }}</p> }
           } @else {
@@ -52,10 +52,10 @@
             <div class="range">
               <h2>{{ range.label }}</h2>
               <div class="track" role="img"
-                [attr.aria-label]="'Price is ' + (range.percent | number:'1.0-0') + '% of the way from the low to the high'">
+                [attr.aria-label]="'Price is ' + (range.percent | appNumber:'1.0-0') + '% of the way from the low to the high'">
                 <span [style.width.%]="range.percent"></span><i [style.left.%]="range.percent"></i>
               </div>
-              <p><span>Low {{ range.low | number:'1.2-2' }}</span><span>High {{ range.high | number:'1.2-2' }}</span></p>
+              <p><span>Low {{ range.low | appNumber:'1.2-2' }}</span><span>High {{ range.high | appNumber:'1.2-2' }}</span></p>
             </div>
           }
         </section>

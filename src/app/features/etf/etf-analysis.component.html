@@ -9,7 +9,7 @@
         }
       </div>
       <p class="updated">{{ market() === 'India' ? 'India' : 'US' }} ETF@if (types().length) { · in {{ types().join(', ') }}}@if (shown(); as analysis) {
-        · {{ analysis.generatedAt ? 'Last updated ' + (analysis.generatedAt | date:'medium') + ' by ' + names[analysis.provider]
+        · {{ analysis.generatedAt ? 'Last updated ' + (analysis.generatedAt | appDate:'dateTime') + ' by ' + names[analysis.provider]
           : names[analysis.provider] + ' is writing it now' }}}</p>
     </div>
     <div class="detail-actions">

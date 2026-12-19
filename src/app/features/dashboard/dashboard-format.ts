@@ -1,4 +1,5 @@
 import { Currency } from '../../core/portfolio/portfolio-entries.models';
+import { formatDate, numberLocale } from '../../core/preferences/display-format';
 
 export const MISSING = '—';
 
@@ -16,7 +17,7 @@ export function formatMoney(value: OptionalNumber, currency: Currency): string {
   }
   const rounded = Math.round(value * 100) / 100;
   const digits = Number.isInteger(rounded) ? 0 : 2;
-  return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+  return new Intl.NumberFormat(numberLocale(currency === 'INR'), {
     style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits,
   }).format(rounded);
 }
@@ -35,7 +36,7 @@ export function formatSignedPercent(value: OptionalNumber): string {
 }
 
 export function formatQuantity(value: OptionalNumber): string {
-  return value === null || value === undefined ? MISSING : new Intl.NumberFormat('en-US', { maximumFractionDigits: 8 }).format(value);
+  return value === null || value === undefined ? MISSING : new Intl.NumberFormat(numberLocale(false), { maximumFractionDigits: 8 }).format(value);
 }
 
 /** CSS class for a gain or loss; none for zero or missing. */
@@ -49,10 +50,9 @@ export function currentMonth(): string {
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 }
 
-/** "2026-11" to "Nov 2026". */
+/** "2026-11" to "Nov 2026" (or 2026-11, by the date format chosen in Settings). */
 export function formatMonth(month: string): string {
-  return new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-    .format(new Date(`${month}-01T00:00:00Z`));
+  return formatDate(month, 'monthYear');
 }
 
 /** The yyyy-MM month `offset` months after `month` (negative for earlier). */

@@ -18,7 +18,7 @@
           <div class="avatar" aria-hidden="true">{{ initials() }}</div>
           <div class="profile-name">
             <h2 id="details-heading">{{ person.firstName }} {{ person.lastName }}</h2>
-            <p>{{ person.email }} · member since {{ person.createdAt | date: 'mediumDate' }}</p>
+            <p>{{ person.email }} · member since {{ person.createdAt | appDate }}</p>
           </div>
           @if (!isEditing()) {
             <button type="button" class="primary-button edit-button" (click)="startEdit()">Edit profile</button>
@@ -28,7 +28,7 @@
 
         @if (!isEditing()) {
           <dl class="profile-fields">
-            <div><dt>Date of birth</dt><dd>{{ person.dateOfBirth | date: 'mediumDate' }} (age {{ person.age }})</dd></div>
+            <div><dt>Date of birth</dt><dd>{{ person.dateOfBirth | appDate }} (age {{ person.age }})</dd></div>
             <div><dt>Location</dt><dd>{{ text(location(person)) }}</dd></div>
             <div><dt>Address</dt><dd>{{ text(person.address) }}</dd></div>
             <div><dt>Profession</dt><dd>{{ text(person.profession?.name) }}</dd></div>

@@ -1,9 +1,9 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { ActivityLine, SignIn } from '../../core/auth/auth.models';
 import { ACTIVITY_LABELS, deviceLabel } from '../../core/auth/device-label';
 import { ProfileService } from '../../core/auth/profile.service';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 const PAGE_SIZE = 10;
 
@@ -11,7 +11,7 @@ const PAGE_SIZE = 10;
 @Component({
   selector: 'app-profile-sign-ins',
   standalone: true,
-  imports: [DatePipe],
+  imports: [AppDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-sign-ins.component.html',
   styleUrl: './profile-sign-ins.component.scss',

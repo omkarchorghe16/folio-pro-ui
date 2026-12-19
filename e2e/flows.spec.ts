@@ -328,7 +328,7 @@ test.describe('flows', () => {
     await stubBackends(page, [
       { url: /\/api\/v1\/accounts\/features$/, body: [
         { key: 'dashboard', label: 'Dashboard', isEnabled: true }, { key: 'sectors', label: 'Sectors', isEnabled: true }] },
-      { url: /\/api\/v1\/accounts\/me\/preferences$/, method: 'PUT', body: { startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true } },
+      { url: /\/api\/v1\/accounts\/me\/preferences$/, method: 'PUT', body: { startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true, dateFormat: 'ISO', numberFormat: 'INDIAN', compactTables: true, aiProvider: 'GROQ' } },
     ]);
     await page.route(/\/api\/v1\/accounts\/me\/preferences$/, (route) => {
       if (route.request().method() === 'PUT') { saved.push(route.request().postDataJSON()); }
@@ -337,10 +337,18 @@ test.describe('flows', () => {
     await page.goto('/settings');
     await page.getByLabel('Page to open after sign in').selectOption('sectors');
     await page.getByLabel(/Market to show first/).selectOption('INDIA');
+    await page.getByLabel('Date format').selectOption('ISO');
+    await page.getByLabel('Number format').selectOption('INDIAN');
+    await page.getByLabel('AI provider for new analyses').selectOption('GROQ');
+    await page.getByLabel(/Compact tables/).check();
     await page.getByLabel(/Hide money amounts/).check();
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Saved.');
-    expect(saved).toEqual([{ startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true }]);
+    expect(saved).toEqual([{
+      startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true, dateFormat: 'ISO', numberFormat: 'INDIAN', compactTables: true,
+      aiProvider: 'GROQ',
+    }]);
+    await expect(page.locator('body')).toHaveClass(/compact-tables/);
     await page.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
   });

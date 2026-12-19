@@ -1,10 +1,11 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import {
   AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, input, output, signal,
   viewChild,
 } from '@angular/core';
 import { PromptDetail, PromptSummary } from '../../core/admin/prompt.models';
 import { PromptService } from '../../core/admin/prompt.service';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 /** Matches the backend's limit on a saved prompt. */
 const MAX_CHARACTERS = 100_000;
@@ -13,7 +14,7 @@ const MAX_CHARACTERS = 100_000;
 @Component({
   selector: 'app-prompt-dialog',
   standalone: true,
-  imports: [DatePipe, DecimalPipe],
+  imports: [AppDatePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #dialog class="research-dialog prompt-dialog" aria-labelledby="prompt-dialog-title" (cancel)="requestClose($event)">
@@ -21,7 +22,7 @@ const MAX_CHARACTERS = 100_000;
       <p>{{ summary().description }}</p>
       @if (prompt(); as current) {
         <p class="research-note">
-          @if (current.saved) { Saved in the database on {{ current.updatedAt | date:'medium' }}. }
+          @if (current.saved) { Saved in the database on {{ current.updatedAt | appDate:'dateTime' }}. }
           @else { Not saved yet: this is the text of the prompt file. }
           @switch (current.fileStatus) {
             @case ('IN_SYNC') { The file {{ current.fileName }} holds the same text. }

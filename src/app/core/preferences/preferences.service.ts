@@ -1,8 +1,11 @@
 import { HttpClient } from '@angular/common/http';
+import { DOCUMENT } from '@angular/common';
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { accountsUrl } from '../auth/accounts-url';
 import { AuthService } from '../auth/auth.service';
+import { AiProvider, AiProviderChoice } from '../sectors/sector-research.models';
+import { DateFormat, NumberFormat, displayFormats } from './display-format';
 
 /** What the person chose on the Settings page, as folio-accounts-api keeps it for the account. */
 export interface Preferences {
@@ -10,9 +13,18 @@ export interface Preferences {
   startPage: string | null;
   defaultMarket: 'US' | 'INDIA';
   hideAmounts: boolean;
+  dateFormat: DateFormat;
+  numberFormat: NumberFormat;
+  /** Tighter table rows. */
+  compactTables: boolean;
+  /** The provider a new analysis starts with; Gemini unless the person picked Groq. */
+  aiProvider: AiProvider;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { startPage: null, defaultMarket: 'US', hideAmounts: false };
+export const DEFAULT_PREFERENCES: Preferences = {
+  startPage: null, defaultMarket: 'US', hideAmounts: false, dateFormat: 'DMY', numberFormat: 'AUTO', compactTables: false,
+  aiProvider: 'GEMINI',
+};
 
 /** The route of each page key of `feature_flags` (folio-accounts-api); a page the web app does not know is not offered. */
 export const PAGE_ROUTES: Record<string, string> = {
@@ -48,6 +60,14 @@ export class PreferencesService {
 
   constructor() {
     const auth = inject(AuthService);
+    const body = inject(DOCUMENT).body;
+    // What the helpers of every page read, and the class that tightens every table.
+    effect(() => {
+      const { dateFormat, numberFormat, compactTables } = this.preferences();
+      displayFormats.date.set(dateFormat);
+      displayFormats.number.set(numberFormat);
+      body.classList.toggle('compact-tables', compactTables);
+    });
     effect(() => {
       if (!auth.isSignedIn()) {
         this.loaded = false;
@@ -80,6 +100,14 @@ export class PreferencesService {
         this.loaded = true;
       }),
     );
+  }
+
+  /**
+   * What to ask for when a person starts a new analysis. Gemini keeps its fallback to Groq (AUTO); Groq, when chosen, is
+   * asked for alone.
+   */
+  analysisChoice(): AiProviderChoice {
+    return this.preferences().aiProvider === 'GROQ' ? 'GROQ' : 'AUTO';
   }
 
   /** Where to go after sign in: the chosen start page, else the admin's page for an admin and the dashboard for anyone else. */

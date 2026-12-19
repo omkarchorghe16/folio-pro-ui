@@ -1,27 +1,30 @@
 import { MfCategory, MfGroup, MfShare } from '../../core/mutual-funds/mutual-fund.models';
 import { SectorSegment } from '../../core/sectors/sector-research.models';
+import { numberLocale } from '../../core/preferences/display-format';
 
-const INDIAN = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
-const INDIAN_2 = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+/** Whole numbers, grouped as the person chose in Settings (Indian grouping unless they picked the international one). */
+const whole = (value: number): string => new Intl.NumberFormat(numberLocale(true), { maximumFractionDigits: 0 }).format(value);
+const decimal = (value: number): string =>
+  new Intl.NumberFormat(numberLocale(true), { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
 
 /** ₹1,30,000 Cr; — when missing. */
 export function crore(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : `₹${INDIAN.format(value)} Cr`;
+  return value === null || value === undefined ? '—' : `₹${whole(value)} Cr`;
 }
 
 /** ₹1,000; — when missing. */
 export function rupees(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : `₹${INDIAN_2.format(value)}`;
+  return value === null || value === undefined ? '—' : `₹${decimal(value)}`;
 }
 
 /** 12.23%; — when missing. */
 export function percent(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : `${INDIAN_2.format(value)}%`;
+  return value === null || value === undefined ? '—' : `${decimal(value)}%`;
 }
 
 /** A plain figure such as a ratio; — when missing. */
 export function figure(value: number | null | undefined): string {
-  return value === null || value === undefined ? '—' : INDIAN_2.format(value);
+  return value === null || value === undefined ? '—' : decimal(value);
 }
 
 /** up, down or empty, for colouring a return. */

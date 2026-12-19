@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild,
 } from '@angular/core';
@@ -16,6 +15,8 @@ import { StockTableComponent } from '../../shared/components/stock-table/stock-t
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { PreferencesService } from '../../core/preferences/preferences.service';
 
 interface Action {
   call: Observable<EtfTypeAnalyses>;
@@ -38,11 +39,12 @@ const label = (value: string): string => value.replace(/_/g, ' ');
 @Component({
   selector: 'app-etf-type-analysis',
   standalone: true,
-  imports: [AddToWatchlistComponent, StockTableComponent, DatePipe, DonutChartComponent, SectorAudioComponent, AiProgressComponent],
+  imports: [AddToWatchlistComponent, StockTableComponent, AppDatePipe, DonutChartComponent, SectorAudioComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf-type-analysis.component.html',
 })
 export class EtfTypeAnalysisComponent {
+  private readonly preferences = inject(PreferencesService);
   readonly market = input.required<EtfMarket>();
   readonly name = input.required<string>();
   /** Tickers of the ETFs kept in the type; the prompt shows them. */
@@ -58,9 +60,9 @@ export class EtfTypeAnalysisComponent {
   readonly requesting = signal(false);
   private readonly picked = signal<AiProvider | null>(null);
 
-  /** The picked provider; else the first with a saved analysis, else the one writing, else Gemini. */
+  /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
   readonly shownProvider = computed<AiProvider>(() => this.picked()
-    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? 'GEMINI');
+    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.preferences().aiProvider);
   readonly shown = computed<EtfTypeAnalysis | undefined>(() =>
     this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));

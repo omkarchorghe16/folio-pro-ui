@@ -41,7 +41,7 @@
           </span>
           <span *ngSwitchCase="'price'">{{ item.price === undefined ? '—' : (item.price | currency:watchlist.currency:'symbol':'1.2-2') }}</span>
           <span *ngSwitchCase="'change'" [ngClass]="item.change === undefined ? '' : item.change >= 0 ? 'text-success' : 'text-danger'">
-            {{ item.change === undefined ? '—' : (item.change > 0 ? '+' : '') + (item.change | number:'1.2-2') + '%' }}
+            {{ item.change === undefined ? '—' : (item.change > 0 ? '+' : '') + (item.change | appNumber:'1.2-2') + '%' }}
           </span>
           <span *ngSwitchCase="'marketCap'">{{ formatMarketCap(item, column.key) }}</span>
           <ng-container *ngSwitchCase="'week52Range'">
@@ -52,8 +52,8 @@
                 <span class="range-dot" [style.left.%]="range.percent"></span>
               </span>
               <span class="range-values" aria-hidden="true">
-                <span class="low">{{ range.low | number:'1.2-2' }}</span>
-                <span class="high">{{ range.high | number:'1.2-2' }}</span>
+                <span class="low">{{ range.low | appNumber:'1.2-2' }}</span>
+                <span class="high">{{ range.high | appNumber:'1.2-2' }}</span>
               </span>
             </span>
             <ng-template #noWeekRange>—</ng-template>

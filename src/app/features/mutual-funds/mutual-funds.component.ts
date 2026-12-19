@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MfAmc, MfCategory, MfFundDetail, MfFundRow } from '../../core/mutual-funds/mutual-fund.models';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
@@ -11,6 +10,7 @@ import { MfLandingComponent } from './mf-landing.component';
 import { MfStore } from './mf-store';
 import { MfSyncStatusComponent } from './mf-sync-status.component';
 import { GroupView, crore, viewGroups } from './mf-view';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 /** What the main area shows. */
 type MainView =
@@ -29,7 +29,7 @@ type MainView =
   selector: 'app-mutual-funds',
   standalone: true,
   imports: [
-    DatePipe, ShellComponent, MfAnalysisComponent, MfFundDetailComponent, MfFundTableComponent, MfLandingComponent,
+    AppDatePipe, ShellComponent, MfAnalysisComponent, MfFundDetailComponent, MfFundTableComponent, MfLandingComponent,
     MfSyncStatusComponent,
   ],
   providers: [MfStore],

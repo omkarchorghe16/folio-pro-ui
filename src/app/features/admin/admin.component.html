@@ -103,7 +103,7 @@
             <div class="result-line">
               <strong>{{ result.ok ? 'Succeeded' : 'Failed' }}</strong>
               <span>{{ result.status ? 'HTTP ' + result.status : 'No response' }} · {{ result.durationMs | number }} ms
-                · {{ result.finishedAt | date:'mediumTime' }}</span>
+                · {{ result.finishedAt | appDate:'time' }}</span>
             </div>
             <pre>{{ result.body }}</pre>
           </div>

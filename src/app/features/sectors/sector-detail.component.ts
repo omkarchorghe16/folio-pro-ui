@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, output, signal, viewChild,
 } from '@angular/core';
@@ -17,6 +16,8 @@ import { SectorAudioComponent } from './sector-audio.component';
 import { SectorMenuComponent } from './sector-menu.component';
 import { printAs, toPdfFileName } from './sector-pdf';
 import { listSections } from './sector-sections';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { PreferencesService } from '../../core/preferences/preferences.service';
 
 /**
  * One sector: shows the saved Gemini or Groq analysis. An AI provider is called only when the sector has no saved
@@ -25,11 +26,12 @@ import { listSections } from './sector-sections';
 @Component({
   selector: 'app-sector-detail',
   standalone: true,
-  imports: [DatePipe, SectorAnalysisViewComponent, SectorAudioComponent, SectorMenuComponent, AiProgressComponent],
+  imports: [AppDatePipe, SectorAnalysisViewComponent, SectorAudioComponent, SectorMenuComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sector-detail.component.html',
 })
 export class SectorDetailComponent implements OnInit {
+  private readonly preferences = inject(PreferencesService);
   readonly market = input.required<ResearchMarket>();
   readonly sector = input.required<ResearchSector>();
   /** The industry to report on, inside the sector; null for the sector itself. */
@@ -47,9 +49,9 @@ export class SectorDetailComponent implements OnInit {
   readonly requesting = signal(false);
   private readonly picked = signal<AiProvider | null>(null);
 
-  /** The picked provider; else the first with a saved analysis, else the one writing, else Gemini. */
+  /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
   readonly shownProvider = computed<AiProvider>(() => this.picked()
-    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? 'GEMINI');
+    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.preferences().aiProvider);
   readonly shown = computed(() => this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
   readonly subject = computed(() => this.industry() ?? this.sector());
   readonly extraSections = computed(() => (this.industry() ? 'competition and stock table' : 'competition, outlook and stock table'));
@@ -137,7 +139,7 @@ export class SectorDetailComponent implements OnInit {
     if (autoFetch && hasNothing) {
       this.show(state);
       this.requesting.set(true);
-      return this.sectorResearchService.requestAnalysis(state.sectorId, state.market, 'AUTO', this.industryId())
+      return this.sectorResearchService.requestAnalysis(state.sectorId, state.market, this.preferences.analysisChoice(), this.industryId())
         .pipe(switchMap((requested) => this.follow(requested, false)));
     }
     return state.pending.length ? concat(of(state), this.sectorResearchService.watchPending(state)) : of(state);

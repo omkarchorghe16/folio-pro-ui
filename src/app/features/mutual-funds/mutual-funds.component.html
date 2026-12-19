@@ -3,7 +3,7 @@
     <div class="page-header">
       <div><h1>Mutual Funds</h1>
         <p>India's mutual funds by type and category, with fund details and AI analysis.@if (store.groups()?.dataAsOf; as asOf) {
-          Data as of {{ asOf | date:'d MMM y' }}. }</p></div>
+          Data as of {{ asOf | appDate }}. }</p></div>
     </div>
     <app-mf-sync-status (finished)="load()" />
     <div class="sectors-layout">

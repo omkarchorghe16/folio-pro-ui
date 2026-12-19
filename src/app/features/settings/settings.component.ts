@@ -4,12 +4,15 @@ import { RouterLink } from '@angular/router';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
+import { DataExportService } from '../../core/account/data-export.service';
 import { PAGE_ROUTES, Preferences, PreferencesService } from '../../core/preferences/preferences.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { downloadTextFile } from '../../shared/utils/download-file';
 
 /**
- * Settings: the choices that follow the account to every device (start page, default market, hide amounts), saved in
- * folio-accounts-api, and shortcuts to the account and security screens. Nothing here is mock data.
+ * Settings: the choices that follow the account to every device (start page, default market, hide amounts, date and number
+ * format, compact tables, AI provider), saved in folio-accounts-api; "Download my data"; and shortcuts to the account and
+ * security screens.
  */
 @Component({
   selector: 'app-settings',
@@ -44,6 +47,32 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
               <option value="INDIA">India</option>
             </select>
 
+            <label for="date-format">Date format</label>
+            <select id="date-format" name="dateFormat" [ngModel]="draft().dateFormat" (ngModelChange)="change({ dateFormat: $event })">
+              <option value="DMY">19 Dec 2026</option>
+              <option value="MDY">Dec 19, 2026</option>
+              <option value="ISO">2026-12-19</option>
+            </select>
+
+            <label for="number-format">Number format</label>
+            <select id="number-format" name="numberFormat" [ngModel]="draft().numberFormat" (ngModelChange)="change({ numberFormat: $event })">
+              <option value="AUTO">Automatic: 12,34,567 for rupees, 1,234,567 for dollars</option>
+              <option value="INTERNATIONAL">Always 1,234,567</option>
+              <option value="INDIAN">Always 12,34,567</option>
+            </select>
+
+            <label for="ai-provider">AI provider for new analyses</label>
+            <select id="ai-provider" name="aiProvider" [ngModel]="draft().aiProvider" (ngModelChange)="change({ aiProvider: $event })">
+              <option value="GEMINI">Gemini (falls back to Groq if it gives nothing)</option>
+              <option value="GROQ">Groq</option>
+            </select>
+            <p class="hint">Saved analyses are never replaced: this only decides which one is shown first and which provider writes a new one.</p>
+
+            <label class="check" for="compact-tables">
+              <input id="compact-tables" name="compactTables" type="checkbox" [ngModel]="draft().compactTables" (ngModelChange)="change({ compactTables: $event })">
+              Compact tables (tighter rows and smaller text)
+            </label>
+
             <label class="check" for="hide-amounts">
               <input id="hide-amounts" name="hideAmounts" type="checkbox" [ngModel]="draft().hideAmounts" (ngModelChange)="change({ hideAmounts: $event })">
               Hide money amounts on the Dashboard and Portfolio when they open
@@ -65,6 +94,18 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
               <li><a routerLink="/profile">Change your password</a>: also ends your other sign-ins</li>
               <li><a routerLink="/profile">See where you are signed in</a> and your recent activity</li>
             </ul>
+          </section>
+
+          <section class="card panel-block">
+            <div class="panel-header">
+              <span class="eyebrow">Your data</span>
+              <h3>Download my data</h3>
+            </div>
+            <p class="hint">A JSON file with your profile, settings, portfolio entries, stock holdings, watchlists and crypto list.
+              It is built in your browser from your own account, and nothing is sent anywhere.</p>
+            @if (exportError()) { <p class="research-error" role="alert">{{ exportError() }}</p> }
+            @if (exportNote()) { <p class="hint" role="status">{{ exportNote() }}</p> }
+            <div><button class="secondary-button" type="button" [disabled]="exporting()" (click)="download()">{{ exporting() ? 'Preparing…' : 'Download my data' }}</button></div>
           </section>
 
           <section class="card panel-block">
@@ -102,11 +143,15 @@ export class SettingsComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly service = inject(PreferencesService);
   private readonly features = inject(FeatureFlagsService);
+  private readonly dataExport = inject(DataExportService);
 
   protected readonly draft = signal<Preferences>(this.service.preferences());
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);
   protected readonly error = signal('');
+  protected readonly exporting = signal(false);
+  protected readonly exportError = signal('');
+  protected readonly exportNote = signal('');
 
   /** The pages this person may open and the app knows a route for. */
   protected readonly pages = computed(() =>
@@ -115,11 +160,30 @@ export class SettingsComponent implements OnInit {
   protected readonly changed = computed(() => {
     const now = this.service.preferences();
     const draft = this.draft();
-    return draft.startPage !== now.startPage || draft.defaultMarket !== now.defaultMarket || draft.hideAmounts !== now.hideAmounts;
+    return (Object.keys(now) as (keyof Preferences)[]).some((key) => draft[key] !== now[key]);
   });
 
   ngOnInit(): void {
     this.service.load().subscribe((preferences) => this.draft.set(preferences));
+  }
+
+  protected download(): void {
+    this.exporting.set(true);
+    this.exportError.set('');
+    this.exportNote.set('');
+    this.dataExport.collect().subscribe({
+      next: (data) => {
+        const day = new Date().toISOString().slice(0, 10);
+        downloadTextFile(`folio-pro-my-data-${day}.json`, JSON.stringify(data, null, 2));
+        this.exporting.set(false);
+        this.exportNote.set(data.unavailable.length
+          ? `Downloaded, without: ${data.unavailable.join(', ')} (could not be read just now).` : 'Downloaded.');
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.exportError.set('Could not prepare your data. Try again.');
+      },
+    });
   }
 
   protected change(part: Partial<Preferences>): void {

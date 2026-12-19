@@ -5,10 +5,8 @@ import { WatchlistMarket } from './wealth.models';
 import { IndiaMarketService } from '../market/india-market.service';
 import { MarketValue } from '../market/market-polling';
 import { UsMarketService } from '../market/us-market.service';
+import { formatDate } from '../preferences/display-format';
 
-const DATE_TIME_FORMAT: Intl.DateTimeFormatOptions = {
-  day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-};
 const NSE_OPEN_MINUTE = 9 * 60 + 15;
 const NSE_CLOSE_MINUTE = 15 * 60 + 30;
 
@@ -71,12 +69,12 @@ function toNumber(value: unknown): number | null {
 function formatIndia(value: unknown): string | null {
   const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
   return Number.isFinite(time)
-    ? `${new Intl.DateTimeFormat('en-GB', { ...DATE_TIME_FORMAT, timeZone: 'Asia/Kolkata' }).format(time)} IST`
+    ? `${formatDate(time, 'dateTime', 'Asia/Kolkata')} IST`
     : null;
 }
 
 /** A saved time, shown in the browser's time zone. */
 function formatLocal(value: unknown): string | null {
   const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
-  return Number.isFinite(time) ? new Intl.DateTimeFormat('en-GB', DATE_TIME_FORMAT).format(time) : null;
+  return Number.isFinite(time) ? formatDate(time, 'dateTime') : null;
 }

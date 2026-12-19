@@ -7,6 +7,7 @@ import { ADMIN_ACTIONS, AdminAction, AdminActionGroup } from '../../core/admin/a
 import { AdminActionResult, AdminActionsService } from '../../core/admin/admin-actions.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AdminPromptsComponent } from './admin-prompts.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
   { name: 'Scheduled jobs', description: 'Run a scheduled job now, for example when a scheduled run was missed or failed.' },
@@ -20,7 +21,7 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [AdminPromptsComponent, CommonModule, RouterLink, ShellComponent],
+  imports: [AppDatePipe, AdminPromptsComponent, CommonModule, RouterLink, ShellComponent],
   // Results arrive in HTTP callbacks, so the view must refresh without OnPush inputs changing.
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './admin.component.html',

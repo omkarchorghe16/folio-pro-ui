@@ -1,3 +1,5 @@
+import { formatDate, numberLocale } from '../../../core/preferences/display-format';
+
 /** Milliseconds since the epoch for an ISO date-time, or undefined when missing or unreadable. */
 export function timestamp(value: unknown): number | undefined {
   if (typeof value !== 'string' || !value.trim()) {
@@ -7,25 +9,19 @@ export function timestamp(value: unknown): number | undefined {
   return Number.isFinite(time) ? time : undefined;
 }
 
-/** e.g. "20 Nov 2026". */
+/** A day in India time, in the person's date format, e.g. "20 Nov 2026". */
 export function formatIndiaDate(time: number): string {
-  return new Date(time).toLocaleDateString('en-IN', {
-    day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
-  });
+  return formatDate(time, 'date', 'Asia/Kolkata');
 }
 
 /** e.g. "7 December 2026". */
 export function formatIndiaLongDate(time: number): string {
-  return new Date(time).toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata',
-  });
+  return formatDate(time, 'longDate', 'Asia/Kolkata');
 }
 
-/** e.g. "20 Nov, 03:59 pm IST". */
+/** e.g. "20 Nov 2026, 15:59 IST". */
 export function formatIndiaTime(time: number): string {
-  return `${new Date(time).toLocaleString('en-IN', {
-    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata',
-  })} IST`;
+  return `${formatDate(time, 'dateTime', 'Asia/Kolkata')} IST`;
 }
 
 export function profileNumber(value: unknown): number | undefined {
@@ -72,7 +68,7 @@ export function formatMoney(value: string | number, currency: string): string {
   if (currency === 'INR') {
     const crores = absolute / CRORE;
     const digits = crores >= 1000 ? 0 : 2;
-    return `${sign}₹${crores.toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits })} Cr`;
+    return `${sign}₹${crores.toLocaleString(numberLocale(true), { minimumFractionDigits: digits, maximumFractionDigits: digits })} Cr`;
   }
   const units: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
   const unit = units.find(([threshold]) => absolute >= threshold);

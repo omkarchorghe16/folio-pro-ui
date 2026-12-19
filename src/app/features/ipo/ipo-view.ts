@@ -1,4 +1,5 @@
 import { IndiaIpoDetail, IpoCurrency, IpoListing, IpoMarket } from '../../core/ipo/ipo.models';
+import { formatDate, numberLocale } from '../../core/preferences/display-format';
 
 export interface IpoStatusTab {
   status: string;
@@ -31,10 +32,10 @@ export function parseDay(value: string | undefined | null): Date | null {
   return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
 }
 
-/** e.g. "08 Dec 2026"; — when there is no date. */
+/** A day in the person's date format, e.g. "08 Dec 2026"; — when there is no date. */
 export function formatDay(value: string | undefined | null): string {
   const day = parseDay(value);
-  return day ? day.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+  return day ? formatDate(value, 'date') : '—';
 }
 
 /** Whole days from today to the day (negative when it is past). */
@@ -112,7 +113,7 @@ export function formatPrice(value: number | undefined, currency: IpoCurrency): s
   if (value === undefined || value === null) {
     return '—';
   }
-  return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+  return new Intl.NumberFormat(numberLocale(currency === 'INR'), {
     style: 'currency', currency, minimumFractionDigits: currency === 'USD' ? 2 : 0, maximumFractionDigits: 2,
   }).format(value);
 }
@@ -136,9 +137,9 @@ export function formatOfferSize(amount: number | undefined, currency: IpoCurrenc
   }
   if (currency === 'INR') {
     const crore = amount / 10_000_000;
-    return `₹${crore.toLocaleString('en-IN', { maximumFractionDigits: crore < 100 ? 1 : 0 })} Cr`;
+    return `₹${crore.toLocaleString(numberLocale(true), { maximumFractionDigits: crore < 100 ? 1 : 0 })} Cr`;
   }
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat(numberLocale(false), {
     style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 2,
   }).format(amount);
 }

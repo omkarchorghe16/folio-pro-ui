@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -7,6 +6,7 @@ import { researchErrorMessage } from '../../core/sectors/sector-research.service
 import { MutualFundService } from '../../core/mutual-funds/mutual-fund.service';
 import { DonutChartComponent } from '../sectors/donut-chart.component';
 import { crore, figure, percent, rupees, toSegments, trend } from './mf-view';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 type Loaded = { fund: MfFundDetail; error: '' } | { fund: null; error: string } | null;
 
@@ -16,7 +16,7 @@ const HOLDINGS_SHOWN = 15;
 @Component({
   selector: 'app-mf-fund-detail',
   standalone: true,
-  imports: [DatePipe, DonutChartComponent],
+  imports: [AppDatePipe, DonutChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mf-fund-detail.component.html',
 })

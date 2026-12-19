@@ -4,7 +4,7 @@
     <p class="updated">
       @if (shown(); as analysis) {
         @if (analysis.generatedAt) {
-          Last updated <strong>{{ analysis.generatedAt | date:'medium' }}</strong> by {{ names[analysis.provider] }}
+          Last updated <strong>{{ analysis.generatedAt | appDate:'dateTime' }}</strong> by {{ names[analysis.provider] }}
           @if (age(); as age) { <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }}</span> }
           <br><span class="tile-note">Loaded from the saved analysis; no AI call was made to show it.</span>
         } @else {

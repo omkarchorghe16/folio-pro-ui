@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -19,6 +18,7 @@ import { toPromptText } from '../../shared/utils/prompt-text';
 import { StockAnalysisComponent } from '../watchlists/stock-analysis/stock-analysis.component';
 import { figureGroups, priceRanges, toStockItem } from './stock-view';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
+import { AppNumberPipe } from '../../shared/pipes/app-number.pipe';
 
 /** What is known about the stock before its price: its name in the lists and the watchlists that hold it. */
 interface Listing {
@@ -43,7 +43,7 @@ interface StockData {
 @Component({
   selector: 'app-stock-page',
   standalone: true,
-  imports: [AddToWatchlistComponent, DecimalPipe, ShellComponent, ResearchLinksComponent, StockAnalysisComponent],
+  imports: [AddToWatchlistComponent, AppNumberPipe, ShellComponent, ResearchLinksComponent, StockAnalysisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.scss',

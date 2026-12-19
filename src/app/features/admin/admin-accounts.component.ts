@@ -1,14 +1,14 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { AdminAccountsService } from '../../core/auth/admin-accounts.service';
 import { AdminAccount } from '../../core/auth/auth.models';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 /** Admin page section: the admin accounts, a form to add one, and a password reset for each. */
 @Component({
   selector: 'app-admin-accounts',
   standalone: true,
-  imports: [DatePipe],
+  imports: [AppDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="group-admins">
@@ -26,7 +26,7 @@ import { AdminAccount } from '../../core/auth/auth.models';
               <th scope="row">{{ admin.username }}</th>
               <td>{{ admin.firstName }} {{ admin.lastName }}</td>
               <td>{{ admin.email }}</td>
-              <td>{{ admin.createdAt | date: 'mediumDate' }}</td>
+              <td>{{ admin.createdAt | appDate }}</td>
               <td>
                 <input #reset type="password" autocomplete="new-password" [attr.aria-label]="'New password for ' + admin.username">
                 <button type="button" class="research-button" (click)="resetPassword(admin, reset)">Set</button>

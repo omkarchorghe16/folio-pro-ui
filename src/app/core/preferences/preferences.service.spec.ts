@@ -3,7 +3,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
-import { DEFAULT_PREFERENCES, PAGE_ROUTES, PreferencesService, marketOf } from './preferences.service';
+import { displayFormats } from './display-format';
+import { DEFAULT_PREFERENCES, PAGE_ROUTES, Preferences, PreferencesService, marketOf } from './preferences.service';
+
+const CHOSEN: Preferences = { ...DEFAULT_PREFERENCES, startPage: 'sectors', defaultMarket: 'INDIA' };
 
 describe('PreferencesService', () => {
   const signedIn = signal(true);
@@ -22,7 +25,7 @@ describe('PreferencesService', () => {
   it('loads once and treats a missing start page as the default', () => {
     service.ensureLoaded().subscribe();
     http.expectOne((req) => req.url.endsWith('/api/v1/accounts/me/preferences')).flush({ defaultMarket: 'INDIA', hideAmounts: true });
-    expect(service.preferences()).toEqual({ startPage: null, defaultMarket: 'INDIA', hideAmounts: true });
+    expect(service.preferences()).toEqual({ ...DEFAULT_PREFERENCES, defaultMarket: 'INDIA', hideAmounts: true });
     service.ensureLoaded().subscribe();
     http.expectNone((req) => req.url.endsWith('/api/v1/accounts/me/preferences'));
   });
@@ -34,27 +37,47 @@ describe('PreferencesService', () => {
   });
 
   it('saves with PUT and keeps what the service answers', () => {
-    service.save({ startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: false }).subscribe();
+    service.save(CHOSEN).subscribe();
     const request = http.expectOne((req) => req.url.endsWith('/api/v1/accounts/me/preferences'));
     expect(request.request.method).toBe('PUT');
-    request.flush({ startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: false });
+    request.flush(CHOSEN);
     expect(service.preferences().startPage).toBe('sectors');
   });
 
   it('opens the chosen page after sign in, else the admin page for an admin and the dashboard for anyone else', () => {
     expect(service.startRoute(true)).toBe('/admin');
     expect(service.startRoute(false)).toBe('/dashboard');
-    service.preferences.set({ startPage: 'watchlist-india', defaultMarket: 'US', hideAmounts: false });
+    service.preferences.set({ ...DEFAULT_PREFERENCES, startPage: 'watchlist-india' });
     expect(service.startRoute(false)).toBe(PAGE_ROUTES['watchlist-india']);
-    service.preferences.set({ startPage: 'gone', defaultMarket: 'US', hideAmounts: false });
+    service.preferences.set({ ...DEFAULT_PREFERENCES, startPage: 'gone' });
     expect(service.startRoute(false)).toBe('/dashboard');
   });
 
   it('forgets the choices at sign out', () => {
-    service.preferences.set({ startPage: 'ipo', defaultMarket: 'INDIA', hideAmounts: true });
+    service.preferences.set({ ...DEFAULT_PREFERENCES, startPage: 'ipo', defaultMarket: 'INDIA', hideAmounts: true, dateFormat: 'ISO' });
     signedIn.set(false);
     TestBed.tick();
     expect(service.preferences()).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it('applies the date and number format and the compact class while signed in, and undoes them at sign out', () => {
+    service.preferences.set({ ...DEFAULT_PREFERENCES, dateFormat: 'ISO', numberFormat: 'INDIAN', compactTables: true });
+    TestBed.tick();
+    expect(displayFormats.date()).toBe('ISO');
+    expect(displayFormats.number()).toBe('INDIAN');
+    expect(document.body.classList.contains('compact-tables')).toBe(true);
+    signedIn.set(false);
+    TestBed.tick();
+    TestBed.tick();
+    expect(displayFormats.date()).toBe('DMY');
+    expect(displayFormats.number()).toBe('AUTO');
+    expect(document.body.classList.contains('compact-tables')).toBe(false);
+  });
+
+  it('asks for Gemini with its Groq fallback unless the person chose Groq', () => {
+    expect(service.analysisChoice()).toBe('AUTO');
+    service.preferences.set({ ...DEFAULT_PREFERENCES, aiProvider: 'GROQ' });
+    expect(service.analysisChoice()).toBe('GROQ');
   });
 
   it('spells the market the way each page does', () => {

@@ -9,6 +9,7 @@ import {
   changeFrom, describeTiming, formatDay, formatOfferSize, formatPercent, formatPrice, formatPriceRange, issuePrice,
   ipoErrorMessage, minimumInvestment, parseDay,
 } from './ipo-view';
+import { numberLocale } from '../../core/preferences/display-format';
 
 interface Tile {
   label: string;
@@ -61,7 +62,7 @@ export class IpoDetailComponent {
       { label: ipo.market === 'US' ? 'Offer size' : 'Issue size', value: formatOfferSize(ipo.offerSize, ipo.currency) },
     ];
     if (ipo.market === 'US') {
-      tiles.push({ label: 'Shares', value: ipo.shares === undefined ? '—' : ipo.shares.toLocaleString('en-US') });
+      tiles.push({ label: 'Shares', value: ipo.shares === undefined ? '—' : ipo.shares.toLocaleString(numberLocale(false)) });
       const quote = this.usDetail();
       const change = changeFrom(ipo.priceHigh, quote?.currentPrice);
       if (quote?.currentPrice !== undefined) {

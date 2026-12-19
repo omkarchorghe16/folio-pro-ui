@@ -1,9 +1,9 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, expand, switchMap, timer } from 'rxjs';
 import { MfSyncStatus } from '../../core/mutual-funds/mutual-fund.models';
 import { MutualFundService } from '../../core/mutual-funds/mutual-fund.service';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 const CHECK_WHILE_RUNNING_MILLISECONDS = 30_000;
 
@@ -14,13 +14,13 @@ const CHECK_WHILE_RUNNING_MILLISECONDS = 30_000;
 @Component({
   selector: 'app-mf-sync-status',
   standalone: true,
-  imports: [DatePipe],
+  imports: [AppDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (status(); as s) {
       @if (s.pausedUntil) {
         <p class="research-error" role="alert"><strong>Groww limit reached.</strong> {{ s.message }}
-          Do not start another sync before {{ s.pausedUntil | date:'d MMM, HH:mm' }}.</p>
+          Do not start another sync before {{ s.pausedUntil | appDate:'dateTime' }}.</p>
       } @else if (s.running) {
         <p class="research-note" role="status">Syncing mutual funds from Groww…
           @if (s.lastRun; as run) { {{ run.fundsListed }} listed, {{ run.detailsFetched }} with details so far. }

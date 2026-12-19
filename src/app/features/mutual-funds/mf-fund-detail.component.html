@@ -13,7 +13,7 @@
           @if (f.risk) { · {{ f.risk }} risk }@if (f.rating) { · Rated {{ f.rating }}/5 }</p>
       </div>
       <dl class="mf-headline">
-        <div><dt>NAV</dt><dd>{{ rupees(f.nav) }}@if (f.navDate) { <small class="tile-note">{{ f.navDate | date:'d MMM y' }}</small> }</dd></div>
+        <div><dt>NAV</dt><dd>{{ rupees(f.nav) }}@if (f.navDate) { <small class="tile-note">{{ f.navDate | appDate }}</small> }</dd></div>
         <div><dt>Fund size</dt><dd>{{ crore(f.aumCrore) }}</dd></div>
         <div><dt>Expense ratio</dt><dd>{{ percent(f.expenseRatio) }}</dd></div>
       </dl>
@@ -70,7 +70,7 @@
         <h4>About the fund</h4>
         <dl class="ipo-facts">
           <div><dt>Benchmark</dt><dd>{{ f.benchmarkName ?? f.benchmark ?? '—' }}</dd></div>
-          <div><dt>Launched</dt><dd>{{ f.launchDate ? (f.launchDate | date:'d MMM y') : '—' }}</dd></div>
+          <div><dt>Launched</dt><dd>{{ f.launchDate ? (f.launchDate | appDate) : '—' }}</dd></div>
           <div><dt>Plan</dt><dd>{{ f.planType ?? '—' }} {{ f.schemeType ?? '' }}</dd></div>
           <div><dt>ISIN</dt><dd>{{ f.isin ?? '—' }}</dd></div>
         </dl>
@@ -81,7 +81,7 @@
         <h4>Fund managers</h4>
         <ul class="ipo-ai-list">
           @for (manager of f.managers; track manager.name) {
-            <li><div class="head">{{ manager.name }}@if (manager.since) { <span class="tile-note">since {{ manager.since | date:'MMM y' }}</span> }</div>
+            <li><div class="head">{{ manager.name }}@if (manager.since) { <span class="tile-note">since {{ manager.since | appDate:'monthYear' }}</span> }</div>
               @if (manager.education) { <div class="note">{{ manager.education }}</div> }
               @if (manager.experience) { <div class="note">{{ manager.experience }}</div> }</li>
           } @empty { <li class="research-note">Not saved yet.</li> }
@@ -131,7 +131,7 @@
         </section>
       </div>
       <section class="card research-card">
-        <h4>Holdings@if (f.portfolioDate) { <span class="tile-note"> as of {{ f.portfolioDate | date:'d MMM y' }}</span> }</h4>
+        <h4>Holdings@if (f.portfolioDate) { <span class="tile-note"> as of {{ f.portfolioDate | appDate }}</span> }</h4>
         <div class="table-wrap">
           <table>
             <thead><tr><th scope="col">Holding</th><th scope="col">Sector</th><th scope="col">Type</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Value</th></tr></thead>
@@ -151,7 +151,7 @@
         <p class="research-note">Allocation is added up from the holdings the fund reported.</p>
       </section>
     }
-    <p class="research-note">Data as of {{ f.navDate ? (f.navDate | date:'d MMM y') : '—' }}@if (f.detailSyncedAt) {,
-      saved {{ f.detailSyncedAt | date:'d MMM y, HH:mm' }} }. Source: Groww.</p>
+    <p class="research-note">Data as of {{ f.navDate ? (f.navDate | appDate) : '—' }}@if (f.detailSyncedAt) {,
+      saved {{ f.detailSyncedAt | appDate:'dateTime' }} }. Source: Groww.</p>
   </section>
 }

@@ -56,7 +56,7 @@ describe('StockAnalysisComponent', () => {
 
     expect(requestAnalysis).not.toHaveBeenCalled();
     expect(text(page)).toContain('Last updated');
-    expect(text(page)).toContain('Dec 1, 2026');
+    expect(text(page)).toContain('01 Dec 2026');
     expect(text(page)).toContain('by Gemini');
     expect(text(page)).toContain('Apple sells iPhones and services.');
     expect(text(page)).toContain('iPhone—');

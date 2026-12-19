@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
@@ -13,6 +12,8 @@ import { toAnalysisAge } from '../../sectors/analysis-age';
 import { DonutChartComponent } from '../../sectors/donut-chart.component';
 import { returnBars, revenueShares, verdictGauges } from './stock-charts';
 import { AddToWatchlistComponent } from '../../../shared/components/add-to-watchlist/add-to-watchlist.component';
+import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { PreferencesService } from '../../../core/preferences/preferences.service';
 
 interface Action {
   call: Observable<StockAnalyses>;
@@ -29,12 +30,13 @@ interface Action {
 @Component({
   selector: 'app-stock-analysis',
   standalone: true,
-  imports: [AddToWatchlistComponent, DatePipe, AiProgressComponent, DonutChartComponent],
+  imports: [AddToWatchlistComponent, AppDatePipe, AiProgressComponent, DonutChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-analysis.component.html',
   styleUrl: './stock-analysis.component.scss',
 })
 export class StockAnalysisComponent {
+  private readonly preferences = inject(PreferencesService);
   readonly subject = input.required<StockSubject>();
 
   readonly returnBars = returnBars;
@@ -48,9 +50,9 @@ export class StockAnalysisComponent {
   readonly requesting = signal(false);
   private readonly picked = signal<AiProvider | null>(null);
 
-  /** The picked provider; else the first with a saved analysis, else the one writing, else Gemini. */
+  /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
   readonly shownProvider = computed<AiProvider>(() => this.picked()
-    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? 'GEMINI');
+    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.preferences().aiProvider);
   readonly shown = computed<StockAnalysis | undefined>(() =>
     this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));
@@ -87,7 +89,7 @@ export class StockAnalysisComponent {
           this.requesting.set(false);
           this.state.set(state);
           if (opening && isEmpty(state)) {
-            this.request('AUTO');
+            this.request(this.preferences.analysisChoice());
           }
         }),
         catchError((failure: unknown) => {

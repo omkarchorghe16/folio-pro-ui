@@ -1,9 +1,9 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { AdminAccountsService } from '../../core/auth/admin-accounts.service';
 import { ActivityLine, SignIn } from '../../core/auth/auth.models';
 import { ACTIVITY_LABELS, deviceLabel } from '../../core/auth/device-label';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 const PAGE_SIZE = 20;
 
@@ -11,7 +11,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-admin-activity',
   standalone: true,
-  imports: [DatePipe],
+  imports: [AppDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="group-activity">
@@ -32,7 +32,7 @@ const PAGE_SIZE = 20;
               <td>{{ signIn.accountId }}</td>
               <td>{{ deviceLabel(signIn.userAgent) }}</td>
               <td>{{ signIn.ipAddress ?? '—' }}</td>
-              <td>{{ signIn.lastActiveAt | date: 'medium' }}</td>
+              <td>{{ signIn.lastActiveAt | appDate:'dateTime' }}</td>
               <td><button type="button" class="research-button" (click)="end(signIn)"
                 [attr.aria-label]="'End the sign-in of account ' + signIn.accountId + ' on ' + deviceLabel(signIn.userAgent)">End</button></td>
             </tr>
@@ -51,7 +51,7 @@ const PAGE_SIZE = 20;
         <tbody>
           @for (line of activity(); track line.id) {
             <tr>
-              <td>{{ line.occurredAt | date: 'medium' }}</td>
+              <td>{{ line.occurredAt | appDate:'dateTime' }}</td>
               <td>{{ line.accountId ?? '—' }}</td>
               <td>{{ label(line) }}@if (line.detail) { · {{ line.detail }} }</td>
               <td>{{ deviceLabel(line.userAgent) }}</td>

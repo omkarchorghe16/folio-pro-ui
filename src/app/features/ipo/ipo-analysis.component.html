@@ -8,7 +8,7 @@
         }
       </div>
       @if (shown(); as analysis) {
-        <p class="updated">{{ analysis.generatedAt ? 'Last updated ' + (analysis.generatedAt | date:'medium') + ' by ' + names[analysis.provider]
+        <p class="updated">{{ analysis.generatedAt ? 'Last updated ' + (analysis.generatedAt | appDate:'dateTime') + ' by ' + names[analysis.provider]
           : names[analysis.provider] + ' is writing it now' }}</p>
       }
     </div>

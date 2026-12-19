@@ -10,7 +10,7 @@
         <div>
           <strong>{{ deviceLabel(signIn.userAgent) }}</strong>
           @if (signIn.current) { <span class="chip">This device</span> }
-          <div class="meta">{{ signIn.ipAddress ?? '—' }} · signed in {{ signIn.createdAt | date: 'medium' }} · last active {{ signIn.lastActiveAt | date: 'medium' }}</div>
+          <div class="meta">{{ signIn.ipAddress ?? '—' }} · signed in {{ signIn.createdAt | appDate:'dateTime' }} · last active {{ signIn.lastActiveAt | appDate:'dateTime' }}</div>
         </div>
         @if (!signIn.current) {
           <button type="button" class="secondary-button" (click)="end(signIn)"
@@ -28,7 +28,7 @@
     <tbody>
       @for (line of activity(); track line.id) {
         <tr>
-          <td>{{ line.occurredAt | date: 'medium' }}</td>
+          <td>{{ line.occurredAt | appDate:'dateTime' }}</td>
           <td>{{ label(line) }}@if (line.detail) { <span class="meta"> · {{ line.detail }}</span> }</td>
           <td>{{ deviceLabel(line.userAgent) }}</td>
           <td>{{ line.ipAddress ?? '—' }}</td>

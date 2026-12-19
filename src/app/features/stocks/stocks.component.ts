@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
@@ -12,6 +11,7 @@ import { SectorResearchService, researchErrorMessage } from '../../core/sectors/
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { ScreenerTableComponent } from './screener-table.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 type TextFilter = Exclude<keyof ScreenerFilters, 'market'>;
 
@@ -28,7 +28,7 @@ const NO_FILTERS: ScreenerFilters = {
 @Component({
   selector: 'app-stocks',
   standalone: true,
-  imports: [DatePipe, ShellComponent, AiProgressComponent, ScreenerTableComponent],
+  imports: [AppDatePipe, ShellComponent, AiProgressComponent, ScreenerTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stocks.component.html',
   styleUrl: './stocks.component.scss',
