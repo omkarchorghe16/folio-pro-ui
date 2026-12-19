@@ -22,13 +22,14 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
           <a routerLink="/mutual-funds" routerLinkActive="active">Mutual Funds</a>
           <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a>
           <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a>
+          @if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active">Admin</a> }
         </nav>
         <div class="header-tools"><app-stock-search /><button class="icon-btn" aria-label="Notifications">♧</button><button class="icon-btn" type="button" aria-label="Sign out" title="Sign out" (click)="signOut()">⏻</button><a class="avatar" routerLink="/profile" aria-label="Profile">A</a></div>
       </header>
       <div class="workspace" [class.workspace-wide-rail]="wideRail">
         <main class="main-panel"><ng-content></ng-content></main>
         <aside class="tool-rail" aria-label="Tracking tools">
-          <a routerLink="/dashboard">⌂<small>Dashboard</small></a><a routerLink="/watchlists/us">☆<small>US List</small></a><a routerLink="/watchlists/india">☆<small>India List</small></a><a routerLink="/portfolio">◷<small>Portfolio</small></a><a routerLink="/sectors" routerLinkActive="active">◫<small>Sectors</small></a><a routerLink="/stocks">☷<small>Screener</small></a><a routerLink="/settings">⚙<small>Settings</small></a>@if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active" aria-label="Admin">⚒<small>Admin</small></a> }
+          <a routerLink="/dashboard" routerLinkActive="active">⌂<small>Dashboard</small></a><a routerLink="/portfolio" routerLinkActive="active">◷<small>Portfolio</small></a><a routerLink="/sectors" routerLinkActive="active">◫<small>Sectors</small></a><a routerLink="/stocks" routerLinkActive="active">☷<small>Screener</small></a><a routerLink="/settings" routerLinkActive="active">⚙<small>Settings</small></a>@if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active" aria-label="Admin (side menu)">⚒<small>Admin</small></a> }
         </aside>
       </div>
     </div>

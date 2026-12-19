@@ -17,7 +17,7 @@
       <tbody>
         @for (stock of rows(); track stock.symbol) {
           <tr>
-            <td>{{ stock.symbol }}<app-add-to-watchlist [market]="watchlistMarket()" [symbol]="stock.symbol" [name]="stock.name" /></td>
+            <td class="symbol-cell"><span class="symbol">{{ stock.symbol }}</span><app-add-to-watchlist [market]="watchlistMarket()" [symbol]="stock.symbol" [name]="stock.name" /></td>
             <td>{{ stock.name || '—' }}</td>
             <td>{{ stock.sector || '—' }}@if (stock.industry) { <br /><small>{{ stock.industry }}</small> }</td>
             <td>{{ stock.marketCap || '—' }}</td>

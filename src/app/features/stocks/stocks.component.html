@@ -16,80 +16,79 @@
     </div>
 
     <form (submit)="$event.preventDefault(); search('AUTO')">
-      <div class="resource-grid">
-        <section class="card panel-block" aria-labelledby="screen-where">
-          <div class="panel-header">
-            <div>
-              <span class="eyebrow">Where to look</span>
-              <h3 id="screen-where">Sector and size</h3>
-            </div>
+      <section class="card panel-block filters" aria-labelledby="screen-filters">
+        <div class="panel-header">
+          <div>
+            <span class="eyebrow">Screen</span>
+            <h3 id="screen-filters">Filters</h3>
           </div>
-          <div class="filter-grid">
-            <label>Sector
-              <select [value]="filters().sector" (change)="onChoice('sector', $event)">
-                <option value="">Any sector</option>
-                @for (sector of sectors(); track sector.id) {
-                  <option [value]="sector.name" [selected]="sector.name === filters().sector">{{ sector.name }}</option>
-                }
-              </select>
-            </label>
-            <label>Industry
-              <select [value]="filters().industry" [disabled]="!filters().sector" (change)="onChoice('industry', $event)">
-                <option value="">Any industry</option>
-                @for (industry of industries(); track industry.id) {
-                  <option [value]="industry.name" [selected]="industry.name === filters().industry">{{ industry.name }}</option>
-                }
-              </select>
-            </label>
-            <label>{{ sizeFilter.label }}
-              <select [value]="filters()[sizeFilter.key]" (change)="onChoice(sizeFilter.key, $event)">
-                <option value="">Any size</option>
-                @for (option of sizeFilter.options; track option) {
-                  <option [value]="option" [selected]="option === filters()[sizeFilter.key]">{{ option }}</option>
-                }
-              </select>
-            </label>
-          </div>
-          @if (catalogError()) { <p class="research-error" role="alert">{{ catalogError() }}</p> }
-        </section>
+          <p class="research-note count">{{ chosenCount() ? chosenCount() + ' filter(s) chosen.' : 'No filters chosen: any listed company.' }}</p>
+        </div>
 
-        <section class="card panel-block" aria-labelledby="screen-fundamentals">
-          <div class="panel-header">
-            <div>
-              <span class="eyebrow">Fundamental view</span>
-              <h3 id="screen-fundamentals">Quality and value</h3>
-            </div>
-          </div>
-          <div class="filter-grid">
-            @for (group of fundamentals; track group.key) {
-              <label>{{ group.label }}
-                <select [value]="filters()[group.key]" (change)="onChoice(group.key, $event)">
-                  <option value="">Any</option>
-                  @for (option of group.options; track option) {
-                    <option [value]="option" [selected]="option === filters()[group.key]">{{ option }}</option>
+        <div class="filter-groups">
+          <div class="filter-group" role="group" aria-labelledby="group-where">
+            <h4 id="group-where">Where to look</h4>
+            <div class="filter-grid">
+              <label>Sector
+                <select [value]="filters().sector" (change)="onChoice('sector', $event)">
+                  <option value="">Any sector</option>
+                  @for (sector of sectors(); track sector.id) {
+                    <option [value]="sector.name" [selected]="sector.name === filters().sector">{{ sector.name }}</option>
                   }
                 </select>
               </label>
-            }
+              <label>Industry
+                <select [value]="filters().industry" [disabled]="!filters().sector" (change)="onChoice('industry', $event)">
+                  <option value="">Any industry</option>
+                  @for (industry of industries(); track industry.id) {
+                    <option [value]="industry.name" [selected]="industry.name === filters().industry">{{ industry.name }}</option>
+                  }
+                </select>
+              </label>
+              <label>{{ sizeFilter.label }}
+                <select [value]="filters()[sizeFilter.key]" (change)="onChoice(sizeFilter.key, $event)">
+                  <option value="">Any size</option>
+                  @for (option of sizeFilter.options; track option) {
+                    <option [value]="option" [selected]="option === filters()[sizeFilter.key]">{{ option }}</option>
+                  }
+                </select>
+              </label>
+            </div>
           </div>
-        </section>
-      </div>
 
-      <section class="card panel-block search-bar" aria-label="Ask AI">
-        <label class="idea">Anything else (optional)
-          <input type="search" [value]="filters().idea" [attr.maxlength]="ideaMaxLength"
-            placeholder="For example: cash rich, steady dividends, small debt" (change)="onChoice('idea', $event)" />
-        </label>
-        <div class="search-actions">
-          <button type="submit" class="research-button primary" [disabled]="!!running()">Search with AI</button>
-          @for (provider of providers; track provider) {
-            <button type="button" class="research-button" [disabled]="!!running()" (click)="search(provider)">
-              Ask {{ names[provider] }} only</button>
-          }
-          <button type="button" class="research-button" [disabled]="!!running() || !chosenCount()" (click)="reset()">Clear filters</button>
+          <div class="filter-group" role="group" aria-labelledby="group-fundamentals">
+            <h4 id="group-fundamentals">Fundamental view</h4>
+            <div class="filter-grid">
+              @for (group of fundamentals; track group.key) {
+                <label>{{ group.label }}
+                  <select [value]="filters()[group.key]" (change)="onChoice(group.key, $event)">
+                    <option value="">Any</option>
+                    @for (option of group.options; track option) {
+                      <option [value]="option" [selected]="option === filters()[group.key]">{{ option }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            </div>
+          </div>
         </div>
-        <p class="research-note">{{ chosenCount() ? chosenCount() + ' filter(s) chosen.' : 'No filters chosen: any listed company.' }}
-          Each search uses the free quota of the AI service, so it runs only when you press a button.</p>
+        @if (catalogError()) { <p class="research-error" role="alert">{{ catalogError() }}</p> }
+
+        <div class="ask-row">
+          <label class="idea">Anything else (optional)
+            <input type="search" [value]="filters().idea" [attr.maxlength]="ideaMaxLength"
+              placeholder="For example: cash rich, steady dividends, small debt" (change)="onChoice('idea', $event)" />
+          </label>
+          <div class="search-actions">
+            <button type="submit" class="research-button primary" [disabled]="!!running()">Search with AI</button>
+            @for (provider of providers; track provider) {
+              <button type="button" class="research-button" [disabled]="!!running()" (click)="search(provider)">
+                Ask {{ names[provider] }} only</button>
+            }
+            <button type="button" class="research-button" [disabled]="!!running() || !chosenCount()" (click)="reset()">Clear filters</button>
+          </div>
+        </div>
+        <p class="research-note">Each search uses the free quota of the AI service, so it runs only when you press a button.</p>
       </section>
     </form>
 

@@ -14,7 +14,10 @@ import { watchlistSymbol } from './watchlist-symbol';
       <button type="button" class="secondary-button icon-only compact" title="Add to a watchlist"
         [attr.aria-label]="'Add ' + ticker + ' to a watchlist'" (click)="open.set(true)">+</button>
       @if (open()) {
-        <app-add-to-watchlist-dialog [market]="market()" [symbol]="ticker" [name]="name()" (closed)="open.set(false)" />
+        <!-- The popup is loaded on first click, which keeps it out of the first download. -->
+        @defer (on immediate) {
+          <app-add-to-watchlist-dialog [market]="market()" [symbol]="ticker" [name]="name()" (closed)="open.set(false)" />
+        }
       }
     }
   `,

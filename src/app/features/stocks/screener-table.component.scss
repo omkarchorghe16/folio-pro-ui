@@ -1,0 +1,6 @@
+.empty { color: var(--muted); }
+small { color: var(--muted); }
+/* First row (the headings) in a light tint of the page's blue, so the list reads as part of the screener. */
+thead th { background: #4b8cff24; color: #9dc0ff; border-bottom: 1px solid #4b8cff55; }
+tbody tr:hover td { background: #4b8cff0f; }
+.symbol { font-weight: 700; color: #9dc0ff; letter-spacing: .02em; }

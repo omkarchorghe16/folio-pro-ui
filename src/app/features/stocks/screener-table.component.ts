@@ -11,7 +11,7 @@ import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlis
   imports: [AddToWatchlistComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './screener-table.component.html',
-  styles: ['.empty { color: var(--muted); } small { color: var(--muted); }'],
+  styleUrl: './screener-table.component.scss',
 })
 export class ScreenerTableComponent {
   readonly market = input.required<ResearchMarket>();

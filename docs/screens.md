@@ -31,13 +31,13 @@ watchlist or provider knows is not analysed.
 ## Adding a stock from an AI analysis
 
 Every stock or ETF ticker in an AI analysis (sectors and industries, ETF types and ETFs, the stock page and its heading,
-the watchlist popups, IPO peers) has a small **+**. It asks which watchlist of that market to save it to, marks the lists
-that already hold it, and saves with the same call as the watchlist page. It warns when the ticker is not in the US or NSE
+the watchlist popups, IPO peers) has a small **+**. It opens a popup with a **Find a watchlist** box (type to filter the lists) and a checkbox per watchlist of that market,
+so one stock can be saved to several lists at once; lists that already hold it show ticked and locked. It saves with the same call as the watchlist page. It warns when the ticker is not in the US or NSE
 symbol list, since the AI can write a wrong one. Crypto coins have no **+**: watchlists hold stocks and ETFs only.
 
 ## Admin page
 
-Opened from **Admin** in the right-hand rail. **AI prompts** at the top has one card per analysis prompt, grouped as Stocks (stock, sector, IPO, stock screener), ETFs (ETF, ETF type), Mutual funds
+Opened from **Admin** in the top menu or the right-hand rail (shown to the admin only). **AI prompts** at the top has one card per analysis prompt, grouped as Stocks (stock, sector, IPO, stock screener), ETFs (ETF, ETF type), Mutual funds
 (category, fund) and Crypto. Each card's **Edit** button opens a popup with the prompt in use, to edit, save (the popup closes once
 the save is done)
 or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the

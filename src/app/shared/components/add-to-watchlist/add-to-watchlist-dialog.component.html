@@ -22,15 +22,21 @@
       <p class="dialog-note">You have no {{ marketLabel() }} watchlist yet.
         <a [routerLink]="watchlistsPath()">Create one on the watchlist page.</a></p>
     } @else {
+      <label class="filter">Find a watchlist
+        <input #filterBox type="search" autocomplete="off" placeholder="Type to filter" [value]="filter()" (input)="setFilter($event)"
+          [disabled]="saving()">
+      </label>
       <fieldset>
-        <legend>Which watchlist?</legend>
-        @for (list of watchlists()!; track list.id) {
+        <legend>Which watchlists? Tick one or more.</legend>
+        @for (list of visibleLists(); track list.id) {
           <label [class.holds]="holds(list)">
-            <input type="radio" name="watchlist" [value]="list.id" [checked]="selectedId() === list.id"
-              [disabled]="holds(list) || saving()" (change)="selectedId.set(list.id)">
+            <input type="checkbox" [checked]="holds(list) || isSelected(list)" [disabled]="holds(list) || saving()"
+              (change)="toggle(list)">
             <span>{{ list.name }}</span>
             @if (holds(list)) { <small>already there</small> }
           </label>
+        } @empty {
+          <p class="dialog-note">No watchlist matches “{{ filter().trim() }}”.</p>
         }
       </fieldset>
     }
@@ -38,8 +44,8 @@
     @if (error()) { <p class="dialog-error" role="alert">{{ error() }}</p> }
     <footer class="dialog-actions">
       <button type="button" class="secondary-button" (click)="close()">Close</button>
-      <button type="submit" class="primary-button" [disabled]="selectedId() === null || saving()">
-        {{ saving() ? 'Adding…' : 'Add' }}</button>
+      <button type="submit" class="primary-button" [disabled]="!selectedIds().length || saving()">
+        {{ saving() ? 'Adding…' : selectedIds().length > 1 ? 'Add to ' + selectedIds().length + ' watchlists' : 'Add' }}</button>
     </footer>
   </form>
 </dialog>

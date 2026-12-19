@@ -154,7 +154,10 @@ test.describe('flows', () => {
 
     await page.getByRole('heading', { level: 1 }).getByRole('button', { name: 'Add AAPL to a watchlist' }).click();
     const dialog = page.getByRole('dialog', { name: 'Add AAPL to a watchlist' });
-    await expect(dialog.getByRole('radio', { name: 'Ideas' })).toBeChecked();
+    await expect(dialog.getByLabel('Find a watchlist')).toBeFocused();
+    await dialog.getByLabel('Find a watchlist').fill('ide');
+    await expect(dialog.getByRole('checkbox')).toHaveCount(1);
+    await dialog.getByRole('checkbox', { name: 'Ideas' }).check();
     const saved = page.waitForRequest((request) => request.method() === 'POST' && /watchlists\/us\/1\/items/.test(request.url()));
     await dialog.getByRole('button', { name: 'Add', exact: true }).click();
 
@@ -278,6 +281,11 @@ test.describe('flows', () => {
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /^Admin/ })).toHaveCount(0);
+    // The side menu keeps Dashboard, Portfolio, Sectors, Screener and Settings, each linking to its page, with no list shortcuts.
+    const rail = page.getByRole('complementary', { name: 'Tracking tools' });
+    await expect(rail.getByRole('link')).toHaveText([/Dashboard/, /Portfolio/, /Sectors/, /Screener/, /Settings/]);
+    await expect(rail.getByRole('link', { name: /Screener/ })).toHaveAttribute('href', '/stocks');
 
     // The admin sees the page and the list, and adding one posts the form.
     await stubBackends(page, [
@@ -291,6 +299,8 @@ test.describe('flows', () => {
       return route.fallback();
     });
     await page.goto('/admin');
+    await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Admin' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Tracking tools' }).getByRole('link', { name: /Admin/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Admin accounts' })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'admin@folio-pro.local' })).toBeVisible();
 
