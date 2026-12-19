@@ -1,0 +1,324 @@
+{
+  "uid": "folio-accounts",
+  "title": "Folio Pro accounts",
+  "tags": [
+    "folio"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "folio"
+      ],
+      "title": "Folio dashboards",
+      "asDropdown": true,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Accounts service up",
+      "description": "1 means Prometheus can read the service.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "up{app=\"folio-accounts-api\"}",
+          "legendFormat": "up"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Sign-ins in the period",
+      "description": "Successful sign-ins (people and admin) in the selected time range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum(increase(accounts_logins_total{outcome=~\".*success\"}[$__range])) or vector(0)",
+          "legendFormat": "successful"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Failed or blocked sign-ins in the period",
+      "description": "Wrong password, unknown email and too many attempts in the selected time range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 9,
+        "y": 0,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum(increase(accounts_logins_total{outcome!~\".*success\"}[$__range])) or vector(0)",
+          "legendFormat": "not successful"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Registrations in the period",
+      "description": "Accounts created (outcome success) and refused (other outcomes) in the selected time range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 0,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum(increase(accounts_registrations_total{outcome=\"success\"}[$__range])) or vector(0)",
+          "legendFormat": "registered"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Password changes in the period",
+      "description": "Successful password changes (by the person or an admin).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 0,
+        "w": 5,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum(increase(accounts_activity_total{event=\"PASSWORD_CHANGED\"}[$__range])) or vector(0)",
+          "legendFormat": "changed"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Sign-ins per outcome",
+      "description": "Rate by outcome. Many failures from one source usually show in the logs as repeated wrong passwords.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (outcome) (rate(accounts_logins_total[$__rate_interval]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Registrations per outcome",
+      "description": "Rate by outcome.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (outcome) (rate(accounts_registrations_total[$__rate_interval]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Activity per event",
+      "description": "Every line written to the sign-in activity log, by event: sign-in, failure, blocked, sign-out, ended session, password and profile changes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (event) (rate(accounts_activity_total[$__rate_interval]))",
+          "legendFormat": "{{event}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "Sign-in activity in the period, by event",
+      "description": "Counts in the selected time range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (event) (increase(accounts_activity_total[$__range]))",
+          "legendFormat": "{{event}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

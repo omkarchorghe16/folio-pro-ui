@@ -7,14 +7,15 @@ The Kubernetes setup has Grafana on http://localhost:3000 (sign-in as for the [l
 | [Overview](http://localhost:3000/d/folio-overview) | Are the APIs up, how much traffic, what fails, what is slow |
 | [Data and AI providers](http://localhost:3000/d/folio-providers) | Calls, failures, 429s and latency per provider host; 24-hour counts for quotas |
 | [Resources](http://localhost:3000/d/folio-resources) | Memory, CPU, database pool, garbage collection, restarts |
+| [Accounts](http://localhost:3000/d/folio-accounts) | Sign-ins, failures, registrations, password changes and the sign-in activity events of folio-accounts-api |
 | [Logs](http://localhost:3000/d/folio-logs) | What happened in one request |
 
-`bash scripts/deploy-local-logging.sh` deploys them (as does `start k8s`); the pipeline does not. Both backends must
+`bash scripts/deploy-local-logging.sh` deploys them (as does `start k8s`); the pipeline does not. All three services must
 run a version that serves `/actuator/prometheus`. Prometheus keeps 7 days. Docker Compose has no dashboards.
 
 ## Where things are
 
-- `k8s/logging/prometheus.yaml`: what is scraped (the two backends; the UI is watched through its nginx logs).
+- `k8s/logging/prometheus.yaml`: what is scraped (the two backends and the accounts service; the UI is watched through its nginx logs).
 - `k8s/logging/*-dashboard.json`: one file per dashboard, all loaded by the deploy script. To change one, edit it in
   Grafana, export the JSON (Share, Export) into the file and redeploy; changes left only in Grafana are lost.
 - Provider series are labelled by host only (`client_name`), never by URL, because URLs can hold secrets.

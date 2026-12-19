@@ -1,5 +1,5 @@
-# Prometheus keeps the metrics of the two backends for the Grafana dashboards. It reads /actuator/prometheus through
-# their Services every 15 seconds. It is not published outside the cluster; look at the data in Grafana.
+# Prometheus keeps the metrics of the backends for the Grafana dashboards. It reads /actuator/prometheus through
+# their Services every 15 seconds (the accounts service too). It is not published outside the cluster; look at the data in Grafana.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -21,6 +21,11 @@ data:
         static_configs:
           - targets: ["folio-market-feed-svc.dev.svc.cluster.local:80"]
             labels: { app: folio-market-feed-svc }
+      - job_name: folio-accounts-api
+        metrics_path: /actuator/prometheus
+        static_configs:
+          - targets: ["folio-accounts-api.dev.svc.cluster.local:80"]
+            labels: { app: folio-accounts-api }
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
