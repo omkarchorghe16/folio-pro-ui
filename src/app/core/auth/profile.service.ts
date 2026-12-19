@@ -21,6 +21,11 @@ export class ProfileService {
     return this.http.post<void>(accountsUrl('/api/v1/accounts/me/password'), { currentPassword, newPassword });
   }
 
+  /** Asks to change the email: a link goes to the new address, and the address changes when it is opened. */
+  requestEmailChange(newEmail: string, password: string): Observable<void> {
+    return this.http.post<void>(accountsUrl('/api/v1/accounts/me/email'), { newEmail, password });
+  }
+
   getSignIns(): Observable<SignIn[]> {
     return this.http.get<SignIn[]>(accountsUrl('/api/v1/accounts/me/sessions'));
   }

@@ -94,6 +94,7 @@
           </dl>
         </section>
       }
+      <app-fundamentals-card [fundamentals]="c.fundamentals" title="Fundamentals: the numbers" />
       @if (c.segments.length) {
         <section class="card research-card">
           <h4>Revenue split</h4>
@@ -158,9 +159,10 @@
       @if (c.peers.length) {
         <section class="card research-card">
           <h4>Peers</h4>
+          <p class="tile-note">Small and mid-sized companies first: ideas beyond the big names.</p>
           <ul class="ipo-ai-list">
             @for (item of c.peers; track item.name) {
-              <li><div class="head">{{ item.name }}@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> <app-add-to-watchlist [market]="subject().market" [symbol]="item.symbol" [name]="item.name" /> }</div>
+              <li><div class="head">{{ item.name }}<app-scale-badge [scale]="item.scale" [size]="item.marketCap" />@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> <app-add-to-watchlist [market]="subject().market" [symbol]="item.symbol" [name]="item.name" /> }</div>
                 @if (item.comparison) { <div class="note">{{ item.comparison }}</div> }</li>
             }
           </ul>

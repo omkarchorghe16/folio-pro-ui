@@ -224,3 +224,13 @@ export interface SectorAnalyses {
   failures: { provider: AiProvider; message: string }[];
   providers: { provider: AiProvider; configured: boolean }[];
 }
+
+/** The numbers behind an AI analysis of a stock or an ETF, in rated groups (Growth, Valuation, ...). Missing in analyses saved earlier. */
+export interface FundamentalsContent {
+  asOf: string | null;
+  groups: { name: string; rating: 'STRONG' | 'AVERAGE' | 'WEAK' | ''; metrics: { label: string; value: string; note: string | null }[] }[];
+  assessment: string | null;
+}
+
+/** How big a company or fund is among its kind; empty when the model did not say. */
+export type SizeClass = 'LARGE' | 'MID' | 'SMALL' | '';

@@ -19,6 +19,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/register/register.component').then((module) => module.RegisterComponent),
     title: 'Create account',
   },
+  // Pages opened from an emailed link, or to ask for one: open to everyone.
+  { path: 'forgot-password', loadComponent: () => import('./features/recovery/forgot-password.component').then((module) => module.ForgotPasswordComponent), title: 'Forgot password' },
+  { path: 'reset-password', loadComponent: () => import('./features/recovery/reset-password.component').then((module) => module.ResetPasswordComponent), title: 'Choose a new password' },
+  { path: 'confirm-email', loadComponent: () => import('./features/recovery/confirm-email.component').then((module) => module.ConfirmEmailComponent), title: 'Confirm your new email' },
   // About and legal pages are open to everyone, signed in or not.
   { path: 'about', loadComponent: () => import('./features/about/about.component').then((module) => module.AboutComponent), title: 'About' },
   { path: 'disclaimer', loadComponent: loadLegal, data: { legal: 'disclaimer' }, title: 'Disclaimer' },

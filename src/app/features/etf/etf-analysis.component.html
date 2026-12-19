@@ -91,6 +91,7 @@
           </dl>
         </section>
       }
+      <app-fundamentals-card [fundamentals]="c.fundamentals" title="Fundamentals of the holdings" />
       @if (c.holdings.length) {
         <section class="card research-card">
           <h4>Largest holdings</h4>
@@ -152,9 +153,10 @@
       @if (c.alternatives.length) {
         <section class="card research-card">
           <h4>Similar ETFs</h4>
+          <p class="tile-note">Small and mid-sized funds first: ideas beyond the biggest ETFs.</p>
           <ul class="ipo-ai-list">
             @for (item of c.alternatives; track item.name) {
-              <li><div class="head">{{ item.name }}@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }</div>
+              <li><div class="head">{{ item.name }}<app-scale-badge [scale]="item.scale" [size]="item.aum" />@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" /> }</div>
                 @if (item.comparison) { <div class="note">{{ item.comparison }}</div> }</li>
             }
           </ul>

@@ -13,7 +13,7 @@ h1 { margin:0 0 14px; font-size:clamp(2rem,3vw,2.4rem); line-height:1.18; letter
 .form-panel { display:grid; place-items:center; padding:40px 8%; }
 .login-form { width:min(100%,384px); }
 .login-form h2 { margin:0 0 6px; font-size:24px; letter-spacing:-.5px; }
-.login-form > p:not(.create-account):not(.form-error) { margin:0 0 27px; color:var(--c-8d9ab0); font-size:14px; }
+.login-form > p:not(.create-account):not(.form-error):not(.forgot) { margin:0 0 27px; color:var(--c-8d9ab0); font-size:14px; }
 label { display:block; margin:0 0 6px; color:var(--c-94a1b7); font-size:12px; }
 input { width:100%; height:37px; margin-bottom:17px; padding:0 12px; border:1px solid var(--c-293448); border-radius:6px; outline:none; background:var(--c-0a0d13); color:var(--c-e7ebf4); font-size:14px; }
 input:focus { border-color:var(--c-4b8cff); box-shadow:0 0 0 3px var(--c-4b8cff25); }
@@ -24,3 +24,5 @@ button { width:100%; height:37px; }
 .create-account a { color:var(--c-4b8cff); }
 @media(max-width:760px) { .login-page{grid-template-columns:1fr}.brand-panel{min-height:auto;padding:28px 7% 24px;border-right:0;border-bottom:1px solid var(--c-293142)}.brand-copy{margin:54px 0 30px;transform:none}h1{font-size:30px}.preview{display:none}.intro{margin-bottom:20px}.form-panel{padding:42px 7% 56px} }
 .legal{display:block;margin-top:22px}
+.forgot { margin:-8px 0 14px; text-align:right; font-size:13px; }
+.forgot a { color:var(--c-4b8cff); }

@@ -69,3 +69,54 @@ export function importErrorMessage(error: unknown): string {
   }
   return `Unable to import this CSV file (HTTP ${error.status}).`;
 }
+
+/** Header note naming where the page's data comes from. */
+export function marketDataNote(market: WatchlistMarket, tapetideAvailable: boolean | undefined): string {
+  if (market === 'US') {
+    return 'US data combined from Finnhub and FMP.';
+  }
+  return tapetideAvailable === false
+    ? 'India data combined from Upstox and saved Tapetide profiles.'
+    : 'India data combined from Tapetide and Upstox.';
+}
+
+/**
+ * Shown on the India page while the backend has paused Tapetide. Deliberately generic: the provider's own message
+ * (plan, quota, links) stays in the status response (`reason`) and is not shown to the user. `refreshDate` is the
+ * formatted date it resumes, or undefined when that is not known.
+ */
+export function tapetidePauseMessage(refreshDate: string | undefined): string {
+  return `Company details such as ratios and profiles are showing the last saved values and will refresh ${
+    refreshDate === undefined ? 'later' : `after ${refreshDate}`}. Add the "Last updated" column (Edit columns) to see the date.`;
+}
+
+/** After the star of a watchlist could not be saved. */
+export function favoriteWatchlistErrorMessage(error: unknown, name: string): string {
+  return error instanceof HttpErrorResponse && error.status !== 0
+    ? `Could not update favorite for ${name} (HTTP ${error.status}).`
+    : 'Unable to reach the watchlist service. The favorite was not saved.';
+}
+
+/** After a stock could not be removed from a list. */
+export function removeStockErrorMessage(error: unknown, symbol: string, listName: string): string {
+  return error instanceof HttpErrorResponse && error.status === 0
+    ? `Could not reach the watchlist service (port 8081). ${symbol} was not removed.`
+    : `Removing ${symbol} failed. It is still in ${listName}.`;
+}
+
+/** After the saved columns could not be saved. */
+export function saveColumnsErrorMessage(error: unknown): string {
+  return error instanceof HttpErrorResponse && error.status !== 0
+    ? `Could not save columns (HTTP ${error.status}). Please try again.`
+    : 'Could not reach the preferences service. Check that the backend on port 8081 is running.';
+}
+
+/** After the lists could not be loaded. */
+export function loadWatchlistsErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    return error.status === 0
+      ? 'Unable to reach the watchlist service. Check that the backend is running.'
+      : `Unable to load watchlists (HTTP ${error.status}).`;
+  }
+  return 'Unable to load watchlists. Please try again.';
+}

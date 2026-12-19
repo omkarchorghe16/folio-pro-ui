@@ -1,4 +1,4 @@
-import { AiProvider, StockRow } from '../sectors/sector-research.models';
+import { AiProvider, FundamentalsContent, SizeClass, StockRow } from '../sectors/sector-research.models';
 
 /** The ETF page's markets; the same two as the IPO page. */
 export type EtfMarket = 'US' | 'India';
@@ -143,6 +143,8 @@ export interface EtfAnalysisContent {
   summary: string;
   objective: string | null;
   keyFacts: EtfMetric[];
+  /** The weighted-average numbers of what the fund holds; missing in an analysis saved before they existed. */
+  fundamentals?: FundamentalsContent | null;
   holdings: { name: string | null; symbol: string | null; weightPercent: number | null }[];
   sectors: { name: string; percent: number | null }[];
   performance: {
@@ -153,7 +155,8 @@ export interface EtfAnalysisContent {
   } | null;
   drivers: { title: string; effect: 'TAILWIND' | 'HEADWIND' | 'NEUTRAL'; impact: EtfLevel; detail: string | null }[];
   risks: { title: string; level: EtfLevel; detail: string | null }[];
-  alternatives: { name: string; symbol: string | null; comparison: string | null }[];
+  /** Small and mid-sized ETFs come first; scale (by assets under management) and aum are missing in older analyses. */
+  alternatives: { name: string; symbol: string | null; scale?: SizeClass; aum?: string | null; comparison: string | null }[];
   suitability: string | null;
   taxation: string | null;
   verdict: {

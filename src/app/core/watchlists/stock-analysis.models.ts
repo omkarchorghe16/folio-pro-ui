@@ -1,4 +1,4 @@
-import { AiProvider } from '../sectors/sector-research.models';
+import { AiProvider, FundamentalsContent, SizeClass } from '../sectors/sector-research.models';
 import { WatchlistMarket } from '../portfolio/wealth.models';
 
 export interface StockMetric {
@@ -12,6 +12,8 @@ export interface StockAnalysisContent {
   summary: string;
   business: string | null;
   keyFacts: StockMetric[];
+  /** Missing in an analysis saved before fundamentals existed. */
+  fundamentals?: FundamentalsContent | null;
   segments: { name: string; percent: number | null }[];
   performance: {
     asOf: string | null;
@@ -23,7 +25,8 @@ export interface StockAnalysisContent {
   weaknesses: string[];
   drivers: { title: string; effect: 'TAILWIND' | 'HEADWIND' | 'NEUTRAL'; impact: 'LOW' | 'MEDIUM' | 'HIGH'; detail: string | null }[];
   risks: { title: string; level: 'LOW' | 'MEDIUM' | 'HIGH'; detail: string | null }[];
-  peers: { name: string; symbol: string | null; comparison: string | null }[];
+  /** Small and mid-sized companies come first; scale and marketCap are missing in older analyses. */
+  peers: { name: string; symbol: string | null; scale?: SizeClass; marketCap?: string | null; comparison: string | null }[];
   valuation: string | null;
   outlook: string | null;
   verdict: {

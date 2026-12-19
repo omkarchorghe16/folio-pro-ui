@@ -12,8 +12,8 @@ and delete it from here. Update this file in the same commit that finishes or ad
 | Default watchlist | A Settings choice of which watchlist (US or India, and which list) opens first. | Not shown on the Settings page until built. |
 | Notifications | Price alerts, a daily portfolio summary and an evening market digest, with switches on the Settings page. | Needs a real alert system and an email or push service first; today nothing sends them, so no switches are shown. |
 | Two-factor sign-in | A second step at sign in (authenticator app or one-time code). | A project of its own in folio-accounts-api and the sign in page. Biggest security addition. |
-| Forgot password, email check, email change | The usual account recovery. | Needs email sending (same dependency as notifications). |
-| Email on a new sign-in or password change; limit sessions per account | A safety net for stolen passwords. | folio-accounts-api, needs email sending. |
+| Email check at registration | Confirm that a new account owns its address, with the same emailed links as the password reset. | folio-accounts-api has the link machinery (V11); the registration flow does not use it yet. |
+| Email on a new sign-in; limit sessions per account | A safety net for stolen passwords. (A notice already goes out after a password reset and after an email change.) | folio-accounts-api. |
 | Disable an admin | Switch an admin off without deleting the account. | folio-accounts-api and the Admin accounts page. |
 
 ## Decided, not yet visible
@@ -28,6 +28,7 @@ and delete it from here. Update this file in the same commit that finishes or ad
 |---|---|
 | Company details and app store links | Fill in **Admin > Website details** (legal name, phone, email, address, Android and iOS links). Until then the About page shows no contact card and no QR codes. |
 | Real screenshots | Replace the illustration on the sign in page with a real analysis screenshot once there is a good example (`docs/brand-and-content.md`, "Images and assets"). |
+| Real email sending | Forgot password and email change work, but until `MAIL_MODE=smtp` and the `SPRING_MAIL_*` values are set on folio-accounts-api, the emails (links included) are only written to its log. Choose a mail provider, set them, and check that a reset email arrives. | `folio-accounts-api/docs/setup.md`, "Sending real emails". |
 | Admin account details | Account 1 still has placeholder personal details; edit them on the Profile page. |
 | Legal text review | The Disclaimer, Privacy policy and Terms are starter text in `core/site/site-info.ts`. Have them reviewed before a public launch. |
 
@@ -45,6 +46,6 @@ and delete it from here. Update this file in the same commit that finishes or ad
 | Item | State |
 |---|---|
 | Light theme on real data | The light theme was checked on empty and sample screens. Look at the stock page, sector analysis, IPO, Mutual Funds and a watchlist with rows, and tune any color in `styles/_theme.scss`. The sector chart palette is fixed for both themes. |
-| Unit tests | Several dialogs and dashboard parts have none. Coverage is about 74% of statements (the gate is in `angular.json`). |
-| `watchlists.component.ts` | About 800 lines: loading lists and market data, favorites, sorting, saving. Split it. |
+| Unit tests | Every dialog has a spec now. Some dashboard parts and the page components of the watchlists still have little. Coverage is about 78% of statements (the gate is in `angular.json`). |
+| `watchlists.component.ts` | About 750 lines. The rules without state are out (see the architecture decision log); what is left is the page state and its HTTP callbacks (market data loading, favorites, saving). Split further only when one of those changes. |
 | Dashboard decimals | Money on the Dashboard is whole dollars and rupees by design; a per-share price under a dollar or a rupee would lose its meaning. Revisit if penny stocks matter. |

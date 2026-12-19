@@ -71,6 +71,34 @@ describe('EtfAnalysisComponent', () => {
     expect(page.querySelector('app-sector-audio')).not.toBeNull();
   });
 
+  it('shows the fundamentals of the holdings and marks the size of each similar ETF', () => {
+    getAnalyses.mockReturnValue(of(state({
+      analyses: [{
+        provider: 'GEMINI', model: 'm', generatedAt: '2026-12-01T10:00:00Z',
+        content: {
+          ...content,
+          fundamentals: {
+            asOf: 'Dec 2026', assessment: 'Fairly valued.',
+            groups: [{ name: 'Valuation', rating: 'AVERAGE', metrics: [{ label: 'P/E', value: '22', note: '5y avg 19' }] }],
+          },
+          alternatives: [
+            { name: 'Small Fund', symbol: 'SMF', scale: 'SMALL', aum: '$200M', comparison: 'Cheaper.' },
+            { name: 'Giant Fund', symbol: 'GNT', scale: 'LARGE', aum: '$500B', comparison: null },
+          ],
+        },
+      }],
+    })));
+    const page = render();
+    const all = page.textContent!.replace(/\s+/g, ' ');
+
+    expect(all).toContain('Fundamentals of the holdings');
+    expect(all).toContain('P/E22 · 5y avg 19');
+    expect(all).toContain('Fairly valued.');
+    expect(all).toContain('Small and mid-sized funds first');
+    expect(all).toContain('Small · $200M');
+    expect(page.querySelectorAll('app-scale-badge .badge.highlight')).toHaveLength(1);
+  });
+
   it('does not call a provider when opened with nothing saved, and says how to write one', () => {
     getAnalyses.mockReturnValue(of(state()));
     const page = render();

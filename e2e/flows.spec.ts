@@ -206,6 +206,44 @@ test.describe('flows', () => {
     expect(errors.filter((error) => !error.includes('401'))).toEqual([]);
   });
 
+  test('forgot password: the link is asked for, and the emailed link sets a new password', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const sent: unknown[] = [];
+    await stubBackends(page, [
+      { url: /\/api\/v1\/auth\/forgot-password$/, method: 'POST', status: 202, body: null },
+      { url: /\/api\/v1\/auth\/reset-password$/, method: 'POST', status: 204, body: null },
+    ], { signedIn: false });
+    await page.route(/\/api\/v1\/auth\/(forgot|reset)-password$/, (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fallback();
+    });
+    await page.goto('/login');
+    await page.getByRole('link', { name: 'Forgot password?' }).click();
+    await expect(page).toHaveURL(/\/forgot-password$/);
+
+    await page.getByLabel('Email').fill('asha@example.com');
+    await page.getByRole('button', { name: 'Send the link' }).click();
+    await expect(page.getByRole('status')).toContainText('If an account uses that email');
+
+    await page.goto('/reset-password?token=abc123');
+    await page.getByLabel('New password', { exact: true }).fill('Moonrise2027');
+    await page.getByLabel('Confirm new password').fill('Moonrise2027');
+    await page.getByRole('button', { name: 'Change password' }).click();
+    await expect(page.getByRole('status')).toContainText('Your password was changed');
+    expect(sent).toEqual([{ email: 'asha@example.com' }, { token: 'abc123', newPassword: 'Moonrise2027' }]);
+    expect(errors).toEqual([]);
+  });
+
+  test('confirming a new email from the emailed link', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [
+      { url: /\/api\/v1\/auth\/confirm-email$/, method: 'POST', body: { email: 'new@example.com' } },
+    ], { signedIn: false });
+    await page.goto('/confirm-email?token=abc123');
+    await expect(page.getByRole('status')).toContainText('new@example.com');
+    expect(errors).toEqual([]);
+  });
+
   test('registering: required answers are checked, then the account is created', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const sent: unknown[] = [];

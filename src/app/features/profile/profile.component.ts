@@ -8,6 +8,7 @@ import { Account, CountryOption, ProfileUpdate, RegistrationOptions } from '../.
 import { ProfileService } from '../../core/auth/profile.service';
 import { RegistrationService } from '../../core/auth/registration.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { ProfileEmailComponent } from './profile-email.component';
 import { ProfileSecurityComponent } from './profile-security.component';
 import { ProfileSignInsComponent } from './profile-sign-ins.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
@@ -20,7 +21,7 @@ import { numberLocale } from '../../core/preferences/display-format';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [AppDatePipe, ProfileSecurityComponent, ProfileSignInsComponent, ReactiveFormsModule, ShellComponent],
+  imports: [AppDatePipe, ProfileEmailComponent, ProfileSecurityComponent, ProfileSignInsComponent, ReactiveFormsModule, ShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',

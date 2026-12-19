@@ -12,6 +12,8 @@ import { toAnalysisAge } from '../../sectors/analysis-age';
 import { DonutChartComponent } from '../../sectors/donut-chart.component';
 import { returnBars, revenueShares, verdictGauges } from './stock-charts';
 import { AddToWatchlistComponent } from '../../../shared/components/add-to-watchlist/add-to-watchlist.component';
+import { FundamentalsCardComponent } from '../../../shared/components/fundamentals-card/fundamentals-card.component';
+import { ScaleBadgeComponent } from '../../../shared/components/scale-badge/scale-badge.component';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { PreferencesService } from '../../../core/preferences/preferences.service';
 
@@ -30,7 +32,7 @@ interface Action {
 @Component({
   selector: 'app-stock-analysis',
   standalone: true,
-  imports: [AddToWatchlistComponent, AppDatePipe, AiProgressComponent, DonutChartComponent],
+  imports: [AddToWatchlistComponent, FundamentalsCardComponent, ScaleBadgeComponent, AppDatePipe, AiProgressComponent, DonutChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-analysis.component.html',
   styleUrl: './stock-analysis.component.scss',

@@ -15,6 +15,8 @@ import { toAnalysisAge } from '../sectors/analysis-age';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { EtfResearchLinksComponent } from './etf-research-links.component';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
+import { FundamentalsCardComponent } from '../../shared/components/fundamentals-card/fundamentals-card.component';
+import { ScaleBadgeComponent } from '../../shared/components/scale-badge/scale-badge.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { PreferencesService } from '../../core/preferences/preferences.service';
 
@@ -33,7 +35,7 @@ interface Action {
 @Component({
   selector: 'app-etf-analysis',
   standalone: true,
-  imports: [AddToWatchlistComponent, StockTableComponent, AppDatePipe, SectorAudioComponent, AiProgressComponent, EtfResearchLinksComponent],
+  imports: [AddToWatchlistComponent, FundamentalsCardComponent, ScaleBadgeComponent, StockTableComponent, AppDatePipe, SectorAudioComponent, AiProgressComponent, EtfResearchLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf-analysis.component.html',
 })

@@ -22,6 +22,7 @@
       <label for="password">Password</label>
       <input #password id="password" name="password" type="password" placeholder="••••••••"
         autocomplete="current-password" [attr.aria-invalid]="error() ? 'true' : null">
+      <p class="forgot"><a routerLink="/forgot-password">Forgot password?</a></p>
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
       <button class="primary-button sign-in" type="submit" [disabled]="isSigningIn()">
         {{ isSigningIn() ? 'Signing in…' : 'Sign in' }}</button>

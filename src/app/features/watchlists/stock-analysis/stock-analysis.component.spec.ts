@@ -63,6 +63,44 @@ describe('StockAnalysisComponent', () => {
     expect(text(page)).toContain('Estimates only.');
   });
 
+  it('shows the fundamentals and marks the size of each peer, small and mid-sized ones highlighted', () => {
+    getAnalyses.mockReturnValue(of(state({
+      analyses: [{
+        provider: 'GEMINI', model: 'm', generatedAt: '2026-12-01T10:00:00Z',
+        content: {
+          ...content,
+          fundamentals: {
+            asOf: 'FY2025', assessment: 'Profitable and cash rich.',
+            groups: [{ name: 'Profitability', rating: 'STRONG', metrics: [{ label: 'ROE', value: '150%', note: 'peers 20%' }] }],
+          },
+          peers: [
+            { name: 'Small Co', symbol: 'SMC', scale: 'SMALL', marketCap: '$1.2B', comparison: 'Faster growth.' },
+            { name: 'Big Co', symbol: 'BIG', scale: 'LARGE', marketCap: '$300B', comparison: null },
+            { name: 'Old Peer', symbol: null, comparison: null },
+          ],
+        },
+      }],
+    })));
+    const page = render();
+
+    expect(text(page)).toContain('Fundamentals: the numbers');
+    expect(text(page)).toContain('Profitability');
+    expect(text(page)).toContain('ROE150% · peers 20%');
+    expect(text(page)).toContain('Small and mid-sized companies first');
+    expect(text(page)).toContain('Small · $1.2B');
+    expect(text(page)).toContain('Large · $300B');
+    expect(page.querySelectorAll('app-scale-badge .badge.highlight')).toHaveLength(1);
+    expect(page.querySelectorAll('app-scale-badge .badge')).toHaveLength(2);
+  });
+
+  it('shows an analysis saved before fundamentals existed without that section', () => {
+    getAnalyses.mockReturnValue(of(state({ analyses: [{ provider: 'GEMINI', model: 'm', generatedAt: '2026-12-01T10:00:00Z', content }] })));
+    const page = render();
+
+    expect(text(page)).not.toContain('Fundamentals: the numbers');
+    expect(text(page)).toContain('Apple sells iPhones and services.');
+  });
+
   it('asks Gemini (then Groq) once when nothing is saved, and shows progress', () => {
     getAnalyses.mockReturnValue(of(state()));
     const sent$ = new Subject<StockAnalyses>();
