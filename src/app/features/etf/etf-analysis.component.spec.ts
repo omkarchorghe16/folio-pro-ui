@@ -140,25 +140,19 @@ describe('EtfAnalysisComponent', () => {
     expect(page.querySelector('[role="alert"]')!.textContent).toContain('Gemini reached its free limit');
   });
 
-  it('asks for an analysis by itself only when told to and nothing is saved', () => {
+  it('never asks for an analysis by itself when nothing is saved: it waits for the Analyse button', () => {
     getAnalyses.mockReset().mockReturnValue(of(state()));
     requestAnalysis.mockReset();
-    render();
-    expect(requestAnalysis).not.toHaveBeenCalled();
-
-    TestBed.resetTestingModule();
     requestAnalysis.mockReturnValue(of(state({ failures: [{ provider: 'GEMINI', message: 'Busy' }] })));
-    TestBed.configureTestingModule({
-      imports: [EtfAnalysisComponent],
-      providers: [provideRouter([]), { provide: EtfAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
-    });
-    const popup = TestBed.createComponent(EtfAnalysisComponent);
-    popup.componentRef.setInput('market', 'US');
-    popup.componentRef.setInput('symbol', 'SPY');
-    popup.componentRef.setInput('autoAnalyse', true);
-    popup.detectChanges();
+    const page = render();
 
-    expect(requestAnalysis).toHaveBeenCalledExactlyOnceWith(
-      { market: 'US', symbol: 'SPY', name: null, types: [] }, 'AUTO');
+    expect(requestAnalysis).not.toHaveBeenCalled();
+    expect(page.textContent).toContain('No Gemini analysis is saved for this ETF');
+    const button = [...page.querySelectorAll<HTMLButtonElement>('.detail-actions .primary')]
+      .find((candidate) => candidate.textContent!.includes('Analyse with'))!;
+    button.click();
+    fixture.detectChanges();
+
+    expect(requestAnalysis).toHaveBeenCalledTimes(1);
   });
 });

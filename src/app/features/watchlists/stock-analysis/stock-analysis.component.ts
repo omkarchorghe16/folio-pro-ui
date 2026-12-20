@@ -21,14 +21,13 @@ import { PreferencesService } from '../../../core/preferences/preferences.servic
 interface Action {
   call: Observable<StockAnalyses>;
   fallback: string;
-  /** Opening the popup: when nothing is saved, Gemini (then Groq) is asked once. */
-  opening?: boolean;
 }
 
 /**
  * The AI analysis of one watchlist stock, in the popup of the Company description column's AI button. A saved
- * analysis is read from the database and shown without calling a provider; only when none is saved is Gemini asked
- * (Groq if Gemini fails), and the answer is saved for next time. Fetch new runs the prompt again on purpose.
+ * analysis is read from the database and shown without calling a provider. When none is saved nothing is asked for: the
+ * person presses Analyse with Gemini or Groq (each call uses free quota), and the answer is saved for next time.
+ * Fetch new runs the prompt again on purpose.
  */
 @Component({
   selector: 'app-stock-analysis',
@@ -81,19 +80,16 @@ export class StockAnalysisComponent {
         this.picked.set(null);
       }),
       map((subject): Action => ({
-        call: this.service.getAnalyses(subject), fallback: 'The analysis could not be loaded.', opening: true,
+        call: this.service.getAnalyses(subject), fallback: 'The analysis could not be loaded.',
       })),
     );
     merge(opened$, this.actions$).pipe(
       tap(() => this.error.set('')),
-      switchMap(({ call, fallback, opening }) => call.pipe(
+      switchMap(({ call, fallback }) => call.pipe(
         switchMap((state) => this.follow(state)),
         tap((state) => {
           this.requesting.set(false);
           this.state.set(state);
-          if (opening && isEmpty(state)) {
-            this.request(this.preferences.analysisChoice());
-          }
         }),
         catchError((failure: unknown) => {
           this.requesting.set(false);
@@ -147,8 +143,3 @@ export class StockAnalysisComponent {
   }
 }
 
-/** Nothing saved, nothing being written, no earlier failure to show, and a provider that can be asked. */
-function isEmpty(state: StockAnalyses): boolean {
-  return !state.analyses.length && !state.pending.length && !state.failures.length
-    && state.providers.some((provider) => provider.configured);
-}

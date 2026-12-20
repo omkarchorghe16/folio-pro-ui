@@ -73,14 +73,16 @@ server {
     # /api-docs/market-feed.html and /api-docs/accounts.html, which load the Swagger UI files that folio-portfolio-api serves
     # (/swagger-ui/...) and read the document from here. The services themselves keep the default /v3/api-docs.
     location ^~ /market-feed-docs/v3/api-docs {
-        rewrite ^/market-feed-docs/(.*)$ /$1 break;
+        # `set` must come before `rewrite ... break`: break ends the rewrite phase, so a `set` after it never runs and the
+        # variable is empty ("invalid URL prefix", a 500).
         set $market_feed "${MARKET_FEED_URL}";
+        rewrite ^/market-feed-docs/(.*)$ /$1 break;
         proxy_pass $market_feed;
     }
 
     location ^~ /accounts-docs/v3/api-docs {
-        rewrite ^/accounts-docs/(.*)$ /$1 break;
         set $accounts_api "${ACCOUNTS_API_URL}";
+        rewrite ^/accounts-docs/(.*)$ /$1 break;
         proxy_pass $accounts_api;
     }
 

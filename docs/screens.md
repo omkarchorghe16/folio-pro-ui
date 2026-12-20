@@ -7,7 +7,7 @@
 | `/dashboard` | Dashboard: summary cards and Portfolio allocation; every dollar and rupee amount is shown in whole units (no cents or paise), percentages keep their decimals | live: folio-portfolio-api (monthly entries) |
 | `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/stocks` | **Stock screener**: market (US or India), drop-down filters (sector, industry, market cap, P/E, ROE, debt ratio, dividend yield, revenue growth, net profit margin) and a search box; Gemini or Groq lists the stocks that fit | live: saved and new AI lists from folio-market-feed-svc (`/api/screener`); sectors and industries from the sector catalog |
-| `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new Gemini and Groq analysis; with nothing saved, the analysis starts at once |
+| `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new Gemini and Groq analysis; with nothing saved, it waits for the **Analyse with Gemini / Groq** button |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved Gemini and Groq analyses from folio-market-feed-svc |
 | `/mutual-funds` | **Mutual Funds** (India): every fund Groww lists by type and category, top funds and fund houses, each fund's details, and AI analysis of a category or a fund | live: folio-market-feed-svc's own tables `mf_*` (synced from Groww's internal API; `/api/mutual-funds`) + favorites and order in folio-portfolio-api (`mutual_fund_*`, V23) |
 | `/etfs/us`, `/etfs/india` | **ETFs**: US and India ETFs grouped by type, with AI analysis of a type or a single ETF (Gemini or Groq, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved Gemini and Groq analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
@@ -30,7 +30,7 @@ The search box in the top bar matches a ticker or company name against the US (N
 left out. Pick with the mouse, or the arrow keys and Enter. The page shows the price, today's and the 52-week range, the
 figures saved for the stock, the watchlists that hold it, research links and the AI analysis. The analysis is the one of
 the watchlists' **AI** button (table `stock_ai_analyses`): a saved one is shown without calling any AI; only when none is
-saved is Gemini asked (Groq if Gemini fails). Its prompt is the **Stock** prompt on the Admin page. A ticker that no list,
+saved, nothing is asked: the person presses **Analyse with Gemini** or **Groq** (an ETF's analysis works the same way). Its prompt is the **Stock** prompt on the Admin page. A ticker that no list,
 watchlist or provider knows is not analysed.
 
 ## Adding a stock from an AI analysis
@@ -266,7 +266,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   `/api/stocks/{us|india}/analysis` on folio-market-feed-svc). The ticker, company name, country (from the market), sector
   and industry go to the editable prompt `research/prompts/stock-analysis-prompt.txt`. A saved analysis is read from table
   `stock_ai_analyses` (one row per market, ticker and provider) and shown with its **Last updated** date without calling
-  any AI; only when nothing is saved is Gemini asked (Groq if Gemini fails), and the answer is saved for next time.
+  any AI; when nothing is saved nothing is asked until the person presses **Analyse with Gemini** or **Groq**, and the answer is saved for next time.
   **↻ Fetch new** runs the prompt again on purpose; the Gemini / Groq buttons switch between the saved analyses.
   The analysis has a **Fundamentals: the numbers** section (`FundamentalsCardComponent`: groups such as Growth, Profitability, Balance sheet, Cash flow and Valuation, each with a Strong, Average or Weak chip and its figures against peers) and a **Peers** list that puts small and mid-sized companies first (a Large, Mid or Small badge and the market cap on each). An analysis saved before these were added shows neither section until **↻ Fetch new**. The ETF analysis (ETFs page and the popup on an ETF row) has the same two: **Fundamentals of the holdings** and **Similar ETFs** with a size badge and the fund's assets.
 - **52-week range** (Technical group in **Edit columns**, US and India, stocks and ETFs) is one line instead of two

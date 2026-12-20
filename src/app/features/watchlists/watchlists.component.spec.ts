@@ -293,7 +293,7 @@ describe('WatchlistsComponent', () => {
       expect(document.querySelector('[aria-labelledby="stock-ai-title"]')).toBeNull();
     });
 
-    it('opens the ETF analysis for an ETF and asks for one when none is saved', () => {
+    it('opens the ETF analysis for an ETF and waits for the Analyse button when none is saved', () => {
       getEtfAnalyses.mockReset().mockReturnValue(of({
         market: 'US', symbol: 'SPY', analyses: [], pending: [], failures: [],
         providers: [{ provider: 'GEMINI', configured: true }],
@@ -311,8 +311,7 @@ describe('WatchlistsComponent', () => {
       const dialog = root.querySelector('[aria-labelledby="watchlist-etf-ai-title"]')!;
       expect(dialog.textContent).toContain('SPY · United States · ETF AI analysis');
       expect(getEtfAnalyses.mock.calls[0][0]).toMatchObject({ market: 'US', symbol: 'SPY', name: 'SPDR S&P 500 ETF' });
-      expect(requestEtfAnalysis).toHaveBeenCalledExactlyOnceWith(
-        { market: 'US', symbol: 'SPY', name: 'SPDR S&P 500 ETF', types: [] }, 'AUTO');
+      expect(requestEtfAnalysis).not.toHaveBeenCalled();
 
       dialog.querySelector<HTMLButtonElement>('button[aria-label="Close AI analysis"]')!.click();
       page.detectChanges();

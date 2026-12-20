@@ -102,15 +102,19 @@ describe('StockAnalysisComponent', () => {
     expect(text(page)).toContain('Apple sells iPhones and services.');
   });
 
-  it('asks Gemini (then Groq) once when nothing is saved, and shows progress', () => {
+  it('does not ask a provider when nothing is saved; the Analyse button does, and progress shows', () => {
     getAnalyses.mockReturnValue(of(state()));
     const sent$ = new Subject<StockAnalyses>();
     requestAnalysis.mockReturnValue(sent$);
     watchPending.mockReturnValue(new Subject<StockAnalyses>());
     const page = render();
 
+    expect(requestAnalysis).not.toHaveBeenCalled();
+    expect(text(page)).toContain('Not analysed yet');
+
+    page.querySelector<HTMLButtonElement>('.detail-actions .primary')!.click();
+    fixture.detectChanges();
     expect(requestAnalysis).toHaveBeenCalledTimes(1);
-    expect(requestAnalysis).toHaveBeenCalledWith(subject, 'AUTO');
     expect(text(page)).toContain('Asking Gemini to write the analysis');
 
     sent$.next(state({ pending: ['GEMINI'] }));

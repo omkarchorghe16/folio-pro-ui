@@ -203,7 +203,7 @@ the scrape list. A backend feature that needs a panel changes it in this reposit
 - A stock or ETF ticker written by an AI gets `<app-add-to-watchlist [market] [symbol] [name]>` beside it (stock tables:
   pass `market` to `app-stock-table`). Pages that show watchlist contents listen to `WatchlistAdditionsService`. No + on
   crypto coins.
-- On ETF rows the AI button opens `EtfAnalysisComponent` with `autoAnalyse` in a popup, so it reads and saves the same
+- On ETF rows the AI button opens `EtfAnalysisComponent` in a popup (it never calls a provider by itself: the person presses Analyse), so it reads and saves the same
   `etf_fund_analyses` rows as the ETFs page; do not give the watchlists their own ETF analysis store. ETFs are listed
   after the stocks on both watchlists.
 - On stock rows the Company description column's AI button opens `StockAnalysisComponent` in a popup

@@ -75,7 +75,7 @@
       }
       @if (listing.isEtf && !isUnknown()) {
         <h2 class="section-title">AI analysis</h2>
-        <app-etf-analysis [market]="listing.market" [symbol]="listing.symbol" [name]="stock.name" [autoAnalyse]="true" />
+        <app-etf-analysis [market]="listing.market" [symbol]="listing.symbol" [name]="stock.name" />
       } @else if (subject(); as subject) {
         <h2 class="section-title">AI analysis</h2>
         <app-stock-analysis [subject]="subject" />
