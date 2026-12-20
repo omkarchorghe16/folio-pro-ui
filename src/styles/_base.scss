@@ -1,9 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
+/* Inter is self-hosted (@fontsource-variable/inter, added to the styles in angular.json): no request to Google, works offline. */
 :root{color-scheme:dark;--bg:var(--c-202023);--panel:var(--c-1e1e20);--panel-raised:var(--c-26262a);--primary:var(--c-4b8cff);--accent:var(--c-f2ca63);--positive:var(--c-35be84);--negative:var(--c-eb707b);--text:var(--c-dedee6);--muted:var(--c-92929d);--border:var(--c-38383e);--shadow:0 10px 30px var(--c-0003)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;min-height:100vh;font-family:Inter,Arial,sans-serif;background:var(--c-202023);color:var(--text)}
+body{margin:0;min-height:100vh;font-family:'Inter Variable',Inter,Arial,sans-serif;background:var(--c-202023);color:var(--text)}
 a{color:inherit;text-decoration:none}
 button,input,select{font:inherit}
 button{cursor:pointer}

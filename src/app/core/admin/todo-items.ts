@@ -1,0 +1,138 @@
+/**
+ * The pending work shown under the architecture diagram (Admin > Architecture). It mirrors two files, so a change to either
+ * is made in both, in the same commit: the web app's `docs/long-term-todo.md`, and the iOS app's `docs/roadmap.md` in
+ * folio-pro-ios (its "Pending", "Next" and "Known gaps" lists). The iOS app is not started from here.
+ */
+export interface TodoItem {
+  item: string;
+  detail: string;
+}
+
+export interface TodoGroup {
+  title: string;
+  items: TodoItem[];
+}
+
+/** Pending work on this web app, as of 2026-12-20 (`docs/long-term-todo.md`). */
+export const WEB_TODO: TodoGroup[] = [
+  {
+    title: 'Planned features (decided, to build later)',
+    items: [
+      { item: 'Technical analysis', detail: 'Indicators on the stock page and in the AI analysis: moving averages, RSI, MACD, support and resistance, volume trend. Today there is only a Trend and a 52-week range column. The product copy (docs/brand-and-content.md) does not claim it until it exists. Needs price history from the market feed service.' },
+      { item: 'Default watchlist', detail: 'A Settings choice of which watchlist (US or India, and which list) opens first. Not shown on the Settings page until built.' },
+      { item: 'Notifications', detail: 'Price alerts, a daily portfolio summary and an evening market digest, with switches on the Settings page. Needs a real alert system and an email or push service first; today nothing sends them, so no switches are shown.' },
+      { item: 'Two-factor sign-in', detail: 'A second step at sign in (authenticator app or one-time code). A project of its own in folio-accounts-api and the sign in page. Biggest security addition.' },
+      { item: 'Email check at registration', detail: 'Confirm that a new account owns its address, with the same emailed links as the password reset. folio-accounts-api has the link machinery (V11); the registration flow does not use it yet.' },
+      { item: 'Email on a new sign-in; limit sessions per account', detail: 'A safety net for stolen passwords. (A notice already goes out after a password reset and after an email change.) folio-accounts-api.' },
+      { item: 'iOS app architecture diagram', detail: 'A separate diagram of the iOS app\'s flow (its sign in, tokens, calls and anonymous mode), next to the web one, linked from the Admin page. The iOS flow differs from the web app\'s (ALLOW_ANONYMOUS is kept for it). Not started on purpose; do it when the iOS app work begins (roadmap in the folio-pro-ios repository). Also add it to public/architecture/ and the "Architecture diagram and API coverage" rule.' },
+      { item: 'Disable an admin', detail: 'Switch an admin off without deleting the account. folio-accounts-api and the Admin accounts page.' },
+    ],
+  },
+  {
+    title: 'Decided, not yet visible',
+    items: [
+      { item: 'Delete my account', detail: 'The backend is done and soft (DELETE /api/v1/accounts/me marks the account DELETED, ends every sign in, keeps the data). There is no screen for it on purpose; add one only when asked.' },
+    ],
+  },
+  {
+    title: 'Needs the owner (content and decisions)',
+    items: [
+      { item: 'Company details and app store links', detail: 'Fill in Admin > Website details (legal name, phone, email, address, Android and iOS links). Until then the About page shows no contact card and no QR codes.' },
+      { item: 'Real screenshots', detail: 'Replace the illustration on the sign in page with a real analysis screenshot once there is a good example (docs/brand-and-content.md, "Images and assets").' },
+      { item: 'Real email sending', detail: 'Forgot password and email change work, but until MAIL_MODE=smtp and the SPRING_MAIL_* values are set on folio-accounts-api, the emails (links included) are only written to its log. Choose a mail provider, set them, and check that a reset email arrives. The admin invitation email (Add an admin) needs the same setup. folio-accounts-api/docs/setup.md, "Sending real emails".' },
+      { item: 'Mail provider choice', detail: 'SMTP is only the protocol; the provider is what may cost money. Gmail with an app password is free (about 500 emails a day, needs 2-step verification) and quickest for a first setup. Brevo has a free tier (about 300 a day); Amazon SES is about $0.10 per 1,000 emails and fits if the app moves to AWS. Limits change, so check each provider\'s pricing page. Settings: MAIL_MODE=smtp, SPRING_MAIL_HOST, SPRING_MAIL_PORT (587), SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD (keep in .env or a Kubernetes secret). Also set a From address the provider allows and APP_PUBLIC_URL to an address people can open (the links in emails start with it). A sending domain (about $10 to $15 a year) keeps mail out of spam.' },
+      { item: 'Admin account details', detail: 'Account 1 still has placeholder personal details; edit them on the Profile page.' },
+      { item: 'Legal text review', detail: 'The Disclaimer, Privacy policy and Terms are starter text in core/site/site-info.ts. Have them reviewed before a public launch.' },
+    ],
+  },
+  {
+    title: 'Platform and security',
+    items: [
+      { item: 'Anonymous calls', detail: 'folio-portfolio-api still answers a call with no token as the admin (ALLOW_ANONYMOUS=true, kept for the iOS app). Set it to false when the iOS app signs in.' },
+      { item: 'Token check in folio-market-feed-svc', detail: 'It checks an admin token only when a sector or an industry is added. It holds no personal data, but its other admin endpoints (the admin actions, the AI prompts) should be admin-only too before it is public.' },
+      { item: 'Production environment', detail: 'The dev environment is Docker Desktop Kubernetes on one Mac. No always-on cluster, shared database or domain yet.' },
+      { item: 'Retention', detail: 'Purge old login_activity lines and ended sessions; keep the sign-in limiter across restarts; trust X-Forwarded-For only from the proxy.' },
+    ],
+  },
+  {
+    title: 'Quality',
+    items: [
+      { item: 'Light theme on real data', detail: 'The light theme was checked on empty and sample screens. Look at the stock page, sector analysis, IPO, Mutual Funds and a watchlist with rows, and tune any color in styles/_theme.scss. The sector chart palette is fixed for both themes.' },
+      { item: 'Unit tests', detail: 'Every dialog has a spec now. Some dashboard parts and the page components of the watchlists still have little. Coverage is about 78% of statements (the gate is in angular.json).' },
+      { item: 'watchlists.component.ts', detail: 'About 750 lines. The rules without state are out (see the architecture decision log); what is left is the page state and its HTTP callbacks (market data loading, favorites, saving). Split further only when one of those changes.' },
+      { item: 'Dashboard decimals', detail: 'Money on the Dashboard is whole dollars and rupees by design; a per-share price under a dollar or a rupee would lose its meaning. Revisit if penny stocks matter.' },
+    ],
+  },
+  {
+    title: 'Improvement programme',
+    items: [
+      { item: 'Design tokens', detail: 'Replace the 135 hex-named variables (--c-202023) in src/styles/_theme.scss by semantic names (--color-surface, --color-text-muted, --color-positive, --color-negative, --color-accent), keep the old names as aliases while pages move, then remove them. Use var(--...) for the 168 raw hex colours that are not on purpose (charts, QR code, print stay).' },
+      { item: 'Type, spacing, radius and breakpoint scale', detail: 'One scale: about 6 font sizes (today 54), 5 spacing steps (4, 8, 12, 16, 24), 3 radii (today 8) and 3 breakpoints (today 11). A stylelint rule rejects raw hex colours and off-scale values so it stays that way.' },
+      { item: 'Shared components', detail: 'app-card, app-dialog (the four <dialog> users share one), app-badge, app-data-table, app-empty-state, app-error-banner. Pages move to them one by one.' },
+      { item: 'Positive and negative colours and numbers', detail: 'One rule for gain and loss colour, the sign and the number format on every screen; check contrast of both themes on screens with real data.' },
+      { item: 'Design guide page', detail: 'Admin-only /admin/design showing every token and shared component, so a new page can be checked against it.' },
+      { item: 'ESLint, Prettier, stylelint', detail: '@angular-eslint with the template accessibility rules, Prettier and stylelint, run in CI before the build.' },
+      { item: 'axe accessibility checks', detail: '@axe-core/playwright on every screen in npm run e2e.' },
+      { item: 'HTTP error interceptor and data access', detail: 'One interceptor for consistent messages (with the X-Request-ID shown to the person), retry with back-off for GET only, a timeout, and de-duplication plus short caching of stable reads (feature flags, preferences, symbol and sector lists).' },
+      { item: 'OnPush and control flow everywhere', detail: 'The 14 components that are not OnPush and the 20 *ngFor that are left; move remaining Subjects to signals and httpResource where it fits.' },
+      { item: 'Splitting big components', detail: 'watchlists.component.ts (about 750 lines) and the large dashboard dialogs; @defer for heavy parts below the fold, route preloading for the next page, NgOptimizedImage for the four images.' },
+      { item: 'Lighthouse CI and coverage', detail: 'Lighthouse CI with budgets (LCP under 2.5 s, INP under 200 ms, CLS under 0.1) and a coverage gate raised towards what is reached (78% statements).' },
+      { item: 'Flyway baseline for folio-market-feed-svc', detail: 'It uses ddl-auto: update and no Flyway, so the schema can drift. Write a baseline migration from the live schema, then set validate. Needs a backup first.' },
+      { item: 'Caffeine caching (all three APIs)', detail: '@Cacheable with an expiry for read-heavy, rarely changing data: feature flags, symbol and ETF catalogs, saved analyses. Evict when the data is written.' },
+      { item: 'One error contract', detail: 'RFC 9457 ProblemDetail in all three APIs (only folio-market-feed-svc has it); the web app already reads detail.' },
+      { item: 'Resilience4j on provider calls', detail: 'Timeout, retry with jitter, circuit breaker and bulkhead on Finnhub, FMP, Tapetide, Upstox, Gemini and Groq, replacing the pause code each provider has by hand.' },
+      { item: 'Rate limiting', detail: 'Bucket4j on the expensive and public endpoints (the AI calls first), per user and per IP; today only sign-in is limited.' },
+      { item: 'Testcontainers', detail: 'Postgres Testcontainers tests next to the H2 ones, so migrations and queries run on the real engine; SpotBugs and ArchUnit after that.' },
+      { item: 'Pagination (explained, to decide)', detail: 'No list endpoint is paged (two Pageable uses, both in accounts). Add page, size (maximum 200) and sort to the list endpoints that can grow: login activity, sign-ins, favorites per list, portfolio entries, research sectors and saved analyses. Small fixed lists (feature flags, columns, watchlist names) stay unpaged. It changes the response shape, so the web app and the iOS app move together, behind a new /api/v2 path or a page parameter that is optional at first. Not started until the owner decides when.' },
+      { item: 'Virtual threads and the connection pool (explained, to decide)', detail: 'Java 21 can run each request on a virtual thread (spring.threads.virtual.enabled=true), which helps folio-market-feed-svc most because it waits on slow providers. Do it with a tuned Hikari pool (a pool of 10 serves many virtual threads; watch hikaricp_connections_pending), and check queries with EXPLAIN and add indexes for the slow ones. Not started: it needs the SLO dashboard to show before and after.' },
+      { item: 'nginx compression (explained)', detail: 'Today nginx sends no gzip or brotli, so JavaScript travels at its raw size (475 kB initial instead of about 125 kB). Enable gzip on with gzip_types for JS, CSS, JSON and SVG, gzip_min_length 1024 and gzip_vary on; brotli needs a module the stock image lacks, so gzip first. Pre-compressed .gz files (gzip_static on) avoid the CPU cost: the build can write them. API JSON is compressed too, which also helps the slow market data lists.' },
+      { item: 'nginx security headers (explained)', detail: 'Add to the server block: Content-Security-Policy (default-src \'self\'; style-src \'self\' \'unsafe-inline\' for the component styles; connect-src \'self\' and the Grafana origin; frame-src \'self\' because the architecture page is embedded; now that the font is self-hosted no Google origin is needed), X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin, Permissions-Policy with the browser features off, X-Frame-Options: SAMEORIGIN and, once there is https, Strict-Transport-Security. Roll out the CSP as Content-Security-Policy-Report-Only first and read the reports before enforcing. Test with e2e on every screen.' },
+      { item: 'nginx caching and conditional requests (explained)', detail: 'Hashed assets already have immutable. Still to do: index.html and /architecture/ stay no-cache with an ETag; stable API reads (symbol lists, sector lists) get a short Cache-Control: private, max-age=60 from the backend plus an ETag (Spring ShallowEtagHeaderFilter) so a repeat visit costs a 304. Never cache anything that carries a token in a shared cache: keep private.' },
+      { item: 'SLO alerts', detail: 'Alertmanager with burn-rate alerts (1 hour above 14, 6 hours above 6), sent to a channel the owner picks (mail or Slack). Needs the alert destination decided.' },
+      { item: 'Business metrics', detail: 'Counters and gauges the code does not record today: AI analyses by provider and outcome and their duration, the Gemini to Groq fallback count, provider pauses, the age of each scheduled job\'s last success, queue depth. They fill the "not measured yet" rows on Admin > Metrics.' },
+      { item: 'Tracing', detail: 'Micrometer Tracing with OpenTelemetry, the X-Request-ID as the trace id, shown in Grafana next to the logs.' },
+      { item: 'Web vitals', detail: 'Real-user Core Web Vitals sent to a small endpoint and shown on the SLO dashboard (needs a place to store them).' },
+      { item: 'Longer term', detail: 'Service worker (offline shell), i18n (two entries exist in angular.json), a staging environment, and an SLA only when a hosted production environment exists.' },
+    ],
+  },
+];
+
+/** Pending work on the iOS app, as of 2026-12-20 (folio-pro-ios `docs/roadmap.md`). */
+export const IOS_TODO: TodoGroup[] = [
+  {
+    title: 'Pending since the web app moved on (accounts)',
+    items: [
+      { item: 'Sign in and registration', detail: 'Against folio-accounts-api: tokens in the Keychain, renewed before the 15 minute expiry (one renewal at a time, a refresh token works once), a Bearer token on every call, the user id from the account id, and a 401 sends the person to Sign in. Then set ALLOW_ANONYMOUS=false in folio-portfolio-api.' },
+      { item: 'Per user data', detail: 'A new account starts empty: every screen needs an empty state, and the demo data and offline cache must be kept per account.' },
+      { item: 'Profile', detail: 'Show and edit the account, change password, list and end other sign-ins, recent activity.' },
+      { item: 'Page switches', detail: 'Hide the tabs and screens the admin switched off; a role-based version is being built on the web.' },
+      { item: 'Save to a watchlist', detail: 'Match the web popup: a find box and checkboxes, so a stock can go to several lists at once.' },
+      { item: 'Stock screener', detail: 'AI filters (sector, industry, size, P/E, ROE and so on) with results that can be saved: not in the app.' },
+      { item: 'Admin on the phone', detail: 'Decide what, if any, of the split web Admin page belongs on the phone; the Admin tab must show only for an admin account.' },
+      { item: 'Sign out', detail: 'End the refresh token on the server.' },
+    ],
+  },
+  {
+    title: 'Next, in this order',
+    items: [
+      { item: 'Accessibility checks', detail: 'Finish them: VoiceOver by hand, large text on the stock page, analyses and sheets, and the contrast, clipping and text scaling findings of Apple\'s audit.' },
+      { item: 'Offline wait', detail: 'Shorten the wait before saved data is shown when the backend cannot be reached (up to 30 seconds today).' },
+      { item: 'Another known gap', detail: 'Close one of the gaps listed below.' },
+    ],
+  },
+  {
+    title: 'Known gaps and ideas',
+    items: [
+      { item: 'Watchlist columns and order', detail: 'Column preferences are not used (the phone list has no columns); reordering stocks inside a list does not exist because the backend has no order for it.' },
+      { item: 'Portfolio, web only', detail: 'Suggesting the sector of a new holding.' },
+      { item: 'Real data on the simulator', detail: 'Never looked at the screens with the owner\'s real data (only demo data and read-only decode checks).' },
+      { item: 'Phone install', detail: 'Needs a newer Xcode for iOS 26, Developer Mode and a free Apple ID.' },
+      { item: 'ETFs, web only', detail: 'Adding types and ETFs, notes. CSV import and export are left out on purpose.' },
+      { item: 'Crypto, web only', detail: 'Adding groups and coins, notes.' },
+      { item: 'Mutual Funds, web only', detail: 'Reordering funds inside a category, the fund house filter, top funds, fund houses.' },
+      { item: 'Admin links', detail: 'No links to the log dashboard or Swagger.' },
+      { item: 'Analyses', detail: 'No charts, PDF, reading speed or industry analyses.' },
+      { item: 'Architecture diagram', detail: 'A separate iOS diagram (its sign in, tokens, calls and anonymous mode) is not started.' },
+    ],
+  },
+];

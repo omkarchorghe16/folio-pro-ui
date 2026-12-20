@@ -34,6 +34,10 @@
           <strong>Logs and monitoring</strong>
           <span>The Grafana log dashboard of every app, searches by request ID and terminal commands.</span>
         </a>
+        <a class="card page-link" routerLink="/admin/metrics">
+          <strong>Metrics</strong>
+          <span>The objectives (SLOs) for availability, latency and providers, with links to the live Grafana dashboard.</span>
+        </a>
         <a class="card page-link" routerLink="/admin/access">
           <strong>Page access by role</strong>
           <span>Choose which pages admins and users can open. Applies to everyone of the role.</span>
@@ -87,33 +91,10 @@
         <p>How the web app, the three backends, the database and the providers fit together.</p>
       </div>
       <div class="page-links">
-        <a class="card page-link" [href]="architectureUrl" target="_blank" rel="noopener noreferrer"
-          aria-label="Open the architecture diagram in a new tab">
+        <a class="card page-link" routerLink="/admin/architecture">
           <strong>Architecture diagram</strong>
-          <span>Request flows, token sign in and refresh, databases, scheduled jobs, retries and provider pauses. Opens in a new tab.</span>
+          <span>Request flows, token sign in and refresh, databases, scheduled jobs, retries and provider pauses, with the pending work of the web and iOS apps and the endpoints this app does not call.</span>
         </a>
-      </div>
-    </section>
-
-    <section class="admin-group" aria-labelledby="group-unused-endpoints">
-      <div class="group-heading">
-        <h2 id="group-unused-endpoints">API endpoints this web app does not call</h2>
-        <p>Endpoints of the three backends that no screen uses yet. Decide for each whether to build a screen, keep it for another client, or remove it.</p>
-      </div>
-      <div class="card unused-endpoints" *ngFor="let entry of coverage">
-        <h3>{{ entry.label }}: {{ entry.unused.length }} of {{ entry.endpoints.length }} not called</h3>
-        <table>
-          <caption class="visually-hidden">{{ entry.label }} endpoints with no caller in the web app</caption>
-          <thead><tr><th scope="col">Method</th><th scope="col">Endpoint</th><th scope="col">What it does</th><th scope="col">Why it is not called</th></tr></thead>
-          <tbody>
-            <tr *ngFor="let endpoint of entry.unused">
-              <td>{{ endpoint.method }}</td>
-              <td><code>{{ endpoint.path }}</code></td>
-              <td>{{ endpoint.summary }}</td>
-              <td>{{ endpoint.note }}</td>
-            </tr>
-          </tbody>
-        </table>
       </div>
     </section>
 

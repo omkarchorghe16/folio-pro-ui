@@ -2,7 +2,7 @@
 
 What is not done yet, as of 2026-12-19, grouped by what is needed to start it. Nothing in the first three sections is
 built; when one starts, move it to the docs of the screen or service it becomes (`docs/screens.md`, `docs/code-map.md`)
-and delete it from here. Update this file in the same commit that finishes or adds an item.
+and delete it from here. Update this file in the same commit that finishes or adds an item, and mirror the change in `src/app/core/admin/todo-items.ts`, which shows these lists (and the iOS ones) on Admin > Architecture.
 
 ## Planned features (decided, to build later)
 
@@ -51,3 +51,38 @@ and delete it from here. Update this file in the same commit that finishes or ad
 | Unit tests | Every dialog has a spec now. Some dashboard parts and the page components of the watchlists still have little. Coverage is about 78% of statements (the gate is in `angular.json`). |
 | `watchlists.component.ts` | About 750 lines. The rules without state are out (see the architecture decision log); what is left is the page state and its HTTP callbacks (market data loading, favorites, saving). Split further only when one of those changes. |
 | Dashboard decimals | Money on the Dashboard is whole dollars and rupees by design; a per-share price under a dollar or a rupee would lose its meaning. Revisit if penny stocks matter. |
+
+## Improvement programme (from the 2026-12-20 review, built in this order)
+
+Decided by the owner on 2026-12-20. Done so far: the self-hosted font, the SLO dashboard (`k8s/logging/folio-slo-dashboard.json`) and Admin > Metrics (see `docs/slos.md`). The rest is queued; each row moves to the docs of what it becomes when built.
+
+| Item | What it means |
+|---|---|
+| Design tokens | Replace the 135 hex-named variables (`--c-202023`) in `src/styles/_theme.scss` by semantic names (`--color-surface`, `--color-text-muted`, `--color-positive`, `--color-negative`, `--color-accent`), keep the old names as aliases while pages move, then remove them. Use `var(--...)` for the 168 raw hex colours that are not on purpose (charts, QR code, print stay). |
+| Type, spacing, radius and breakpoint scale | One scale: about 6 font sizes (today 54), 5 spacing steps (4, 8, 12, 16, 24), 3 radii (today 8) and 3 breakpoints (today 11). A stylelint rule rejects raw hex colours and off-scale values so it stays that way. |
+| Shared components | `app-card`, `app-dialog` (the four `<dialog>` users share one), `app-badge`, `app-data-table`, `app-empty-state`, `app-error-banner`. Pages move to them one by one. |
+| Positive and negative colours and numbers | One rule for gain and loss colour, the sign and the number format on every screen; check contrast of both themes on screens with real data. |
+| Design guide page | Admin-only `/admin/design` showing every token and shared component, so a new page can be checked against it. |
+| ESLint, Prettier, stylelint | `@angular-eslint` with the template accessibility rules, Prettier and stylelint, run in CI before the build. |
+| axe accessibility checks | `@axe-core/playwright` on every screen in `npm run e2e`. |
+| HTTP error interceptor and data access | One interceptor for consistent messages (with the `X-Request-ID` shown to the person), retry with back-off for GET only, a timeout, and de-duplication plus short caching of stable reads (feature flags, preferences, symbol and sector lists). |
+| OnPush and control flow everywhere | The 14 components that are not OnPush and the 20 `*ngFor` that are left; move remaining Subjects to signals and `httpResource` where it fits. |
+| Splitting big components | `watchlists.component.ts` (about 750 lines) and the large dashboard dialogs; `@defer` for heavy parts below the fold, route preloading for the next page, `NgOptimizedImage` for the four images. |
+| Lighthouse CI and coverage | Lighthouse CI with budgets (LCP under 2.5 s, INP under 200 ms, CLS under 0.1) and a coverage gate raised towards what is reached (78% statements). |
+| Flyway baseline for folio-market-feed-svc | It uses `ddl-auto: update` and no Flyway, so the schema can drift. Write a baseline migration from the live schema, then set `validate`. Needs a backup first. |
+| Caffeine caching (all three APIs) | `@Cacheable` with an expiry for read-heavy, rarely changing data: feature flags, symbol and ETF catalogs, saved analyses. Evict when the data is written. |
+| One error contract | RFC 9457 `ProblemDetail` in all three APIs (only folio-market-feed-svc has it); the web app already reads `detail`. |
+| Resilience4j on provider calls | Timeout, retry with jitter, circuit breaker and bulkhead on Finnhub, FMP, Tapetide, Upstox, Gemini and Groq, replacing the pause code each provider has by hand. |
+| Rate limiting | Bucket4j on the expensive and public endpoints (the AI calls first), per user and per IP; today only sign-in is limited. |
+| Testcontainers | Postgres Testcontainers tests next to the H2 ones, so migrations and queries run on the real engine; SpotBugs and ArchUnit after that. |
+| Pagination (explained, to decide) | No list endpoint is paged (two `Pageable` uses, both in accounts). Add `page`, `size` (maximum 200) and `sort` to the list endpoints that can grow: login activity, sign-ins, favorites per list, portfolio entries, research sectors and saved analyses. Small fixed lists (feature flags, columns, watchlist names) stay unpaged. It changes the response shape, so the web app and the iOS app move together, behind a new `/api/v2` path or a `page` parameter that is optional at first. Not started until the owner decides when. |
+| Virtual threads and the connection pool (explained, to decide) | Java 21 can run each request on a virtual thread (`spring.threads.virtual.enabled=true`), which helps folio-market-feed-svc most because it waits on slow providers. Do it with a tuned Hikari pool (a pool of 10 serves many virtual threads; watch `hikaricp_connections_pending`), and check queries with `EXPLAIN` and add indexes for the slow ones. Not started: it needs the SLO dashboard to show before and after. |
+| nginx compression (explained) | Today nginx sends no gzip or brotli, so JavaScript travels at its raw size (475 kB initial instead of about 125 kB). Enable `gzip on` with `gzip_types` for JS, CSS, JSON and SVG, `gzip_min_length 1024` and `gzip_vary on`; brotli needs a module the stock image lacks, so gzip first. Pre-compressed `.gz` files (`gzip_static on`) avoid the CPU cost: the build can write them. API JSON is compressed too, which also helps the slow market data lists. |
+| nginx security headers (explained) | Add to the `server` block: `Content-Security-Policy` (default-src 'self'; style-src 'self' 'unsafe-inline' for the component styles; connect-src 'self' and the Grafana origin; frame-src 'self' because the architecture page is embedded; now that the font is self-hosted no Google origin is needed), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` with the browser features off, `X-Frame-Options: SAMEORIGIN` and, once there is https, `Strict-Transport-Security`. Roll out the CSP as `Content-Security-Policy-Report-Only` first and read the reports before enforcing. Test with e2e on every screen. |
+| nginx caching and conditional requests (explained) | Hashed assets already have `immutable`. Still to do: `index.html` and `/architecture/` stay `no-cache` with an `ETag`; stable API reads (symbol lists, sector lists) get a short `Cache-Control: private, max-age=60` from the backend plus an `ETag` (Spring `ShallowEtagHeaderFilter`) so a repeat visit costs a 304. Never cache anything that carries a token in a shared cache: keep `private`. |
+| SLO alerts | Alertmanager with burn-rate alerts (1 hour above 14, 6 hours above 6), sent to a channel the owner picks (mail or Slack). Needs the alert destination decided. |
+| Business metrics | Counters and gauges the code does not record today: AI analyses by provider and outcome and their duration, the Gemini to Groq fallback count, provider pauses, the age of each scheduled job's last success, queue depth. They fill the "not measured yet" rows on Admin > Metrics. |
+| Tracing | Micrometer Tracing with OpenTelemetry, the `X-Request-ID` as the trace id, shown in Grafana next to the logs. |
+| Web vitals | Real-user Core Web Vitals sent to a small endpoint and shown on the SLO dashboard (needs a place to store them). |
+| Longer term | Service worker (offline shell), i18n (two entries exist in `angular.json`), a staging environment, and an SLA only when a hosted production environment exists. |
+

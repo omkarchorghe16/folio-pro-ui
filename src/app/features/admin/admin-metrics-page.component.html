@@ -1,0 +1,65 @@
+<app-shell>
+  <div class="page-shell admin-page">
+    <a class="back-link" routerLink="/admin">← Back to Admin</a>
+    <div class="page-header">
+      <div>
+        <h1>Metrics</h1>
+        <p>The objectives each backend is held to, and the live numbers. The numbers are in the Grafana dashboard <strong>Folio Pro SLOs and SLIs</strong> (opens in a new tab); this page says what each one means.</p>
+      </div>
+    </div>
+
+    <section class="admin-group" aria-labelledby="open-dashboard">
+      <div class="group-heading">
+        <h2 id="open-dashboard">Open the dashboard</h2>
+        <p>Availability, error budget, burn rate, latency and provider success for all three backends. Choose the time range to start with.</p>
+      </div>
+      <div class="range-links">
+        @for (range of ranges; track range.from) {
+          <a class="card range-link" [href]="link(null, range.from)" target="_blank" rel="noopener noreferrer">{{ range.label }} ↗</a>
+        }
+      </div>
+    </section>
+
+    @for (group of groups; track group.title) {
+      <section class="admin-group" [attr.aria-labelledby]="'slo-' + $index">
+        <div class="group-heading">
+          <h2 [id]="'slo-' + $index">{{ group.title }}</h2>
+          <p>{{ group.note }}</p>
+        </div>
+        <div class="card slo-table">
+          <table>
+            <caption class="visually-hidden">{{ group.title }}</caption>
+            <thead><tr><th scope="col">Indicator</th><th scope="col">How it is measured</th><th scope="col">Objective</th><th scope="col">Live</th></tr></thead>
+            <tbody>
+              @for (item of group.items; track item.sli) {
+                <tr>
+                  <th scope="row">{{ item.sli }}</th>
+                  <td>{{ item.definition }}</td>
+                  <td>{{ item.target }}</td>
+                  <td>
+                    @if (item.panel !== null) {
+                      <a [href]="link(item.panel)" target="_blank" rel="noopener noreferrer">Open panel ↗</a>
+                    } @else {
+                      <span class="pending">Not measured yet</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <section class="admin-group" aria-labelledby="slo-about">
+      <div class="group-heading">
+        <h2 id="slo-about">How to read this</h2>
+      </div>
+      <div class="card about">
+        <p><strong>SLI</strong> is the number measured, <strong>SLO</strong> is the target for it, and an <strong>SLA</strong> is a promise to someone with a consequence if missed. This app has SLOs only: it runs on one machine, so there is no one to promise to yet.</p>
+        <p>The <strong>error budget</strong> is the failures the objective allows (0.5% of requests for 99.5%). The <strong>burn rate</strong> says how fast it is being used: 1 means it lasts exactly the period, 14 means it is gone in about two days.</p>
+        <p>The full definitions and the work still to do are in <code>docs/slos.md</code>. The raw logs are on <a routerLink="/admin/logs">Logs and monitoring</a>.</p>
+      </div>
+    </section>
+  </div>
+</app-shell>

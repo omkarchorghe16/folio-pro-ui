@@ -135,6 +135,18 @@ export const routes: Routes = [
         canActivate: [adminGuard],
       },
       {
+        path: 'admin/architecture',
+        loadComponent: () => import('./features/admin/admin-architecture-page.component').then((module) => module.AdminArchitecturePageComponent),
+        title: 'Architecture',
+        canActivate: [adminGuard],
+      },
+      {
+        path: 'admin/metrics',
+        loadComponent: () => import('./features/admin/admin-metrics-page.component').then((module) => module.AdminMetricsPageComponent),
+        title: 'Metrics',
+        canActivate: [adminGuard],
+      },
+      {
         path: 'admin/access',
         loadComponent: () => import('./features/admin/admin-access-page.component').then((module) => module.AdminAccessPageComponent),
         title: 'Page access by role',

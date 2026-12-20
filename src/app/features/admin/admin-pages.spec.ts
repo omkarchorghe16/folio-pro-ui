@@ -10,6 +10,10 @@ import { AdminSitePageComponent } from './admin-site-page.component';
 import { AdminLogsPageComponent } from './admin-logs-page.component';
 import { API_COVERAGE, unusedEndpoints } from '../../core/admin/api-coverage';
 import { AdminComponent } from './admin.component';
+import { AdminMetricsPageComponent } from './admin-metrics-page.component';
+import { SLO_GROUPS, sloUrl } from '../../core/admin/slo-items';
+import { AdminArchitecturePageComponent } from './admin-architecture-page.component';
+import { IOS_TODO, WEB_TODO } from '../../core/admin/todo-items';
 
 describe('Admin sub pages', () => {
   function render<T>(component: Type<T>): HTMLElement {
@@ -60,27 +64,60 @@ describe('Admin sub pages', () => {
   it('the Admin page links to the sub pages instead of holding them', () => {
     const page = render(AdminComponent);
     const hrefs = [...page.querySelectorAll('a.page-link')].map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/admin/admins', '/admin/activity', '/admin/logs', '/admin/access', '/admin/site', '/architecture/index.html']);
+    expect(hrefs).toEqual(['/admin/admins', '/admin/activity', '/admin/logs', '/admin/metrics', '/admin/access', '/admin/site', '/admin/architecture']);
     expect(page.querySelector('section[aria-labelledby="group-logs"]')).toBeNull();
     expect(page.querySelector('app-admin-access')).toBeNull();
     expect(page.querySelector('form.add-admin')).toBeNull();
     expect(page.querySelector('app-admin-activity')).toBeNull();
   });
 
-  it('opens the architecture diagram in a new tab and lists the endpoints of each backend no screen calls', () => {
+  it('links to the Architecture page, which has the diagram, the pending work and the endpoints no screen calls', () => {
     const page = render(AdminComponent);
-    const diagram = page.querySelector('a[href="/architecture/index.html"]') as HTMLAnchorElement;
-    expect(diagram.target).toBe('_blank');
-    expect(diagram.rel).toContain('noopener');
-    const rows = [...page.querySelectorAll('.unused-endpoints tbody tr')].map((row) => row.textContent);
-    expect(rows.length).toBe(API_COVERAGE.reduce((sum, entry) => sum + unusedEndpoints(entry.endpoints).length, 0));
-    expect(rows.some((row) => row!.includes('/api/v1/admin/professions'))).toBe(true);
-    expect(rows.some((row) => row!.includes('/api/v1/portfolios'))).toBe(true);
-    expect(rows.some((row) => row!.includes('/api/india/upstox/quotes'))).toBe(true);
+    expect(page.querySelector('a[href="/admin/architecture"]')).not.toBeNull();
+    expect(page.querySelector('.unused-endpoints')).toBeNull();
     const swagger = [...page.querySelectorAll<HTMLAnchorElement>('a.swagger-button')].map((link) => [link.textContent!.trim(), link.getAttribute('href')]);
     expect(swagger.filter(([name]) => name === 'Dev Swagger').length).toBe(3);
     expect(swagger.filter(([name]) => name === 'Local Swagger').map(([, href]) => href)).toEqual([
       'http://localhost:8081/swagger-ui.html', 'http://localhost:8082/swagger-ui.html', 'http://localhost:8083/swagger-ui.html']);
     expect(swagger.find(([name]) => name === 'Dev Swagger')![1]).toBe('http://localhost:8090/swagger-ui.html');
+  });
+
+  it('the Architecture page shows the diagram in the app, the web and iOS to-do lists and the endpoints of each backend no screen calls', () => {
+    const page = render(AdminArchitecturePageComponent);
+    const frame = page.querySelector('iframe.diagram') as HTMLIFrameElement;
+    expect(frame.getAttribute('src')).toBe('/architecture/index.html?embedded=1');
+    expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
+    const text = page.textContent!;
+    for (const group of [...WEB_TODO, ...IOS_TODO]) {
+      expect(text).toContain(group.title);
+      expect(text).toContain(group.items[0].item);
+    }
+    expect(page.querySelector('#pending-web')).not.toBeNull();
+    expect(page.querySelector('#pending-ios')).not.toBeNull();
+    const rows = [...page.querySelectorAll('.unused-endpoints tbody tr')].map((row) => row.textContent);
+    expect(rows.length).toBe(API_COVERAGE.reduce((sum, entry) => sum + unusedEndpoints(entry.endpoints).length, 0));
+    expect(rows.some((row) => row!.includes('/api/v1/admin/professions'))).toBe(true);
+    expect(rows.some((row) => row!.includes('/api/india/upstox/quotes'))).toBe(true);
+  });
+
+  it('keeps the to-do lists non-empty and every item described', () => {
+    for (const group of [...WEB_TODO, ...IOS_TODO]) {
+      expect(group.items.length).toBeGreaterThan(0);
+      group.items.forEach((entry) => expect(entry.item && entry.detail).toBeTruthy());
+    }
+  });
+
+  it('the Metrics page lists every objective with a link to its panel and marks the ones not measured yet', () => {
+    const page = render(AdminMetricsPageComponent);
+    expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
+    const rows = [...page.querySelectorAll('tbody tr')];
+    expect(rows.length).toBe(SLO_GROUPS.reduce((sum, group) => sum + group.items.length, 0));
+    const measured = SLO_GROUPS.flatMap((group) => group.items).filter((item) => item.panel !== null);
+    const links = [...page.querySelectorAll<HTMLAnchorElement>('td a')].map((link) => link.getAttribute('href'));
+    expect(links).toEqual(measured.map((item) => sloUrl(item.panel, 'now-24h')));
+    expect(links.every((href) => href!.includes('/d/folio-slo') && href!.includes('viewPanel=panel-'))).toBe(true);
+    expect(page.textContent).toContain('Not measured yet');
+    expect(page.textContent).toContain('99.5%');
+    expect([...page.querySelectorAll<HTMLAnchorElement>('.range-link')].map((link) => link.target)).toEqual(['_blank', '_blank', '_blank', '_blank']);
   });
 });

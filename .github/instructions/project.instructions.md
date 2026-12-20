@@ -230,16 +230,20 @@ the scrape list. A backend feature that needs a panel changes it in this reposit
 
 Two artifacts must move with every feature, so the owner can always trust them:
 
-- **Architecture diagram**: `public/architecture/index.html` (served at `/architecture/index.html`, opened by the **Architecture
-  diagram** button on the Admin page). It is hand-written, self-contained HTML and SVG: system overview, sign in and token flow,
+- **Architecture diagram**: `public/architecture/index.html` (served at `/architecture/index.html`, and shown inside the app on
+  **Admin > Architecture**, `/admin/architecture`, in an iframe that takes the app's theme). It is hand-written, self-contained HTML and SVG: system overview, sign in and token flow,
   which calls carry a token, a data request, AI analysis flow, retries and pauses, scheduled jobs, databases, environments. A
   change to a route, screen, service, endpoint, token or role rule, provider, retry or pause rule, scheduled job, database or
   deploy step edits the matching diagram or table **in the same commit** and sets "Last reviewed" at the top. If nothing in it
   needed to change, say so in the final answer.
 - **API endpoint coverage**: `src/app/core/admin/api-coverage.ts` lists every endpoint of folio-accounts-api, folio-portfolio-api
   and folio-market-feed-svc and the file that calls it (`null` = no screen). The Admin page shows the ones with no caller, per
-  backend. When this app starts or stops calling an endpoint, or a backend adds, removes or renames one (each repository's
+  backend, on the Architecture page. When this app starts or stops calling an endpoint, or a backend adds, removes or renames one (each repository's
   `docs/api-reference.md`), update it.
+- **SLOs**: Admin > Metrics (`core/admin/slo-items.ts`), `docs/slos.md` and the Grafana dashboard `k8s/logging/folio-slo-dashboard.json` state and measure the objectives; change a target or a panel in all three in the same commit (the `panel` ids must match the dashboard).
+- **Pending work lists**: `src/app/core/admin/todo-items.ts` is shown under the diagram (web app and iOS app). It mirrors
+  `docs/long-term-todo.md` and the iOS repository's `docs/roadmap.md`; when an item is added, started or finished in either,
+  change both in the same commit.
 - Start page: every sign in, and every visit to `/` or `/login` while signed in, goes to `/admin` for an admin and `/dashboard`
   for anyone else (`PreferencesService.startRoute`). It is not a Settings choice; do not add one.
 - Swagger cards on the Admin page (`core/admin/api-docs.ts`) cover all three services; a new backend gets a card and an

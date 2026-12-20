@@ -14,7 +14,7 @@ import { SectorResearchService, researchErrorMessage } from '../../core/sectors/
       <h2 id="add-sector-title">{{ sector()
         ? 'Add an industry to ' + sector()!.name
         : 'Add a ' + (market() === 'INDIA' ? 'India' : 'US') + ' sector' }}</h2>
-      <p>Check the spelling: {{ sector() ? 'an industry' : 'a sector' }} cannot be changed or removed later.</p>
+      <p>Check the spelling: {{ sector() ? 'an industry' : 'a sector' }} cannot be renamed. The name is checked first: anything that is not a real {{ sector() ? 'industry' : 'sector or industry' }} is refused.</p>
       <form (submit)="save($event)" novalidate>
         <label>{{ sector() ? 'Industry' : 'Sector' }} name
           <input type="text" maxlength="80" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))">
@@ -25,7 +25,7 @@ import { SectorResearchService, researchErrorMessage } from '../../core/sectors/
         @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
         <footer>
           <button type="button" class="research-button" (click)="requestClose()">Cancel</button>
-          <button type="submit" class="research-button primary" [disabled]="saving()">{{ saving() ? 'Adding…' : sector() ? 'Add industry' : 'Add sector' }}</button>
+          <button type="submit" class="research-button primary" [disabled]="saving()">{{ saving() ? 'Checking the name…' : sector() ? 'Add industry' : 'Add sector' }}</button>
         </footer>
       </form>
     </dialog>

@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>if (location.search.indexOf('embedded') >= 0) { document.documentElement.className = 'embedded'; }</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Folio Pro architecture</title>
 <!--
-  Hand-maintained, self-contained page (no network, no libraries). Linked from the Admin page ("Architecture diagram").
+  Hand-maintained, self-contained page (no network, no libraries). Shown inside the app on Admin > Architecture (/admin/architecture, in an iframe) and also opens on its own.
   KEEP IT CURRENT: any change to a route, service, endpoint, token rule, scheduled job, retry or pause rule, database, provider or
   deploy step updates the matching diagram or table below in the same commit, and the "Last reviewed" date.
   See .github/instructions/project.instructions.md, "Architecture diagram and API coverage".
@@ -13,8 +14,11 @@
 <style>
   :root { color-scheme: dark; --bg:#0f1218; --panel:#171c25; --raised:#1e2430; --border:#2c3445; --text:#e6e9ef; --muted:#9aa4b5;
     --blue:#4b8cff; --teal:#4dd0c4; --amber:#f0b74a; --green:#56d69c; --red:#f28a92; --violet:#b69cff; }
+  :root[data-theme="light"] { color-scheme: light; --bg:#f5f7fa; --panel:#ffffff; --raised:#eef1f6; --border:#cfd6e2; --text:#1b2230; --muted:#546074;
+      --blue:#1f62d6; --teal:#0e8a80; --amber:#a86a00; --green:#17804f; --red:#b3363f; --violet:#6b4bd6; }
+  /* Opened on its own, with no theme chosen, it follows the browser; inside the app the app sets data-theme. */
   @media (prefers-color-scheme: light) {
-    :root { color-scheme: light; --bg:#f5f7fa; --panel:#ffffff; --raised:#eef1f6; --border:#cfd6e2; --text:#1b2230; --muted:#546074;
+    :root:not([data-theme]) { color-scheme: light; --bg:#f5f7fa; --panel:#ffffff; --raised:#eef1f6; --border:#cfd6e2; --text:#1b2230; --muted:#546074;
       --blue:#1f62d6; --teal:#0e8a80; --amber:#a86a00; --green:#17804f; --red:#b3363f; --violet:#6b4bd6; }
   }
   * { box-sizing: border-box; }
@@ -53,6 +57,12 @@
   code { font:12.5px ui-monospace, Menlo, monospace; background:var(--raised); padding:1px 5px; border-radius:4px; overflow-wrap:anywhere; }
   .yes { color:var(--green); font-weight:600; } .no { color:var(--amber); font-weight:600; }
   .scroll { overflow-x:auto; }
+  /* Inside the app (?embedded=1) the app shows the title; the frame has no scrolling of its own. */
+  html.embedded header h1 { display:none; }
+  html.embedded header { padding-top:12px; }
+  html.embedded nav { position:static; }
+  html.embedded { overflow:hidden; }
+  html.embedded main { padding-bottom:8px; }
   @media print { nav { display:none; } body { background:#fff; color:#000; } }
 </style>
 </head>
@@ -199,7 +209,7 @@
         <tr><td>Development</td><td>http://localhost:4200 (<code>npm start</code>)</td><td><code>proxy.conf.json</code> for 8082 paths; 8081 and 8083 called directly with CORS (<code>apiBaseUrl</code>, <code>accountsBaseUrl</code>).</td></tr>
         <tr><td>Docker Compose</td><td>http://localhost:8080</td><td>nginx: <code>/api/v1/auth|registration|accounts|admin|site</code> to accounts, other <code>/api/v1/</code> to portfolio, other <code>/api/</code> to market feed, Swagger paths to portfolio.</td></tr>
         <tr><td>Kubernetes (Docker Desktop, namespace <code>dev</code>)</td><td>http://localhost:8090</td><td>Same nginx rules; a push to <code>main</code> redeploys through the self-hosted runner.</td></tr>
-        <tr><td>Logs and metrics</td><td>http://localhost:3000 (Grafana)</td><td>Alloy ships pod logs to Loki; Prometheus scrapes the services. Search a failed call by its <code>X-Request-ID</code>.</td></tr>
+        <tr><td>Logs and metrics</td><td>http://localhost:3000 (Grafana)</td><td>Alloy ships pod logs to Loki; Prometheus scrapes the services. Search a failed call by its <code>X-Request-ID</code>. The dashboard <em>Folio Pro SLOs and SLIs</em> (availability, error budget, burn rate, latency, provider success) is explained on Admin &gt; Metrics (<code>/admin/metrics</code>); fonts are self-hosted, so the browser calls no outside origin for them.</td></tr>
       </tbody>
     </table>
   </div>
@@ -218,7 +228,7 @@
       <li>a database, schema or table owner (section 8);</li>
       <li>a port, proxy rule, deploy step or the logging stack (section 9).</li>
     </ul>
-    <p>Also set "Last reviewed" at the top and, for any backend endpoint, <code>src/app/core/admin/api-coverage.ts</code> (the Admin page's list of endpoints the web app does not call).</p>
+    <p>Also set "Last reviewed" at the top and, for any backend endpoint, <code>src/app/core/admin/api-coverage.ts</code> (the Architecture page's list of endpoints the web app does not call) and, when work is added, started or finished, <code>src/app/core/admin/todo-items.ts</code> (the pending-work lists shown under the diagram, mirrored from <code>docs/long-term-todo.md</code> and the iOS repository's <code>docs/roadmap.md</code>).</p>
   </div>
 </section>
 

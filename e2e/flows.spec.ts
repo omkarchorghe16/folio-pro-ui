@@ -629,3 +629,40 @@ test.describe('flows', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 });
+
+test.describe('architecture page', () => {
+  test('the Architecture page shows the diagram inside the app, the to-do lists and the endpoints not called', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [], { role: 'ADMIN' });
+    await page.goto('/admin');
+    await page.getByRole('link', { name: /Architecture diagram/ }).click();
+    await expect(page).toHaveURL(/\/admin\/architecture$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Architecture' })).toBeVisible();
+    const diagram = page.frameLocator('iframe[title="Architecture diagram"]');
+    await expect(diagram.getByRole('heading', { name: '1. System overview' })).toBeVisible();
+    await expect(diagram.locator('svg').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Web app: pending work' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'iOS app: pending work' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'API endpoints this web app does not call' })).toBeVisible();
+    // Back returns to the Admin page: the page is part of the app, not a separate file.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin$/);
+    expect(errors.filter((error) => !error.includes('404'))).toEqual([]);
+  });
+});
+
+test.describe('metrics page', () => {
+  test('the Metrics page opens from Admin, lists the objectives and goes back', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [], { role: 'ADMIN' });
+    await page.goto('/admin');
+    await page.getByRole('link', { name: /^Metrics/ }).click();
+    await expect(page).toHaveURL(/\/admin\/metrics$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Metrics' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: '99.5%' })).toBeVisible();
+    await expect(page.getByText('Not measured yet').first()).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin$/);
+    expect(errors).toEqual([]);
+  });
+});

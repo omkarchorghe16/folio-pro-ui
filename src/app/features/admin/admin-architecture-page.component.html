@@ -1,0 +1,51 @@
+<app-shell>
+  <div class="page-shell admin-page">
+    <a class="back-link" routerLink="/admin">← Back to Admin</a>
+    <div class="page-header">
+      <div>
+        <h1>Architecture</h1>
+        <p>How the web app, the three backends, the database and the providers fit together; below it, the work still pending for the web app and the iOS app, and the endpoints this web app does not call.</p>
+      </div>
+      <nav class="jump" aria-label="On this page">
+        <a href="#pending-web">Web to-do</a>
+        <a href="#pending-ios">iOS to-do</a>
+        <a href="#unused-endpoints">Endpoints not called</a>
+        <a [href]="'/architecture/index.html'" target="_blank" rel="noopener noreferrer">Diagram alone ↗</a>
+      </nav>
+    </div>
+
+    <iframe #diagram class="diagram" title="Architecture diagram" src="/architecture/index.html?embedded=1" [style.height.px]="height()"
+      (load)="fitDiagram()"></iframe>
+
+    @for (section of sections; track section.id) {
+      <section class="admin-group" [id]="section.id" [attr.aria-labelledby]="section.id + '-title'">
+        <div class="group-heading">
+          <h2 [id]="section.id + '-title'">{{ section.title }}</h2>
+          <p>{{ section.note }}</p>
+        </div>
+        @for (group of section.groups; track group.title) {
+          <div class="card todo-group">
+            <h3>{{ group.title }} <span class="count">{{ group.items.length }}</span></h3>
+            <table>
+              <caption class="visually-hidden">{{ section.title }}: {{ group.title }}</caption>
+              <thead><tr><th scope="col">Item</th><th scope="col">What it means or what to do</th></tr></thead>
+              <tbody>
+                @for (entry of group.items; track entry.item) {
+                  <tr><th scope="row">{{ entry.item }}</th><td>{{ entry.detail }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+
+    <section class="admin-group" id="unused-endpoints" aria-labelledby="unused-endpoints-title">
+      <div class="group-heading">
+        <h2 id="unused-endpoints-title">API endpoints this web app does not call</h2>
+        <p>Endpoints of the three backends that no screen uses yet. Decide for each whether to build a screen, keep it for another client, or remove it.</p>
+      </div>
+      <app-unused-endpoints />
+    </section>
+  </div>
+</app-shell>

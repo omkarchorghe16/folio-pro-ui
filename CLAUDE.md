@@ -18,8 +18,8 @@ Before any code change, use the `angular-coding-standards` skill
 
 ### Diagrams and coverage lists move with every feature
 
-Every feature or change updates `public/architecture/index.html` (the Admin page's **Architecture diagram**) and, for the
-backends' endpoint list, `src/app/core/admin/api-coverage.ts`, in the same commit. Details: "Architecture diagram and API coverage" in
+Every feature or change updates `public/architecture/index.html` (shown on Admin > **Architecture**) and, for the
+backends' endpoint list, `src/app/core/admin/api-coverage.ts`, in the same commit; the pending-work lists on that page (`src/app/core/admin/todo-items.ts`) mirror `docs/long-term-todo.md` and the iOS `docs/roadmap.md`. Details: "Architecture diagram and API coverage" in
 `.github/instructions/project.instructions.md`.
 
 ### Where to change a rule
