@@ -205,7 +205,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'Caffeine caching (all three APIs)',
         detail:
-          '@Cacheable with an expiry for read-heavy, rarely changing data: feature flags, symbol and ETF catalogs, saved analyses. Evict when the data is written.',
+          'Done for page switches per role (accounts), the shared ETF catalog per market (portfolio) and the sector and stock-symbol lists (market feed): @Cacheable with an expiry, @CacheEvict on every writer, hit ratio on the overview dashboard. Left: replace the hand-written caches of the mutual fund catalog and the IPO lists with Caffeine; saved analyses stay uncached on purpose (the app polls them while a job runs); a shared cache (Redis) only if the APIs ever run as several replicas.',
       },
       {
         item: 'One error contract',
