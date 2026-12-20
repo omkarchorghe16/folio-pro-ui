@@ -2,12 +2,14 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SLO_GROUPS, SLO_DASHBOARD_URL, sloUrl } from '../../core/admin/slo-items';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { BadgeComponent } from '../../shared/ui/badge.component';
+import { CardComponent } from '../../shared/ui/card.component';
 
 /** Metrics page (admin only): the service level objectives and links into the Grafana SLO dashboard that measures them (slo-items.ts). */
 @Component({
   selector: 'app-admin-metrics-page',
   standalone: true,
-  imports: [RouterLink, ShellComponent],
+  imports: [BadgeComponent, CardComponent, RouterLink, ShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-metrics-page.component.html',
   styleUrl: './admin-metrics-page.component.scss',

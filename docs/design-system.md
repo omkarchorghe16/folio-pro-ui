@@ -24,6 +24,22 @@ One set of names for colour, type, spacing and corners, so every page looks the 
 | Primary at a strength | `--color-primary-a5`, `-a9`, `-a12`, `-a14`, `-a20`, `-a25`, `-a33`, `-a40` (percent opacity) |
 | Other | `--shadow-raised`, `--text-*`, `--space-*`, `--radius-*` |
 
+## Shared components (`src/app/shared/ui/`)
+
+Use these instead of writing the pattern again; they already follow the tokens, keyboard and screen reader rules.
+
+| Component | Use |
+|---|---|
+| `app-card` | A bordered panel with an optional heading. |
+| `app-dialog` | A modal on the native `<dialog>`: `heading`, `dismissible`, `(closed)`; buttons go in an element with `dialog-actions`. Used by the delete-sector dialog; new dialogs start here. |
+| `app-badge` | A small pill; `tone` is neutral, info, positive, negative or warning. |
+| `app-data-table` | A read-only text table with a hidden caption and the first column as row header. |
+| `app-empty-state` | Title, hint and an optional action when there is nothing to show. |
+| `app-error-banner` | A red failure message announced as an alert; renders nothing when empty. |
+
+Not moved yet: the other seven `<dialog>` users, the roughly 80 `.research-error`, `.field-error`, `.form-error` and `.modal-error` messages, and the older `.badge`, `.chip`, `.age-badge` and `.empty-state` styles
+(see `docs/long-term-todo.md`).
+
 ## The ratchet
 
 `npm run tokens:check` (`scripts/check-design-tokens.sh`) counts raw hex colours, `--c-xxxxxx` uses and px radii in pages and components and fails if any

@@ -12,8 +12,7 @@ th, td { padding: 10px 14px; border-bottom: 1px solid var(--color-border); text-
 thead th { color: var(--color-text-muted); font-weight: 600; }
 tbody th { width: 22%; min-width: 150px; font-weight: 600; }
 td a { color: var(--color-link); white-space: nowrap; }
-.pending { color: var(--color-text-muted); }
-.about { padding: 14px 18px; font-size: .82rem; }
+.about { display: block; font-size: .82rem; }
 .about p { margin: 0 0 10px; }
 .about p:last-child { margin: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

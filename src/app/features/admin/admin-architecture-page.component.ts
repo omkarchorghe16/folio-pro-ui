@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import { IOS_TODO, TodoGroup, WEB_TODO } from '../../core/admin/todo-items';
 import { PreferencesService } from '../../core/preferences/preferences.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { BadgeComponent } from '../../shared/ui/badge.component';
+import { DataColumn, DataTableComponent } from '../../shared/ui/data-table.component';
 import { UnusedEndpointsComponent } from './unused-endpoints.component';
 
 /**
@@ -13,7 +15,7 @@ import { UnusedEndpointsComponent } from './unused-endpoints.component';
 @Component({
   selector: 'app-admin-architecture-page',
   standalone: true,
-  imports: [RouterLink, ShellComponent, UnusedEndpointsComponent],
+  imports: [BadgeComponent, DataTableComponent, RouterLink, ShellComponent, UnusedEndpointsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-architecture-page.component.html',
   styleUrl: './admin-architecture-page.component.scss',
@@ -23,6 +25,7 @@ export class AdminArchitecturePageComponent {
     { id: 'pending-web', title: 'Web app: pending work', note: 'From docs/long-term-todo.md. Nothing here is built yet.', groups: WEB_TODO },
     { id: 'pending-ios', title: 'iOS app: pending work', note: 'From the iOS repository\'s docs/roadmap.md. The iOS app is not being worked on from here.', groups: IOS_TODO },
   ];
+  readonly columns: DataColumn[] = [{ key: 'item', label: 'Item' }, { key: 'detail', label: 'What it means or what to do' }];
   readonly height = signal(900);
 
   private readonly frame = viewChild<ElementRef<HTMLIFrameElement>>('diagram');

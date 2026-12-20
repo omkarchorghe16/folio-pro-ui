@@ -24,17 +24,9 @@
           <p>{{ section.note }}</p>
         </div>
         @for (group of section.groups; track group.title) {
-          <div class="card todo-group">
-            <h3>{{ group.title }} <span class="count">{{ group.items.length }}</span></h3>
-            <table>
-              <caption class="visually-hidden">{{ section.title }}: {{ group.title }}</caption>
-              <thead><tr><th scope="col">Item</th><th scope="col">What it means or what to do</th></tr></thead>
-              <tbody>
-                @for (entry of group.items; track entry.item) {
-                  <tr><th scope="row">{{ entry.item }}</th><td>{{ entry.detail }}</td></tr>
-                }
-              </tbody>
-            </table>
+          <div class="todo-group">
+            <h3>{{ group.title }} <app-badge tone="info">{{ group.items.length }}</app-badge></h3>
+            <app-data-table [caption]="section.title + ': ' + group.title" [columns]="columns" [rows]="group.items" />
           </div>
         }
       </section>

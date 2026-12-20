@@ -33,6 +33,7 @@ is added, moved or removed, change its row here in the same commit.
 | Need | Where |
 |---|---|
 | Top bar, rail, search box, auth shell, metric card | `shared/components/` (`ShellComponent` first) |
+| Card, dialog, badge, data table, empty state, error banner | `shared/ui/` (`docs/design-system.md`) |
 | Fundamentals scorecard and size badge of an AI analysis | `shared/components/fundamentals-card` (groups of figures with a Strong, Average or Weak chip), `shared/components/scale-badge` (Large, Mid or Small; Small and Mid are highlighted); used by `watchlists/stock-analysis` and `etf/etf-analysis` |
 | Research-site icons for a ticker | `shared/components/research-links`, `shared/utils/research-links.ts` |
 | Favorites plus dragging and saving a list (Sectors, IPO) | `shared/state/favorite-ordered-list.ts` |
