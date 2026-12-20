@@ -2,7 +2,7 @@ import { signInAs } from '../../core/auth/sign-in-as.testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { ResearchSector } from '../../core/sectors/sector-research.models';
@@ -368,13 +368,10 @@ describe('SectorsComponent', () => {
     expect(sessionStorage.getItem('folio-market:sectors')).toBe('US');
   });
 
-  it('starts on the market last used, not the Settings default, and remembers a change', () => {
+  it('starts on the market last used when the address names none', () => {
     sessionStorage.setItem('folio-market:sectors', 'INDIA');
     const second = TestBed.createComponent(SectorsComponent);
     expect(second.componentInstance.market()).toBe('INDIA');
-    second.detectChanges();
-    second.componentInstance.showMarket('US');
-    expect(sessionStorage.getItem('folio-market:sectors')).toBe('US');
     http.match(() => true);
   });
 
@@ -424,5 +421,30 @@ describe('SectorsComponent for a normal user', () => {
         sectorId: 1, sectorName: 'Aviation', industryId: null, description: null, market: 'US', analyses: [], pending: [] }));
     fixture.detectChanges();
     expect(page.textContent).not.toContain('Add industry');
+  });
+});
+
+describe('SectorsComponent on /sectors/india', () => {
+  afterEach(() => sessionStorage.clear());
+
+  it('takes its market from the address, over the one remembered, and remembers it', () => {
+    sessionStorage.clear();
+    sessionStorage.setItem('folio-market:sectors', 'US');
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    signInAs('USER');
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { market: 'INDIA' } } } }],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(SectorsComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.market()).toBe('INDIA');
+    expect(sessionStorage.getItem('folio-market:sectors')).toBe('INDIA');
+    http.expectOne('/api/research/sectors?market=INDIA').flush([]);
+    expect(fixture.nativeElement.querySelector('h1').textContent).toContain('India');
+    expect(fixture.nativeElement.querySelector('[aria-label="Market"]')).toBeNull();
+    http.match(() => true);
   });
 });

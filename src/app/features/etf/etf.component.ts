@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild,
 } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
-import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { Etf, EtfGroup, EtfMarket } from '../../core/etf/etf.models';
 import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favorite-bar.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
@@ -29,14 +28,8 @@ import { viewGroups } from './etf-view';
   templateUrl: './etf.component.html',
 })
 export class EtfComponent implements OnInit {
-  private readonly features = inject(FeatureFlagsService);
   /** Only admins add ETF types and import CSV files; everyone else can export, favorite, reorder and read. */
   readonly isAdmin = inject(AuthService).isAdmin;
-  private readonly allMarkets: readonly { value: EtfMarket; label: string }[] = [
-    { value: 'US', label: 'US' }, { value: 'India', label: 'India' },
-  ];
-  /** The markets the person's role may use on this page. */
-  readonly markets = computed(() => this.allMarkets.filter((option) => this.features.allowsMarket('etfs', option.value)));
 
   readonly store = inject(EtfCatalogStore);
   readonly market = this.store.market;
@@ -119,21 +112,6 @@ export class EtfComponent implements OnInit {
   symbolsOf(group: EtfGroup): string[] {
     const etfs = this.store.etfById();
     return group.etfIds.map((id) => etfs.get(id)?.symbol).filter((symbol): symbol is string => !!symbol);
-  }
-
-  showMarket(market: EtfMarket): void {
-    if (market === this.market()) {
-      return;
-    }
-    this.reorder.cancel();
-    this.selectedId.set(null);
-    this.selectedTypeId.set(null);
-    this.filter.set('');
-    this.dialog.set(false);
-    this.opened.set(new Set());
-    this.openedFavorites.set(new Set());
-    this.notice.set('');
-    this.store.showMarket(market);
   }
 
   textOf(event: Event): string {

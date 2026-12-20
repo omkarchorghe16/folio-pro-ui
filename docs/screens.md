@@ -10,11 +10,11 @@
 | `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new Gemini and Groq analysis; with nothing saved, the analysis starts at once |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved Gemini and Groq analyses from folio-market-feed-svc |
 | `/mutual-funds` | **Mutual Funds** (India): every fund Groww lists by type and category, top funds and fund houses, each fund's details, and AI analysis of a category or a fund | live: folio-market-feed-svc's own tables `mf_*` (synced from Groww's internal API; `/api/mutual-funds`) + favorites and order in folio-portfolio-api (`mutual_fund_*`, V23) |
-| `/etfs` | **ETFs**: US and India ETFs grouped by type, with AI analysis of a type or a single ETF (Gemini or Groq, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved Gemini and Groq analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
+| `/etfs/us`, `/etfs/india` | **ETFs**: US and India ETFs grouped by type, with AI analysis of a type or a single ETF (Gemini or Groq, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved Gemini and Groq analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
 | `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
-| `/sectors` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites and sector order in folio-portfolio-api |
+| `/sectors/us`, `/sectors/india` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites and sector order in folio-portfolio-api |
 | `/forgot-password` | Asks for the email of the account and says, whatever the address, that a link is on its way if an account uses it (the service never says who has an account). The link works once for 60 minutes. The admin account has no reset: another admin sets its password on Admin accounts. | folio-accounts-api (8083) |
 | `/reset-password?token=…` | Opened from the emailed link: choose a new password (8 to 72 characters, a letter and a digit). Every sign-in of the account ends. A used or expired link offers a new one. | folio-accounts-api (8083) |
 | `/confirm-email?token=…` | Opened from the link sent to a new email address: confirms the change at once and shows the address the account now uses. | folio-accounts-api (8083) |
@@ -132,13 +132,18 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
 
 - **US** and **India** are separate sector lists with separate saved analyses. The starter lists come from
   folio-market-feed-svc; the **＋** button beside the filter (admins only) adds a missing one for the shown market and then keeps that market open on the next load.
-  Each sector has an arrow (▸/▾) that opens or folds its industries, and admins also get a delete icon: after a
+  Each sector has an arrow (▸/▾) on the left of its name that opens or folds its industries, and admins also get a delete icon: after a
   "Are you sure you want to delete?" popup, `DELETE /api/research/sectors/{id}?market=` removes the sector, its industries
   and their saved analyses for every user (a removed built-in sector stays removed after a restart). Sectors cannot be renamed.
 - **Links opened in a new tab** (a company or ticker in an AI answer) stay signed in: the new tab asks the open tabs for
   the session over a same-origin `BroadcastChannel` and gets an access token, never the refresh token. With no other tab
   open (for example a pasted link in a fresh browser) it goes to the sign-in page. Signing out in one tab signs out all.
-- **Market memory.** Sectors, IPO, ETFs, Stock screener and the watchlists remember the US or India you last used on
+- **Market is the address (Sectors and ETFs).** `/sectors/us`, `/sectors/india`, `/etfs/us` and `/etfs/india` are separate
+  routes (`marketRoutes`), picked from the **Sectors** and **ETFs** drop-downs in the top bar, like Watchlists. The page has
+  no US/India switch of its own; the heading says which market it shows. A market switched off for the role is left out of
+  the menu and its address goes to the other market (or the dashboard). The bare `/sectors` and `/etfs` open the side last
+  used, else the Settings default.
+- **Market memory.** IPO, Stock screener and, as the bare address's default, Sectors, ETFs and the watchlists remember the US or India you last used on
   each page for the browser session (`shared/state/market-memory.ts`, `sessionStorage`, cleared at sign out), so a reload
   or a return to the page opens that market. The Settings default market only applies the first time in a session.
 - The ☆ beside a sector marks it as your favorite (★). Favorites are listed first, then the other sectors, each A to Z.
@@ -314,7 +319,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   Gemini and Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), a spinner and bar show
   while the request is sent and while the provider writes, and **Listen** reads it aloud. The starting list (12 groups, 74 coins for
   user 1) was written into the database by migration V22; it is not read from a market API. Prices are not shown.
-- **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India**, and on the left a filter
+- **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India** (chosen from the **ETFs** drop-down; `/etfs/us`, `/etfs/india`), and on the left a filter
   that finds ETFs by symbol or name (and types by name), then the user's **favorite ETF types** (each opens to show all its ETFs), then the **ETF types** (S&P 500, Nasdaq 100,
   Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type
   it found something in. Clicking a type also opens its **AI analysis** on the right (like the IPO analysis): saved Gemini and

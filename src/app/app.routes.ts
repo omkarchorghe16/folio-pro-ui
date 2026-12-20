@@ -3,6 +3,7 @@ import { Router, Routes } from '@angular/router';
 import { rememberedMarket } from './shared/state/market-memory';
 import { adminGuard, authGuard } from './core/auth/auth.guard';
 import { featureGuard } from './core/features/feature.guard';
+import { marketRoutes } from './core/features/market-routes';
 import { StocksComponent } from './features/stocks/stocks.component';
 
 /** Loaded on demand to keep the initial bundle within its budget. */
@@ -62,13 +63,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/ipo/ipo.component').then((module) => module.IpoComponent),
         title: 'IPO Screen',
       },
-      {
-        // Loaded on demand to keep the initial bundle within its budget.
-        path: 'etfs',
-        canActivate: [featureGuard('etfs')],
-        loadComponent: () => import('./features/etf/etf.component').then((module) => module.EtfComponent),
-        title: 'ETFs',
-      },
+      // /etfs/us and /etfs/india (the bare address opens the side last used). Loaded on demand to keep the initial bundle within its budget.
+      ...marketRoutes('etfs', 'etfs', 'ETFs', () => import('./features/etf/etf.component').then((module) => module.EtfComponent)),
       {
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'crypto',
@@ -93,13 +89,8 @@ export const routes: Routes = [
       },
       { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist', canActivate: [featureGuard('watchlist-us')] },
       { path: 'watchlists/india', loadComponent: loadWatchlists, data: { market: 'India' }, title: 'India Watchlist', canActivate: [featureGuard('watchlist-india')] },
-      {
-        // Loaded on demand to keep the initial bundle within its budget.
-        path: 'sectors',
-        canActivate: [featureGuard('sectors')],
-        loadComponent: () => import('./features/sectors/sectors.component').then((module) => module.SectorsComponent),
-        title: 'Sectors',
-      },
+      // /sectors/us and /sectors/india (the bare address opens the side last used). Loaded on demand to keep the initial bundle within its budget.
+      ...marketRoutes('sectors', 'sectors', 'Sectors', () => import('./features/sectors/sectors.component').then((module) => module.SectorsComponent)),
       {
       // Loaded on demand to keep the initial bundle within its budget (it brings Angular Forms).
       path: 'profile',

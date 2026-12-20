@@ -14,17 +14,20 @@ test.describe('flows', () => {
     await page.goto('/dashboard');
     const nav = page.getByRole('navigation', { name: 'Main navigation' });
 
-    for (const [link, path] of [
-      ['Sectors', /\/sectors$/], ['ETFs', /\/etfs$/], ['Mutual Funds', /\/mutual-funds$/],
-      ['US Watchlist', /\/watchlists\/us$/], ['India Watchlist', /\/watchlists\/india$/], ['Dashboard', /\/dashboard$/],
+    for (const [menu, link, path] of [
+      ['Sectors', 'US Sectors', /\/sectors\/us$/], ['Sectors', 'India Sectors', /\/sectors\/india$/],
+      ['ETFs', 'US ETFs', /\/etfs\/us$/], ['ETFs', 'India ETFs', /\/etfs\/india$/],
+      [null, 'Mutual Funds', /\/mutual-funds$/],
+      ['Watchlists', 'US Watchlist', /\/watchlists\/us$/], ['Watchlists', 'India Watchlist', /\/watchlists\/india$/],
+      [null, 'Dashboard', /\/dashboard$/],
     ] as const) {
-      if (link.endsWith('Watchlist')) {
-        await nav.getByRole('button', { name: /Watchlists/ }).click();
+      if (menu) {
+        await nav.getByRole('button', { name: new RegExp(menu) }).click();
       }
       await nav.getByRole('link', { name: link, exact: true }).click();
       await expect(page).toHaveURL(path);
-      if (link.endsWith('Watchlist')) {
-        await expect(nav.getByRole('button', { name: /Watchlists/ })).toHaveClass(/active/);
+      if (menu) {
+        await expect(nav.getByRole('button', { name: new RegExp(menu) })).toHaveClass(/active/);
       } else {
         await expect(nav.getByRole('link', { name: link, exact: true })).toHaveClass(/active/);
       }
@@ -537,9 +540,39 @@ test.describe('flows', () => {
     await expect(page.getByRole('heading', { name: 'IPO Screen' })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Market' })).toHaveCount(0);
     await expect(page.getByRole('tablist', { name: 'India IPO status' })).toBeVisible();
+    // ETFs have both markets on: the bare address opens one of them and the menu offers both.
     await page.goto('/etfs');
-    await expect(page.getByRole('group', { name: 'Market' }).getByRole('button')).toHaveCount(2);
+    await expect(page).toHaveURL(/\/etfs\/(us|india)$/);
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /ETFs/ }).click();
+    await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: /ETFs$/ })).toHaveCount(2);
     expect(errors.filter((error) => !error.includes('404'))).toEqual([]);
+  });
+
+  test('a market of Sectors switched off for the role is closed: the address and the menu go to the other one', async ({ page }) => {
+    const features = [
+      { key: 'dashboard', label: 'Dashboard', isEnabled: true },
+      { key: 'sectors', label: 'Sectors', isEnabled: true, usEnabled: false, indiaEnabled: true, markets: ['US', 'INDIA'] },
+    ];
+    await stubBackends(page, [{ url: /\/api\/v1\/accounts\/features$/, body: features }]);
+    for (const address of ['/sectors', '/sectors/us']) {
+      await page.goto(address);
+      await expect(page).toHaveURL(/\/sectors\/india$/);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('India');
+    }
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
+    await expect(nav.getByRole('link', { name: 'India Sectors', exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'US Sectors' })).toHaveCount(0);
+  });
+
+  test('the market last used on Sectors is what the bare address opens next', async ({ page }) => {
+    await stubBackends(page);
+    await page.goto('/sectors/india');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('India');
+    await page.goto('/dashboard');
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Dashboard', exact: true }).click();
+    await page.evaluate(() => history.pushState({}, '', '/dashboard'));
+    await page.getByRole('complementary', { name: 'Tracking tools' }).getByRole('link', { name: /Sectors/ }).click();
+    await expect(page).toHaveURL(/\/sectors\/india$/);
   });
 
   test('pages the admin switched off are hidden from the menus and closed to a direct visit', async ({ page }) => {

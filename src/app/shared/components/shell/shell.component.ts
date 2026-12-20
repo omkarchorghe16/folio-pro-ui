@@ -1,4 +1,5 @@
-import { Component, HostListener, Input, OnInit, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, HostListener, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { UserInitial } from '../../../core/auth/user-initial';
@@ -9,10 +10,15 @@ import { FeatureFlagsService } from '../../../core/features/feature-flags.servic
 import { LegalLinksComponent } from '../legal-links/legal-links.component';
 import { StockSearchComponent } from '../stock-search/stock-search.component';
 
+/** One entry of a drop-down in the top bar: a page of one market. */
+interface NavItem { label: string; url: string }
+/** A top bar entry that has a US and an India page: a drop-down, or a plain link when only one of them is on. */
+interface NavMenu { id: string; label: string; prefix: string; items: NavItem[] }
+
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, StockSearchComponent, LegalLinksComponent],
+  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, StockSearchComponent, LegalLinksComponent],
   template: `
     <div class="shell-layout">
       <header class="topbar">
@@ -20,27 +26,30 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
         <nav class="primary-nav" aria-label="Main navigation">
           @if (features.isEnabled('dashboard')) { <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a> }
           @if (features.isEnabled('portfolio')) { <a routerLink="/portfolio" routerLinkActive="active">Portfolio</a> }
-          @if (features.isEnabled('sectors')) { <a routerLink="/sectors" routerLinkActive="active">Sectors</a> }
+          <ng-container [ngTemplateOutlet]="menuTemplate" [ngTemplateOutletContext]="{ $implicit: menu('sectors') }" />
           @if (features.isEnabled('stocks')) { <a routerLink="/stocks" routerLinkActive="active">Stock screener</a> }
           @if (features.isEnabled('ipo')) { <a routerLink="/ipo" routerLinkActive="active">IPO</a> }
-          @if (features.isEnabled('etfs')) { <a routerLink="/etfs" routerLinkActive="active">ETFs</a> }
+          <ng-container [ngTemplateOutlet]="menuTemplate" [ngTemplateOutletContext]="{ $implicit: menu('etfs') }" />
           @if (features.isEnabled('crypto')) { <a routerLink="/crypto" routerLinkActive="active">Crypto</a> }
           @if (features.isEnabled('mutual-funds')) { <a routerLink="/mutual-funds" routerLinkActive="active">Mutual Funds</a> }
-          @if (features.isEnabled('watchlist-us') && features.isEnabled('watchlist-india')) {
-            <div class="nav-menu">
-              <button type="button" class="nav-menu-button" [class.active]="onWatchlists()" aria-haspopup="true"
-                [attr.aria-expanded]="watchlistMenuOpen()" (click)="toggleWatchlistMenu($event)">Watchlists <span aria-hidden="true">▾</span></button>
-              @if (watchlistMenuOpen()) {
-                <div class="nav-menu-list" role="group" aria-label="Watchlists">
-                  <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a>
-                  <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a>
-                </div>
-              }
-            </div>
-          } @else {
-            @if (features.isEnabled('watchlist-us')) { <a routerLink="/watchlists/us" routerLinkActive="active">US Watchlist</a> }
-            @if (features.isEnabled('watchlist-india')) { <a routerLink="/watchlists/india" routerLinkActive="active">India Watchlist</a> }
-          }
+          <ng-container [ngTemplateOutlet]="menuTemplate" [ngTemplateOutletContext]="{ $implicit: menu('watchlists') }" />
+          <ng-template #menuTemplate let-menu>
+            @if (menu && menu.items.length > 1) {
+              <div class="nav-menu">
+                <button type="button" class="nav-menu-button" [class.active]="isOn(menu.prefix)" aria-haspopup="true"
+                  [attr.aria-expanded]="openMenu() === menu.id" (click)="toggleMenu($event, menu.id)">{{ menu.label }} <span aria-hidden="true">▾</span></button>
+                @if (openMenu() === menu.id) {
+                  <div class="nav-menu-list" role="group" [attr.aria-label]="menu.label">
+                    @for (item of menu.items; track item.url) {
+                      <a [routerLink]="item.url" routerLinkActive="active">{{ item.label }}</a>
+                    }
+                  </div>
+                }
+              </div>
+            } @else if (menu && menu.items.length === 1) {
+              <a [routerLink]="menu.items[0].url" routerLinkActive="active">{{ menu.items[0].label }}</a>
+            }
+          </ng-template>
         </nav>
         <div class="header-tools"><app-stock-search /><button class="icon-btn" type="button" [attr.aria-label]="preferences.theme() === 'DARK' ? 'Switch to the light theme' : 'Switch to the dark theme'" [title]="preferences.theme() === 'DARK' ? 'Light theme' : 'Dark theme'" (click)="preferences.toggleTheme()">{{ preferences.theme() === 'DARK' ? '☀' : '☾' }}</button><button class="icon-btn" aria-label="Notifications">♧</button><a class="avatar" routerLink="/profile" aria-label="Profile">{{ userInitial.initial() || '•' }}</a></div>
       </header>
@@ -59,8 +68,27 @@ import { StockSearchComponent } from '../stock-search/stock-search.component';
 export class ShellComponent implements OnInit {
   @Input() wideRail = false;
   protected readonly userInitial = inject(UserInitial);
-  readonly watchlistMenuOpen = signal(false);
-  readonly onWatchlists = signal(false);
+  /** The drop-down that is open, if any. */
+  readonly openMenu = signal<string | null>(null);
+  private readonly url = signal('');
+  /** Sectors, ETFs and Watchlists each have a US and an India page; a page the person's role may not use is left out. */
+  private readonly menus = computed<NavMenu[]>(() => {
+    const pageOf = (key: string, label: string, path: string, noun: string): NavMenu => ({
+      id: path, label, prefix: `/${path}`,
+      items: this.features.isEnabled(key)
+        ? this.features.enabledMarkets(key).map((market) => ({ label: `${market === 'US' ? 'US' : 'India'} ${noun}`, url: `/${path}/${market.toLowerCase()}` }))
+        : [],
+    });
+    const watchlists: NavItem[] = [
+      ...(this.features.isEnabled('watchlist-us') ? [{ label: 'US Watchlist', url: '/watchlists/us' }] : []),
+      ...(this.features.isEnabled('watchlist-india') ? [{ label: 'India Watchlist', url: '/watchlists/india' }] : []),
+    ];
+    return [
+      pageOf('sectors', 'Sectors', 'sectors', 'Sectors'),
+      pageOf('etfs', 'ETFs', 'etfs', 'ETFs'),
+      { id: 'watchlists', label: 'Watchlists', prefix: '/watchlists', items: watchlists },
+    ];
+  });
   protected readonly year = new Date().getFullYear();
   protected readonly productName = SITE_INFO.productName;
 
@@ -73,22 +101,31 @@ export class ShellComponent implements OnInit {
 
   ngOnInit(): void {
     this.userInitial.ensureLoaded();
-    this.onWatchlists.set(this.router.url.startsWith('/watchlists'));
+    this.url.set(this.router.url);
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
-      this.watchlistMenuOpen.set(false);
-      this.onWatchlists.set(this.router.url.startsWith('/watchlists'));
+      this.openMenu.set(null);
+      this.url.set(this.router.url);
     });
   }
 
-  toggleWatchlistMenu(event: Event): void {
+  menu(id: string): NavMenu | undefined {
+    return this.menus().find((candidate) => candidate.id === id);
+  }
+
+  /** True while the person is on a page of the menu, so its button is lit. */
+  isOn(prefix: string): boolean {
+    return this.url().startsWith(prefix);
+  }
+
+  toggleMenu(event: Event, id: string): void {
     event.stopPropagation();
-    this.watchlistMenuOpen.update((open) => !open);
+    this.openMenu.update((open) => (open === id ? null : id));
   }
 
   @HostListener('document:click')
   @HostListener('document:keydown.escape')
   closeMenus(): void {
-    this.watchlistMenuOpen.set(false);
+    this.openMenu.set(null);
   }
 
   signOut(): void {

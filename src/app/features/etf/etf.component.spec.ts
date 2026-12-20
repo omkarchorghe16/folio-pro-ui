@@ -1,7 +1,7 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { EtfCatalog } from '../../core/etf/etf.models';
 import { EtfAnalysisService } from '../../core/etf/etf-analysis.service';
@@ -39,11 +39,12 @@ describe('EtfComponent', () => {
   let fixture: ComponentFixture<EtfComponent>;
   let page: HTMLElement;
 
-  function render(role: 'ADMIN' | 'USER' = 'ADMIN'): HTMLElement {
+  function render(role: 'ADMIN' | 'USER' = 'ADMIN', market?: 'US' | 'INDIA'): HTMLElement {
     signInAs(role);
     TestBed.configureTestingModule({
       imports: [EtfComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        ...(market ? [{ provide: ActivatedRoute, useValue: { snapshot: { data: { market } } } }] : []),
         { provide: EtfCatalogService, useValue: {
           getCatalog, saveGroupOrder, saveEtfOrder, setFavorite, setGroupFavorite, exportCsv, importCsv,
           addGroup: vi.fn(), addEtf: vi.fn(), exportFileName: () => 'us-etfs.csv' } },
@@ -274,12 +275,13 @@ describe('EtfComponent', () => {
     expect(heads()).toEqual(['S&P 500', 'Large Cap Growth', 'Technology']);
   });
 
-  it('loads the other market when it is picked', () => {
-    render();
-
-    click('[role="group"] .research-button', 'India');
+  it('shows the market of the address, with no switch on the page', () => {
+    render('ADMIN', 'INDIA');
 
     expect(getCatalog).toHaveBeenLastCalledWith('India');
+    expect(page.querySelector('h1')!.textContent).toContain('India');
+    expect(page.querySelector('[aria-label="Market"]')).toBeNull();
+    expect(sessionStorage.getItem('folio-market:etfs')).toBe('INDIA');
   });
 
   it('says so, with a retry, when the ETFs cannot be loaded', () => {

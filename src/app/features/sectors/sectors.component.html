@@ -1,15 +1,7 @@
 <app-shell>
   <div class="page-shell sectors-page">
     <div class="page-header">
-      <div><h1>Sectors</h1><p>US and India sectors with saved AI analysis.</p></div>
-      @if (markets().length > 1) {
-        <div role="group" aria-label="Market">
-          @for (option of markets(); track option.value) {
-            <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
-              (click)="showMarket(option.value)">{{ option.label }}</button>
-          }
-        </div>
-      }
+      <div><h1>Sectors · {{ market() === 'INDIA' ? 'India' : 'US' }}</h1><p>{{ market() === 'INDIA' ? 'India' : 'US' }} sectors with saved AI analysis. Switch market from the Sectors menu.</p></div>
     </div>
     <app-favorite-bar label="Favorite sectors" [favorites]="list.favorites()" [selectedId]="selected()?.id ?? null"
       [canReorder]="!!list.customOrder()" (selected)="selectFavorite($event)" (orderChange)="list.arrangeFavorites($event)"
@@ -59,14 +51,14 @@
                 [attr.aria-label]="'Favorite ' + sector.name" [attr.aria-pressed]="list.isFavorite(sector.id)"
                 [disabled]="!list.favoriteIds() || list.savingIds().has(sector.id)" (click)="list.toggleFavorite(sector)">
                 {{ list.isFavorite(sector.id) ? '★' : '☆' }}</button>
-              <button type="button" class="sector-pick" (click)="select(sector)"
-                [attr.aria-current]="sector.id === selected()?.id && !selectedIndustry() ? 'true' : null">
-                <span class="sector-name">{{ sector.name }}</span>
-              </button>
               <button type="button" class="sector-toggle" [attr.data-toggle-id]="sector.id"
                 [attr.aria-label]="(sector.id === selected()?.id && industriesOpen() ? 'Collapse ' : 'Expand ') + sector.name"
                 [attr.aria-expanded]="sector.id === selected()?.id && industriesOpen()" (click)="toggle(sector)">
                 {{ sector.id === selected()?.id && industriesOpen() ? '▾' : '▸' }}</button>
+              <button type="button" class="sector-pick" (click)="select(sector)"
+                [attr.aria-current]="sector.id === selected()?.id && !selectedIndustry() ? 'true' : null">
+                <span class="sector-name">{{ sector.name }}</span>
+              </button>
               @if (isAdmin()) {
                 <app-delete-button [label]="'Delete ' + sector.name" (pressed)="deleting.set(sector)" />
               }

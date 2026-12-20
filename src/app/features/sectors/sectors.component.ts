@@ -3,6 +3,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { routeMarket } from '../../core/features/market-routes';
 import { catchError, of, Subject, switchMap } from 'rxjs';
 import { ResearchIndustry, ResearchMarket, ResearchSector } from '../../core/sectors/sector-research.models';
 import { FavoriteSectorsService } from '../../core/sectors/favorite-sectors.service';
@@ -35,13 +37,11 @@ export class SectorsComponent implements OnInit {
   private readonly features = inject(FeatureFlagsService);
   /** Only admins add sectors and industries; everyone else can filter, favorite, reorder and read. */
   readonly isAdmin = inject(AuthService).isAdmin;
-  private readonly allMarkets: readonly { value: ResearchMarket; label: string }[] = [
-    { value: 'US', label: 'US' }, { value: 'INDIA', label: 'India' },
-  ];
-  /** The markets the person's role may use on this page. */
-  readonly markets = computed(() => this.allMarkets.filter((option) => this.features.allowsMarket('sectors', option.value)));
-  /** Starts on the market last used here in this session, else the Settings default. */
-  readonly market = signal<ResearchMarket>(this.features.pickMarket('sectors',
+  /**
+   * The market is the address (`/sectors/us`, `/sectors/india`): another market is another page. Without one in the route
+   * the page starts on the market last used here, else the Settings default.
+   */
+  readonly market = signal<ResearchMarket>(routeMarket(inject(ActivatedRoute)) ?? this.features.pickMarket('sectors',
     lastMarket<ResearchMarket>('sectors', marketOf(inject(PreferencesService).preferences(), 'INDIA'), 'INDIA'), ['US', 'INDIA']));
   readonly sectors = signal<ResearchSector[]>([]);
   readonly selected = signal<ResearchSector | null>(null);
@@ -100,6 +100,7 @@ export class SectorsComponent implements OnInit {
   private readonly injector = inject(Injector);
 
   ngOnInit(): void {
+    rememberMarket('sectors', this.market());
     this.load$.pipe(
       // A newer market replaces a list that is still loading.
       switchMap((market) => this.sectorResearchService.listSectors(market).pipe(
@@ -186,23 +187,6 @@ export class SectorsComponent implements OnInit {
     this.error.set('');
     this.isLoading.set(true);
     this.load$.next(this.market());
-  }
-
-  showMarket(market: ResearchMarket): void {
-    if (market === this.market()) {
-      return;
-    }
-    this.list.leaveMarket();
-    this.market.set(market);
-    rememberMarket('sectors', market);
-    this.selected.set(null);
-    this.selectedIndustry.set(null);
-    this.industries.set([]);
-    this.loadIndustries();
-    this.filter.set('');
-    this.sectors.set([]);
-    this.loadSectors();
-    this.list.load();
   }
 
   updateFilter(event: Event): void {

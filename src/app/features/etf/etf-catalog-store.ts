@@ -9,11 +9,18 @@ import { moveKey, reorderWithin } from '../../shared/utils/list-order';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
 import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
+import { ActivatedRoute } from '@angular/router';
+import { RouteMarket, routeMarket } from '../../core/features/market-routes';
 
 interface EtfSave extends QueuedSave {
   market: EtfMarket;
   /** Undoes the change shown; without it the saved catalog is loaded again. */
   undo?: () => void;
+}
+
+/** The ETF page spells the India side `India`; the route says `INDIA`. */
+function etfMarketOf(market: RouteMarket | null): EtfMarket | null {
+  return market === null ? null : market === 'US' ? 'US' : 'India';
 }
 
 /**
@@ -23,7 +30,7 @@ interface EtfSave extends QueuedSave {
 @Injectable()
 export class EtfCatalogStore {
   readonly market = signal<EtfMarket>(inject(FeatureFlagsService).pickMarket('etfs',
-    lastMarket<EtfMarket>('etfs', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'), ['US', 'India']));
+    etfMarketOf(routeMarket(inject(ActivatedRoute))) ?? lastMarket<EtfMarket>('etfs', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'), ['US', 'India']));
   readonly catalog = signal<EtfCatalog | null>(null);
   readonly isLoading = signal(true);
   readonly loadError = signal('');
@@ -59,19 +66,9 @@ export class EtfCatalogStore {
   }
 
   load(): void {
+    rememberMarket('etfs', this.market());
     this.loadError.set('');
     this.load$.next(this.market());
-  }
-
-  /** Shows another market: forgets the list shown and loads the other one. */
-  showMarket(market: EtfMarket): void {
-    this.market.set(market);
-    rememberMarket('etfs', market);
-    this.catalog.set(null);
-    this.isLoading.set(true);
-    this.saveError.set('');
-    this.announcement.set('');
-    this.load();
   }
 
   label(etf: Etf): string {
