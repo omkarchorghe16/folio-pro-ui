@@ -35,6 +35,12 @@ describe('accounts errors', () => {
     expect(accountsErrorMessage(failure(502), 'Sign in failed.')).toContain('not reachable');
   });
 
+  it('shows the wait the service wrote for a 429, and works out its own from Retry-After without one', () => {
+    expect(accountsErrorMessage(failure(429, { detail: 'Too many requests. Try again in 9 seconds.' }), 'x')).toBe(
+      'Too many requests. Try again in 9 seconds.',
+    );
+  });
+
   it('tells how long to wait after too many attempts', () => {
     const headers = new HttpHeaders({ 'Retry-After': '600' });
     expect(accountsErrorMessage(failure(429, null, headers), 'x')).toBe('Too many failed attempts. Try again in 10 minute(s).');

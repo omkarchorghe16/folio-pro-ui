@@ -6,6 +6,7 @@ import {
   filterIpos,
   formatOfferSize,
   formatPriceRange,
+  ipoErrorMessage,
   formatDay,
   minimumInvestment,
   orderIpos,
@@ -107,5 +108,16 @@ describe('numbers', () => {
 
     expect(minimumInvestment(detail)).toBe(14_896);
     expect(minimumInvestment({ listing: ipo({}) })).toBeNull();
+  });
+
+  it('explains a failed request by its status, and uses the wait the service wrote for a 429', () => {
+    expect(ipoErrorMessage({ status: 0 }, 'Could not load.')).toContain('not reachable');
+    expect(ipoErrorMessage({ status: 429 }, 'Could not load.')).toBe(
+      'Could not load. The data provider is busy; try again in a few minutes.',
+    );
+    expect(
+      ipoErrorMessage({ status: 429, error: { detail: 'Too many analysis requests. Try again in 9 seconds.' } }, 'Could not load.'),
+    ).toBe('Could not load. Too many analysis requests. Try again in 9 seconds.');
+    expect(ipoErrorMessage({ status: 500 }, 'Could not load.')).toBe('Could not load.');
   });
 });

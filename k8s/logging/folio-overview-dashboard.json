@@ -303,6 +303,39 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Calls refused by a rate limit, per minute",
+      "description": "Calls answered 429 because a person or an address went over its limit per minute: group ai (market feed: analyses and screens, per person or address), login, registration and recovery (accounts: per address). A few now and then is normal; a steady line means someone is guessing passwords, flooding sign ups or hammering the AI calls, or a limit is too low for how people use the app. Allowed calls are in the same metric with result=allowed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (app, group, scope) (rate(ratelimit_requests_total{app=~\"$app\",result=\"rejected\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{app}} {{group}} by {{scope}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
     }
   ],
   "templating": {

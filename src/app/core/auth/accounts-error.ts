@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { problemText } from '../http/problem-text';
 
 /** An RFC 9457 problem: `detail` is the text, `message` repeats it, `details` maps field names to messages. */
 interface AccountsApiError {
@@ -24,6 +25,11 @@ export function accountsErrorMessage(error: unknown, fallback: string): string {
     return `${fallback} The accounts service (port 8083) is not reachable.`;
   }
   if (error.status === 429) {
+    // The service says how long to wait for a per-address limit, and the lock of a name has its own wording.
+    const stated = problemText(error);
+    if (stated) {
+      return stated;
+    }
     const seconds = Number(error.headers.get('Retry-After'));
     const wait = seconds > 0 ? ` Try again in ${Math.ceil(seconds / 60)} minute(s).` : '';
     return `Too many failed attempts.${wait}`;

@@ -1,3 +1,4 @@
+import { problemText } from '../../core/http/problem-text';
 import { IndiaIpoDetail, IpoCurrency, IpoListing, IpoMarket } from '../../core/ipo/ipo.models';
 import { formatDate, numberLocale } from '../../core/preferences/display-format';
 
@@ -199,7 +200,7 @@ export function ipoErrorMessage(error: unknown, fallback: string): string {
     return `${fallback} The market data service (port 8082) is not reachable.`;
   }
   if (status === 429) {
-    return `${fallback} The data provider is busy; try again in a few minutes.`;
+    return `${fallback} ${problemText(error) ?? 'The data provider is busy; try again in a few minutes.'}`;
   }
   if (status === 503) {
     return `${fallback} The data provider is not available right now.`;

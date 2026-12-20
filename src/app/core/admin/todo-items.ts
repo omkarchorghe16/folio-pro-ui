@@ -219,7 +219,8 @@ export const WEB_TODO: TodoGroup[] = [
       },
       {
         item: 'Rate limiting',
-        detail: 'Bucket4j on the expensive and public endpoints (the AI calls first), per user and per IP; today only sign-in is limited.',
+        detail:
+          'Done with Bucket4j token buckets in memory: the ten AI POST endpoints of the market feed are limited per person (valid token, 6 a minute) and per client address (20 a minute), and the public POSTs of accounts per address (sign in 30, registration 6, recovery 6 a minute), all with 429, Retry-After and the wait in the text; the web app shows that text. The address is the last X-Forwarded-For entry that nginx appended. Defaults are mine and set in application.yml; they were not agreed with the owner, so review them. Left: limits on the portfolio API (CSV imports), a shared store such as Redis if the APIs ever run as several replicas (buckets are per instance), and a per-user limit on accounts endpoints that need a token.',
       },
       {
         item: 'Testcontainers',
