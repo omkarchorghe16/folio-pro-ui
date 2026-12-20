@@ -15,14 +15,14 @@
         <div class="actions">
           <app-watchlist-csv-actions
             [market]="selectedMarket"
-            [watchlists]="watchlists"
-            (status)="statusMessage = $event"
+            [watchlists]="watchlists()"
+            (status)="statusMessage.set($event)"
             (imported)="reloadAfterImport()"
           />
           <button
             class="tool-button"
             type="button"
-            [attr.aria-expanded]="columnsEditorOpen"
+            [attr.aria-expanded]="columnsEditorOpen()"
             aria-controls="columns-editor"
             (click)="openColumnEditor()"
           >
@@ -34,19 +34,19 @@
       <app-favorite-bar
         label="Favorite watchlists"
         emptyText="Favorite a watchlist from the dropdown to pin it here."
-        [favorites]="favoriteWatchlists"
-        [selectedId]="selectedWatchlistId"
+        [favorites]="favoriteWatchlists()"
+        [selectedId]="selectedWatchlistId()"
         (selected)="selectFavoriteWatchlist($event)"
         (orderChange)="showFavoriteOrder($event)"
         (orderCommit)="saveWatchlistOrder()"
-        (announce)="statusMessage = $event"
+        (announce)="statusMessage.set($event)"
       />
 
-      @if (columnsEditorOpen) {
+      @if (columnsEditorOpen()) {
         <app-column-editor
-          [visibleKeys]="visibleColumnKeys"
-          [saving]="isSavingColumns"
-          [saveError]="columnEditorMessage"
+          [visibleKeys]="visibleColumnKeys()"
+          [saving]="isSavingColumns()"
+          [saveError]="columnEditorMessage()"
           (save)="saveColumnPreferences($event)"
           (cancelled)="cancelColumnEditor()"
         />
@@ -55,53 +55,59 @@
       <div class="list-controls">
         <app-watchlist-dropdown
           [market]="selectedMarket"
-          [watchlists]="watchlists"
-          [selectedId]="selectedWatchlistId"
-          [selectedName]="selectedWatchlist.name"
-          [loading]="isLoadingWatchlists"
+          [watchlists]="watchlists()"
+          [selectedId]="selectedWatchlistId()"
+          [selectedName]="selectedWatchlist().name"
+          [loading]="isLoadingWatchlists()"
           [favoritesListId]="favoritesListId"
-          [hasFavoriteSymbols]="hasFavoriteSymbols"
-          [updatingIds]="favoriteUpdatesInFlight"
-          [open]="watchlistDropdownOpen"
-          (openChange)="watchlistDropdownOpen = $event"
+          [hasFavoriteSymbols]="hasFavoriteSymbols()"
+          [updatingIds]="favoriteUpdatesInFlight()"
+          [open]="watchlistDropdownOpen()"
+          (openChange)="watchlistDropdownOpen.set($event)"
           (selected)="selectWatchlist($event)"
           (favoriteToggled)="toggleFavoriteWatchlist($event)"
           (orderChange)="showWatchlistOrder($event)"
           (orderCommit)="saveWatchlistOrder()"
-          (announce)="statusMessage = $event"
+          (announce)="statusMessage.set($event)"
           (add)="openAddWatchlistDialog()"
         />
-        <button type="button" class="add-stocks-button" [disabled]="isFavoritesList" (click)="openAddStocksDialog()" aria-haspopup="dialog">
+        <button
+          type="button"
+          class="add-stocks-button"
+          [disabled]="isFavoritesList()"
+          (click)="openAddStocksDialog()"
+          aria-haspopup="dialog"
+        >
           <span aria-hidden="true">＋</span> Add stocks
         </button>
         <div class="list-summary">
-          <strong>{{ selectedWatchlist.items.length }}</strong>
-          <span>assets · {{ selectedWatchlist.currency }}</span>
+          <strong>{{ selectedWatchlist().items.length }}</strong>
+          <span>assets · {{ selectedWatchlist().currency }}</span>
         </div>
       </div>
 
-      @if (addStocksDialogOpen) {
+      @if (addStocksDialogOpen()) {
         <app-add-stocks-dialog
           [market]="selectedMarket"
-          [watchlist]="selectedWatchlist"
-          [watchlists]="watchlists"
-          [saving]="isSavingStocks"
-          [saveError]="addStocksMessage"
+          [watchlist]="selectedWatchlist()"
+          [watchlists]="watchlists()"
+          [saving]="isSavingStocks()"
+          [saveError]="addStocksMessage()"
           (save)="saveStagedStocks($event)"
           (closed)="closeAddStocksDialog()"
         />
       }
 
-      @if (addWatchlistDialogOpen) {
+      @if (addWatchlistDialogOpen()) {
         <app-create-watchlist-dialog
           [market]="selectedMarket"
-          [existingNames]="watchlistNames"
+          [existingNames]="watchlistNames()"
           (create)="createWatchlist($event)"
           (closed)="closeAddWatchlistDialog()"
         />
       }
 
-      @if (descriptionDialogItem) {
+      @if (descriptionDialogItem(); as item) {
         <div class="modal-backdrop" (click)="closeDescriptionDialog()">
           <section
             class="columns-modal description-modal"
@@ -115,21 +121,21 @@
           >
             <header class="modal-header">
               <div>
-                <span class="eyebrow">{{ descriptionDialogItem.symbol }}</span>
+                <span class="eyebrow">{{ item.symbol }}</span>
                 <h2 id="company-description-title">
-                  {{ descriptionDialogItem.name }}
+                  {{ item.name }}
                 </h2>
               </div>
               <button type="button" class="modal-close" aria-label="Close company description" (click)="closeDescriptionDialog()">×</button>
             </header>
             <p class="description-content">
-              {{ descriptionDialogItem.profileData?.['description'] || 'No company description is available.' }}
+              {{ item.profileData?.['description'] || 'No company description is available.' }}
             </p>
           </section>
         </div>
       }
 
-      @if (aiDialogSubject) {
+      @if (aiDialogSubject(); as subject) {
         <div class="modal-backdrop" (click)="closeAiDialog()">
           <section
             class="columns-modal ai-analysis-modal"
@@ -144,24 +150,24 @@
             <header class="modal-header">
               <div>
                 <span class="eyebrow"
-                  >{{ aiDialogSubject.symbol }} ·
-                  {{ aiDialogSubject.market === 'India' ? 'India' : 'United States' }}
+                  >{{ subject.symbol }} ·
+                  {{ subject.market === 'India' ? 'India' : 'United States' }}
                   · AI analysis</span
                 >
                 <h2 id="stock-ai-title">
-                  {{ aiDialogSubject.name || aiDialogSubject.symbol }}
+                  {{ subject.name || subject.symbol }}
                 </h2>
               </div>
               <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
             </header>
             <div class="ai-analysis-body sectors-page">
-              <app-stock-analysis [subject]="aiDialogSubject" />
+              <app-stock-analysis [subject]="subject" />
             </div>
           </section>
         </div>
       }
 
-      @if (etfDialogSubject; as etf) {
+      @if (etfDialogSubject(); as etf) {
         <div class="modal-backdrop" (click)="closeAiDialog()">
           <section
             class="columns-modal ai-analysis-modal"
@@ -195,25 +201,25 @@
           {{ tapetidePauseNotice }}
         </p>
       }
-      @if (statusMessage) {
+      @if (statusMessage()) {
         <p class="status-message" role="status" aria-live="polite">
-          {{ statusMessage }}
+          {{ statusMessage() }}
         </p>
       }
 
       <app-watchlist-table
         [market]="selectedMarket"
-        [watchlist]="selectedWatchlist"
-        [columns]="visibleColumns"
-        [items]="sortedItems"
-        [loading]="isLoadingWatchlists"
-        [sortKey]="sortColumnKey"
-        [sortDirection]="sortDirection"
-        [favorites]="favoriteSymbols"
-        [canDelete]="canDeleteStocks"
-        [deletingSymbols]="deletingSymbols"
+        [watchlist]="selectedWatchlist()"
+        [columns]="visibleColumns()"
+        [items]="sortedItems()"
+        [loading]="isLoadingWatchlists()"
+        [sortKey]="sortColumnKey()"
+        [sortDirection]="sortDirection()"
+        [favorites]="favoriteSymbols()"
+        [canDelete]="canDeleteStocks()"
+        [deletingSymbols]="deletingSymbols()"
         [isEtf]="isEtf"
-        [usExchanges]="usExchanges"
+        [usExchanges]="usExchanges()"
         (sortToggled)="toggleSort($event)"
         (favoriteToggled)="toggleFavoriteSymbol($event)"
         (removed)="removeStock($event)"

@@ -179,9 +179,9 @@ the scrape list. A backend feature that needs a panel changes it in this reposit
 
 - Reuse `ShellComponent` for product pages.
 - Load large pages with `loadComponent` (dashboard and watchlists do) to stay within the 500 kB initial budget.
-- `main.ts` enables `provideZoneChangeDetection`. Components that update plain fields
-  asynchronously set `changeDetection: ChangeDetectionStrategy.Eager`, as `AppComponent`,
-  `AdminComponent` and `WatchlistsComponent` do.
+- `main.ts` enables `provideZoneChangeDetection`. Every component is `OnPush` (no `Eager` is left): state that
+  changes after an HTTP call, a timer or a pointer drag lives in a `signal`, and a `Set`, `Map` or array in a
+  signal or an `@Input` is replaced with a new one, never changed in place (`WatchlistsComponent` shows both).
 - A template over about 40 lines goes in `<name>.component.html`, styles over about 6 lines in
   `<name>.component.scss`; shorter ones stay inline. Keep `@Input()` decorators, `*ngIf`/`*ngFor` and constructor
   injection in existing files.

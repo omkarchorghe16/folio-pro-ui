@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { WatchlistGroup, WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { WatchlistExportService } from '../../../core/watchlists/watchlist-export.service';
 import { WatchlistImportMarket, WatchlistImportService } from '../../../core/watchlists/watchlist-import.service';
@@ -12,7 +12,6 @@ const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 @Component({
   selector: 'app-watchlist-csv-actions',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './watchlist-csv-actions.component.html',
   styles: [':host { display:contents; }'],
 })
@@ -24,8 +23,8 @@ export class WatchlistCsvActionsComponent {
   /** The server saved an import, so the lists must be read again. */
   @Output() readonly imported = new EventEmitter<void>();
 
-  isImporting = false;
-  isExporting = false;
+  protected readonly isImporting = signal(false);
+  protected readonly isExporting = signal(false);
 
   constructor(
     private readonly watchlistImportService: WatchlistImportService,
@@ -38,17 +37,17 @@ export class WatchlistCsvActionsComponent {
    */
   exportCsv(): void {
     const market = this.market;
-    this.isExporting = true;
+    this.isExporting.set(true);
     this.watchlistExportService.exportWatchlists(market, currentUserId()).subscribe({
       next: ({ blob, fileName }) => {
-        this.isExporting = false;
+        this.isExporting.set(false);
         this.downloadFile(blob, fileName ?? `${market.toLowerCase()}-watchlists.csv`);
         const count = this.watchlists.filter((watchlist) => /^\d+$/.test(watchlist.id)).length;
         this.status.emit(`Exported all ${count} ${market} ${count === 1 ? 'watchlist' : 'watchlists'} as CSV.`);
       },
       error: (error: unknown) => {
         console.error(`[Watchlist CSV Export] Failed for ${market} watchlists`, error);
-        this.isExporting = false;
+        this.isExporting.set(false);
         this.status.emit(
           error instanceof HttpErrorResponse && error.status === 0
             ? 'Could not reach the watchlist service (port 8081) to export the CSV.'
@@ -82,7 +81,7 @@ export class WatchlistCsvActionsComponent {
       return;
     }
     const market: WatchlistImportMarket = this.market === 'US' ? 'USA' : 'India';
-    this.isImporting = true;
+    this.isImporting.set(true);
     this.status.emit(`Uploading ${file.name} to ${market} watchlists…`);
     this.watchlistImportService.importWatchlists(file, market, currentUserId()).subscribe({
       next: (event) => {
@@ -106,21 +105,21 @@ export class WatchlistCsvActionsComponent {
             this.status.emit(importSummaryMessage(response, market) + names);
             this.imported.emit();
           }
-          this.isImporting = false;
+          this.isImporting.set(false);
           input.value = '';
         }
       },
       error: (error: unknown) => {
         this.status.emit(importErrorMessage(error));
         console.error('[Watchlist CSV Import] UI import failed', error);
-        this.isImporting = false;
+        this.isImporting.set(false);
         input.value = '';
       },
       complete: () => {
-        if (this.isImporting) {
+        if (this.isImporting()) {
           this.status.emit('The upload ended without a server response. Check the browser console and backend logs.');
           console.error('[Watchlist CSV Import] Request completed without a response event');
-          this.isImporting = false;
+          this.isImporting.set(false);
           input.value = '';
         }
       },

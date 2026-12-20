@@ -4,16 +4,16 @@
   type="file"
   accept=".csv,text/csv"
   aria-label="Choose watchlist CSV to import"
-  [disabled]="isImporting"
+  [disabled]="isImporting()"
   (change)="importCsv($event)"
 />
 <button
   class="tool-button icon-only"
   type="button"
-  [disabled]="isImporting"
+  [disabled]="isImporting()"
   (click)="fileInput.click()"
-  [title]="isImporting ? 'Importing…' : 'Import CSV'"
-  [attr.aria-label]="isImporting ? 'Importing the CSV' : 'Import CSV'"
+  [title]="isImporting() ? 'Importing…' : 'Import CSV'"
+  [attr.aria-label]="isImporting() ? 'Importing the CSV' : 'Import CSV'"
 >
   <svg
     class="button-icon"
@@ -34,10 +34,10 @@
 <button
   class="tool-button icon-only"
   type="button"
-  [disabled]="isExporting"
+  [disabled]="isExporting()"
   (click)="exportCsv()"
-  [title]="isExporting ? 'Exporting…' : 'Export CSV'"
-  [attr.aria-label]="isExporting ? 'Exporting the CSV' : 'Export CSV'"
+  [title]="isExporting() ? 'Exporting…' : 'Export CSV'"
+  [attr.aria-label]="isExporting() ? 'Exporting the CSV' : 'Export CSV'"
 >
   <svg
     class="button-icon"

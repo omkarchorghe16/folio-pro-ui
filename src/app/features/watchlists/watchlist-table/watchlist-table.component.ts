@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { formatMoney } from '../market-data/profile-values';
 import { ResearchLinksComponent } from '../../../shared/components/research-links/research-links.component';
@@ -13,7 +13,6 @@ import { AppNumberPipe } from '../../../shared/pipes/app-number.pipe';
 @Component({
   selector: 'app-watchlist-table',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ResearchLinksComponent, CommonModule, AppNumberPipe],
   templateUrl: './watchlist-table.component.html',
   styles: [':host { display:contents; }'],

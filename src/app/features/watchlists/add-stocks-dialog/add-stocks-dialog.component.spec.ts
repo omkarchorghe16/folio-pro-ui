@@ -102,7 +102,7 @@ describe('AddStocksDialogComponent', () => {
     expect(page.textContent).toContain('Matching US symbols');
     expect(page.textContent!.replace(/\s+/g, ' ')).toContain('SPDR S&P 500 · ETF');
     press('AAPL');
-    expect(component.stagedStocks.map((stock) => stock.symbol)).toEqual(['AAPL']);
+    expect(component.stagedStocks().map((stock) => stock.symbol)).toEqual(['AAPL']);
     expect(page.querySelector<HTMLInputElement>('#stock-search')!.value).toBe('');
     expect(page.textContent).toContain('1 selected');
   });
@@ -117,7 +117,7 @@ describe('AddStocksDialogComponent', () => {
     expect(usSearch).not.toHaveBeenCalled();
     expect(page.textContent).toContain('Matching NSE symbols');
     press('NIFTYBEES');
-    expect(component.stagedStocks[0].assetType).toBe('ETF');
+    expect(component.stagedStocks()[0].assetType).toBe('ETF');
   });
 
   it('says when nothing matches, and why when the search fails', () => {
@@ -152,45 +152,45 @@ describe('AddStocksDialogComponent', () => {
     render();
     type('brk b');
     addFromInput();
-    expect(component.stagedStocks.map((stock) => stock.symbol)).toEqual(['BRKB']);
+    expect(component.stagedStocks().map((stock) => stock.symbol)).toEqual(['BRKB']);
     type('not a ticker !!');
     addFromInput();
     expect(page.querySelector('.modal-error')?.textContent).toContain('Enter a ticker symbol');
-    expect(component.stagedStocks.length).toBe(1);
+    expect(component.stagedStocks().length).toBe(1);
   });
 
   it('recognizes a stock of another list by symbol or name', () => {
     render('US', [], [group('US', [{ symbol: 'NVDA', name: 'NVIDIA Corporation' }])]);
     type('nvidia corporation');
     addFromInput();
-    expect(component.stagedStocks.map((stock) => stock.symbol)).toEqual(['NVDA']);
+    expect(component.stagedStocks().map((stock) => stock.symbol)).toEqual(['NVDA']);
   });
 
   it('refuses a duplicate, and on India ignores the .NS suffix', () => {
     render('India', [{ symbol: 'INFY.NS', name: 'Infosys' }]);
     type('INFY');
     addFromInput();
-    expect(component.stagedStocks).toEqual([]);
+    expect(component.stagedStocks()).toEqual([]);
     expect(page.querySelector('.modal-error')?.textContent).toContain('already in this watchlist');
     type('tcs');
     addFromInput();
     type('TCS.NS');
     addFromInput();
-    expect(component.stagedStocks.length).toBe(1);
+    expect(component.stagedStocks().length).toBe(1);
   });
 
   it('ignores an empty entry and removes a staged stock', () => {
     render();
     type('  ');
     addFromInput();
-    expect(component.stagedStocks).toEqual([]);
-    expect(component.message).toContain('Type a stock name or ticker');
+    expect(component.stagedStocks()).toEqual([]);
+    expect(component.message()).toContain('Type a stock name or ticker');
     type('aapl');
     addFromInput();
     type('msft');
     addFromInput();
     press('Remove');
-    expect(component.stagedStocks.map((stock) => stock.symbol)).toEqual(['MSFT']);
+    expect(component.stagedStocks().map((stock) => stock.symbol)).toEqual(['MSFT']);
   });
 
   it('saves the staged stocks, shows Saving…, and shows a failure the page reports', () => {

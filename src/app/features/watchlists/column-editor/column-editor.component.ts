@@ -1,15 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  EventEmitter,
-  Input,
-  OnChanges,
-  OnDestroy,
-  OnInit,
-  Output,
-  SimpleChanges,
-} from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, signal } from '@angular/core';
 import { moveKey } from '../../../shared/utils/list-order';
 import { EndDrag, followPointerDrag } from '../../../shared/utils/pointer-drag';
 import { WATCHLIST_COLUMNS, WatchlistColumn, WatchlistColumnKey } from '../watchlist-columns';
@@ -18,7 +7,6 @@ import { WATCHLIST_COLUMNS, WatchlistColumn, WatchlistColumnKey } from '../watch
 @Component({
   selector: 'app-column-editor',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [],
   templateUrl: './column-editor.component.html',
   styles: [':host { display:contents; }'],
@@ -33,21 +21,21 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
   @Output() readonly cancelled = new EventEmitter<void>();
 
   readonly columnGroups = [...new Set(WATCHLIST_COLUMNS.map((column) => column.group))];
-  draftColumnKeys: WatchlistColumnKey[] = [];
-  message = '';
+  protected readonly draftColumnKeys = signal<WatchlistColumnKey[]>([]);
+  protected readonly message = signal('');
   /** The selected column being dragged. */
-  draggingColumnKey: WatchlistColumnKey | null = null;
+  protected readonly draggingColumnKey = signal<WatchlistColumnKey | null>(null);
   private endColumnDrag: EndDrag | null = null;
 
   constructor(private readonly host: ElementRef<HTMLElement>) {}
 
   ngOnInit(): void {
-    this.draftColumnKeys = [...this.visibleKeys];
+    this.draftColumnKeys.set([...this.visibleKeys]);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['saveError']) {
-      this.message = this.saveError;
+      this.message.set(this.saveError);
     }
   }
 
@@ -65,11 +53,11 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
 
   selectProfileColumns(): void {
     const profileKeys = this.columnsForGroup('Profile').map((column) => column.key);
-    this.draftColumnKeys = [...this.draftColumnKeys, ...profileKeys.filter((key) => !this.draftColumnKeys.includes(key))];
+    this.draftColumnKeys.set([...this.draftColumnKeys(), ...profileKeys.filter((key) => !this.draftColumnKeys().includes(key))]);
   }
 
   isDraftColumnVisible(key: WatchlistColumnKey): boolean {
-    return this.draftColumnKeys.includes(key);
+    return this.draftColumnKeys().includes(key);
   }
 
   toggleDraftColumn(key: WatchlistColumnKey, event: Event): void {
@@ -77,19 +65,19 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
     if (event.target.checked) {
-      if (!this.draftColumnKeys.includes(key)) {
-        this.draftColumnKeys = [...this.draftColumnKeys, key];
+      if (!this.draftColumnKeys().includes(key)) {
+        this.draftColumnKeys.set([...this.draftColumnKeys(), key]);
       }
-      this.message = '';
+      this.message.set('');
       return;
     }
-    if (this.draftColumnKeys.length === 1) {
+    if (this.draftColumnKeys().length === 1) {
       event.target.checked = true;
-      this.message = 'Select at least one column.';
+      this.message.set('Select at least one column.');
       return;
     }
-    this.draftColumnKeys = this.draftColumnKeys.filter((draftKey) => draftKey !== key);
-    this.message = '';
+    this.draftColumnKeys.set(this.draftColumnKeys().filter((draftKey) => draftKey !== key));
+    this.message.set('');
   }
 
   /** The mouse, pen or finger drags a selected column by its handle; Escape puts it back. */
@@ -99,15 +87,15 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
     }
     // Keeps the page from selecting text or scrolling under the pointer.
     event.preventDefault();
-    const before = this.draftColumnKeys;
-    this.draggingColumnKey = key;
+    const before = this.draftColumnKeys();
+    this.draggingColumnKey.set(key);
     this.endColumnDrag = followPointerDrag(
       (pointerY) => this.dragColumnTo(key, pointerY),
       (keep) => {
         this.endColumnDrag = null;
-        this.draggingColumnKey = null;
+        this.draggingColumnKey.set(null);
         if (!keep) {
-          this.draftColumnKeys = before;
+          this.draftColumnKeys.set(before);
         }
       },
     );
@@ -115,8 +103,8 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Arrow keys, Home and End move the focused handle's column. */
   moveColumnWithKey(event: KeyboardEvent, key: WatchlistColumnKey): void {
-    const place = this.draftColumnKeys.indexOf(key);
-    const last = this.draftColumnKeys.length - 1;
+    const place = this.draftColumnKeys().indexOf(key);
+    const last = this.draftColumnKeys().length - 1;
     const target = {
       ArrowUp: place - 1,
       ArrowDown: place + 1,
@@ -129,31 +117,31 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
     // The keys move the column instead of scrolling the list.
     event.preventDefault();
     if (target !== place && target >= 0 && target <= last) {
-      this.draftColumnKeys = moveKey(this.draftColumnKeys, key, target);
+      this.draftColumnKeys.set(moveKey(this.draftColumnKeys(), key, target));
       // Moving the row re-creates its button, which drops the keyboard focus.
       setTimeout(() => this.host.nativeElement.querySelector<HTMLButtonElement>(`[data-move-key="${key}"]`)?.focus());
     }
   }
 
   submit(): void {
-    if (!this.draftColumnKeys.length) {
-      this.message = 'Select at least one column before saving.';
+    if (!this.draftColumnKeys().length) {
+      this.message.set('Select at least one column before saving.');
       return;
     }
-    this.save.emit([...this.draftColumnKeys]);
+    this.save.emit([...this.draftColumnKeys()]);
   }
 
   /** Puts the dragged column before the first other row whose middle is below the pointer. */
   private dragColumnTo(key: WatchlistColumnKey, pointerY: number): void {
-    const place = this.draftColumnKeys.filter((other) => {
+    const place = this.draftColumnKeys().filter((other) => {
       if (other === key) {
         return false;
       }
       const box = this.host.nativeElement.querySelector(`[data-column-key="${other}"]`)?.getBoundingClientRect();
       return box && box.top + box.height / 2 < pointerY;
     }).length;
-    if (place !== this.draftColumnKeys.indexOf(key)) {
-      this.draftColumnKeys = moveKey(this.draftColumnKeys, key, place);
+    if (place !== this.draftColumnKeys().indexOf(key)) {
+      this.draftColumnKeys.set(moveKey(this.draftColumnKeys(), key, place));
     }
   }
 }

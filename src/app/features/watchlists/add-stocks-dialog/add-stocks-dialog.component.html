@@ -24,26 +24,26 @@
           type="text"
           autocomplete="off"
           [placeholder]="market === 'India' ? 'e.g. Reliance or RELIANCE' : 'e.g. Apple or AAPL'"
-          [value]="stockSearchText"
+          [value]="stockSearchText()"
           (input)="updateStockSearch($event)"
         />
         <button type="submit" class="save-button">Add</button>
       </div>
     </form>
-    @if (isSearchingSymbols) {
+    @if (isSearchingSymbols()) {
       <p class="suggestion-status" role="status">Searching {{ symbolListLabel }} symbols…</p>
     }
-    @if (symbolSearchMessage && !isSearchingSymbols) {
-      <p class="modal-error" role="status">{{ symbolSearchMessage }}</p>
+    @if (symbolSearchMessage() && !isSearchingSymbols()) {
+      <p class="modal-error" role="status">{{ symbolSearchMessage() }}</p>
     }
     @if (
-      !isSearchingSymbols &&
-      !symbolSearchMessage &&
-      symbolSearchedQuery &&
-      symbolSearchedQuery === stockSearchText.trim() &&
+      !isSearchingSymbols() &&
+      !symbolSearchMessage() &&
+      symbolSearchedQuery() &&
+      symbolSearchedQuery() === stockSearchText().trim() &&
       !stockSuggestions.length
     ) {
-      <p class="suggestion-status" role="status">No {{ symbolListLabel }} symbols match “{{ symbolSearchedQuery }}”.</p>
+      <p class="suggestion-status" role="status">No {{ symbolListLabel }} symbols match “{{ symbolSearchedQuery() }}”.</p>
     }
     @if (stockSuggestions.length) {
       <div class="stock-suggestions">
@@ -68,11 +68,11 @@
       Saved to <strong>{{ watchlist.name }}</strong>. Market data loads after saving.
     </p>
     <div class="staged-heading">
-      <strong>Stocks to add</strong><span>{{ stagedStocks.length }} selected</span>
+      <strong>Stocks to add</strong><span>{{ stagedStocks().length }} selected</span>
     </div>
-    @if (stagedStocks.length) {
+    @if (stagedStocks().length) {
       <div class="staged-list">
-        @for (stock of stagedStocks; track stock; let index = $index) {
+        @for (stock of stagedStocks(); track stock; let index = $index) {
           <div class="staged-row">
             <span
               ><strong>{{ stock.symbol }}</strong
@@ -87,8 +87,8 @@
     } @else {
       <p class="empty-staged">No stocks added yet.</p>
     }
-    @if (message) {
-      <p class="modal-error" role="status">{{ message }}</p>
+    @if (message()) {
+      <p class="modal-error" role="status">{{ message() }}</p>
     }
     <footer class="modal-actions">
       <button type="button" class="tool-button" (click)="closed.emit()">Cancel</button>
@@ -96,8 +96,8 @@
         {{
           saving
             ? 'Saving…'
-            : stagedStocks.length
-              ? 'Save ' + stagedStocks.length + ' ' + (stagedStocks.length === 1 ? 'stock' : 'stocks')
+            : stagedStocks().length
+              ? 'Save ' + stagedStocks().length + ' ' + (stagedStocks().length === 1 ? 'stock' : 'stocks')
               : 'Save'
         }}
       </button>

@@ -115,11 +115,11 @@ describe('WatchlistsComponent', () => {
     });
     const component = TestBed.createComponent(WatchlistsComponent).componentInstance;
     component.selectedMarket = 'India';
-    component.tapetideStatus = {
+    component.tapetideStatus.set({
       available: false,
       pausedUntil: '2026-12-07T18:47:00Z',
       reason: 'Your free Tapetide access is now over.',
-    };
+    });
 
     expect(component.tapetidePauseNotice).toContain('will refresh after 08 Dec 2026');
     expect(component.tapetidePauseNotice).not.toContain('Tapetide');
@@ -188,7 +188,7 @@ describe('WatchlistsComponent', () => {
 
     function openDropdown(): HTMLElement {
       const root = render(lists, { saveWatchlistOrder, setFavorite });
-      page.componentInstance.watchlistDropdownOpen = true;
+      root.querySelector<HTMLButtonElement>('#watchlist-select')!.click();
       page.detectChanges();
       return root;
     }

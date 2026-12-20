@@ -23,16 +23,16 @@
           aria-label="Find a watchlist by name"
           aria-controls="watchlist-options"
           autocomplete="off"
-          [value]="filter"
-          (input)="filter = watchlistFilterInput.value"
+          [value]="filter()"
+          (input)="filter.set(watchlistFilterInput.value)"
           (keydown.enter)="selectFirstFilteredWatchlist()"
         />
         <div id="watchlist-options" role="listbox" aria-labelledby="watchlist-select-label">
           @if (loading) {
             <p class="watchlist-loading" role="status">Loading watchlists…</p>
           }
-          @if (!loading && filter.trim() && !filteredWatchlists.length && !showFavoritesOption) {
-            <p class="watchlist-loading" role="status">No watchlist matches "{{ filter.trim() }}".</p>
+          @if (!loading && filter().trim() && !filteredWatchlists.length && !showFavoritesOption) {
+            <p class="watchlist-loading" role="status">No watchlist matches "{{ filter().trim() }}".</p>
           }
           @if (showFavoritesOption) {
             <button
@@ -50,7 +50,7 @@
             <div
               class="watchlist-option-row"
               [attr.data-watchlist-id]="watchlist.id"
-              [class.dragging]="watchlist.id === draggingWatchlistId"
+              [class.dragging]="watchlist.id === draggingWatchlistId()"
             >
               <button
                 type="button"

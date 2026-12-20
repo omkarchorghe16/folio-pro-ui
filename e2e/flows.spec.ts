@@ -108,6 +108,64 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
+  test('watchlist actions refresh the page without another click: star a stock, remove a stock, reorder and save the columns', async ({
+    page,
+  }) => {
+    const errors = collectScriptErrors(page);
+    const usLists: Stub = {
+      url: /\/api\/v1\/watchlists\?.*market=US/,
+      body: [
+        {
+          id: 1,
+          name: 'Tech leaders',
+          market: 'US',
+          currency: 'USD',
+          userId: 1,
+          isFavorite: false,
+          items: [
+            { id: 11, symbol: 'AAPL', name: 'Apple Inc.', isFavorite: false },
+            { id: 12, symbol: 'MSFT', name: 'Microsoft Corporation', isFavorite: false },
+          ],
+        },
+      ],
+    };
+    await stubBackends(page, [usLists]);
+    await page.goto('/watchlists/us');
+    await expect(page.getByRole('row', { name: /MSFT/ })).toBeVisible();
+
+    // A star is shown at once and stays after the server answers.
+    const starred = page.waitForRequest((request) => request.method() === 'PUT' && /favorite-symbols\/AAPL/.test(request.url()));
+    await page.getByRole('button', { name: 'Add AAPL to favorites' }).click();
+    await starred;
+    await expect(page.getByRole('button', { name: 'Remove AAPL from favorites' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('status').filter({ hasText: 'AAPL added to favorites.' })).toBeVisible();
+
+    // A removed stock leaves the table when the server confirms.
+    page.once('dialog', (dialog) => dialog.accept());
+    const removed = page.waitForRequest((request) => request.method() === 'DELETE' && /items\/MSFT/.test(request.url()));
+    await page.getByRole('button', { name: 'Remove MSFT from Tech leaders' }).click();
+    await removed;
+    await expect(page.getByRole('row', { name: /MSFT/ })).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'MSFT removed from Tech leaders.' })).toBeVisible();
+
+    // The column editor: the arrow key moves a column, Save closes the popup and the page says so.
+    await page.getByRole('button', { name: 'Edit columns' }).click();
+    const editor = page.getByRole('dialog', { name: 'Edit columns' });
+    const order = editor.locator('.column-order-row > span');
+    await expect(order).not.toHaveCount(0);
+    const before = await order.allTextContents();
+    await editor.getByRole('button', { name: /^Move .*, position 1 of/ }).press('ArrowDown');
+    await expect.poll(() => order.allTextContents()).toEqual([before[1], before[0], ...before.slice(2)]);
+    const saved = page.waitForRequest((request) => request.method() === 'PUT' && /column/i.test(request.url()));
+    await editor.getByRole('button', { name: 'Save columns' }).click();
+    await saved;
+    await expect(editor).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: /columns saved/i })).toBeVisible();
+
+    await page.waitForLoadState('networkidle');
+    expect(errors).toEqual([]);
+  });
+
   test('Admin: a prompt is edited in the popup, saved, and the popup closes', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const summary = (key: string, title: string) => ({ key, title, description: title, saved: false, updatedAt: null });

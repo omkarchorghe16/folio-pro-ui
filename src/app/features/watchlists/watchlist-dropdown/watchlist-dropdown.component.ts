@@ -1,14 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  EventEmitter,
-  HostListener,
-  Input,
-  OnDestroy,
-  Output,
-  ViewChild,
-} from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, signal } from '@angular/core';
 import { WatchlistGroup, WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { moveKey } from '../../../shared/utils/list-order';
 import { EndDrag, followPointerDrag } from '../../../shared/utils/pointer-drag';
@@ -21,7 +11,6 @@ import { isDefaultWatchlist } from '../default-watchlist';
 @Component({
   selector: 'app-watchlist-dropdown',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [],
   templateUrl: './watchlist-dropdown.component.html',
   styles: [':host { display:contents; }'],
@@ -50,9 +39,9 @@ export class WatchlistDropdownComponent implements OnDestroy {
 
   readonly isDefaultWatchlist = isDefaultWatchlist;
   /** Text typed in the filter box; matches watchlist names case-insensitively. */
-  filter = '';
+  protected readonly filter = signal('');
   /** The watchlist being dragged. */
-  draggingWatchlistId: string | null = null;
+  protected readonly draggingWatchlistId = signal<string | null>(null);
   private endWatchlistDrag: EndDrag | null = null;
 
   constructor(private readonly host: ElementRef<HTMLElement>) {}
@@ -65,23 +54,23 @@ export class WatchlistDropdownComponent implements OnDestroy {
 
   /** Watchlists of this page whose name contains the filter text (all of them when it is empty). */
   get filteredWatchlists(): WatchlistGroup[] {
-    const filter = this.filter.trim().toLowerCase();
+    const filter = this.filter().trim().toLowerCase();
     return filter ? this.watchlists.filter((list) => list.name.toLowerCase().includes(filter)) : this.watchlists;
   }
 
   /** The Favorites entry stays visible while it matches the filter. */
   get showFavoritesOption(): boolean {
-    const filter = this.filter.trim().toLowerCase();
+    const filter = this.filter().trim().toLowerCase();
     return this.hasFavoriteSymbols && (!filter || 'favorites'.includes(filter));
   }
 
   /** Dragging a row of a filtered list would be ambiguous, so the handles wait until the search is cleared. */
   get canReorderWatchlists(): boolean {
-    return !this.loading && !this.filter.trim() && this.watchlists.length > 1;
+    return !this.loading && !this.filter().trim() && this.watchlists.length > 1;
   }
 
   toggle(): void {
-    this.filter = '';
+    this.filter.set('');
     this.openChange.emit(!this.open);
   }
 
@@ -103,7 +92,7 @@ export class WatchlistDropdownComponent implements OnDestroy {
       return;
     }
     event.preventDefault();
-    this.filter = event.key;
+    this.filter.set(event.key);
     this.openChange.emit(true);
   }
 
@@ -123,12 +112,12 @@ export class WatchlistDropdownComponent implements OnDestroy {
     // Keeps the page from selecting text or scrolling under the pointer.
     event.preventDefault();
     const before = this.watchlists;
-    this.draggingWatchlistId = id;
+    this.draggingWatchlistId.set(id);
     this.endWatchlistDrag = followPointerDrag(
       (pointerY) => this.dragWatchlistTo(id, pointerY),
       (keep) => {
         this.endWatchlistDrag = null;
-        this.draggingWatchlistId = null;
+        this.draggingWatchlistId.set(null);
         if (!keep) {
           this.orderChange.emit(before.map((watchlist) => watchlist.id));
         } else if (before !== this.watchlists) {
