@@ -1,3 +1,4 @@
+import { changeTone } from '../../core/format/change-tone';
 import { MfCategory, MfGroup, MfShare } from '../../core/mutual-funds/mutual-fund.models';
 import { SectorSegment } from '../../core/sectors/sector-research.models';
 import { numberLocale } from '../../core/preferences/display-format';
@@ -29,7 +30,8 @@ export function figure(value: number | null | undefined): string {
 
 /** up, down or empty, for colouring a return. */
 export function trend(value: number | null | undefined): string {
-  return value === null || value === undefined || value === 0 ? '' : value > 0 ? 'up' : 'down';
+  const tone = changeTone(value);
+  return tone === 'neutral' ? '' : tone;
 }
 
 /** The items in the saved order first (those still there), then the rest in their own order. */

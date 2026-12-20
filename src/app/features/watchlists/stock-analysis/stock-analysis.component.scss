@@ -6,7 +6,7 @@
 .steps i.on { background:var(--tone,var(--color-primary)); }
 [data-gauge="Risk"],[data-level="EXPENSIVE"] { --tone:var(--c-f2915f); }
 [data-level="FAIR"] { --tone:var(--color-accent); }
-[data-level="CHEAP"] { --tone:var(--c-4cd197); }
+[data-level="CHEAP"] { --tone:var(--color-positive-text); }
 .returns { display:grid; gap:6px; margin:0 0 10px; padding:0; list-style:none; }
 .returns li { display:grid; grid-template-columns:64px minmax(0,1fr) 62px; align-items:center; gap:8px; font-size:.76rem; }
 .returns span:last-child { text-align:right; }

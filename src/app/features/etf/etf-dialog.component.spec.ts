@@ -32,7 +32,7 @@ describe('EtfDialogComponent', () => {
   });
 
   it('asks for a name before adding an ETF type', () => {
-    expect(page.querySelector('#etf-dialog-title')!.textContent).toContain('Add an India ETF type');
+    expect(page.querySelector('app-dialog h2')!.textContent).toContain('Add an India ETF type');
 
     submit();
 

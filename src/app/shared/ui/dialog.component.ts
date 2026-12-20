@@ -4,32 +4,33 @@ let nextId = 0;
 
 /**
  * A modal dialog on the native `<dialog>`: opens when created, closes on Escape or the backdrop of `dismissible`, and tells the
- * page through `closed` (the page removes it). Content goes inside; buttons go in an element with the attribute `dialog-actions`.
- * Not yet used by the other dialogs (docs/long-term-todo.md); new dialogs start here.
+ * page through `closed` (the page removes it). Content goes inside, with its own `<footer>` of buttons (inside a `<form>` when it has one).
  */
 @Component({
   selector: 'app-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="research-dialog" [attr.aria-labelledby]="titleId" (cancel)="onCancel($event)" (click)="onBackdrop($event)">
+    <dialog #dialog class="research-dialog" [class.wide]="size() === 'wide'" [attr.aria-labelledby]="titleId" (cancel)="onCancel($event)" (click)="onBackdrop($event)">
       <h2 [id]="titleId">{{ heading() }}</h2>
       <ng-content />
-      <footer><ng-content select="[dialog-actions]" /></footer>
     </dialog>
   `,
+  styles: `dialog.wide { width: min(900px, 94vw); max-height: 92vh; }`,
 })
 export class DialogComponent implements AfterViewInit {
   readonly heading = input.required<string>();
   /** False while something is saving: Escape and the backdrop then do nothing. */
   readonly dismissible = input(true);
+  /** `wide` for dialogs that hold a large text box or a table. */
+  readonly size = input<'normal' | 'wide'>('normal');
   readonly closed = output<void>();
 
   readonly titleId = `app-dialog-title-${nextId++}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal();
+    this.dialog().nativeElement.showModal?.(); // the optional call is for jsdom, which has no showModal
   }
 
   onCancel(event: Event): void {

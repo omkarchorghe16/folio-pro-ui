@@ -1,16 +1,26 @@
-import { CommonModule } from '@angular/common';
-import { FeatureFlagsService } from '../../core/features/feature-flags.service';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, viewChildren } from '@angular/core';
-import { WatchlistMarket } from '../../core/portfolio/wealth.models';
-import { PrivacyToggleComponent } from '../../shared/components/privacy-toggle/privacy-toggle.component';
-import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { AmountPrivacy } from '../../shared/state/amount-privacy';
-import { AssetBreakdownTableComponent } from '../dashboard/asset-breakdown-table.component';
-import { PortfolioEntryDialogComponent } from '../dashboard/portfolio-entry-dialog.component';
-import { CountryPortfolio, MARKETS, PortfolioStore } from '../dashboard/portfolio-store';
-import { HoldingsState } from '../dashboard/sector-allocation-calculations';
-import { SectorAllocationComponent } from '../dashboard/sector-allocation.component';
-import { StockHoldingsPanelComponent } from '../dashboard/stock-holdings-panel.component';
+import { FeatureFlagsService } from "../../core/features/feature-flags.service";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  viewChildren,
+} from "@angular/core";
+import { WatchlistMarket } from "../../core/portfolio/wealth.models";
+import { PrivacyToggleComponent } from "../../shared/components/privacy-toggle/privacy-toggle.component";
+import { ShellComponent } from "../../shared/components/shell/shell.component";
+import { AmountPrivacy } from "../../shared/state/amount-privacy";
+import { AssetBreakdownTableComponent } from "../dashboard/asset-breakdown-table.component";
+import { PortfolioEntryDialogComponent } from "../dashboard/portfolio-entry-dialog.component";
+import {
+  CountryPortfolio,
+  MARKETS,
+  PortfolioStore,
+} from "../dashboard/portfolio-store";
+import { HoldingsState } from "../dashboard/sector-allocation-calculations";
+import { SectorAllocationComponent } from "../dashboard/sector-allocation.component";
+import { StockHoldingsPanelComponent } from "../dashboard/stock-holdings-panel.component";
 
 interface EntryDialogTarget {
   market: WatchlistMarket;
@@ -20,16 +30,20 @@ interface EntryDialogTarget {
 
 /** The All portfolios tables and the US and India stocks & ETFs, moved here from the dashboard. */
 @Component({
-  selector: 'app-portfolio',
+  selector: "app-portfolio",
   standalone: true,
   imports: [
-    CommonModule, ShellComponent, AssetBreakdownTableComponent, PortfolioEntryDialogComponent,
-    PrivacyToggleComponent, SectorAllocationComponent, StockHoldingsPanelComponent,
+    ShellComponent,
+    AssetBreakdownTableComponent,
+    PortfolioEntryDialogComponent,
+    PrivacyToggleComponent,
+    SectorAllocationComponent,
+    StockHoldingsPanelComponent,
   ],
   providers: [AmountPrivacy, PortfolioStore],
   changeDetection: ChangeDetectionStrategy.Eager,
-  templateUrl: './portfolio.component.html',
-  styleUrl: './portfolio.component.scss',
+  templateUrl: "./portfolio.component.html",
+  styleUrl: "./portfolio.component.scss",
 })
 export class PortfolioComponent implements OnInit {
   entryDialog: EntryDialogTarget | null = null;
@@ -44,8 +58,14 @@ export class PortfolioComponent implements OnInit {
   readonly store = inject(PortfolioStore);
   private readonly features = inject(FeatureFlagsService);
   /** The countries the person's role may use on this page. */
-  private readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('portfolio', market)));
-  readonly countries = computed(() => this.shownMarkets().map((market) => this.store.view(market, this.holdings()[market])));
+  private readonly shownMarkets = computed(() =>
+    MARKETS.filter((market) => this.features.allowsMarket("portfolio", market)),
+  );
+  readonly countries = computed(() =>
+    this.shownMarkets().map((market) =>
+      this.store.view(market, this.holdings()[market]),
+    ),
+  );
   private readonly holdingPanels = viewChildren(StockHoldingsPanelComponent);
 
   ngOnInit(): void {
@@ -62,7 +82,11 @@ export class PortfolioComponent implements OnInit {
   }
 
   emptyText(country: CountryPortfolio): string {
-    return country.summary ? 'No entries yet.' : country.error ? 'Not available.' : 'Loading…';
+    return country.summary
+      ? "No entries yet."
+      : country.error
+        ? "Not available."
+        : "Loading…";
   }
 
   trackMarket(_index: number, country: CountryPortfolio): string {

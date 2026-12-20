@@ -134,9 +134,9 @@ import { downloadTextFile } from '../../shared/utils/download-file';
       .check { display: flex; gap: 10px; align-items: center; margin-top: 8px; color: var(--color-text); font-size: .9rem; }
       .check input { width: 18px; height: 18px; accent-color: var(--color-primary); }
       .hint { margin: 0; color: var(--color-text-muted); font-size: .75rem; }
-      .saved { margin: 0; color: var(--c-87d9a8); }
+      .saved { margin: 0; color: var(--color-positive-text); }
       .setting-list { margin: 0; padding-left: 18px; display: grid; gap: 10px; color: var(--color-text-muted); }
-      .setting-list a { color: var(--color-link); }
+      .setting-list a { color: var(--color-link); text-decoration: underline; }
     `,
   ],
 })

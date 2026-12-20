@@ -1,0 +1,53 @@
+{
+  "extends": "stylelint-config-standard-scss",
+  "rules": {
+    "color-no-hex": [
+      true,
+      {
+        "message": "Use a var(--color-...) token (docs/design-system.md)."
+      }
+    ],
+    "declaration-no-important": null,
+    "selector-class-pattern": null,
+    "scss/dollar-variable-pattern": null,
+    "custom-property-pattern": null,
+    "scss/at-extend-no-missing-placeholder": null,
+    "rule-empty-line-before": null,
+    "declaration-empty-line-before": null,
+    "comment-empty-line-before": null,
+    "alpha-value-notation": null,
+    "color-function-notation": null,
+    "color-function-alias-notation": null,
+    "shorthand-property-no-redundant-values": null,
+    "property-no-vendor-prefix": null,
+    "value-no-vendor-prefix": null,
+    "number-max-precision": null,
+    "length-zero-no-unit": null,
+    "selector-not-notation": null,
+    "media-feature-range-notation": null,
+    "scss/comment-no-empty": null,
+    "no-descending-specificity": null,
+    "import-notation": null,
+    "scss/no-global-function-names": null,
+    "at-rule-empty-line-before": null,
+    "declaration-block-no-redundant-longhand-properties": null,
+    "color-hex-length": null,
+    "font-family-name-quotes": null,
+    "keyframes-name-pattern": null,
+    "scss/double-slash-comment-empty-line-before": null,
+    "scss/dollar-variable-empty-line-before": null,
+    "scss/at-mixin-pattern": null,
+    "selector-pseudo-element-colon-notation": null,
+    "value-keyword-case": null,
+    "scss/operator-no-unspaced": null,
+    "function-no-unknown": null,
+    "property-no-unknown": null,
+    "no-duplicate-selectors": null
+  },
+  "ignoreFiles": [
+    "src/styles/_theme.scss",
+    "src/styles/_tokens.scss",
+    "src/styles/_report-print.scss",
+    "**/node_modules/**"
+  ]
+}

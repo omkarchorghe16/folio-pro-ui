@@ -10,6 +10,8 @@ import { AdminSitePageComponent } from './admin-site-page.component';
 import { AdminLogsPageComponent } from './admin-logs-page.component';
 import { API_COVERAGE, unusedEndpoints } from '../../core/admin/api-coverage';
 import { AdminComponent } from './admin.component';
+import { AdminDesignPageComponent } from './admin-design-page.component';
+import { COLOR_TOKENS } from '../../core/admin/design-tokens';
 import { AdminMetricsPageComponent } from './admin-metrics-page.component';
 import { SLO_GROUPS, sloUrl } from '../../core/admin/slo-items';
 import { AdminArchitecturePageComponent } from './admin-architecture-page.component';
@@ -64,7 +66,7 @@ describe('Admin sub pages', () => {
   it('the Admin page links to the sub pages instead of holding them', () => {
     const page = render(AdminComponent);
     const hrefs = [...page.querySelectorAll('a.page-link')].map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/admin/admins', '/admin/activity', '/admin/logs', '/admin/metrics', '/admin/access', '/admin/site', '/admin/architecture']);
+    expect(hrefs).toEqual(['/admin/admins', '/admin/activity', '/admin/logs', '/admin/metrics', '/admin/access', '/admin/site', '/admin/architecture', '/admin/design']);
     expect(page.querySelector('section[aria-labelledby="group-logs"]')).toBeNull();
     expect(page.querySelector('app-admin-access')).toBeNull();
     expect(page.querySelector('form.add-admin')).toBeNull();
@@ -119,5 +121,20 @@ describe('Admin sub pages', () => {
     expect(page.textContent).toContain('Not measured yet');
     expect(page.textContent).toContain('99.5%');
     expect([...page.querySelectorAll<HTMLAnchorElement>('.range-link')].map((link) => link.target)).toEqual(['_blank', '_blank', '_blank', '_blank']);
+  });
+
+  it('the Design page lists every token and shows the shared components', () => {
+    HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+    const page = render(AdminDesignPageComponent);
+    expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
+    const names = COLOR_TOKENS.flatMap((group) => group.tokens.map((token) => token.name));
+    expect(page.querySelectorAll('.swatch').length).toBe(names.length);
+    expect(names).toContain('--color-positive-text');
+    expect(names.every((name) => name.startsWith('--color-'))).toBe(true);
+    expect(page.querySelectorAll('app-badge').length).toBe(5);
+    expect(page.querySelector('app-error-banner p[role="alert"]')).not.toBeNull();
+    expect(page.querySelector('app-data-table caption')!.textContent).toBe('Example table');
+    expect(page.querySelector('app-empty-state')).not.toBeNull();
+    expect(page.querySelector('app-dialog')).toBeNull();
   });
 });

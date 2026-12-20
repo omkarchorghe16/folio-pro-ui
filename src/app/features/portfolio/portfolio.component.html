@@ -3,48 +3,99 @@
     <div class="page-header">
       <div>
         <h1>Portfolio</h1>
-        <p>Your US and India asset types and stock holdings, each in its own currency.</p>
+        <p>
+          Your US and India asset types and stock holdings, each in its own
+          currency.
+        </p>
       </div>
       <div class="page-tools">
-        <span class="data-note">Stocks and ETFs from your holdings · other amounts as you entered them</span>
+        <span class="data-note"
+          >Stocks and ETFs from your holdings · other amounts as you entered
+          them</span
+        >
         <app-privacy-toggle></app-privacy-toggle>
       </div>
     </div>
 
-    <section class="card panel-block portfolios-panel" aria-labelledby="portfolios-heading">
+    <section
+      class="card panel-block portfolios-panel"
+      aria-labelledby="portfolios-heading"
+    >
       <div class="panel-header">
         <span class="eyebrow">Asset types and sub asset types</span>
         <h2 id="portfolios-heading">All portfolios</h2>
       </div>
-      <div class="portfolio-table" *ngFor="let country of countries(); trackBy: trackMarket">
-        <h3>{{ country.market }} portfolio <span class="eyebrow">{{ country.currency }}</span></h3>
-        <p class="state-note text-success" role="status" *ngIf="country.saved">Saved {{ country.market }} changes.</p>
-        <p class="dialog-error" role="alert" *ngIf="country.error">
-          {{ country.error }}
-          <button type="button" class="secondary-button" (click)="store.load(country.market)">Try again</button>
-        </p>
-        <p class="state-note" *ngFor="let note of country.notes">{{ note }}</p>
-        <app-asset-breakdown-table *ngIf="country.summary?.assets?.length; else noAssets"
-          [market]="country.market" [assets]="country.summary!.assets" [editable]="true"
-          [label]="country.market + ' portfolio table'"
-          [sources]="country.sources" (sourceChange)="store.setManual(country.market, $event.assetType, $event.manual)"
-          (edit)="openEntryDialog(country.market, $event)"></app-asset-breakdown-table>
-        <ng-template #noAssets>
-          <p class="state-note">
-            {{ emptyText(country) }}
-            <button type="button" class="primary-button" *ngIf="country.summary && !country.summary.assets.length"
-              (click)="openEntryDialog(country.market)">Add entries</button>
-          </p>
-        </ng-template>
-      </div>
+      @for (country of countries(); track trackMarket($index, country)) {
+        <div class="portfolio-table">
+          <h3>
+            {{ country.market }} portfolio
+            <span class="eyebrow">{{ country.currency }}</span>
+          </h3>
+          @if (country.saved) {
+            <p class="state-note text-success" role="status">
+              Saved {{ country.market }} changes.
+            </p>
+          }
+          @if (country.error) {
+            <p class="dialog-error" role="alert">
+              {{ country.error }}
+              <button
+                type="button"
+                class="secondary-button"
+                (click)="store.load(country.market)"
+              >
+                Try again
+              </button>
+            </p>
+          }
+          @for (note of country.notes; track note) {
+            <p class="state-note">{{ note }}</p>
+          }
+          @if (country.summary?.assets?.length) {
+            <app-asset-breakdown-table
+              [market]="country.market"
+              [assets]="country.summary!.assets"
+              [editable]="true"
+              [label]="country.market + ' portfolio table'"
+              [sources]="country.sources"
+              (sourceChange)="
+                store.setManual(country.market, $event.assetType, $event.manual)
+              "
+              (edit)="openEntryDialog(country.market, $event)"
+            ></app-asset-breakdown-table>
+          } @else {
+            <p class="state-note">
+              {{ emptyText(country) }}
+              @if (country.summary && !country.summary.assets.length) {
+                <button
+                  type="button"
+                  class="primary-button"
+                  (click)="openEntryDialog(country.market)"
+                >
+                  Add entries
+                </button>
+              }
+            </p>
+          }
+        </div>
+      }
     </section>
 
     <app-sector-allocation [states]="holdings()"></app-sector-allocation>
 
-    <app-stock-holdings-panel *ngFor="let country of countries(); trackBy: trackMarket" [market]="country.market"></app-stock-holdings-panel>
+    @for (country of countries(); track trackMarket($index, country)) {
+      <app-stock-holdings-panel
+        [market]="country.market"
+      ></app-stock-holdings-panel>
+    }
   </div>
 
-  <app-portfolio-entry-dialog *ngIf="entryDialog as target"
-    [market]="target.market" [focusCode]="target.code"
-    (closed)="entryDialog = null" (saved)="onEntriesSaved(target.market, $event)"></app-portfolio-entry-dialog>
+  @if (entryDialog; as target) {
+    <app-portfolio-entry-dialog
+      [market]="target.market"
+      [focusCode]="target.code"
+      (closed)="entryDialog = null"
+      (saved)="onEntriesSaved(target.market, $event)"
+    ></app-portfolio-entry-dialog>
+  }
 </app-shell>

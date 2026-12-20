@@ -23,7 +23,7 @@
               <h3>All logs and errors</h3>
             </div>
             <a class="run-button swagger-button" [href]="logLink({})" target="_blank" rel="noopener noreferrer"
-              aria-label="Open the logs dashboard of all apps in a new tab">Open logs</a>
+              aria-label="Open logs: the dashboard of all apps, opens in a new tab">Open logs</a>
           </header>
           <p class="action-description">Warnings and errors over time, then the error, warning and full log lines of
             all three apps for the last hour. Change the time range at the top right (up to 7 days).</p>
@@ -53,7 +53,7 @@
               <h3>{{ item.app }} logs</h3>
             </div>
             <a class="run-button swagger-button" [href]="logLink({ app: item.app })" target="_blank" rel="noopener noreferrer"
-              [attr.aria-label]="'Open the logs of ' + item.app + ' in a new tab'">Open logs</a>
+              [attr.aria-label]="'Open logs of ' + item.app + ', opens in a new tab'">Open logs</a>
           </header>
           <p class="action-description">{{ item.description }}</p>
           <nav class="log-links" [attr.aria-label]="'Logs of ' + item.app">

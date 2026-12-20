@@ -26,7 +26,7 @@ const READING_LINE_PIXELS = 170;
     nav { display:flex; gap:4px; padding:8px; overflow-x:auto; border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--c-1e1e20f2); box-shadow:0 8px 18px var(--c-0006); }
     button { flex-shrink:0; min-height:32px; padding:0 12px; border:0; border-radius:var(--radius-pill); background:transparent; color:var(--color-text-muted); font-size:.76rem; font-weight:600; }
     button:hover { background:var(--c-ffffff0f); color:var(--color-text); }
-    button[aria-current="true"] { background:var(--color-primary); color:white; }
+    button[aria-current="true"] { background:var(--color-primary-solid); color:white; }
   `],
 })
 export class SectorMenuComponent {

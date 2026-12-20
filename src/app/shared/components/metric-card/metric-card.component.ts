@@ -1,8 +1,8 @@
-import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { CommonModule } from "@angular/common";
+import { Component, Input } from "@angular/core";
 
 @Component({
-  selector: 'app-metric-card',
+  selector: "app-metric-card",
   standalone: true,
   imports: [CommonModule],
   template: `
@@ -12,20 +12,24 @@ import { Component, Input } from '@angular/core';
         <span class="badge neutral">{{ currency }}</span>
       </div>
       <div class="metric-card__amount">
-        <span class="metric-card__value" [ngClass]="valueTone">{{ value }}</span>
-        <span class="badge" *ngIf="change" [ngClass]="tone">{{ change }}</span>
+        <span class="metric-card__value" [ngClass]="valueTone">{{
+          value
+        }}</span>
+        @if (change) {
+          <span class="badge" [ngClass]="tone">{{ change }}</span>
+        }
       </div>
     </div>
   `,
-  styleUrl: './metric-card.component.scss',
+  styleUrl: "./metric-card.component.scss",
 })
 export class MetricCardComponent {
-  @Input() title = '';
-  @Input() value = '';
-  @Input() currency = '';
+  @Input() title = "";
+  @Input() value = "";
+  @Input() currency = "";
   /** A percentage shown beside the amount; empty for none. */
-  @Input() change = '';
-  @Input() tone: 'up' | 'down' | 'neutral' = 'neutral';
+  @Input() change = "";
+  @Input() tone: "up" | "down" | "neutral" = "neutral";
   /** Colors the number itself. */
-  @Input() valueTone: 'up' | 'down' | 'neutral' = 'neutral';
+  @Input() valueTone: "up" | "down" | "neutral" = "neutral";
 }

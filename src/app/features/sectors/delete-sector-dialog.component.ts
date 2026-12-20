@@ -15,11 +15,11 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
       <p>Are you sure you want to delete this {{ market() === 'INDIA' ? 'India' : 'US' }} sector? Its industries and all
         saved analyses go with it, for every user. This cannot be undone.</p>
       <app-error-banner [message]="error()" />
-      <ng-container dialog-actions>
+      <footer>
         <button type="button" class="research-button" (click)="requestClose()">No, keep it</button>
         <button type="button" class="research-button primary" [disabled]="deleting()" (click)="confirm()">
           {{ deleting() ? 'Deleting…' : 'Yes, delete' }}</button>
-      </ng-container>
+      </footer>
     </app-dialog>
   `,
 })

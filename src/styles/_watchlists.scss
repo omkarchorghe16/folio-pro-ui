@@ -31,11 +31,11 @@
   .range-bar { position:relative; display:block; height:4px; margin:5px 6px; border-radius:var(--radius-pill); background:linear-gradient(90deg,var(--c-eb707b66),var(--c-9aa0ad55) 50%,var(--c-4cd19766)); }
   .range-end { position:absolute; top:50%; width:10px; height:10px; border-radius:50%; transform:translate(-50%,-50%); }
   .range-end.low { left:0; background:var(--color-negative); }
-  .range-end.high { left:100%; background:var(--c-4cd197); }
-  .range-dot { position:absolute; top:50%; z-index:1; width:12px; height:12px; border:2px solid var(--color-surface); border-radius:50%; background:#fff; box-shadow:0 0 0 1px var(--c-0007); transform:translate(-50%,-50%); }
+  .range-end.high { left:100%; background:var(--color-positive-text); }
+  .range-dot { position:absolute; top:50%; z-index:1; width:12px; height:12px; border:2px solid var(--color-surface); border-radius:50%; background:#fff; box-shadow:0 0 0 1px var(--c-0007); transform:translate(-50%,-50%); } /* stylelint-disable-line color-no-hex -- white on a coloured part, on purpose */
   .range-values { display:flex; justify-content:space-between; font-size:.62rem; font-variant-numeric:tabular-nums; line-height:1; }
   .range-values .low { color:var(--color-negative); }
-  .range-values .high { color:var(--c-4cd197); }
+  .range-values .high { color:var(--color-positive-text); }
   .columns-editor { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); align-content:start; gap:10px 18px; overflow:auto; padding:14px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface-raised); }
   .column-group-title { grid-column:1/-1; padding-top:5px; color:var(--color-accent); font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; }
   .column-order { display:grid; grid-template-columns:1fr; gap:6px; max-height:190px; overflow:auto; margin-top:14px; padding:12px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface-raised); }
@@ -85,7 +85,7 @@
   .company-link { color:var(--color-link); text-decoration:underline; text-decoration-color:var(--c-9dc0ff66); text-underline-offset:3px; }
   .company-link:hover { color:var(--c-c3d8ff); text-decoration-color:currentColor; }
   .delete-symbol-button { display:inline-flex; align-items:center; padding:2px; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--color-text-muted); line-height:1; }
-  .delete-symbol-button:hover:not(:disabled) { color:var(--color-negative); background:var(--c-eb707b1c); }
+  .delete-symbol-button:hover:not(:disabled) { color:var(--color-negative); background:var(--color-negative-tint); }
   .delete-symbol-button:disabled { cursor:progress; opacity:.4; }
   .star-symbol-button { padding:0; line-height:1; }
   .list-summary { display:flex; align-items:baseline; gap:6px; margin-left:auto; color:var(--color-text-muted); font-size:.78rem; }

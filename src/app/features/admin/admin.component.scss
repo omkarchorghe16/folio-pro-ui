@@ -24,8 +24,8 @@
 .action-result.is-error { border-color:var(--c-eb707b80); }
 .result-line { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; font-size:.74rem; }
 .result-line span { color:var(--color-text-muted); }
-.is-ok .result-line strong { color:var(--c-56d69c); }
-.is-error .result-line strong { color:var(--c-f28a92); }
+.is-ok .result-line strong { color:var(--color-positive-text); }
+.is-error .result-line strong { color:var(--color-danger-text); }
 pre { max-height:180px; margin:8px 0 0; overflow:auto; color:var(--color-text); font-size:.7rem; white-space:pre-wrap; overflow-wrap:anywhere; }
 @media(max-width:620px) { .action-grid { grid-template-columns:1fr; } }
 

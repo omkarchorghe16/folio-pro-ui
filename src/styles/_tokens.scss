@@ -17,10 +17,17 @@
   --color-link: var(--c-9dc0ff);
   /* Brand and state */
   --color-primary: var(--c-4b8cff);
+  /* Filled buttons: white text on this passes 4.5:1 in both themes (white on --color-primary does not) */
+  --color-primary-solid: var(--c-2563eb);
+  --color-primary-solid-hover: var(--c-1d4ed8);
   --color-accent: var(--c-f2ca63);
   --color-positive: var(--c-35be84);
   --color-negative: var(--c-eb707b);
   --color-danger-text: var(--c-ff8a8a);
+  /* Gain and loss, good and bad: only these. Text on a surface uses the -text colours; fills, bars and tones use the plain ones; badges use the tints. */
+  --color-positive-text: var(--c-4cd197);
+  --color-positive-tint: var(--c-35be841c);
+  --color-negative-tint: var(--c-eb707b1c);
   /* The primary colour at a fixed strength (a12 = 12%): focus rings, selected rows, hover fills, soft borders */
   --color-primary-a5: var(--c-4b8cff0d);
   --color-primary-a9: var(--c-4b8cff18);

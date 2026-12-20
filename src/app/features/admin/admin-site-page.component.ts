@@ -51,7 +51,7 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
     input:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
     [aria-invalid='true'] { border-color: var(--color-danger-text); }
     .field-error { color: var(--color-danger-text); }
-    .saved { margin: 0; color: var(--c-87d9a8); }
+    .saved { margin: 0; color: var(--color-positive-text); }
   `,
 })
 export class AdminSitePageComponent implements OnInit {

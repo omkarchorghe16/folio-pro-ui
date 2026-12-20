@@ -241,6 +241,7 @@ Two artifacts must move with every feature, so the owner can always trust them:
   backend, on the Architecture page. When this app starts or stops calling an endpoint, or a backend adds, removes or renames one (each repository's
   `docs/api-reference.md`), update it.
 - **Design tokens**: write `var(--color-...)`, `var(--radius-...)`, `var(--text-...)`, `var(--space-...)`, never a hex colour or a `--c-xxxxxx` name in a page or component; add a missing token to `styles/_tokens.scss` and `_theme.scss`. `npm run tokens:check` must pass (`docs/design-system.md`).
+- **Lint and accessibility**: `npm run lint:all` must pass (ESLint warnings may not rise above the cap in `package.json`); `e2e/accessibility.spec.ts` lists the known axe findings per screen, and a new one fails the test.
 - **Shared UI**: a new dialog, error message, badge, empty state, card or read-only table uses the component in `src/app/shared/ui/` (`docs/design-system.md`), not new markup and styles.
 - **SLOs**: Admin > Metrics (`core/admin/slo-items.ts`), `docs/slos.md` and the Grafana dashboard `k8s/logging/folio-slo-dashboard.json` state and measure the objectives; change a target or a panel in all three in the same commit (the `panel` ids must match the dashboard).
 - **Pending work lists**: `src/app/core/admin/todo-items.ts` is shown under the diagram (web app and iOS app). It mirrors

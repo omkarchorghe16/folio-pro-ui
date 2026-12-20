@@ -1,19 +1,17 @@
-import {
-  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal, } from '@angular/core';
 import { ResearchMarket, ResearchSector } from '../../core/sectors/sector-research.models';
 import { SectorResearchService, researchErrorMessage } from '../../core/sectors/sector-research.service';
+import { DialogComponent } from '../../shared/ui/dialog.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /** Adds a missing sector to one market, or an industry to a sector. Shared by all users; it cannot be changed. */
 @Component({
   selector: 'app-add-sector-dialog',
   standalone: true,
+  imports: [DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="research-dialog" aria-labelledby="add-sector-title" (cancel)="requestClose($event)">
-      <h2 id="add-sector-title">{{ sector()
-        ? 'Add an industry to ' + sector()!.name
-        : 'Add a ' + (market() === 'INDIA' ? 'India' : 'US') + ' sector' }}</h2>
+    <app-dialog [heading]="sector() ? 'Add an industry to ' + sector()!.name : 'Add a ' + (market() === 'INDIA' ? 'India' : 'US') + ' sector'" [dismissible]="!saving()" (closed)="closed.emit()">
       <p>Check the spelling: {{ sector() ? 'an industry' : 'a sector' }} cannot be renamed. The name is checked first: anything that is not a real {{ sector() ? 'industry' : 'sector or industry' }} is refused.</p>
       <form (submit)="save($event)" novalidate>
         <label>{{ sector() ? 'Industry' : 'Sector' }} name
@@ -22,16 +20,16 @@ import { SectorResearchService, researchErrorMessage } from '../../core/sectors/
         <label>Short description (optional)
           <input type="text" maxlength="300" autocomplete="off" [value]="description()" (input)="description.set(textOf($event))">
         </label>
-        @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+        <app-error-banner [message]="error()" />
         <footer>
           <button type="button" class="research-button" (click)="requestClose()">Cancel</button>
           <button type="submit" class="research-button primary" [disabled]="saving()">{{ saving() ? 'Checking the name…' : sector() ? 'Add industry' : 'Add sector' }}</button>
         </footer>
       </form>
-    </dialog>
+    </app-dialog>
   `,
 })
-export class AddSectorDialogComponent implements AfterViewInit {
+export class AddSectorDialogComponent {
   readonly market = input.required<ResearchMarket>();
   /** Set to add an industry to this sector instead of a sector. */
   readonly sector = input<ResearchSector | null>(null);
@@ -44,11 +42,6 @@ export class AddSectorDialogComponent implements AfterViewInit {
   readonly saving = signal(false);
 
   private readonly sectorResearchService = inject(SectorResearchService);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-
-  ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal();
-  }
 
   textOf(event: Event): string {
     return (event.target as HTMLInputElement).value;
@@ -81,8 +74,7 @@ export class AddSectorDialogComponent implements AfterViewInit {
     });
   }
 
-  requestClose(event?: Event): void {
-    event?.preventDefault();
+  requestClose(): void {
     if (!this.saving()) {
       this.closed.emit();
     }

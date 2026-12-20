@@ -1,57 +1,146 @@
 <div class="list-select">
   <label id="watchlist-select-label">{{ market }} watchlist</label>
   <div class="watchlist-dropdown" (click)="$event.stopPropagation()">
-    <button id="watchlist-select" type="button" class="watchlist-select-button"
-      aria-labelledby="watchlist-select-label" [attr.aria-expanded]="open"
-      aria-haspopup="listbox" (click)="toggle()"
-      (keydown)="openByTyping($event)">
-    <span>{{ selectedName }}</span><span class="dropdown-chevron" aria-hidden="true">⌄</span>
+    <button
+      id="watchlist-select"
+      type="button"
+      class="watchlist-select-button"
+      aria-labelledby="watchlist-select-label watchlist-select"
+      [attr.aria-expanded]="open"
+      aria-haspopup="listbox"
+      (click)="toggle()"
+      (keydown)="openByTyping($event)"
+    >
+      <span>{{ selectedName }}</span><span
+        class="dropdown-chevron"
+        aria-hidden="true"
+        >⌄</span
+      >
     </button>
-    <div class="watchlist-menu" *ngIf="open">
-      <input #watchlistFilterInput type="search" class="watchlist-filter" placeholder="Type to find a watchlist"
-        aria-label="Find a watchlist by name" aria-controls="watchlist-options" autocomplete="off"
-        [value]="filter" (input)="filter = watchlistFilterInput.value"
-        (keydown.enter)="selectFirstFilteredWatchlist()">
-      <div id="watchlist-options" role="listbox" aria-labelledby="watchlist-select-label">
-      <p class="watchlist-loading" *ngIf="loading" role="status">Loading watchlists…</p>
-      <p class="watchlist-loading" role="status"
-        *ngIf="!loading && filter.trim() && !filteredWatchlists.length && !showFavoritesOption">
-        No watchlist matches "{{ filter.trim() }}".
-      </p>
-      <button *ngIf="showFavoritesOption" type="button" class="watchlist-option"
-        [class.active]="selectedId === favoritesListId" role="option" [attr.aria-selected]="selectedId === favoritesListId"
-        (click)="selected.emit(favoritesListId)">
-        <span class="option-name"><span class="favorite-star" aria-hidden="true">★</span> Favorites</span>
-      </button>
-      <div class="watchlist-option-row" *ngFor="let watchlist of filteredWatchlists; trackBy: trackWatchlist"
-        [attr.data-watchlist-id]="watchlist.id" [class.dragging]="watchlist.id === draggingWatchlistId">
-        <button type="button" class="watchlist-drag-handle" [attr.data-move-id]="watchlist.id"
-          [disabled]="!canReorderWatchlists" aria-keyshortcuts="ArrowUp ArrowDown Home End"
-          [attr.title]="canReorderWatchlists ? 'Drag to change the order' : 'Clear the search to change the order'"
-          [attr.aria-label]="'Move ' + watchlist.name"
-          (pointerdown)="startWatchlistDrag($event, watchlist.id)"
-          (keydown)="moveWatchlistWithKey($event, watchlist.id)">⠿</button>
-        <button type="button" class="watchlist-option" [class.active]="selectedId === watchlist.id"
-          role="option" [attr.aria-selected]="selectedId === watchlist.id"
-          (click)="selected.emit(watchlist.id)">
-          <span class="option-name">
-            <span class="favorite-star" *ngIf="isFavoriteWatchlist(watchlist)" aria-hidden="true">★</span>
-            {{ watchlist.name }}
-            <span class="default-badge" *ngIf="isDefaultWatchlist(watchlist)">Default</span>
-          </span>
-        </button>
-        <button type="button" class="dropdown-favorite-button"
-          [class.is-favorite]="isFavoriteWatchlist(watchlist)"
-          [attr.aria-pressed]="isFavoriteWatchlist(watchlist)"
-          [attr.aria-disabled]="isFavoriteUpdating(watchlist) ? 'true' : null"
-          [attr.aria-label]="isFavoriteWatchlist(watchlist) ? 'Remove ' + watchlist.name + ' from favorites' : 'Add ' + watchlist.name + ' to favorites'"
-           (click)="favoriteToggled.emit(watchlist)">{{ isFavoriteWatchlist(watchlist) ? '★' : '☆' }}</button>
+    @if (open) {
+      <div class="watchlist-menu">
+        <input
+          #watchlistFilterInput
+          type="search"
+          class="watchlist-filter"
+          placeholder="Type to find a watchlist"
+          aria-label="Find a watchlist by name"
+          aria-controls="watchlist-options"
+          autocomplete="off"
+          [value]="filter"
+          (input)="filter = watchlistFilterInput.value"
+          (keydown.enter)="selectFirstFilteredWatchlist()"
+        />
+        <div
+          id="watchlist-options"
+          role="listbox"
+          aria-labelledby="watchlist-select-label"
+        >
+          @if (loading) {
+            <p class="watchlist-loading" role="status">Loading watchlists…</p>
+          }
+          @if (
+            !loading &&
+            filter.trim() &&
+            !filteredWatchlists.length &&
+            !showFavoritesOption
+          ) {
+            <p class="watchlist-loading" role="status">
+              No watchlist matches "{{ filter.trim() }}".
+            </p>
+          }
+          @if (showFavoritesOption) {
+            <button
+              type="button"
+              class="watchlist-option"
+              [class.active]="selectedId === favoritesListId"
+              role="option"
+              [attr.aria-selected]="selectedId === favoritesListId"
+              (click)="selected.emit(favoritesListId)"
+            >
+              <span class="option-name"
+                ><span class="favorite-star" aria-hidden="true">★</span>
+                Favorites</span
+              >
+            </button>
+          }
+          @for (
+            watchlist of filteredWatchlists;
+            track trackWatchlist($index, watchlist)
+          ) {
+            <div
+              class="watchlist-option-row"
+              [attr.data-watchlist-id]="watchlist.id"
+              [class.dragging]="watchlist.id === draggingWatchlistId"
+            >
+              <button
+                type="button"
+                class="watchlist-drag-handle"
+                [attr.data-move-id]="watchlist.id"
+                [disabled]="!canReorderWatchlists"
+                aria-keyshortcuts="ArrowUp ArrowDown Home End"
+                [attr.title]="
+                  canReorderWatchlists
+                    ? 'Drag to change the order'
+                    : 'Clear the search to change the order'
+                "
+                [attr.aria-label]="'Move ' + watchlist.name"
+                (pointerdown)="startWatchlistDrag($event, watchlist.id)"
+                (keydown)="moveWatchlistWithKey($event, watchlist.id)"
+              >
+                ⠿
+              </button>
+              <button
+                type="button"
+                class="watchlist-option"
+                [class.active]="selectedId === watchlist.id"
+                role="option"
+                [attr.aria-selected]="selectedId === watchlist.id"
+                (click)="selected.emit(watchlist.id)"
+              >
+                <span class="option-name">
+                  @if (isFavoriteWatchlist(watchlist)) {
+                    <span class="favorite-star" aria-hidden="true">★</span>
+                  }
+                  {{ watchlist.name }}
+                  @if (isDefaultWatchlist(watchlist)) {
+                    <span class="default-badge">Default</span>
+                  }
+                </span>
+              </button>
+              <button
+                type="button"
+                class="dropdown-favorite-button"
+                [class.is-favorite]="isFavoriteWatchlist(watchlist)"
+                [attr.aria-pressed]="isFavoriteWatchlist(watchlist)"
+                [attr.aria-disabled]="
+                  isFavoriteUpdating(watchlist) ? 'true' : null
+                "
+                [attr.aria-label]="
+                  isFavoriteWatchlist(watchlist)
+                    ? 'Remove ' + watchlist.name + ' from favorites'
+                    : 'Add ' + watchlist.name + ' to favorites'
+                "
+                (click)="favoriteToggled.emit(watchlist)"
+              >
+                {{ isFavoriteWatchlist(watchlist) ? "★" : "☆" }}
+              </button>
+            </div>
+          }
+          <button
+            type="button"
+            class="watchlist-option add-watchlist-option"
+            role="option"
+            aria-selected="false"
+            [disabled]="loading"
+            (click)="add.emit()"
+          >
+            <span class="option-name"
+              ><span aria-hidden="true">＋</span> Add watchlist</span
+            >
+          </button>
+        </div>
       </div>
-      <button type="button" class="watchlist-option add-watchlist-option" role="option"
-        aria-selected="false" [disabled]="loading" (click)="add.emit()">
-        <span class="option-name"><span aria-hidden="true">＋</span> Add watchlist</span>
-      </button>
-      </div>
-    </div>
+    }
   </div>
 </div>

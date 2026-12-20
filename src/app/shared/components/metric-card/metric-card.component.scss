@@ -6,6 +6,6 @@
 .metric-card__value { font-size: clamp(1.7rem, 2vw, 2.2rem); font-weight: 800; }
 .metric-card__value.up { color: var(--color-positive); }
 .metric-card__value.down { color: var(--color-negative); }
-.badge.up { background: rgba(52, 211, 153, 0.12); color: var(--color-positive); }
-.badge.down { background: rgba(248, 113, 113, 0.12); color: var(--color-negative); }
+.badge.up { background: var(--color-positive-tint); color: var(--color-positive-text); }
+.badge.down { background: var(--color-negative-tint); color: var(--color-danger-text); }
 .badge.neutral { background: rgba(96, 165, 250, 0.12); color: var(--color-accent); }

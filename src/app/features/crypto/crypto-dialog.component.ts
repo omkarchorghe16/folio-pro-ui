@@ -1,19 +1,19 @@
-import {
-  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CryptoGroup } from '../../core/crypto/crypto.models';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { CryptoCatalogService } from '../../core/crypto/crypto-catalog.service';
+import { DialogComponent } from '../../shared/ui/dialog.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /** Adds a group of coins (Layer 1, DeFi…), or a coin with the groups it belongs to. */
 @Component({
   selector: 'app-crypto-dialog',
   standalone: true,
+  imports: [DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="research-dialog" aria-labelledby="crypto-dialog-title" (cancel)="requestClose($event)">
-      <h2 id="crypto-dialog-title">{{ mode() === 'group' ? 'Add a group of coins' : 'Add a coin' }}</h2>
+    <app-dialog [heading]="mode() === 'group' ? 'Add a group of coins' : 'Add a coin'" [dismissible]="!saving()" (closed)="closed.emit()">
       <form (submit)="save($event)" novalidate>
         @if (mode() === 'group') {
           <label>Group name
@@ -41,17 +41,17 @@ import { CryptoCatalogService } from '../../core/crypto/crypto-catalog.service';
             }
           </fieldset>
         }
-        @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+        <app-error-banner [message]="error()" />
         <footer>
           <button type="button" class="research-button" (click)="requestClose()">Cancel</button>
           <button type="submit" class="research-button primary" [disabled]="saving()">
             {{ saving() ? 'Adding…' : (mode() === 'group' ? 'Add group' : 'Add coin') }}</button>
         </footer>
       </form>
-    </dialog>
+    </app-dialog>
   `,
 })
-export class CryptoDialogComponent implements AfterViewInit {
+export class CryptoDialogComponent implements OnInit {
   readonly mode = input.required<'group' | 'coin'>();
   /** The groups a coin can be put in. */
   readonly groups = input<readonly CryptoGroup[]>([]);
@@ -68,14 +68,12 @@ export class CryptoDialogComponent implements AfterViewInit {
   readonly saving = signal(false);
 
   private readonly catalogService = inject(CryptoCatalogService);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  ngAfterViewInit(): void {
+  ngOnInit(): void {
     const first = this.preselected();
     if (first !== null) {
       this.chosen.set(new Set([first]));
     }
-    this.dialog().nativeElement.showModal?.();
   }
 
   textOf(event: Event): string {
@@ -113,8 +111,7 @@ export class CryptoDialogComponent implements AfterViewInit {
     });
   }
 
-  requestClose(event?: Event): void {
-    event?.preventDefault();
+  requestClose(): void {
     if (!this.saving()) {
       this.closed.emit();
     }

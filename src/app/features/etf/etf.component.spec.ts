@@ -312,7 +312,7 @@ describe('EtfComponent', () => {
 
     click('.etf-actions button', 'Add ETF type');
 
-    expect(page.querySelector('#etf-dialog-title')!.textContent).toContain('Add a US ETF type');
+    expect(page.querySelector('app-dialog h2')!.textContent).toContain('Add a US ETF type');
     fixture.debugElement.query((element) => element.name === 'app-etf-dialog').componentInstance.added.emit();
     fixture.detectChanges();
 

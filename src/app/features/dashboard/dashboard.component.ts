@@ -1,3 +1,4 @@
+import { changeTone } from '../../core/format/change-tone';
 import { CommonModule } from '@angular/common';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -146,7 +147,7 @@ export class DashboardComponent implements OnInit {
   }
 
   private tone(value: number | null | undefined): MetricCardModel['tone'] {
-    return !value ? 'neutral' : value > 0 ? 'up' : 'down';
+    return changeTone(value);
   }
 }
 

@@ -27,8 +27,8 @@ th,td{text-align:left;padding:13px 15px;border-bottom:1px solid var(--color-bord
 th{color:var(--color-text-muted);font-weight:500;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 tbody tr:hover{background:var(--c-ffffff08)}
 .badge{display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-pill);padding:5px 9px;font-size:.7rem;font-weight:700}
-.badge.up{background:var(--c-35be841c);color:var(--c-56d69c)}
-.badge.down{background:var(--c-eb707b1c);color:var(--c-f28a92)}
+.badge.up{background:var(--color-positive-tint);color:var(--color-positive-text)}
+.badge.down{background:var(--color-negative-tint);color:var(--color-danger-text)}
 .badge.neutral{background:var(--c-4b8cff1c);color:var(--c-78a9ff)}
 .text-success{color:var(--color-positive)}
 .text-danger{color:var(--color-negative)}

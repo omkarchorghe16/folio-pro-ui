@@ -1,6 +1,4 @@
-import {
-  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, output, signal, viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal, } from '@angular/core';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { AdminAccountsService } from '../../core/auth/admin-accounts.service';
 import { AdminAccount } from '../../core/auth/auth.models';
@@ -9,15 +7,17 @@ const USERNAME = /^[A-Za-z0-9._-]{3,40}$/;
 const EMAIL = /^\S+@\S+\.\S+$/;
 
 type Field = 'username' | 'firstName' | 'lastName' | 'email';
+import { DialogComponent } from '../../shared/ui/dialog.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /** Adds an admin from a popup. No password is typed: the new admin gets an email with a link to choose their own. */
 @Component({
   selector: 'app-add-admin-dialog',
   standalone: true,
+  imports: [DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="research-dialog" aria-labelledby="add-admin-title" (cancel)="requestClose($event)">
-      <h2 id="add-admin-title">Add an admin</h2>
+    <app-dialog [heading]="'Add an admin'" [dismissible]="!saving()" (closed)="closed.emit()">
       <p>We email them their username and a link, valid 24 hours, to choose their own password. No password is sent or shown.</p>
       <form (submit)="save($event)" novalidate>
         <label>Username (used to sign in)
@@ -40,13 +40,13 @@ type Field = 'username' | 'firstName' | 'lastName' | 'email';
             [attr.aria-invalid]="problem('email') ? 'true' : null" (input)="set('email', $event)">
           <span class="field-error" role="alert">{{ problem('email') }}</span>
         </label>
-        @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+        <app-error-banner [message]="error()" />
         <footer>
           <button type="button" class="research-button" (click)="requestClose()">Cancel</button>
           <button type="submit" class="research-button primary" [disabled]="saving()">{{ saving() ? 'Adding…' : 'Add admin and send the email' }}</button>
         </footer>
       </form>
-    </dialog>
+    </app-dialog>
   `,
   styles: `
     label { display: block; margin: 0 0 10px; font-size: 12px; color: var(--c-94a1b7); }
@@ -56,7 +56,7 @@ type Field = 'username' | 'firstName' | 'lastName' | 'email';
     .field-error { display: block; min-height: 14px; margin-top: 2px; color: var(--color-danger-text); font-size: 12px; }
   `,
 })
-export class AddAdminDialogComponent implements AfterViewInit {
+export class AddAdminDialogComponent {
   readonly closed = output<void>();
   readonly added = output<AdminAccount>();
 
@@ -66,11 +66,6 @@ export class AddAdminDialogComponent implements AfterViewInit {
   readonly saving = signal(false);
 
   private readonly service = inject(AdminAccountsService);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-
-  ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal();
-  }
 
   problem(field: Field): string {
     return this.problems()[field] ?? '';
@@ -119,8 +114,7 @@ export class AddAdminDialogComponent implements AfterViewInit {
     });
   }
 
-  requestClose(event?: Event): void {
-    event?.preventDefault();
+  requestClose(): void {
     if (!this.saving()) {
       this.closed.emit();
     }

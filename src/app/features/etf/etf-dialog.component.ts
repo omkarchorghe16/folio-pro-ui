@@ -1,18 +1,18 @@
-import {
-  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal, } from '@angular/core';
 import { EtfMarket } from '../../core/etf/etf.models';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
+import { DialogComponent } from '../../shared/ui/dialog.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /** Adds an ETF type (S&P 500, Gold…) to one market. The ETFs in it come from the CSV import. */
 @Component({
   selector: 'app-etf-dialog',
   standalone: true,
+  imports: [DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="research-dialog" aria-labelledby="etf-dialog-title" (cancel)="requestClose($event)">
-      <h2 id="etf-dialog-title">Add {{ market() === 'India' ? 'an India' : 'a US' }} ETF type</h2>
+    <app-dialog [heading]="'Add ' + (market() === 'India' ? 'an India' : 'a US') + ' ETF type'" [dismissible]="!saving()" (closed)="closed.emit()">
       <p>Put the ETFs in it by importing a CSV whose first row names the type, with the symbols below.</p>
       <form (submit)="save($event)" novalidate>
         <label>ETF type name
@@ -22,16 +22,16 @@ import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
           <input type="text" name="description" maxlength="500" autocomplete="off" [value]="description()"
             (input)="description.set(textOf($event))">
         </label>
-        @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+        <app-error-banner [message]="error()" />
         <footer>
           <button type="button" class="research-button" (click)="requestClose()">Cancel</button>
           <button type="submit" class="research-button primary" [disabled]="saving()">{{ saving() ? 'Adding…' : 'Add ETF type' }}</button>
         </footer>
       </form>
-    </dialog>
+    </app-dialog>
   `,
 })
-export class EtfDialogComponent implements AfterViewInit {
+export class EtfDialogComponent {
   readonly market = input.required<EtfMarket>();
   readonly closed = output<void>();
   readonly added = output<void>();
@@ -42,11 +42,6 @@ export class EtfDialogComponent implements AfterViewInit {
   readonly saving = signal(false);
 
   private readonly etfCatalogService = inject(EtfCatalogService);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-
-  ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal?.();
-  }
 
   textOf(event: Event): string {
     return (event.target as HTMLInputElement).value;
@@ -74,8 +69,7 @@ export class EtfDialogComponent implements AfterViewInit {
       });
   }
 
-  requestClose(event?: Event): void {
-    event?.preventDefault();
+  requestClose(): void {
     if (!this.saving()) {
       this.closed.emit();
     }

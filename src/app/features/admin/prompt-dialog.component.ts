@@ -1,11 +1,10 @@
 import { DecimalPipe } from '@angular/common';
-import {
-  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, input, output, signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { PromptDetail, PromptSummary } from '../../core/admin/prompt.models';
 import { PromptService } from '../../core/admin/prompt.service';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { DialogComponent } from '../../shared/ui/dialog.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /** Matches the backend's limit on a saved prompt. */
 const MAX_CHARACTERS = 100_000;
@@ -14,11 +13,10 @@ const MAX_CHARACTERS = 100_000;
 @Component({
   selector: 'app-prompt-dialog',
   standalone: true,
-  imports: [AppDatePipe, DecimalPipe],
+  imports: [DialogComponent, ErrorBannerComponent, AppDatePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="research-dialog prompt-dialog" aria-labelledby="prompt-dialog-title" (cancel)="requestClose($event)">
-      <h2 id="prompt-dialog-title">{{ summary().title }}</h2>
+    <app-dialog [heading]="summary().title" [dismissible]="!busy()" (closed)="requestClose()" size="wide">
       <p>{{ summary().description }}</p>
       @if (prompt(); as current) {
         <p class="research-note">
@@ -42,7 +40,7 @@ const MAX_CHARACTERS = 100_000;
             <p class="research-note">Over {{ current.groqCharacterLimit | number }} characters Groq gets only the fixed rules; Gemini gets the whole prompt.</p>
           }
           @if (message()) { <p class="research-note" role="status">{{ message() }}</p> }
-          @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+          <app-error-banner [message]="error()" />
           <footer>
             @if (current.saved) {
               <button type="button" class="research-button delete" (click)="remove()" [disabled]="busy()">Delete saved prompt</button>
@@ -52,21 +50,19 @@ const MAX_CHARACTERS = 100_000;
           </footer>
         </form>
       } @else {
-        @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
-        @else { <p role="status">Loading the prompt…</p> }
+        @if (error()) { <app-error-banner [message]="error()" /> } @else { <p role="status">Loading the prompt…</p> }
         <footer><button type="button" class="research-button" (click)="requestClose()">Close</button></footer>
       }
-    </dialog>
+    </app-dialog>
   `,
   styles: [`
-    .prompt-dialog { width:min(900px,94vw); max-height:92vh; }
     textarea { width:100%; height:50vh; margin-top:6px; padding:12px; resize:vertical; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface-raised); color:var(--color-text); font:.78rem/1.5 ui-monospace,monospace; }
     code { overflow-wrap:anywhere; color:var(--color-text); }
     footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
     .delete { margin-right:auto; color:var(--color-negative); }
   `],
 })
-export class PromptDialogComponent implements OnInit, AfterViewInit {
+export class PromptDialogComponent implements OnInit {
   readonly summary = input.required<PromptSummary>();
   readonly closed = output<void>();
   /** A prompt was saved or deleted. */
@@ -81,17 +77,12 @@ export class PromptDialogComponent implements OnInit, AfterViewInit {
   private readonly edited = computed(() => this.prompt() !== null && this.content().trim() !== this.prompt()!.content);
 
   private readonly promptService = inject(PromptService);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   ngOnInit(): void {
     this.promptService.getPrompt(this.summary().key).subscribe({
       next: (prompt) => this.show(prompt),
       error: () => this.error.set('The prompt could not be loaded. Check that folio-market-feed-svc (port 8082) is running.'),
     });
-  }
-
-  ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal?.();
   }
 
   edit(event: Event): void {
@@ -131,8 +122,7 @@ export class PromptDialogComponent implements OnInit, AfterViewInit {
     });
   }
 
-  requestClose(event?: Event): void {
-    event?.preventDefault();
+  requestClose(): void {
     if (!this.busy() && (!this.edited() || window.confirm('Close without saving your changes?'))) {
       this.closed.emit();
     }

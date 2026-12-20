@@ -17,7 +17,7 @@ import { ErrorBannerComponent } from './error-banner.component';
     <app-card heading="Totals"><p>inside</p></app-card>
     <app-data-table caption="Things" [columns]="columns" [rows]="rows" />
     <app-data-table caption="None" [columns]="columns" [rows]="[]" emptyText="Nothing here." />
-    <app-dialog heading="Sure?" [dismissible]="dismissible()" (closed)="closes = closes + 1"><p>Text</p><button dialog-actions>OK</button></app-dialog>
+    <app-dialog heading="Sure?" [dismissible]="dismissible()" (closed)="closes = closes + 1"><p>Text</p><footer><button>OK</button></footer></app-dialog>
   `,
 })
 class HostComponent {

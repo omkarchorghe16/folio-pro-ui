@@ -60,7 +60,7 @@ describe('AddAdminDialogComponent', () => {
     submit();
     expect(createAdmin).not.toHaveBeenCalled();
     expect(page.querySelectorAll('[aria-invalid="true"]').length).toBe(4);
-    expect(page.querySelector('.research-error')?.textContent).toContain('Fill in every box');
+    expect(page.querySelector('.error-banner')?.textContent).toContain('Fill in every box');
     type('username', 'ops');
     expect(page.querySelectorAll('[aria-invalid="true"]').length).toBe(3);
   });
@@ -80,7 +80,7 @@ describe('AddAdminDialogComponent', () => {
     fillAll();
     submit();
     expect(component.problem('username')).toBe('An admin with this username already exists');
-    expect(page.querySelector('.research-error')?.textContent).toContain('See the marked boxes');
+    expect(page.querySelector('.error-banner')?.textContent).toContain('See the marked boxes');
     expect(component.saving()).toBe(false);
     expect(added).toEqual([]);
   });
@@ -89,7 +89,7 @@ describe('AddAdminDialogComponent', () => {
     createAdmin.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     fillAll();
     submit();
-    expect(page.querySelector('.research-error')?.textContent).toContain('not reachable');
+    expect(page.querySelector('.error-banner')?.textContent).toContain('not reachable');
   });
 
   it('closes from Cancel and Escape, but not while saving', () => {

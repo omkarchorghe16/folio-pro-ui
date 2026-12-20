@@ -3,7 +3,13 @@
     <div class="page-header">
       <div>
         <h1>Admin</h1>
-        <p>Open the admin accounts, the sign-in activity, the logs and monitoring and the page access by role, edit the AI prompts, open each service's Swagger UI, see the architecture diagram and the backend endpoints the web app does not call, and trigger scheduled jobs and other backend calls on demand.</p>
+        <p>
+          Open the admin accounts, the sign-in activity, the logs and monitoring
+          and the page access by role, edit the AI prompts, open each service's
+          Swagger UI, see the architecture diagram and the backend endpoints the
+          web app does not call, and trigger scheduled jobs and other backend
+          calls on demand.
+        </p>
       </div>
     </div>
 
@@ -19,7 +25,10 @@
         </a>
         <a class="card page-link" routerLink="/admin/activity">
           <strong>Sign-in activity</strong>
-          <span>Sign-ins, failures and sign-outs of every account, and active sign-ins you can end.</span>
+          <span
+            >Sign-ins, failures and sign-outs of every account, and active
+            sign-ins you can end.</span
+          >
         </a>
       </div>
     </section>
@@ -32,19 +41,31 @@
       <div class="page-links">
         <a class="card page-link" routerLink="/admin/logs">
           <strong>Logs and monitoring</strong>
-          <span>The Grafana log dashboard of every app, searches by request ID and terminal commands.</span>
+          <span
+            >The Grafana log dashboard of every app, searches by request ID and
+            terminal commands.</span
+          >
         </a>
         <a class="card page-link" routerLink="/admin/metrics">
           <strong>Metrics</strong>
-          <span>The objectives (SLOs) for availability, latency and providers, with links to the live Grafana dashboard.</span>
+          <span
+            >The objectives (SLOs) for availability, latency and providers, with
+            links to the live Grafana dashboard.</span
+          >
         </a>
         <a class="card page-link" routerLink="/admin/access">
           <strong>Page access by role</strong>
-          <span>Choose which pages admins and users can open. Applies to everyone of the role.</span>
+          <span
+            >Choose which pages admins and users can open. Applies to everyone
+            of the role.</span
+          >
         </a>
         <a class="card page-link" routerLink="/admin/site">
           <strong>Website details</strong>
-          <span>Company phone, email and address, and the Android and iOS store links shown on the About page.</span>
+          <span
+            >Company phone, email and address, and the Android and iOS store
+            links shown on the About page.</span
+          >
         </a>
       </div>
     </section>
@@ -54,85 +75,191 @@
     <section class="admin-group" aria-labelledby="group-api-docs">
       <div class="group-heading">
         <h2 id="group-api-docs">API documentation</h2>
-        <p>Open a service's Swagger UI in a new tab to browse its contract and run requests with "Try it out". <strong>Dev Swagger</strong> is the dev stack (Docker Desktop Kubernetes, port 8090). <strong>Local Swagger</strong> is the service on its own port on this machine (8081, 8082, 8083), which only works while that service runs there.</p>
+        <p>
+          Open a service's Swagger UI in a new tab to browse its contract and
+          run requests with "Try it out". <strong>Dev Swagger</strong> is the
+          dev stack (Docker Desktop Kubernetes, port 8090).
+          <strong>Local Swagger</strong> is the service on its own port on this
+          machine (8081, 8082, 8083), which only works while that service runs
+          there.
+        </p>
       </div>
       <div class="action-grid">
-        <article class="card action-card" *ngFor="let docs of apiDocs">
-          <header class="action-header">
-            <div>
-              <span class="service-badge" [class.service-8081]="docs.service === 'folio-portfolio-api'">
-                {{ docs.service }}
+        @for (docs of apiDocs; track docs) {
+          <article class="card action-card">
+            <header class="action-header">
+              <div>
+                <span
+                  class="service-badge"
+                  [class.service-8081]="docs.service === 'folio-portfolio-api'"
+                >
+                  {{ docs.service }}
+                </span>
+                <h3>Swagger UI</h3>
+              </div>
+              <span class="swagger-buttons">
+                <a
+                  class="run-button swagger-button"
+                  [href]="docs.dev.swaggerUiUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  [attr.aria-label]="
+                    'Dev Swagger UI of ' + docs.service + ', opens in a new tab'
+                  "
+                  >Dev Swagger</a
+                >
+                <a
+                  class="secondary-button swagger-button"
+                  [href]="docs.local.swaggerUiUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  [attr.aria-label]="
+                    'Local Swagger UI of ' + docs.service + ', opens in a new tab'
+                  "
+                  >Local Swagger</a
+                >
               </span>
-              <h3>Swagger UI</h3>
-            </div>
-            <span class="swagger-buttons">
-              <a class="run-button swagger-button" [href]="docs.dev.swaggerUiUrl" target="_blank" rel="noopener noreferrer"
-                [attr.aria-label]="'Open ' + docs.service + ' Dev Swagger UI in a new tab'">Dev Swagger</a>
-              <a class="secondary-button swagger-button" [href]="docs.local.swaggerUiUrl" target="_blank" rel="noopener noreferrer"
-                [attr.aria-label]="'Open ' + docs.service + ' Local Swagger UI in a new tab'">Local Swagger</a>
-            </span>
-          </header>
-          <p class="action-description">{{ docs.description }}</p>
-          <dl class="action-meta">
-            <div><dt>Dev</dt><dd><code>{{ docs.dev.swaggerUiUrl }}</code> ·
-              <a [href]="docs.dev.openApiUrl" target="_blank" rel="noopener noreferrer"
-                [attr.aria-label]="'Open ' + docs.service + ' Dev OpenAPI JSON in a new tab'">OpenAPI JSON</a></dd></div>
-            <div><dt>Local</dt><dd><code>{{ docs.local.swaggerUiUrl }}</code> ·
-              <a [href]="docs.local.openApiUrl" target="_blank" rel="noopener noreferrer"
-                [attr.aria-label]="'Open ' + docs.service + ' Local OpenAPI JSON in a new tab'">OpenAPI JSON</a></dd></div>
-          </dl>
-        </article>
+            </header>
+            <p class="action-description">{{ docs.description }}</p>
+            <dl class="action-meta">
+              <div>
+                <dt>Dev</dt>
+                <dd>
+                  <code>{{ docs.dev.swaggerUiUrl }}</code> ·
+                  <a
+                    [href]="docs.dev.openApiUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [attr.aria-label]="
+                      'Open ' + docs.service + ' Dev OpenAPI JSON in a new tab'
+                    "
+                    >OpenAPI JSON</a
+                  >
+                </dd>
+              </div>
+              <div>
+                <dt>Local</dt>
+                <dd>
+                  <code>{{ docs.local.swaggerUiUrl }}</code> ·
+                  <a
+                    [href]="docs.local.openApiUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [attr.aria-label]="
+                      'Open ' +
+                      docs.service +
+                      ' Local OpenAPI JSON in a new tab'
+                    "
+                    >OpenAPI JSON</a
+                  >
+                </dd>
+              </div>
+            </dl>
+          </article>
+        }
       </div>
     </section>
 
     <section class="admin-group" aria-labelledby="group-architecture">
       <div class="group-heading">
         <h2 id="group-architecture">Architecture</h2>
-        <p>How the web app, the three backends, the database and the providers fit together.</p>
+        <p>
+          How the web app, the three backends, the database and the providers
+          fit together.
+        </p>
       </div>
       <div class="page-links">
         <a class="card page-link" routerLink="/admin/architecture">
           <strong>Architecture diagram</strong>
-          <span>Request flows, token sign in and refresh, databases, scheduled jobs, retries and provider pauses, with the pending work of the web and iOS apps and the endpoints this app does not call.</span>
+          <span
+            >Request flows, token sign in and refresh, databases, scheduled
+            jobs, retries and provider pauses, with the pending work of the web
+            and iOS apps and the endpoints this app does not call.</span
+          >
+        </a>
+        <a class="card page-link" routerLink="/admin/design">
+          <strong>Design guide</strong>
+          <span
+            >Every colour, type size, spacing step and shared component as it
+            renders, to check a screen against.</span
+          >
         </a>
       </div>
     </section>
 
-    <section class="admin-group" *ngFor="let group of groups" [attr.aria-labelledby]="'group-' + slug(group.name)">
-      <div class="group-heading">
-        <h2 [id]="'group-' + slug(group.name)">{{ group.name }}</h2>
-        <p>{{ group.description }}</p>
-      </div>
-      <div class="action-grid">
-        <article class="card action-card" *ngFor="let action of actionsIn(group.name)">
-          <header class="action-header">
-            <div>
-              <span class="service-badge" [class.service-8081]="action.service === 'folio-portfolio-api'">
-                {{ action.service }}
-              </span>
-              <h3>{{ action.name }}</h3>
-            </div>
-            <button type="button" class="run-button" [disabled]="isRunning(action)" (click)="run(action)"
-              [attr.aria-label]="'Run ' + action.name">
-              {{ isRunning(action) ? 'Running…' : 'Run now' }}
-            </button>
-          </header>
-          <p class="action-description">{{ action.description }}</p>
-          <dl class="action-meta">
-            <div *ngIf="action.schedule"><dt>Schedule</dt><dd>{{ action.schedule }}</dd></div>
-            <div><dt>Endpoint</dt><dd><code>{{ action.method }} {{ displayUrl(action) }}</code></dd></div>
-          </dl>
-          <div class="action-result" *ngIf="results[action.id] as result" role="status"
-            [class.is-ok]="result.ok" [class.is-error]="!result.ok">
-            <div class="result-line">
-              <strong>{{ result.ok ? 'Succeeded' : 'Failed' }}</strong>
-              <span>{{ result.status ? 'HTTP ' + result.status : 'No response' }} · {{ result.durationMs | number }} ms
-                · {{ result.finishedAt | appDate:'time' }}</span>
-            </div>
-            <pre>{{ result.body }}</pre>
-          </div>
-        </article>
-      </div>
-    </section>
+    @for (group of groups; track group) {
+      <section
+        class="admin-group"
+        [attr.aria-labelledby]="'group-' + slug(group.name)"
+      >
+        <div class="group-heading">
+          <h2 [id]="'group-' + slug(group.name)">{{ group.name }}</h2>
+          <p>{{ group.description }}</p>
+        </div>
+        <div class="action-grid">
+          @for (action of actionsIn(group.name); track action) {
+            <article class="card action-card">
+              <header class="action-header">
+                <div>
+                  <span
+                    class="service-badge"
+                    [class.service-8081]="
+                      action.service === 'folio-portfolio-api'
+                    "
+                  >
+                    {{ action.service }}
+                  </span>
+                  <h3>{{ action.name }}</h3>
+                </div>
+                <button
+                  type="button"
+                  class="run-button"
+                  [disabled]="isRunning(action)"
+                  (click)="run(action)"
+                  [attr.aria-label]="(isRunning(action) ? 'Running: ' : 'Run now: ') + action.name"
+                >
+                  {{ isRunning(action) ? "Running…" : "Run now" }}
+                </button>
+              </header>
+              <p class="action-description">{{ action.description }}</p>
+              <dl class="action-meta">
+                @if (action.schedule) {
+                  <div>
+                    <dt>Schedule</dt>
+                    <dd>{{ action.schedule }}</dd>
+                  </div>
+                }
+                <div>
+                  <dt>Endpoint</dt>
+                  <dd>
+                    <code>{{ action.method }} {{ displayUrl(action) }}</code>
+                  </dd>
+                </div>
+              </dl>
+              @if (results[action.id]; as result) {
+                <div
+                  class="action-result"
+                  role="status"
+                  [class.is-ok]="result.ok"
+                  [class.is-error]="!result.ok"
+                >
+                  <div class="result-line">
+                    <strong>{{ result.ok ? "Succeeded" : "Failed" }}</strong>
+                    <span
+                      >{{
+                        result.status ? "HTTP " + result.status : "No response"
+                      }}
+                      · {{ result.durationMs | number }} ms ·
+                      {{ result.finishedAt | appDate: "time" }}</span
+                    >
+                  </div>
+                  <pre>{{ result.body }}</pre>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
   </div>
 </app-shell>

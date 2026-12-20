@@ -24,6 +24,25 @@ One set of names for colour, type, spacing and corners, so every page looks the 
 | Primary at a strength | `--color-primary-a5`, `-a9`, `-a12`, `-a14`, `-a20`, `-a25`, `-a33`, `-a40` (percent opacity) |
 | Other | `--shadow-raised`, `--text-*`, `--space-*`, `--radius-*` |
 
+## Gain, loss, good, bad
+
+One rule, so a number never changes colour from screen to screen:
+
+- Decide the direction with `changeTone(value)` (`core/format/change-tone.ts`): above zero `up`, below zero `down`, zero or missing `neutral`. `changeArrow(value)` gives ▲ or ▼.
+- Colours: `--color-positive` and `--color-negative` for bars, dots and tones; `--color-positive-text` and `--color-danger-text` for text and numbers on a surface;
+  `--color-positive-tint` and `--color-negative-tint` behind a badge. Success messages are `--color-positive-text`, failures `app-error-banner`.
+- Colour is never the only signal: keep the sign, an arrow or a word next to it.
+
+## Design guide page
+
+Admin > Design (`/admin/design`, `AdminDesignPageComponent`, token list in `core/admin/design-tokens.ts`) shows every token and shared component in the current theme.
+Use the theme button in the top bar to check both. Add a token to `_tokens.scss` and to that list together.
+
+## Checks
+
+`npm run lint:all` runs ESLint (Angular rules and template accessibility), stylelint (no raw hex colours) and the token ratchet; CI runs it before the build.
+`e2e/accessibility.spec.ts` runs axe on 22 screens in both themes. Filled buttons use `--color-primary-solid` (white on `--color-primary` is only 3.2:1).
+
 ## Shared components (`src/app/shared/ui/`)
 
 Use these instead of writing the pattern again; they already follow the tokens, keyboard and screen reader rules.
@@ -31,13 +50,13 @@ Use these instead of writing the pattern again; they already follow the tokens, 
 | Component | Use |
 |---|---|
 | `app-card` | A bordered panel with an optional heading. |
-| `app-dialog` | A modal on the native `<dialog>`: `heading`, `dismissible`, `(closed)`; buttons go in an element with `dialog-actions`. Used by the delete-sector dialog; new dialogs start here. |
+| `app-dialog` | A modal on the native `<dialog>`: `heading`, `dismissible`, `size` (`wide` for a big text box), `(closed)`; the content brings its own `<footer>` of buttons. Used by the sector (add, delete), admin (add, prompt), ETF and crypto dialogs; new dialogs start here. |
 | `app-badge` | A small pill; `tone` is neutral, info, positive, negative or warning. |
 | `app-data-table` | A read-only text table with a hidden caption and the first column as row header. |
 | `app-empty-state` | Title, hint and an optional action when there is nothing to show. |
 | `app-error-banner` | A red failure message announced as an alert; renders nothing when empty. |
 
-Not moved yet: the other seven `<dialog>` users, the roughly 80 `.research-error`, `.field-error`, `.form-error` and `.modal-error` messages, and the older `.badge`, `.chip`, `.age-badge` and `.empty-state` styles
+Not moved yet: the portfolio breakdown dialog (`dashboard-dialog`, its own header with a close button), the roughly 80 `.research-error`, `.field-error`, `.form-error` and `.modal-error` messages, and the older `.badge`, `.chip`, `.age-badge` and `.empty-state` styles
 (see `docs/long-term-todo.md`).
 
 ## The ratchet

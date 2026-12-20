@@ -1,0 +1,72 @@
+<app-shell>
+  <div class="page-shell admin-page">
+    <a class="back-link" routerLink="/admin">← Back to Admin</a>
+    <div class="page-header">
+      <div>
+        <h1>Design</h1>
+        <p>Every colour, size and shared component as it looks in the current theme. Use the sun or moon button in the top bar to check both. The rules are in <code>docs/design-system.md</code>.</p>
+      </div>
+    </div>
+
+    <section aria-labelledby="d-colors">
+      <h2 id="d-colors">Colours</h2>
+      @for (group of colors; track group.title) {
+        <h3>{{ group.title }}</h3>
+        <div class="swatches">
+          @for (token of group.tokens; track token.name) {
+            <div class="swatch">
+              <span class="chip-color" [style.background]="'var(' + token.name + ')'" aria-hidden="true"></span>
+              <code>{{ token.name }}</code>
+              <small>{{ token.use }}</small>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <section aria-labelledby="d-type">
+      <h2 id="d-type">Type</h2>
+      <div class="card list">
+        @for (token of types; track token.name) {
+          <div class="row"><code>{{ token.name }}</code><span [style.font-size]="'var(' + token.name + ')'">Folio Pro 1,234.56</span><small>{{ token.use }}</small></div>
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="d-space">
+      <h2 id="d-space">Spacing and corners</h2>
+      <div class="card list">
+        @for (token of spaces; track token) {
+          <div class="row"><code>{{ token }}</code><span class="space-bar" [style.width]="'var(' + token + ')'"></span></div>
+        }
+        @for (token of radii; track token.name) {
+          <div class="row"><code>{{ token.name }}</code><span class="radius-box" [style.border-radius]="'var(' + token.name + ')'"></span><small>{{ token.use }}</small></div>
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="d-components">
+      <h2 id="d-components">Shared components</h2>
+      <h3>Badge (tones)</h3>
+      <div class="inline">@for (tone of tones; track tone) { <app-badge [tone]="tone">{{ tone }}</app-badge> }</div>
+      <h3>Error banner</h3>
+      <app-error-banner message="The sector could not be added." />
+      <h3>Gain and loss</h3>
+      <div class="inline"><span class="gain">▲ +2.4%</span><span class="loss">▼ −1.1%</span></div>
+      <h3>Card</h3>
+      <app-card heading="A card with a heading"><p class="muted">Content goes inside. Padding and corners are the same everywhere.</p></app-card>
+      <h3>Data table</h3>
+      <app-data-table caption="Example table" [columns]="columns" [rows]="rows" />
+      <h3>Empty state</h3>
+      <div class="card"><app-empty-state title="Nothing here yet" hint="Add the first item to see it listed."><button type="button" class="research-button primary">Add</button></app-empty-state></div>
+      <h3>Dialog</h3>
+      <button type="button" class="research-button" (click)="dialogOpen.set(true)">Open the example dialog</button>
+      @if (dialogOpen()) {
+        <app-dialog heading="Example dialog" (closed)="dialogOpen.set(false)">
+          <p>Escape or a click outside closes it. Buttons go in the content's own footer.</p>
+          <footer><button type="button" class="research-button primary" (click)="dialogOpen.set(false)">Close</button></footer>
+        </app-dialog>
+      }
+    </section>
+  </div>
+</app-shell>

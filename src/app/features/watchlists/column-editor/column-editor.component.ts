@@ -1,32 +1,46 @@
-import { CommonModule } from '@angular/common';
 import {
-  ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges,
-} from '@angular/core';
-import { moveKey } from '../../../shared/utils/list-order';
-import { EndDrag, followPointerDrag } from '../../../shared/utils/pointer-drag';
-import { WATCHLIST_COLUMNS, WatchlistColumn, WatchlistColumnKey } from '../watchlist-columns';
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  Output,
+  SimpleChanges,
+} from "@angular/core";
+import { moveKey } from "../../../shared/utils/list-order";
+import { EndDrag, followPointerDrag } from "../../../shared/utils/pointer-drag";
+import {
+  WATCHLIST_COLUMNS,
+  WatchlistColumn,
+  WatchlistColumnKey,
+} from "../watchlist-columns";
 
 /** The Edit columns popup: which table columns are shown and in what order. The page saves them. */
 @Component({
-  selector: 'app-column-editor',
+  selector: "app-column-editor",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule],
-  templateUrl: './column-editor.component.html',
-  styles: [':host { display:contents; }'],
+  imports: [],
+  templateUrl: "./column-editor.component.html",
+  styles: [":host { display:contents; }"],
 })
 export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
   /** The columns shown now; the popup edits a copy. */
   @Input({ required: true }) visibleKeys: readonly WatchlistColumnKey[] = [];
   @Input() saving = false;
   /** Why the last save failed. */
-  @Input() saveError = '';
+  @Input() saveError = "";
   @Output() readonly save = new EventEmitter<WatchlistColumnKey[]>();
   @Output() readonly cancelled = new EventEmitter<void>();
 
-  readonly columnGroups = [...new Set(WATCHLIST_COLUMNS.map((column) => column.group))];
+  readonly columnGroups = [
+    ...new Set(WATCHLIST_COLUMNS.map((column) => column.group)),
+  ];
   draftColumnKeys: WatchlistColumnKey[] = [];
-  message = '';
+  message = "";
   /** The selected column being dragged. */
   draggingColumnKey: WatchlistColumnKey | null = null;
   private endColumnDrag: EndDrag | null = null;
@@ -38,7 +52,7 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['saveError']) {
+    if (changes["saveError"]) {
       this.message = this.saveError;
     }
   }
@@ -56,7 +70,9 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   selectProfileColumns(): void {
-    const profileKeys = this.columnsForGroup('Profile').map((column) => column.key);
+    const profileKeys = this.columnsForGroup("Profile").map(
+      (column) => column.key,
+    );
     this.draftColumnKeys = [
       ...this.draftColumnKeys,
       ...profileKeys.filter((key) => !this.draftColumnKeys.includes(key)),
@@ -75,16 +91,18 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
       if (!this.draftColumnKeys.includes(key)) {
         this.draftColumnKeys = [...this.draftColumnKeys, key];
       }
-      this.message = '';
+      this.message = "";
       return;
     }
     if (this.draftColumnKeys.length === 1) {
       event.target.checked = true;
-      this.message = 'Select at least one column.';
+      this.message = "Select at least one column.";
       return;
     }
-    this.draftColumnKeys = this.draftColumnKeys.filter((draftKey) => draftKey !== key);
-    this.message = '';
+    this.draftColumnKeys = this.draftColumnKeys.filter(
+      (draftKey) => draftKey !== key,
+    );
+    this.message = "";
   }
 
   /** The mouse, pen or finger drags a selected column by its handle; Escape puts it back. */
@@ -112,7 +130,12 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
   moveColumnWithKey(event: KeyboardEvent, key: WatchlistColumnKey): void {
     const place = this.draftColumnKeys.indexOf(key);
     const last = this.draftColumnKeys.length - 1;
-    const target = { ArrowUp: place - 1, ArrowDown: place + 1, Home: 0, End: last }[event.key];
+    const target = {
+      ArrowUp: place - 1,
+      ArrowDown: place + 1,
+      Home: 0,
+      End: last,
+    }[event.key];
     if (target === undefined || this.endColumnDrag) {
       return;
     }
@@ -121,13 +144,17 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
     if (target !== place && target >= 0 && target <= last) {
       this.draftColumnKeys = moveKey(this.draftColumnKeys, key, target);
       // Moving the row re-creates its button, which drops the keyboard focus.
-      setTimeout(() => this.host.nativeElement.querySelector<HTMLButtonElement>(`[data-move-key="${key}"]`)?.focus());
+      setTimeout(() =>
+        this.host.nativeElement
+          .querySelector<HTMLButtonElement>(`[data-move-key="${key}"]`)
+          ?.focus(),
+      );
     }
   }
 
   submit(): void {
     if (!this.draftColumnKeys.length) {
-      this.message = 'Select at least one column before saving.';
+      this.message = "Select at least one column before saving.";
       return;
     }
     this.save.emit([...this.draftColumnKeys]);
@@ -139,7 +166,9 @@ export class ColumnEditorComponent implements OnInit, OnChanges, OnDestroy {
       if (other === key) {
         return false;
       }
-      const box = this.host.nativeElement.querySelector(`[data-column-key="${other}"]`)?.getBoundingClientRect();
+      const box = this.host.nativeElement
+        .querySelector(`[data-column-key="${other}"]`)
+        ?.getBoundingClientRect();
       return box && box.top + box.height / 2 < pointerY;
     }).length;
     if (place !== this.draftColumnKeys.indexOf(key)) {

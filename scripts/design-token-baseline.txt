@@ -1,1 +1,1 @@
-hex=4 palette=207 radius=21
+hex=4 palette=180 radius=21

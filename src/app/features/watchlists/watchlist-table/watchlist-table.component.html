@@ -2,89 +2,258 @@
   <table>
     <thead>
       <tr>
-        <th *ngFor="let column of columns" [attr.aria-sort]="ariaSort(column.key)">
-          <button type="button" class="sort-header-button" [class.is-sorted]="sortKey === column.key"
-            [title]="'Sort by ' + column.label" (click)="sortToggled.emit(column.key)">
-            {{ column.label }}
-            <span class="sort-indicator" aria-hidden="true">{{ sortIndicator(column.key) }}</span>
-          </button>
-        </th>
+        @for (column of columns; track column) {
+          <th [attr.aria-sort]="ariaSort(column.key)">
+            <button
+              type="button"
+              class="sort-header-button"
+              [class.is-sorted]="sortKey === column.key"
+              [title]="'Sort by ' + column.label"
+              (click)="sortToggled.emit(column.key)"
+            >
+              {{ column.label }}
+              <span class="sort-indicator" aria-hidden="true">{{
+                sortIndicator(column.key)
+              }}</span>
+            </button>
+          </th>
+        }
       </tr>
     </thead>
     <tbody>
-      <tr *ngFor="let item of items" [class.etf-row]="isEtf(item)">
-        <td *ngFor="let column of columns" [ngSwitch]="column.key">
-          <ng-container *ngSwitchCase="'name'">
-            <a *ngIf="companyWebsite(item) as website; else plainName" class="company-link" [href]="website"
-              target="_blank" rel="noopener noreferrer" [title]="website"
-              [attr.aria-label]="'Open the ' + item.name + ' website in a new tab'">{{ item.name }}</a>
-            <ng-template #plainName><span>{{ item.name }}</span></ng-template>
-          </ng-container>
-          <span *ngSwitchCase="'symbol'" class="symbol-cell">
-            <strong>{{ item.symbol }}</strong>
-            <span class="etf-tag" *ngIf="isEtf(item)" title="Exchange-traded fund">ETF</span>
-            <button type="button" class="star-symbol-button"
-              [class.is-favorite]="isFavoriteSymbol(item)"
-              [attr.aria-pressed]="isFavoriteSymbol(item)"
-              [attr.aria-label]="isFavoriteSymbol(item) ? 'Remove ' + item.symbol + ' from favorites' : 'Add ' + item.symbol + ' to favorites'"
-              (click)="favoriteToggled.emit(item)">{{ isFavoriteSymbol(item) ? '★' : '☆' }}</button>
-            <button type="button" class="delete-symbol-button" *ngIf="canDelete"
-              [disabled]="deletingSymbols.has(item.symbol)"
-              [attr.aria-label]="'Remove ' + item.symbol + ' from ' + watchlist.name"
-              [title]="'Remove ' + item.symbol + ' from ' + watchlist.name"
-              (click)="removed.emit(item)">
-              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>
-              </svg>
-            </button>
-          </span>
-          <span *ngSwitchCase="'price'">{{ item.price === undefined ? '—' : (item.price | currency:watchlist.currency:'symbol':'1.2-2') }}</span>
-          <span *ngSwitchCase="'change'" [ngClass]="item.change === undefined ? '' : item.change >= 0 ? 'text-success' : 'text-danger'">
-            {{ item.change === undefined ? '—' : (item.change > 0 ? '+' : '') + (item.change | appNumber:'1.2-2') + '%' }}
-          </span>
-          <span *ngSwitchCase="'marketCap'">{{ formatMarketCap(item, column.key) }}</span>
-          <ng-container *ngSwitchCase="'week52Range'">
-            <span *ngIf="weekRange(item) as range; else noWeekRange" class="week-range" role="img"
-              [attr.aria-label]="range.description" [title]="range.description">
-              <span class="range-bar">
-                <span class="range-end low"></span><span class="range-end high"></span>
-                <span class="range-dot" [style.left.%]="range.percent"></span>
-              </span>
-              <span class="range-values" aria-hidden="true">
-                <span class="low">{{ range.low | appNumber:'1.2-2' }}</span>
-                <span class="high">{{ range.high | appNumber:'1.2-2' }}</span>
-              </span>
-            </span>
-            <ng-template #noWeekRange>—</ng-template>
-          </ng-container>
-          <span *ngSwitchCase="'trend'" class="badge"
-            [ngClass]="item.trend === 'Bullish' ? 'up' : item.trend === 'Bearish' ? 'down' : 'neutral'">{{ item.trend ?? '—' }}</span>
-          <span *ngSwitchCase="'description'" class="description-actions">
-            <button *ngIf="!isEtf(item)" type="button" class="description-view-button icon-only"
-              [disabled]="!item.profileData?.['description']" title="View description"
-              [attr.aria-label]="'View description for ' + item.name"
-              (click)="descriptionOpened.emit(item)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
-                <path d="M14 3v5h5M9 13h6M9 17h6"/></svg></button>
-            <button type="button" class="description-view-button icon-only ai-analysis-button"
-              title="AI analysis (Gemini or Groq)" [attr.aria-label]="'AI analysis of ' + item.name"
-              (click)="analysisOpened.emit(item)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
-                <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
-            <app-research-links [market]="market" [symbol]="item.symbol" [name]="item.name" [isEtf]="isEtf(item)"
-              [exchange]="usExchanges.get(item.symbol.toUpperCase()) ?? null" />
-          </span>
-          <span *ngSwitchDefault>{{ formatCell(item, column.key) }}</span>
-        </td>
-      </tr>
-      <tr *ngIf="items.length === 0">
-        <td [attr.colspan]="columns.length" class="empty-state">
-          {{ loading ? 'Loading watchlist items…' : 'No assets in this watchlist.' }}
-        </td>
-      </tr>
+      @for (item of items; track item) {
+        <tr [class.etf-row]="isEtf(item)">
+          @for (column of columns; track column) {
+            <td>
+              @switch (column.key) {
+                @case ("name") {
+                  @if (companyWebsite(item); as website) {
+                    <a
+                      class="company-link"
+                      [href]="website"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [title]="website"
+                      [attr.aria-label]="
+                        'Open the ' + item.name + ' website in a new tab'
+                      "
+                      >{{ item.name }}</a
+                    >
+                  } @else {
+                    <span>{{ item.name }}</span>
+                  }
+                }
+                @case ("symbol") {
+                  <span class="symbol-cell">
+                    <strong>{{ item.symbol }}</strong>
+                    @if (isEtf(item)) {
+                      <span class="etf-tag" title="Exchange-traded fund"
+                        >ETF</span
+                      >
+                    }
+                    <button
+                      type="button"
+                      class="star-symbol-button"
+                      [class.is-favorite]="isFavoriteSymbol(item)"
+                      [attr.aria-pressed]="isFavoriteSymbol(item)"
+                      [attr.aria-label]="
+                        isFavoriteSymbol(item)
+                          ? 'Remove ' + item.symbol + ' from favorites'
+                          : 'Add ' + item.symbol + ' to favorites'
+                      "
+                      (click)="favoriteToggled.emit(item)"
+                    >
+                      {{ isFavoriteSymbol(item) ? "★" : "☆" }}
+                    </button>
+                    @if (canDelete) {
+                      <button
+                        type="button"
+                        class="delete-symbol-button"
+                        [disabled]="deletingSymbols.has(item.symbol)"
+                        [attr.aria-label]="
+                          'Remove ' + item.symbol + ' from ' + watchlist.name
+                        "
+                        [title]="
+                          'Remove ' + item.symbol + ' from ' + watchlist.name
+                        "
+                        (click)="removed.emit(item)"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="15"
+                          height="15"
+                          aria-hidden="true"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path
+                            d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"
+                          />
+                        </svg>
+                      </button>
+                    }
+                  </span>
+                }
+                @case ("price") {
+                  <span>{{
+                    item.price === undefined
+                      ? "—"
+                      : (item.price
+                        | currency: watchlist.currency : "symbol" : "1.2-2")
+                  }}</span>
+                }
+                @case ("change") {
+                  <span
+                    [ngClass]="
+                      item.change === undefined
+                        ? ''
+                        : item.change >= 0
+                          ? 'text-success'
+                          : 'text-danger'
+                    "
+                  >
+                    {{
+                      item.change === undefined
+                        ? "—"
+                        : (item.change > 0 ? "+" : "") +
+                          (item.change | appNumber: "1.2-2") +
+                          "%"
+                    }}
+                  </span>
+                }
+                @case ("marketCap") {
+                  <span>{{ formatMarketCap(item, column.key) }}</span>
+                }
+                @case ("week52Range") {
+                  @if (weekRange(item); as range) {
+                    <span
+                      class="week-range"
+                      role="img"
+                      [attr.aria-label]="range.description"
+                      [title]="range.description"
+                    >
+                      <span class="range-bar">
+                        <span class="range-end low"></span
+                        ><span class="range-end high"></span>
+                        <span
+                          class="range-dot"
+                          [style.left.%]="range.percent"
+                        ></span>
+                      </span>
+                      <span class="range-values" aria-hidden="true">
+                        <span class="low">{{
+                          range.low | appNumber: "1.2-2"
+                        }}</span>
+                        <span class="high">{{
+                          range.high | appNumber: "1.2-2"
+                        }}</span>
+                      </span>
+                    </span>
+                  } @else {
+                    —
+                  }
+                }
+                @case ("trend") {
+                  <span
+                    class="badge"
+                    [ngClass]="
+                      item.trend === 'Bullish'
+                        ? 'up'
+                        : item.trend === 'Bearish'
+                          ? 'down'
+                          : 'neutral'
+                    "
+                    >{{ item.trend ?? "—" }}</span
+                  >
+                }
+                @case ("description") {
+                  <span class="description-actions">
+                    @if (!isEtf(item)) {
+                      <button
+                        type="button"
+                        class="description-view-button icon-only"
+                        [disabled]="!item.profileData?.['description']"
+                        title="View description"
+                        [attr.aria-label]="'View description for ' + item.name"
+                        (click)="descriptionOpened.emit(item)"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="16"
+                          height="16"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"
+                          />
+                          <path d="M14 3v5h5M9 13h6M9 17h6" />
+                        </svg>
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="description-view-button icon-only ai-analysis-button"
+                      title="AI analysis (Gemini or Groq)"
+                      [attr.aria-label]="'AI analysis of ' + item.name"
+                      (click)="analysisOpened.emit(item)"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="16"
+                        height="16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"
+                        />
+                        <path
+                          d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"
+                        />
+                      </svg>
+                    </button>
+                    <app-research-links
+                      [market]="market"
+                      [symbol]="item.symbol"
+                      [name]="item.name"
+                      [isEtf]="isEtf(item)"
+                      [exchange]="
+                        usExchanges.get(item.symbol.toUpperCase()) ?? null
+                      "
+                    />
+                  </span>
+                }
+                @default {
+                  <span>{{ formatCell(item, column.key) }}</span>
+                }
+              }
+            </td>
+          }
+        </tr>
+      }
+      @if (items.length === 0) {
+        <tr>
+          <td [attr.colspan]="columns.length" class="empty-state">
+            {{
+              loading
+                ? "Loading watchlist items…"
+                : "No assets in this watchlist."
+            }}
+          </td>
+        </tr>
+      }
     </tbody>
   </table>
 </div>
