@@ -1,4 +1,4 @@
-import { AiProvider, FundamentalsContent, SizeClass } from '../sectors/sector-research.models';
+import { AiProvider, AnalysisNewsItem, AnalysisSection, FundamentalsContent, SizeClass } from '../sectors/sector-research.models';
 import { WatchlistMarket } from '../portfolio/wealth.models';
 
 export interface StockMetric {
@@ -39,6 +39,9 @@ export interface StockAnalysisContent {
     reasoning: string | null;
   } | null;
   notes: string | null;
+  /** The parts the prompt asked for beyond the cards above, and the news found by the server; missing in older analyses. */
+  sections?: AnalysisSection[];
+  news?: AnalysisNewsItem[];
 }
 
 /** One saved analysis; generatedAt is when the prompt last ran for this stock and provider. */

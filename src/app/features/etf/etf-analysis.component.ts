@@ -12,6 +12,7 @@ import { toAnalysisAge } from '../sectors/analysis-age';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { EtfResearchLinksComponent } from './etf-research-links.component';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
+import { AnalysisSectionsComponent } from '../../shared/components/analysis-sections/analysis-sections.component';
 import { FundamentalsCardComponent } from '../../shared/components/fundamentals-card/fundamentals-card.component';
 import { ScaleBadgeComponent } from '../../shared/components/scale-badge/scale-badge.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
@@ -34,6 +35,7 @@ interface Action {
     StockLinkComponent,
     AddToWatchlistComponent,
     FundamentalsCardComponent,
+    AnalysisSectionsComponent,
     ScaleBadgeComponent,
     StockTableComponent,
     AppDatePipe,

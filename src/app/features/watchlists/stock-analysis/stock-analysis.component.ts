@@ -11,6 +11,7 @@ import { toAnalysisAge } from '../../sectors/analysis-age';
 import { DonutChartComponent } from '../../sectors/donut-chart.component';
 import { returnBars, revenueShares, verdictGauges } from './stock-charts';
 import { AddToWatchlistComponent } from '../../../shared/components/add-to-watchlist/add-to-watchlist.component';
+import { AnalysisSectionsComponent } from '../../../shared/components/analysis-sections/analysis-sections.component';
 import { FundamentalsCardComponent } from '../../../shared/components/fundamentals-card/fundamentals-card.component';
 import { ScaleBadgeComponent } from '../../../shared/components/scale-badge/scale-badge.component';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
@@ -34,6 +35,7 @@ interface Action {
     StockLinkComponent,
     AddToWatchlistComponent,
     FundamentalsCardComponent,
+    AnalysisSectionsComponent,
     ScaleBadgeComponent,
     AppDatePipe,
     AiProgressComponent,

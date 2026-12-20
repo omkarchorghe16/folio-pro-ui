@@ -159,3 +159,4 @@
 @if (content().outlook; as outlook) {
   <app-sector-outlook [data]="outlook" />
 }
+<app-analysis-sections [sections]="content().sections ?? []" [news]="content().news ?? []" />

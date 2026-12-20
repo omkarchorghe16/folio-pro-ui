@@ -317,6 +317,7 @@
             <app-stock-table [market]="market()" [rows]="c.stocks!" weightOf="ETF" />
           </section>
         }
+        <app-analysis-sections [sections]="c.sections ?? []" [news]="c.news ?? []" />
       </div>
       @if (c.notes) {
         <p class="research-note">{{ c.notes }}</p>

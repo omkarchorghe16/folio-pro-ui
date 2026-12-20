@@ -3,6 +3,7 @@ import { StockLinkComponent } from '../../shared/components/stock-link/stock-lin
 import { SectorAnalysisContent, TickerCheck } from '../../core/sectors/sector-research.models';
 import { SectorChartsComponent } from './sector-charts.component';
 import { SectorCompetitionComponent } from './sector-competition.component';
+import { AnalysisSectionsComponent } from '../../shared/components/analysis-sections/analysis-sections.component';
 import { StockTableComponent } from '../../shared/components/stock-table/stock-table.component';
 import { SectorOutlookComponent } from './sector-outlook.component';
 import { TickerBadgeComponent } from './ticker-badge.component';
@@ -19,6 +20,7 @@ import { WatchlistMarket } from '../../core/portfolio/wealth.models';
     StockLinkComponent,
     AddToWatchlistComponent,
     StockTableComponent,
+    AnalysisSectionsComponent,
     SectorChartsComponent,
     SectorCompetitionComponent,
     SectorOutlookComponent,

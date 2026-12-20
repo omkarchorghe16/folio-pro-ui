@@ -1,4 +1,4 @@
-import { AiProvider, FundamentalsContent, SizeClass, StockRow } from '../sectors/sector-research.models';
+import { AiProvider, AnalysisNewsItem, AnalysisSection, FundamentalsContent, SizeClass, StockRow } from '../sectors/sector-research.models';
 
 /** The ETF page's markets; the same two as the IPO page. */
 export type EtfMarket = 'US' | 'India';
@@ -186,6 +186,9 @@ export interface EtfAnalysisContent {
   notes: string | null;
   /** Empty or missing when the provider did not write the table. */
   stocks?: StockRow[];
+  /** The parts the prompt asked for beyond the cards, and the news found by the server; missing in older analyses. */
+  sections?: AnalysisSection[];
+  news?: AnalysisNewsItem[];
 }
 
 export interface EtfAnalysis {

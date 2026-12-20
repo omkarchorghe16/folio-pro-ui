@@ -113,6 +113,9 @@ export interface SectorAnalysisContent {
   outlook: SectorOutlook | null;
   /** Empty or missing when the provider did not write the table. */
   stocks?: StockRow[];
+  /** The parts the prompt asked for beyond the cards, and the news found by the server; missing in older analyses. */
+  sections?: AnalysisSection[];
+  news?: AnalysisNewsItem[];
 }
 
 export type Level = 'LOW' | 'MEDIUM' | 'HIGH';
@@ -230,6 +233,23 @@ export interface FundamentalsContent {
   asOf: string | null;
   groups: { name: string; rating: 'STRONG' | 'AVERAGE' | 'WEAK' | ''; metrics: { label: string; value: string; note: string | null }[] }[];
   assessment: string | null;
+}
+
+/** One part of an AI analysis that the prompt asked for and the fixed cards cannot hold. Missing in analyses saved earlier. */
+export interface AnalysisSection {
+  title: string;
+  text: string;
+  bullets: string[];
+  columns: string[];
+  rows: { cells: string[] }[];
+}
+
+/** One news article found by the server; the link comes from the news source, not from the AI. */
+export interface AnalysisNewsItem {
+  date: string;
+  headline: string;
+  publisher: string;
+  url: string;
 }
 
 /** How big a company or fund is among its kind; empty when the model did not say. */
