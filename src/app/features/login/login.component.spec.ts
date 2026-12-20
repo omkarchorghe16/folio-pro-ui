@@ -78,7 +78,7 @@ describe('LoginComponent', () => {
   });
 
   it('shows the service message when sign in is refused', () => {
-    const root = setUp(throwError(() => new HttpErrorResponse({ status: 401, error: { message: 'Email or password is not correct' } })));
+    const root = setUp(throwError(() => new HttpErrorResponse({ status: 401, error: { detail: 'Email or password is not correct' } })));
     submit(root, 'asha@example.com', 'bad');
     expect(root.querySelector('[role=alert]')?.textContent).toContain('Email or password is not correct');
     expect(navigate).not.toHaveBeenCalled();

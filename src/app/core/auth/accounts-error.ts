@@ -34,7 +34,6 @@ export function accountsErrorMessage(error: unknown, fallback: string): string {
     const wait = seconds > 0 ? ` Try again in ${Math.ceil(seconds / 60)} minute(s).` : '';
     return `Too many failed attempts.${wait}`;
   }
-  const body = error.error as AccountsApiError | null;
-  const message = body?.message ?? body?.detail;
+  const message = problemText(error);
   return error.status >= 400 && error.status < 500 && message ? message : fallback;
 }

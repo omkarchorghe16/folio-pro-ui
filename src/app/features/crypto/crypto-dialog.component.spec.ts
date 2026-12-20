@@ -99,7 +99,7 @@ describe('CryptoDialogComponent', () => {
   });
 
   it('says the service message when adding fails, and allows another try', () => {
-    addGroup.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Group exists' } })));
+    addGroup.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'Group exists' } })));
     render('group');
     component.name.set('DeFi');
     submit();

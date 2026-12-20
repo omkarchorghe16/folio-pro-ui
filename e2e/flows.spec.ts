@@ -359,7 +359,7 @@ test.describe('flows', () => {
           url: /\/api\/v1\/auth\/login$/,
           method: 'POST',
           status: 401,
-          body: { status: 401, message: 'Email or password is not correct', details: {} },
+          body: { status: 401, detail: 'Email or password is not correct', details: {} },
         },
       ],
       { signedIn: false },
@@ -477,7 +477,7 @@ test.describe('flows', () => {
           status: 409,
           body: {
             status: 409,
-            message: 'An account with this email already exists',
+            detail: 'An account with this email already exists',
             details: { email: 'An account with this email already exists' },
           },
         },
@@ -708,7 +708,7 @@ test.describe('flows', () => {
   });
 
   test('a sign-in ended elsewhere sends the person to the Sign in page', async ({ page }) => {
-    await stubBackends(page, [{ url: /\/api\/v1\/accounts\/me$/, status: 401, body: { message: 'Sign in again' } }]);
+    await stubBackends(page, [{ url: /\/api\/v1\/accounts\/me$/, status: 401, body: { detail: 'Sign in again' } }]);
     await page.goto('/profile');
     await expect(page).toHaveURL(/\/login$/);
   });

@@ -164,7 +164,7 @@ describe('RegisterComponent', () => {
         () =>
           new HttpErrorResponse({
             status: 409,
-            error: { message: 'taken', details: { email: 'An account with this email already exists' } },
+            error: { detail: 'taken', details: { email: 'An account with this email already exists' } },
           }),
       ),
     );

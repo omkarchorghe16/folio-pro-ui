@@ -75,7 +75,7 @@ describe('AdminActivityComponent', () => {
     component.end(sign);
     expect(service.endSignIn).toHaveBeenCalledWith('s1');
     expect(component.message()).toContain('account 7');
-    service.endSignIn.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'No such sign in' } })));
+    service.endSignIn.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404, error: { detail: 'No such sign in' } })));
     component.end(sign);
     expect(component.error()).toBe('No such sign in');
     service.getSignIns.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));

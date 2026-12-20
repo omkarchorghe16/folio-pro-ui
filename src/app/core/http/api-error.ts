@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { problemText } from './problem-text';
 
 /**
  * Error body of the APIs: an RFC 9457 problem (`detail` is the text) that also carries `message` (the same text) and
@@ -21,7 +22,7 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   if (error.status >= 400 && error.status < 500) {
     const body = error.error as ApiError | null;
     const detail = Object.entries(body?.details ?? {})[0];
-    const message = detail ? `${detail[0]} ${detail[1]}` : (body?.message ?? body?.detail);
+    const message = detail ? `${detail[0]} ${detail[1]}` : problemText(error);
     return message ? `${fallback} ${message}.` : fallback;
   }
   return fallback;

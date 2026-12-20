@@ -56,7 +56,7 @@ describe('EtfDialogComponent', () => {
         () =>
           new HttpErrorResponse({
             status: 409,
-            error: { message: 'There is already a group called Gold.' },
+            error: { detail: 'There is already a group called Gold.' },
           }),
       ),
     );

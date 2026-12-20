@@ -9,6 +9,7 @@ export function problemText(error: unknown): string | undefined {
     return undefined;
   }
   const { detail, message } = body as { detail?: unknown; message?: unknown };
+  // detail is the standard member; message is the same text kept for older callers and is the fallback.
   const text = typeof detail === 'string' && detail ? detail : message;
   return typeof text === 'string' && text ? text : undefined;
 }

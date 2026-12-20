@@ -13,7 +13,7 @@ describe('accounts errors', () => {
   });
 
   it('shows the service message for a refused request', () => {
-    expect(accountsErrorMessage(failure(401, { message: 'Email or password is not correct' }), 'Sign in failed.')).toBe(
+    expect(accountsErrorMessage(failure(401, { detail: 'Email or password is not correct' }), 'Sign in failed.')).toBe(
       'Email or password is not correct',
     );
   });
@@ -25,7 +25,7 @@ describe('accounts errors', () => {
   });
 
   it('falls back for a server failure or an unknown error', () => {
-    expect(accountsErrorMessage(failure(500, { message: 'boom' }), 'Sign in failed.')).toBe('Sign in failed.');
+    expect(accountsErrorMessage(failure(500, { detail: 'boom' }), 'Sign in failed.')).toBe('Sign in failed.');
     expect(accountsErrorMessage(failure(400, null), 'Sign in failed.')).toBe('Sign in failed.');
     expect(accountsErrorMessage('x', 'Sign in failed.')).toBe('Sign in failed.');
   });

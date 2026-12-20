@@ -64,7 +64,7 @@ describe('AuthService', () => {
     const { service, http } = createService();
     let failed = false;
     service.login('asha@example.com', 'bad').subscribe({ error: () => (failed = true) });
-    http.expectOne('http://localhost:8083/api/v1/auth/login').flush({ message: 'no' }, { status: 401, statusText: 'x' });
+    http.expectOne('http://localhost:8083/api/v1/auth/login').flush({ detail: 'no' }, { status: 401, statusText: 'x' });
     expect(failed).toBe(true);
     expect(service.isSignedIn()).toBe(false);
   });

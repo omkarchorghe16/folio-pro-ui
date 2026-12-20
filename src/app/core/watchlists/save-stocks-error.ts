@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { problemText } from '../http/problem-text';
 
 /** What to show when saving stocks to a watchlist fails. */
 export function saveStocksErrorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    const serverMessage = typeof error.error?.message === 'string' ? error.error.message : '';
+    const serverMessage = problemText(error) ?? '';
     if (error.status === 0) {
       return 'Could not reach the watchlist service (folio-portfolio-api on port 8081). Nothing was saved.';
     }
