@@ -60,10 +60,10 @@ const MAX_CHARACTERS = 100_000;
   `,
   styles: [`
     .prompt-dialog { width:min(900px,94vw); max-height:92vh; }
-    textarea { width:100%; height:50vh; margin-top:6px; padding:12px; resize:vertical; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); color:var(--text); font:.78rem/1.5 ui-monospace,monospace; }
-    code { overflow-wrap:anywhere; color:var(--text); }
+    textarea { width:100%; height:50vh; margin-top:6px; padding:12px; resize:vertical; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface-raised); color:var(--color-text); font:.78rem/1.5 ui-monospace,monospace; }
+    code { overflow-wrap:anywhere; color:var(--color-text); }
     footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
-    .delete { margin-right:auto; color:var(--negative); }
+    .delete { margin-right:auto; color:var(--color-negative); }
   `],
 })
 export class PromptDialogComponent implements OnInit, AfterViewInit {

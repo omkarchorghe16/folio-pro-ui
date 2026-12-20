@@ -32,9 +32,9 @@ import { API_COVERAGE, unusedEndpoints } from '../../core/admin/api-coverage';
     .unused-endpoints h3 { margin: 0; padding: 14px 14px 4px; font-size: .95rem; }
     .unused-endpoints + .unused-endpoints { margin-top: 14px; }
     table { width: 100%; border-collapse: collapse; font-size: .78rem; }
-    th, td { padding: 10px 14px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; }
-    code { color: var(--text); font-size: .74rem; overflow-wrap: anywhere; }
+    th, td { padding: 10px 14px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+    th { color: var(--color-text-muted); font-weight: 600; }
+    code { color: var(--color-text); font-size: .74rem; overflow-wrap: anywhere; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   `,
 })

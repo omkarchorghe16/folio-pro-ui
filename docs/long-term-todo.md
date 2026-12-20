@@ -58,8 +58,8 @@ Decided by the owner on 2026-12-20. Done so far: the self-hosted font, the SLO d
 
 | Item | What it means |
 |---|---|
-| Design tokens | Replace the 135 hex-named variables (`--c-202023`) in `src/styles/_theme.scss` by semantic names (`--color-surface`, `--color-text-muted`, `--color-positive`, `--color-negative`, `--color-accent`), keep the old names as aliases while pages move, then remove them. Use `var(--...)` for the 168 raw hex colours that are not on purpose (charts, QR code, print stay). |
-| Type, spacing, radius and breakpoint scale | One scale: about 6 font sizes (today 54), 5 spacing steps (4, 8, 12, 16, 24), 3 radii (today 8) and 3 breakpoints (today 11). A stylelint rule rejects raw hex colours and off-scale values so it stays that way. |
+| Design tokens, rest | Done: the semantic colour, radius, type and spacing tokens (`_tokens.scss`, `docs/design-system.md`), every use of the old short names and of the commonest palette colours moved, px radii consolidated to three, and the `npm run tokens:check` ratchet. Left: about 200 uses of `--c-xxxxxx` palette names (near duplicates such as the three muted greys to merge, which changes looks slightly, so check each in both themes), then delete the palette names from pages. |
+| Apply the type, spacing and breakpoint scale | The scale exists as tokens; existing pages still use 54 different font sizes, free spacing and 11 breakpoints. Move them to the tokens page by page (looks change by a pixel or two), then add the stylelint rule. |
 | Shared components | `app-card`, `app-dialog` (the four `<dialog>` users share one), `app-badge`, `app-data-table`, `app-empty-state`, `app-error-banner`. Pages move to them one by one. |
 | Positive and negative colours and numbers | One rule for gain and loss colour, the sign and the number format on every screen; check contrast of both themes on screens with real data. |
 | Design guide page | Admin-only `/admin/design` showing every token and shared component, so a new page can be checked against it. |

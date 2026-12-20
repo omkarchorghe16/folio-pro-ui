@@ -15,8 +15,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   `,
   styles: [`
     :host { display:inline-block; vertical-align:middle; }
-    button { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; margin-left:6px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--muted); }
-    button:hover:not(:disabled) { background:color-mix(in srgb, var(--negative) 14%, transparent); color:var(--negative); }
+    button { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; margin-left:6px; padding:0; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--color-text-muted); }
+    button:hover:not(:disabled) { background:color-mix(in srgb, var(--color-negative) 14%, transparent); color:var(--color-negative); }
     button:disabled { cursor:progress; opacity:.4; }
   `],
 })

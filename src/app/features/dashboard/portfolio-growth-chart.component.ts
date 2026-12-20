@@ -25,8 +25,8 @@ interface ChartPoint {
       <svg class="growth-chart" viewBox="0 0 900 230" role="img" [attr.aria-label]="description()" preserveAspectRatio="none">
         <defs>
           <linearGradient [attr.id]="gradientId()" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stop-color="var(--primary)" stop-opacity=".28"/>
-            <stop offset="100%" stop-color="var(--primary)" stop-opacity="0"/>
+            <stop offset="0%" stop-color="var(--color-primary)" stop-opacity=".28"/>
+            <stop offset="100%" stop-color="var(--color-primary)" stop-opacity="0"/>
           </linearGradient>
         </defs>
         <line x1="0" y1="42" x2="900" y2="42" class="chart-gridline"/>

@@ -50,10 +50,10 @@ type Field = 'username' | 'firstName' | 'lastName' | 'email';
   `,
   styles: `
     label { display: block; margin: 0 0 10px; font-size: 12px; color: var(--c-94a1b7); }
-    input { display: block; width: 100%; height: 34px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--c-293448); border-radius: 6px; background: var(--c-0a0d13); color: var(--c-e7ebf4); }
-    input[aria-invalid="true"] { border-color: var(--c-ff8a8a); }
-    input:focus-visible { outline: 2px solid var(--c-4b8cff); outline-offset: 2px; }
-    .field-error { display: block; min-height: 14px; margin-top: 2px; color: var(--c-ff8a8a); font-size: 12px; }
+    input { display: block; width: 100%; height: 34px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-sunken); color: var(--color-text-strong); }
+    input[aria-invalid="true"] { border-color: var(--color-danger-text); }
+    input:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+    .field-error { display: block; min-height: 14px; margin-top: 2px; color: var(--color-danger-text); font-size: 12px; }
   `,
 })
 export class AddAdminDialogComponent implements AfterViewInit {

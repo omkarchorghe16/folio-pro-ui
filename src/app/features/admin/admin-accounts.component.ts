@@ -50,8 +50,8 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
   `,
   styles: `
     .admins-table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
-    .admins-table th, .admins-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--c-293448); }
-    .admins-table input { height: 32px; margin: 0 6px 0 0; padding: 0 8px; border: 1px solid var(--c-293448); border-radius: 6px; background: var(--c-0a0d13); color: var(--c-e7ebf4); }
+    .admins-table th, .admins-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--color-border-strong); }
+    .admins-table input { height: 32px; margin: 0 6px 0 0; padding: 0 8px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-sunken); color: var(--color-text-strong); }
     .add-admin-button { margin-bottom: 24px; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   `,

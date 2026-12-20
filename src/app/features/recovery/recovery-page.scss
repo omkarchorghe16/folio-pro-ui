@@ -1,16 +1,16 @@
-:host { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: var(--c-090c12); color: var(--c-e7ebf4); }
+:host { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: var(--c-090c12); color: var(--color-text-strong); }
 .panel { width: min(100%, 400px); padding: 28px; }
 .brand { display: block; margin-bottom: 18px; font-size: 18px; font-weight: 700; letter-spacing: -.4px; color: inherit; text-decoration: none; }
-.brand b { color: var(--c-4b8cff); }
+.brand b { color: var(--color-primary); }
 h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -.4px; }
 .lead { margin: 0 0 20px; color: var(--c-8d9ab0); font-size: 14px; line-height: 1.5; }
 label { display: block; margin: 0 0 14px; color: var(--c-94a1b7); font-size: 12px; }
-input { display: block; width: 100%; height: 37px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--c-293448); border-radius: 6px; background: var(--c-0a0d13); color: var(--c-e7ebf4); font-size: 14px; }
-input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--c-4b8cff); outline-offset: 2px; }
-input[aria-invalid="true"] { border-color: var(--c-ff8a8a); }
-.field-error { display: block; min-height: 16px; margin-top: 4px; color: var(--c-ff8a8a); font-size: 12px; }
-.form-error { margin: 0 0 12px; color: var(--c-ff8a8a); font-size: 13px; }
+input { display: block; width: 100%; height: 37px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-sunken); color: var(--color-text-strong); font-size: 14px; }
+input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+input[aria-invalid="true"] { border-color: var(--color-danger-text); }
+.field-error { display: block; min-height: 16px; margin-top: 4px; color: var(--color-danger-text); font-size: 12px; }
+.form-error { margin: 0 0 12px; color: var(--color-danger-text); font-size: 13px; }
 .done { margin: 0 0 16px; color: var(--c-87d9a8); font-size: 14px; line-height: 1.5; }
 button { width: 100%; height: 37px; }
 .back { margin: 18px 0 0; text-align: center; font-size: 14px; }
-.back a { color: var(--c-4b8cff); }
+.back a { color: var(--color-primary); }

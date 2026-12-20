@@ -17,6 +17,7 @@ Open the one file that answers your question; do not read the whole README.
 | What is known to be missing? | `README.md` (Known gaps) |
 | What does the product say about itself (sign in page, About, store listings), and what may it claim? | `docs/brand-and-content.md` |
 | How do the web app, the three backends, tokens, retries, jobs and databases fit together (diagrams)? | `public/architecture/index.html` (Admin > **Architecture**, `/admin/architecture`) |
+| Which colour, radius, type or spacing token do I use? | `docs/design-system.md` |
 | What are the service level objectives and where are they measured (Admin > Metrics, Grafana SLO dashboard)? | `docs/slos.md` |
 | What is still to do on the web app (features, decisions, security, quality)? | `docs/long-term-todo.md` |
 

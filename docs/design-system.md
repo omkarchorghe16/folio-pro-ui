@@ -1,0 +1,35 @@
+# Design system
+
+One set of names for colour, type, spacing and corners, so every page looks the same and a change is made once. The tokens are in
+`src/styles/_tokens.scss`; the palette behind them (a dark and a light value for each) is in `src/styles/_theme.scss`.
+
+## Rules for a page or component
+
+- Colour: `var(--color-...)` only. Never a hex colour, and never a `--c-xxxxxx` name (those are the palette). Need a colour that has no token? Add the token
+  in `_tokens.scss` (and its palette entry in both blocks of `_theme.scss`), then use it.
+- Corners: `var(--radius-sm)` (controls, cells), `var(--radius-md)` (cards, dialogs), `var(--radius-pill)` (badges, pills). `50%` for circles.
+- Type: `var(--text-xs|sm|md|lg|xl|2xl)`. Font is Inter Variable, self-hosted.
+- Spacing: `var(--space-1..6)` (4, 8, 12, 16, 24, 32 px).
+- Breakpoints (written as numbers): 620px phone, 900px tablet, 1100px narrow desktop.
+- Exceptions on purpose: white on coloured buttons, the chart palette (`sector-charts.ts`), the QR code, the print styles (`_report-print.scss`).
+
+## Tokens
+
+| Group | Tokens |
+|---|---|
+| Surfaces | `--color-bg`, `--color-surface`, `--color-surface-raised`, `--color-surface-sunken` |
+| Lines | `--color-border`, `--color-border-strong` |
+| Text | `--color-text`, `--color-text-strong`, `--color-text-muted`, `--color-link` |
+| Brand and state | `--color-primary`, `--color-accent`, `--color-positive`, `--color-negative`, `--color-danger-text` |
+| Primary at a strength | `--color-primary-a5`, `-a9`, `-a12`, `-a14`, `-a20`, `-a25`, `-a33`, `-a40` (percent opacity) |
+| Other | `--shadow-raised`, `--text-*`, `--space-*`, `--radius-*` |
+
+## The ratchet
+
+`npm run tokens:check` (`scripts/check-design-tokens.sh`) counts raw hex colours, `--c-xxxxxx` uses and px radii in pages and components and fails if any
+number rises above `scripts/design-token-baseline.txt`. When you migrate some, lower the baseline with `bash scripts/check-design-tokens.sh --update`.
+
+## Still to do
+
+See "Improvement programme" in `docs/long-term-todo.md`: the remaining palette uses (about 200, many near duplicates such as `#94a1b7`, `#8d9ab0` and `#92929d` for muted
+text), the font-size and spacing migration of existing pages, stylelint, shared components and the `/admin/design` guide page.

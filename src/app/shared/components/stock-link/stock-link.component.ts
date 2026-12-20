@@ -14,8 +14,8 @@ import { watchlistSymbol } from '../add-to-watchlist/watchlist-symbol';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
-    a:hover { color: var(--accent); text-decoration-style: solid; }
-    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+    a:hover { color: var(--color-accent); text-decoration-style: solid; }
+    a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 2px; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   `,
   template: `

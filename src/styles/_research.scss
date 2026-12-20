@@ -1,15 +1,15 @@
 /* Sectors page: shared by the components in features/sectors. */
-.research-note { margin:0 0 12px; color:var(--muted); font-size:.76rem; line-height:1.5; }
-.research-error { margin:0 0 12px; color:var(--negative); font-size:.78rem; }
+.research-note { margin:0 0 12px; color:var(--color-text-muted); font-size:.76rem; line-height:1.5; }
+.research-error { margin:0 0 12px; color:var(--color-negative); font-size:.78rem; }
 .research-card { min-width:0; padding:18px; }
 .research-dialog {
-  width:min(460px,92vw); padding:22px; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text);
+  width:min(460px,92vw); padding:22px; border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text);
   &::backdrop { background:var(--c-0009); }
   h2 { margin:0; font-size:1.15rem; }
-  > p { color:var(--muted); font-size:.76rem; }
+  > p { color:var(--color-text-muted); font-size:.76rem; }
   form,label { display:grid; gap:6px; }
   form { gap:12px; }
-  label { color:var(--muted); font-size:.72rem; }
-  input { min-height:38px; padding:0 10px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); color:var(--text); }
+  label { color:var(--color-text-muted); font-size:.72rem; }
+  input { min-height:38px; padding:0 10px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface-raised); color:var(--color-text); }
   footer { display:flex; justify-content:flex-end; gap:8px; }
 }

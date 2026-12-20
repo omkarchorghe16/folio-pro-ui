@@ -1,11 +1,11 @@
 :host { display: block; }
 .metric-card { padding: 20px; }
-.metric-card__label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.metric-card__label { color: var(--color-text-muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; }
 .metric-card__header { display: flex; align-items: center; gap: 8px; }
 .metric-card__amount { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .metric-card__value { font-size: clamp(1.7rem, 2vw, 2.2rem); font-weight: 800; }
-.metric-card__value.up { color: var(--positive); }
-.metric-card__value.down { color: var(--negative); }
-.badge.up { background: rgba(52, 211, 153, 0.12); color: var(--positive); }
-.badge.down { background: rgba(248, 113, 113, 0.12); color: var(--negative); }
-.badge.neutral { background: rgba(96, 165, 250, 0.12); color: var(--accent); }
+.metric-card__value.up { color: var(--color-positive); }
+.metric-card__value.down { color: var(--color-negative); }
+.badge.up { background: rgba(52, 211, 153, 0.12); color: var(--color-positive); }
+.badge.down { background: rgba(248, 113, 113, 0.12); color: var(--color-negative); }
+.badge.neutral { background: rgba(96, 165, 250, 0.12); color: var(--color-accent); }

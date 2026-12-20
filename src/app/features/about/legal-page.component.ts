@@ -18,7 +18,7 @@ import { InfoLayoutComponent } from '../../shared/components/info-layout/info-la
       </div>
     </app-info-layout>
   `,
-  styles: [`.panel-block { padding: 22px; color: var(--muted); max-width: 70ch; } p { margin: 0 0 12px; }`],
+  styles: [`.panel-block { padding: 22px; color: var(--color-text-muted); max-width: 70ch; } p { margin: 0 0 12px; }`],
 })
 export class LegalPageComponent {
   private readonly key = inject(ActivatedRoute).snapshot.data['legal'] as LegalKey;

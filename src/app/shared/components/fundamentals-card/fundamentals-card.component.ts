@@ -33,14 +33,14 @@ const RATING_LABELS: Record<string, string> = { STRONG: 'Strong', AVERAGE: 'Aver
   `,
   styles: [
     `
-      .as-of { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
-      .group { padding: 10px 0; border-top: 1px solid var(--border); }
+      .as-of { margin: 0 0 8px; color: var(--color-text-muted); font-size: 12px; }
+      .group { padding: 10px 0; border-top: 1px solid var(--color-border); }
       .group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-      .rating { padding: 2px 9px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
-      .rating.strong { color: var(--positive); }
-      .rating.average { color: var(--accent); }
-      .rating.weak { color: var(--negative); }
-      .assessment { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--border); }
+      .rating { padding: 2px 9px; border: 1px solid currentColor; border-radius: var(--radius-pill); font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+      .rating.strong { color: var(--color-positive); }
+      .rating.average { color: var(--color-accent); }
+      .rating.weak { color: var(--color-negative); }
+      .assessment { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--color-border); }
     `,
   ],
 })

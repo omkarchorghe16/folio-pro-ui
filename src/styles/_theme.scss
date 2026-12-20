@@ -1,6 +1,6 @@
 /* Colour theme. Every colour of the app is a variable here, so a page never writes a hex colour of its own.
    Dark is the default (the original colours); the light values are set when the page has data-theme="light" on <html>,
-   which PreferencesService does from the Settings choice. Add a colour here, in both blocks, and use var(--c-...).
+   which PreferencesService does from the Settings choice. Add a colour here, in both blocks, give it a name in _tokens.scss and use that (var(--color-...)); pages do not use var(--c-...) directly.
    Exceptions on purpose: white (#fff) on coloured buttons and logo tiles, the chart palette (sector-charts.ts, checked for
    colour blindness), the QR code (needs a white quiet zone) and the print styles (_report-print.scss, always dark on white). */
 :root {

@@ -10,6 +10,7 @@
     "test": "ng test --watch=false",
     "test:coverage": "ng test --watch=false --coverage",
     "docs:check": "bash scripts/check-docs.sh",
+    "tokens:check": "bash scripts/check-design-tokens.sh",
     "e2e": "playwright test"
   },
   "private": true,

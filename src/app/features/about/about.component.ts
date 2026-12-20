@@ -63,14 +63,14 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
   `,
   styles: [
     `
-      .panel-block { padding: 22px; color: var(--muted); }
-      .panel-block h3 { margin: 0 0 12px; color: var(--c-dedee6); }
+      .panel-block { padding: 22px; color: var(--color-text-muted); }
+      .panel-block h3 { margin: 0 0 12px; color: var(--color-text); }
       .wide { grid-column: 1 / -1; }
       .what { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; align-items: start; }
       @media (max-width: 800px) { .what { grid-template-columns: 1fr; } }
       .company { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
       .company dt { color: var(--c-a6a6af); }
-      .company dd { margin: 0; color: var(--c-dedee6); overflow-wrap: anywhere; }
+      .company dd { margin: 0; color: var(--color-text); overflow-wrap: anywhere; }
       .downloads { display: flex; flex-wrap: wrap; gap: 24px; }
       figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
     `,

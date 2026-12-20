@@ -44,13 +44,13 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
     </app-shell>
   `,
   styles: `
-    .back-link { display: inline-block; margin-bottom: 10px; color: var(--c-9dc0ff); font-size: .8rem; }
+    .back-link { display: inline-block; margin-bottom: 10px; color: var(--color-link); font-size: .8rem; }
     .site-form { display: grid; gap: 14px; padding: 22px; max-width: 640px; }
-    label { display: grid; gap: 6px; color: var(--muted); font-size: .78rem; }
-    input, textarea { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--c-17171a); color: var(--c-dedee6); }
-    input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-    [aria-invalid='true'] { border-color: var(--c-ff8a8a); }
-    .field-error { color: var(--c-ff8a8a); }
+    label { display: grid; gap: 6px; color: var(--color-text-muted); font-size: .78rem; }
+    input, textarea { font: inherit; padding: 9px 10px; border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--c-17171a); color: var(--color-text); }
+    input:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+    [aria-invalid='true'] { border-color: var(--color-danger-text); }
+    .field-error { color: var(--color-danger-text); }
     .saved { margin: 0; color: var(--c-87d9a8); }
   `,
 })

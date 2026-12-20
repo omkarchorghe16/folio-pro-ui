@@ -75,24 +75,24 @@ const SWITCHES: readonly Switch[] = ['page', 'US', 'INDIA'];
   styles: `
     .table-card { overflow-x: auto; padding: 0; }
     table { width: 100%; border-collapse: collapse; font-size: .84rem; }
-    th, td { padding: 5px 10px; border-bottom: 1px solid var(--border); text-align: center; }
-    thead th { color: var(--muted); font-size: .7rem; font-weight: 600; text-transform: uppercase; }
+    th, td { padding: 5px 10px; border-bottom: 1px solid var(--color-border); text-align: center; }
+    thead th { color: var(--color-text-muted); font-size: .7rem; font-weight: 600; text-transform: uppercase; }
     .page-col, tbody th { text-align: left; }
     tbody th { font-weight: 600; white-space: nowrap; }
-    .group { border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); color: var(--text); }
-    .first { border-left: 1px solid var(--border); }
+    .group { border-bottom: 1px solid var(--color-border); border-left: 1px solid var(--color-border); color: var(--color-text); }
+    .first { border-left: 1px solid var(--color-border); }
     .sub { font-weight: 500; }
     tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
-    tbody tr:hover { background: var(--c-4b8cff18); }
+    tbody tr:hover { background: var(--color-primary-a9); }
     .cell { width: 64px; }
-    .cell.changed { background: var(--c-4b8cff18); box-shadow: inset 0 0 0 1px var(--c-4b8cff); }
-    input { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--c-4b8cff); cursor: pointer; }
+    .cell.changed { background: var(--color-primary-a9); box-shadow: inset 0 0 0 1px var(--color-primary); }
+    input { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--color-primary); cursor: pointer; }
     input.dim { opacity: .5; }
-    input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .none { color: var(--muted); }
+    input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+    .none { color: var(--color-text-muted); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
-    .count { color: var(--muted); font-size: .8rem; }
-    .note { margin: 12px 0 0; color: var(--muted); font-size: .78rem; }
+    .count { color: var(--color-text-muted); font-size: .8rem; }
+    .note { margin: 12px 0 0; color: var(--color-text-muted); font-size: .78rem; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   `,
 })

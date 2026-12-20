@@ -32,10 +32,10 @@ import { BRAND } from '../../../core/site/site-info';
     `
       .points { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
       li { display: flex; align-items: flex-start; gap: 13px; }
-      .icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 8px; color: var(--primary); background: var(--c-4b8cff18); border: 1px solid var(--c-4b8cff40); }
+      .icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: var(--radius-md); color: var(--color-primary); background: var(--color-primary-a9); border: 1px solid var(--color-primary-a25); }
       svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-      strong { display: block; margin-bottom: 2px; color: var(--text); font-size: 14px; }
-      .text { display: block; color: var(--muted); line-height: 1.5; }
+      strong { display: block; margin-bottom: 2px; color: var(--color-text); font-size: 14px; }
+      .text { display: block; color: var(--color-text-muted); line-height: 1.5; }
     `,
   ],
 })

@@ -14,8 +14,8 @@ const LABELS: Record<string, string> = { LARGE: 'Large', MID: 'Mid', SMALL: 'Sma
   template: `@if (label(); as text) {<span class="badge" [class.highlight]="highlight()" [attr.title]="'Size among its kind: ' + text">{{ text }}@if (size()) { · {{ size() }} }</span>}`,
   styles: [
     `
-      .badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
-      .badge.highlight { color: var(--accent); border-color: currentColor; }
+      .badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); color: var(--color-text-muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
+      .badge.highlight { color: var(--color-accent); border-color: currentColor; }
     `,
   ],
 })

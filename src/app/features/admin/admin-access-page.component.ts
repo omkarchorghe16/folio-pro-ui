@@ -23,6 +23,6 @@ import { AdminAccessComponent } from './admin-access.component';
       </div>
     </app-shell>
   `,
-  styles: '.back-link { display: inline-block; margin-bottom: 10px; color: var(--c-9dc0ff); font-size: .8rem; }',
+  styles: '.back-link { display: inline-block; margin-bottom: 10px; color: var(--color-link); font-size: .8rem; }',
 })
 export class AdminAccessPageComponent {}

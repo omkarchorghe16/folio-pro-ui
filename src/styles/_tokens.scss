@@ -1,0 +1,56 @@
+/* Design tokens: the names a page uses. Pages write var(--color-...), var(--radius-...) and so on, never a hex colour and never a
+   --c-xxxxxx name. The --c-xxxxxx variables in _theme.scss are the palette behind them (one value for dark, one for light), so a token
+   changes with the theme without being written twice. See docs/design-system.md. */
+:root {
+  /* Surfaces */
+  --color-bg: var(--c-202023);
+  --color-surface: var(--c-1e1e20);
+  --color-surface-raised: var(--c-26262a);
+  --color-surface-sunken: var(--c-0a0d13);
+  /* Lines */
+  --color-border: var(--c-38383e);
+  --color-border-strong: var(--c-293448);
+  /* Text */
+  --color-text: var(--c-dedee6);
+  --color-text-strong: var(--c-e7ebf4);
+  --color-text-muted: var(--c-92929d);
+  --color-link: var(--c-9dc0ff);
+  /* Brand and state */
+  --color-primary: var(--c-4b8cff);
+  --color-accent: var(--c-f2ca63);
+  --color-positive: var(--c-35be84);
+  --color-negative: var(--c-eb707b);
+  --color-danger-text: var(--c-ff8a8a);
+  /* The primary colour at a fixed strength (a12 = 12%): focus rings, selected rows, hover fills, soft borders */
+  --color-primary-a5: var(--c-4b8cff0d);
+  --color-primary-a9: var(--c-4b8cff18);
+  --color-primary-a12: var(--c-4b8cff1f);
+  --color-primary-a14: var(--c-4b8cff24);
+  --color-primary-a20: var(--c-4b8cff33);
+  --color-primary-a25: var(--c-4b8cff40);
+  --color-primary-a33: var(--c-4b8cff55);
+  --color-primary-a40: var(--c-4b8cff66);
+  --shadow-raised: 0 10px 30px var(--c-0003);
+
+  /* Type scale (rem). Pages use these, not a new size. */
+  --text-xs: .72rem;
+  --text-sm: .8rem;
+  --text-md: .9rem;
+  --text-lg: 1.05rem;
+  --text-xl: 1.3rem;
+  --text-2xl: 1.8rem;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Corner radius: small controls and cells, cards and dialogs, pills and badges */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 99px;
+}
+/* Breakpoints (a media query cannot use a variable, so write these numbers): 620px phone, 900px tablet, 1100px narrow desktop. */
