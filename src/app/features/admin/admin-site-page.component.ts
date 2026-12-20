@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
@@ -13,7 +13,6 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
   selector: 'app-admin-site-page',
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, ShellComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-shell>
       <div class="page-shell admin-page">

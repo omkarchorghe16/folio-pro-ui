@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
@@ -17,7 +17,6 @@ import { downloadTextFile } from '../../shared/utils/download-file';
   selector: 'app-settings',
   standalone: true,
   imports: [FormsModule, RouterLink, ShellComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-shell>
       <div class="page-shell">

@@ -1,5 +1,5 @@
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, viewChildren } from '@angular/core';
+import { Component, OnInit, computed, inject, viewChildren } from '@angular/core';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { PrivacyToggleComponent } from '../../shared/components/privacy-toggle/privacy-toggle.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
@@ -30,7 +30,6 @@ interface EntryDialogTarget {
     StockHoldingsPanelComponent,
   ],
   providers: [AmountPrivacy, PortfolioStore],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './portfolio.component.html',
   styleUrl: './portfolio.component.scss',
 })

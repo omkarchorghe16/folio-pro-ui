@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges, signal } from '@angular/core';
+import { Component, Input, OnChanges, signal } from '@angular/core';
 
 /** A QR code of `value`, drawn in the browser (the `qrcode` library loads only when one is shown). */
 @Component({
   selector: 'app-qr-code',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `@if (image()) {
     <img [src]="image()" width="140" height="140" [alt]="label" />
   }`,

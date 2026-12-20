@@ -23,12 +23,12 @@
         type="text"
         maxlength="40"
         placeholder="e.g. Long-term ideas"
-        [value]="name"
+        [value]="name()"
         (input)="updateName($event)"
       />
     </form>
-    @if (message) {
-      <p class="modal-error" role="status">{{ message }}</p>
+    @if (message()) {
+      <p class="modal-error" role="status">{{ message() }}</p>
     }
     <footer class="modal-actions">
       <button type="button" class="tool-button" (click)="closed.emit()">Cancel</button>

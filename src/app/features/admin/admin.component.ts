@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { API_DOCS } from '../../core/admin/api-docs';
@@ -22,16 +22,15 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
   selector: 'app-admin',
   standalone: true,
   imports: [AppDatePipe, AdminPromptsComponent, CommonModule, RouterLink, ShellComponent],
-  // Results arrive in HTTP callbacks, so the view must refresh without OnPush inputs changing.
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
 })
 export class AdminComponent implements OnDestroy {
   readonly groups = GROUPS;
   readonly apiDocs = API_DOCS;
-  results: Record<string, AdminActionResult> = {};
-  private readonly running = new Set<string>();
+  /** The last result of each action, by action id; set when its HTTP call answers. */
+  protected readonly results = signal<Record<string, AdminActionResult>>({});
+  private readonly running = signal<ReadonlySet<string>>(new Set());
   private readonly subscriptions = new Subscription();
 
   constructor(private readonly adminActionsService: AdminActionsService) {}
@@ -41,18 +40,18 @@ export class AdminComponent implements OnDestroy {
   }
 
   isRunning(action: AdminAction): boolean {
-    return this.running.has(action.id);
+    return this.running().has(action.id);
   }
 
   run(action: AdminAction): void {
     if (this.isRunning(action) || (action.confirm && !window.confirm(action.confirm))) {
       return;
     }
-    this.running.add(action.id);
+    this.running.update((ids) => new Set(ids).add(action.id));
     this.subscriptions.add(
       this.adminActionsService.run(action).subscribe((result) => {
-        this.running.delete(action.id);
-        this.results = { ...this.results, [action.id]: result };
+        this.running.update((ids) => new Set([...ids].filter((id) => id !== action.id)));
+        this.results.update((all) => ({ ...all, [action.id]: result }));
         if (!result.ok) {
           console.error(`[Admin] ${action.name} failed`, result);
         }

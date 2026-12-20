@@ -1,7 +1,7 @@
 import { changeTone } from '../../core/format/change-tone';
 import { CommonModule } from '@angular/common';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { Currency, PortfolioAssetSummary, PortfolioEntriesSummary } from '../../core/portfolio/portfolio-entries.models';
@@ -43,7 +43,6 @@ interface EntryDialogTarget {
     PrivacyToggleComponent,
   ],
   providers: [AmountPrivacy, PortfolioStore],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })

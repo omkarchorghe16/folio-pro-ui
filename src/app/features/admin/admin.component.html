@@ -188,7 +188,7 @@
                   </dd>
                 </div>
               </dl>
-              @if (results[action.id]; as result) {
+              @if (results()[action.id]; as result) {
                 <div class="action-result" role="status" [class.is-ok]="result.ok" [class.is-error]="!result.ok">
                   <div class="result-line">
                     <strong>{{ result.ok ? 'Succeeded' : 'Failed' }}</strong>
