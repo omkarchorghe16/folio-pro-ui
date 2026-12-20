@@ -225,7 +225,22 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'Testcontainers',
         detail:
-          'Done in all three APIs: PostgresMigrationIntegrationTest (portfolio and accounts: real Flyway migrations on PostgreSQL 16, Hibernate validates, and in portfolio the H2 test-schema.sql must match the migrations) and PostgresSchemaIntegrationTest (market feed: Hibernate creates every table, nulls first queries run). Tagged postgres: skipped when Docker is not running, and -DexcludedGroups=postgres (or the excludedGroups property in pom.xml) leaves it out if the pipeline gets too slow. Left: SpotBugs and ArchUnit.',
+          'Done in all three APIs: PostgresMigrationIntegrationTest (portfolio and accounts: real Flyway migrations on PostgreSQL 16, Hibernate validates, and in portfolio the H2 test-schema.sql must match the migrations) and PostgresSchemaIntegrationTest (market feed: Hibernate creates every table, nulls first queries run). Tagged postgres: skipped when Docker is not running, and -DexcludedGroups=postgres (or the excludedGroups property in pom.xml) leaves it out if the pipeline gets too slow. SpotBugs and ArchUnit are the next entry.',
+      },
+      {
+        item: 'SpotBugs and ArchUnit',
+        detail:
+          'Done in all three APIs, both inside mvn verify (so in CI). SpotBugs with FindSecBugs fails the build on a finding of medium confidence or above; accepted findings are in spotbugs-exclude.xml, each with its reason. The first scan found real problems that are fixed: a Basic auth header built without a charset, a dead store, exchange results used without a null check, a SecureRandom created per call, a reader not closed, and three token readers that caught NullPointerException for a missing claim (now checked, with tests). ArchUnit ArchitectureTest holds the rules of the project instructions: controllers do not use repositories, nothing points back up the layers, no transactions on controllers or repositories, no field injection or Lombok where the repo forbids it, names, no layer packages, and in the market feed only RestClientConfig builds an HTTP client. The packages that already depend on each other in a circle (account, auth, recovery and session in the accounts API; some in the market feed) are recorded in src/test/resources/archunit_store, so only a new cycle fails. A request with a line break in its path or parameters is answered 400 (ControlCharacterFilter in the market feed) so nobody can forge log lines. Not done: SpotBugs scans only compiled main code (tests are not scanned), and JSON bodies are not checked for line breaks.',
+      },
+      {
+        item: 'DTOs for market data controllers',
+        detail:
+          'folio-market-feed-svc: the controllers under marketdata (Tapetide, Upstox, Finnhub, FMP, US profile) return the saved JPA rows as they are; SpotBugs reports it as ENTITY_LEAK and the finding is accepted in spotbugs-exclude.xml because the rows are copies of provider data with nothing private. Return a DTO record per answer instead, as the other features do, so a new column never reaches the web app by accident, then remove the exclusion.',
+      },
+      {
+        item: 'Untangle package cycles',
+        detail:
+          'folio-accounts-api (and some packages of the market feed): account, auth, recovery, session and registration call each other (ProfileService uses LoginAttemptLimiter, AdminManagementService calls PasswordRecoveryService, and so on). ArchUnit records these cycles and only fails on new ones. Untangle them by moving the shared pieces (AuthenticatedUser, the limiter, the invite call) behind an interface or into one package, then shrink src/test/resources/archunit_store; the entries leave the file when the cycle is gone.',
       },
       {
         item: 'Pagination (explained, to decide)',
