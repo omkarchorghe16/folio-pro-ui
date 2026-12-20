@@ -3,7 +3,6 @@
   class="dashboard-dialog narrow"
   aria-labelledby="holding-dialog-title"
   (cancel)="requestClose($event)"
-  (keydown.escape)="requestClose($event)"
   (close)="onNativeClose()"
 >
   <header class="dialog-header">
@@ -54,6 +53,7 @@
           (mousedown)="$event.preventDefault()"
         >
           @for (suggestion of suggestions(); track suggestion.symbol; let index = $index) {
+            <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- Mouse shortcut only: the keyboard picks an option with the arrow keys and Enter in the search box above (aria-activedescendant), and the option itself never takes the focus. -->
             <div
               class="symbol-option"
               role="option"

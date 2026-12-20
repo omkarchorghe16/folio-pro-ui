@@ -15,8 +15,8 @@ module.exports = tseslint.config(
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       '@angular-eslint/prefer-inject': 'off',
-      // Components that still refresh by HTTP callbacks (docs/long-term-todo.md): warnings, and `npm run lint` stops the count from rising.
-      '@angular-eslint/prefer-on-push-component-change-detection': 'warn',
+      // Every component is OnPush; one that opts out again fails the lint.
+      '@angular-eslint/prefer-on-push-component-change-detection': 'error',
     },
   },
   {
@@ -27,11 +27,12 @@ module.exports = tseslint.config(
     files: ['**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
     rules: {
-      // The existing screens use clickable non-interactive elements in a few places; reported as warnings until each is fixed.
-      '@angular-eslint/template/click-events-have-key-events': 'warn',
-      '@angular-eslint/template/interactive-supports-focus': 'warn',
-      '@angular-eslint/template/label-has-associated-control': 'warn',
-      '@angular-eslint/template/no-autofocus': 'warn',
+      // No warnings are left. A mouse-only shortcut (a backdrop or an option that the keyboard reaches another way) is
+      // allowed only with an `eslint-disable-next-line ... -- reason` comment that says how the keyboard does it.
+      '@angular-eslint/template/click-events-have-key-events': 'error',
+      '@angular-eslint/template/interactive-supports-focus': 'error',
+      '@angular-eslint/template/label-has-associated-control': 'error',
+      '@angular-eslint/template/no-autofocus': 'error',
     },
   },
 );

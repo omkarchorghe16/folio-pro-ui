@@ -37,6 +37,7 @@ import { UsSymbolsService } from '../../core/market/us-symbols.service';
 import { WatchlistColumnPreferencesService } from '../../core/watchlists/watchlist-column-preferences.service';
 import { WatchlistAddition, WatchlistAdditionsService } from '../../core/watchlists/watchlist-additions.service';
 import { ApiWatchlist, WatchlistsService } from '../../core/watchlists/watchlists.service';
+import { FocusOnOpenDirective } from '../../shared/directives/focus-on-open.directive';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { arrangeLike, reorderWithin } from '../../shared/utils/list-order';
 import { AddStocksDialogComponent } from './add-stocks-dialog/add-stocks-dialog.component';
@@ -86,6 +87,7 @@ function withMember(set: ReadonlySet<string>, value: string, present: boolean): 
     CreateWatchlistDialogComponent,
     EtfAnalysisComponent,
     FavoriteBarComponent,
+    FocusOnOpenDirective,
     ShellComponent,
     StockAnalysisComponent,
     WatchlistCsvActionsComponent,

@@ -170,7 +170,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'Lint, rest',
         detail:
-          'Done: ESLint (@angular-eslint, template accessibility rules), stylelint (no raw hex) and the token ratchet, run by npm run lint:all in CI. Left: about 26 template accessibility warnings (clickable non-interactive elements, autofocus, labels), which npm run lint caps at 40 warnings so they cannot grow; Prettier is done: all code (src, e2e, root .ts) was formatted in one commit and npm run format:check is part of npm run lint:all in CI (npm run format fixes; Markdown, JSON, YAML and the shared dev-standards files are not covered).',
+          'Done: ESLint (@angular-eslint, template accessibility rules), stylelint (no raw hex) and the token ratchet, run by npm run lint:all in CI. ESLint has no warnings left and npm run lint fails on any (--max-warnings 0); a popup uses appFocusOnOpen (no autofocus) and closes from its backdrop only when the click lands on the backdrop itself. Prettier is done: all code (src, e2e, root .ts) was formatted in one commit and npm run format:check is part of npm run lint:all in CI (npm run format fixes; Markdown, JSON, YAML and the shared dev-standards files are not covered).',
       },
       {
         item: 'axe accessibility checks, rest',

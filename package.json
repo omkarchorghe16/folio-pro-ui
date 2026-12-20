@@ -14,7 +14,7 @@
     "e2e": "playwright test",
     "e2e:smoke": "playwright test smoke flows",
     "e2e:a11y": "playwright test accessibility",
-    "lint": "eslint \"src/**/*.{ts,html}\" --max-warnings 40",
+    "lint": "eslint \"src/**/*.{ts,html}\" --max-warnings 0",
     "lint:styles": "stylelint \"src/**/*.scss\"",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\" \"*.ts\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\" \"*.ts\"",

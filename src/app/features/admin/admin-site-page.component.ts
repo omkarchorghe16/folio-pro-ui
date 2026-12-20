@@ -28,12 +28,18 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
         </div>
         <form class="card site-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
           @for (field of fields; track field.name) {
-            <label>
+            <label [attr.for]="'site-' + field.name">
               <span>{{ field.label }}</span>
               @if (field.multiline) {
-                <textarea [formControlName]="field.name" rows="2" [attr.aria-invalid]="invalid(field.name) ? 'true' : null"></textarea>
+                <textarea
+                  [id]="'site-' + field.name"
+                  [formControlName]="field.name"
+                  rows="2"
+                  [attr.aria-invalid]="invalid(field.name) ? 'true' : null"
+                ></textarea>
               } @else {
                 <input
+                  [id]="'site-' + field.name"
                   [type]="field.type ?? 'text'"
                   [formControlName]="field.name"
                   [attr.aria-invalid]="invalid(field.name) ? 'true' : null"

@@ -11,6 +11,7 @@ let nextId = 0;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- A click on the backdrop is a mouse shortcut; the keyboard closes the dialog with Escape (the native cancel event) or its buttons. -->
     <dialog
       #dialog
       class="research-dialog"

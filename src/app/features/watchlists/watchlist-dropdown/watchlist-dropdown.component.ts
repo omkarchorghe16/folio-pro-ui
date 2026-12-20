@@ -157,15 +157,19 @@ export class WatchlistDropdownComponent implements OnDestroy {
   }
 
   /**
-   * Closes the dropdown on any click outside it. Clicks inside stop propagation (see the .watchlist-dropdown
-   * element), so they never reach this listener.
+   * Closes the dropdown on any click outside it, and on Escape anywhere. A click inside the component is ignored here:
+   * the button and the options handle it themselves.
    */
-  @HostListener('document:click')
-  @HostListener('document:keydown.escape')
-  closeOnOutsideClickOrEscape(): void {
-    if (this.open) {
-      this.openChange.emit(false);
+  @HostListener('document:click', ['$event'])
+  @HostListener('document:keydown.escape', ['$event'])
+  closeOnOutsideClickOrEscape(event: Event): void {
+    if (!this.open) {
+      return;
     }
+    if (event.type === 'click' && event.target instanceof Node && this.host.nativeElement.contains(event.target)) {
+      return;
+    }
+    this.openChange.emit(false);
   }
 
   /** Puts the dragged watchlist before the first other row whose middle is below the pointer. */

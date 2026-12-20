@@ -108,15 +108,14 @@
       }
 
       @if (descriptionDialogItem(); as item) {
-        <div class="modal-backdrop" (click)="closeDescriptionDialog()">
+        <div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && closeDescriptionDialog()">
           <section
             class="columns-modal description-modal"
             role="dialog"
             aria-modal="true"
             tabindex="-1"
-            autofocus
+            appFocusOnOpen
             aria-labelledby="company-description-title"
-            (click)="$event.stopPropagation()"
             (keydown.escape)="closeDescriptionDialog()"
           >
             <header class="modal-header">
@@ -136,15 +135,14 @@
       }
 
       @if (aiDialogSubject(); as subject) {
-        <div class="modal-backdrop" (click)="closeAiDialog()">
+        <div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && closeAiDialog()">
           <section
             class="columns-modal ai-analysis-modal"
             role="dialog"
             aria-modal="true"
             tabindex="-1"
-            autofocus
+            appFocusOnOpen
             aria-labelledby="stock-ai-title"
-            (click)="$event.stopPropagation()"
             (keydown.escape)="closeAiDialog()"
           >
             <header class="modal-header">
@@ -168,15 +166,14 @@
       }
 
       @if (etfDialogSubject(); as etf) {
-        <div class="modal-backdrop" (click)="closeAiDialog()">
+        <div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && closeAiDialog()">
           <section
             class="columns-modal ai-analysis-modal"
             role="dialog"
             aria-modal="true"
             tabindex="-1"
-            autofocus
+            appFocusOnOpen
             aria-labelledby="watchlist-etf-ai-title"
-            (click)="$event.stopPropagation()"
             (keydown.escape)="closeAiDialog()"
           >
             <header class="modal-header">

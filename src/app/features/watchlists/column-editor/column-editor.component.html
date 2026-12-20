@@ -1,11 +1,11 @@
-<div class="modal-backdrop" (click)="cancelled.emit()">
+<div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && cancelled.emit()">
   <section
     class="columns-modal"
     id="columns-editor"
     role="dialog"
     aria-modal="true"
     aria-labelledby="columns-title"
-    (click)="$event.stopPropagation()"
+    tabindex="-1"
     (keydown.escape)="cancelled.emit()"
   >
     <header class="modal-header">
