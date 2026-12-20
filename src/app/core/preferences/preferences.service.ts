@@ -27,8 +27,14 @@ export type Theme = 'DARK' | 'LIGHT';
 const THEME_KEY = 'folio-theme';
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  startPage: null, defaultMarket: 'US', hideAmounts: false, dateFormat: 'DMY', numberFormat: 'AUTO', compactTables: false,
-  aiProvider: 'GEMINI', theme: 'DARK',
+  startPage: null,
+  defaultMarket: 'US',
+  hideAmounts: false,
+  dateFormat: 'DMY',
+  numberFormat: 'AUTO',
+  compactTables: false,
+  aiProvider: 'GEMINI',
+  theme: 'DARK',
 };
 
 /** The market in the spelling of a page: the pages of the IPO and ETF lists write India, the research pages INDIA. */
@@ -68,7 +74,11 @@ export class PreferencesService {
     effect(() => {
       const theme = this.theme();
       this.document.documentElement.dataset['theme'] = theme.toLowerCase();
-      try { localStorage.setItem(THEME_KEY, theme.toLowerCase()); } catch { /* private mode: the choice lasts for this visit */ }
+      try {
+        localStorage.setItem(THEME_KEY, theme.toLowerCase());
+      } catch {
+        /* private mode: the choice lasts for this visit */
+      }
     });
     effect(() => {
       if (!auth.isSignedIn()) {
@@ -85,7 +95,11 @@ export class PreferencesService {
 
   load(): Observable<Preferences> {
     return this.http.get<Partial<Preferences> | null>(accountsUrl('/api/v1/accounts/me/preferences')).pipe(
-      map((answer): Preferences => ({ ...DEFAULT_PREFERENCES, ...(answer && !Array.isArray(answer) ? answer : {}), startPage: answer?.startPage ?? null })),
+      map((answer): Preferences => ({
+        ...DEFAULT_PREFERENCES,
+        ...(answer && !Array.isArray(answer) ? answer : {}),
+        startPage: answer?.startPage ?? null,
+      })),
       tap((preferences) => {
         this.preferences.set(preferences);
         this.theme.set(preferences.theme);

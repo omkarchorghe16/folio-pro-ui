@@ -6,11 +6,23 @@ import { ActivityLine, SignIn } from '../../core/auth/auth.models';
 import { AdminActivityComponent } from './admin-activity.component';
 
 const sign: SignIn = {
-  id: 's1', accountId: 7, createdAt: '2026-12-18T10:00:00Z', lastActiveAt: '2026-12-18T11:00:00Z',
-  expiresAt: '2027-01-17T10:00:00Z', ipAddress: '10.0.0.1', userAgent: null, current: false,
+  id: 's1',
+  accountId: 7,
+  createdAt: '2026-12-18T10:00:00Z',
+  lastActiveAt: '2026-12-18T11:00:00Z',
+  expiresAt: '2027-01-17T10:00:00Z',
+  ipAddress: '10.0.0.1',
+  userAgent: null,
+  current: false,
 };
 const line = (id: number, accountId: number | null): ActivityLine => ({
-  id, accountId, sessionId: null, event: 'LOGIN_FAILED', detail: 'Unknown email', ipAddress: null, userAgent: null,
+  id,
+  accountId,
+  sessionId: null,
+  event: 'LOGIN_FAILED',
+  detail: 'Unknown email',
+  ipAddress: null,
+  userAgent: null,
   occurredAt: '2026-12-18T10:00:00Z',
 });
 
@@ -25,7 +37,10 @@ describe('AdminActivityComponent', () => {
       getActivity: vi.fn().mockReturnValue(of({ activity: [line(1, null)], page: 0, size: 20, total: 2 })),
       endSignIn: vi.fn().mockReturnValue(of(undefined)),
     };
-    TestBed.configureTestingModule({ imports: [AdminActivityComponent], providers: [{ provide: AdminAccountsService, useValue: service }] });
+    TestBed.configureTestingModule({
+      imports: [AdminActivityComponent],
+      providers: [{ provide: AdminAccountsService, useValue: service }],
+    });
     fixture = TestBed.createComponent(AdminActivityComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

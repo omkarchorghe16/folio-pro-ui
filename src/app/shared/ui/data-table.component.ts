@@ -15,33 +15,78 @@ export interface DataColumn {
   template: `
     <div class="card scroll">
       <table>
-        <caption class="visually-hidden">{{ caption() }}</caption>
+        <caption class="visually-hidden">
+          {{
+            caption()
+          }}
+        </caption>
         <thead>
-          <tr>@for (column of columns(); track column.key) { <th scope="col" [class.numeric]="column.numeric">{{ column.label }}</th> }</tr>
+          <tr>
+            @for (column of columns(); track column.key) {
+              <th scope="col" [class.numeric]="column.numeric">{{ column.label }}</th>
+            }
+          </tr>
         </thead>
         <tbody>
           @for (row of rows(); track $index) {
             <tr>
               @for (column of columns(); track column.key; let first = $first) {
-                @if (first) { <th scope="row">{{ cell(row, column.key) }}</th> } @else { <td [class.numeric]="column.numeric">{{ cell(row, column.key) }}</td> }
+                @if (first) {
+                  <th scope="row">{{ cell(row, column.key) }}</th>
+                } @else {
+                  <td [class.numeric]="column.numeric">{{ cell(row, column.key) }}</td>
+                }
               }
             </tr>
           } @empty {
-            <tr><td [attr.colspan]="columns().length" class="none">{{ emptyText() }}</td></tr>
+            <tr>
+              <td [attr.colspan]="columns().length" class="none">{{ emptyText() }}</td>
+            </tr>
           }
         </tbody>
       </table>
     </div>
   `,
   styles: `
-    .scroll { overflow-x: auto; padding: 0; }
-    table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-    th, td { padding: 10px 14px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
-    thead th { color: var(--color-text-muted); font-weight: 600; }
-    tbody th { font-weight: 600; }
-    .numeric { text-align: right; font-variant-numeric: tabular-nums; }
-    .none { color: var(--color-text-muted); text-align: center; }
-    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .scroll {
+      overflow-x: auto;
+      padding: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--text-sm);
+    }
+    th,
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--color-border);
+      text-align: left;
+      vertical-align: top;
+    }
+    thead th {
+      color: var(--color-text-muted);
+      font-weight: 600;
+    }
+    tbody th {
+      font-weight: 600;
+    }
+    .numeric {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .none {
+      color: var(--color-text-muted);
+      text-align: center;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   `,
 })
 export class DataTableComponent {

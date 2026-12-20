@@ -7,7 +7,16 @@ import { indiaApiSymbol } from '../../../shared/utils/india-symbol';
 
 /** Row values shown in a column of the same name. */
 const METRIC_FIELDS = [
-  'open', 'dayHigh', 'dayLow', 'previousClose', 'peRatio', 'priceToBook', 'roe', 'roa', 'roce', 'industry',
+  'open',
+  'dayHigh',
+  'dayLow',
+  'previousClose',
+  'peRatio',
+  'priceToBook',
+  'roe',
+  'roa',
+  'roce',
+  'industry',
   'description',
 ] as const;
 /** Only the price's provider has these; when it changes, the previous provider's values must not stay. */
@@ -69,8 +78,9 @@ export function applyIndiaMarketRow(item: WatchlistItem, row: IndiaMarketRow): W
 /** e.g. "7 December 2026": the newest day any fundamentals figure of the row was saved; empty when none is known. */
 function describeFundamentals(row: IndiaMarketRow): string {
   const upstox = RATIOS.filter(({ field }) => row[field]?.source === 'Upstox');
-  const times = [timestamp(upstox.length ? row[upstox[0].field]?.asOf : undefined), timestamp(row.company?.asOf)]
-    .filter((time): time is number => time !== undefined);
+  const times = [timestamp(upstox.length ? row[upstox[0].field]?.asOf : undefined), timestamp(row.company?.asOf)].filter(
+    (time): time is number => time !== undefined,
+  );
   return times.length ? formatIndiaLongDate(Math.max(...times)) : '';
 }
 

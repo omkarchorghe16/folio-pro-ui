@@ -1,28 +1,130 @@
 /* Mutual Funds page: shares the Sectors layout, list and cards; these are its own tables and figures. */
 .mf-page {
-  .mf-main { display:grid; gap:14px; }
-  .mf-main > .ipo-cards { margin-top:0; }
-  .mf-table-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
-  .mf-table-head h3 { margin:0 !important; }
-  .mf-filters { display:flex; flex-wrap:wrap; gap:6px; }
-  .mf-filters input,.mf-filters select { min-height:34px; padding:0 10px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface-raised); color:var(--color-text); font-size:.76rem; }
-  .mf-filters input { width:min(220px,100%); }
-  table th,table td { padding:9px 10px; }
-  .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  [data-trend="up"] { color:var(--color-positive); }
-  [data-trend="down"] { color:var(--color-negative); }
-  .mf-sub { display:block; margin-top:2px; color:var(--color-text-muted); font-size:.7rem; }
-  .link-button { padding:0; border:0; background:transparent; color:var(--color-link); font:inherit; text-align:left; }
-  .link-button:hover { text-decoration:underline; }
-  .favorite-star { width:28px; height:28px; border:0; border-radius:var(--radius-sm); background:transparent; color:var(--color-text-muted); font-size:1rem; }
-  .favorite-star[aria-pressed="true"] { color:var(--color-accent); }
-  .mf-pager { display:flex; align-items:center; justify-content:center; gap:12px; margin:12px 0; color:var(--color-text-muted); font-size:.76rem; }
-  .mf-headline { display:flex; flex-wrap:wrap; gap:18px; margin:0; }
-  .mf-headline div { display:grid; gap:2px; }
-  .mf-headline dt { color:var(--color-text-muted); font-size:.66rem; letter-spacing:.04em; text-transform:uppercase; }
-  .mf-headline dd { margin:0; font-size:1.05rem; font-weight:700; }
-  .mf-headline small { display:block; font-size:.66rem; font-weight:400; }
-  .mf-category-head h2 { margin:0; font-size:1.35rem; }
-  .mf-back { justify-self:start; }
-  .mf-disclaimer { margin-top:6px; padding-top:10px; border-top:1px solid var(--color-border); }
+  .mf-main {
+    display: grid;
+    gap: 14px;
+  }
+  .mf-main > .ipo-cards {
+    margin-top: 0;
+  }
+  .mf-table-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .mf-table-head h3 {
+    margin: 0 !important;
+  }
+  .mf-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mf-filters input,
+  .mf-filters select {
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    font-size: 0.76rem;
+  }
+  .mf-filters input {
+    width: min(220px, 100%);
+  }
+  table th,
+  table td {
+    padding: 9px 10px;
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  [data-trend='up'] {
+    color: var(--color-positive);
+  }
+  [data-trend='down'] {
+    color: var(--color-negative);
+  }
+  .mf-sub {
+    display: block;
+    margin-top: 2px;
+    color: var(--color-text-muted);
+    font-size: 0.7rem;
+  }
+  .link-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-link);
+    font: inherit;
+    text-align: left;
+  }
+  .link-button:hover {
+    text-decoration: underline;
+  }
+  .favorite-star {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 1rem;
+  }
+  .favorite-star[aria-pressed='true'] {
+    color: var(--color-accent);
+  }
+  .mf-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 12px 0;
+    color: var(--color-text-muted);
+    font-size: 0.76rem;
+  }
+  .mf-headline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 0;
+  }
+  .mf-headline div {
+    display: grid;
+    gap: 2px;
+  }
+  .mf-headline dt {
+    color: var(--color-text-muted);
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .mf-headline dd {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .mf-headline small {
+    display: block;
+    font-size: 0.66rem;
+    font-weight: 400;
+  }
+  .mf-category-head h2 {
+    margin: 0;
+    font-size: 1.35rem;
+  }
+  .mf-back {
+    justify-self: start;
+  }
+  .mf-disclaimer {
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+  }
 }

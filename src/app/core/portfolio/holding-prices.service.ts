@@ -31,16 +31,18 @@ export class HoldingPricesService {
       return of([]);
     }
     return market === 'India'
-      ? this.indiaMarketService.watchMarketData(symbols)
-        .pipe(map(({ rows }) => rows.flatMap((row) => toPrice(row, formatIndia))))
-      : this.usMarketService.watchMarketData(symbols)
-        .pipe(map(({ rows }) => rows.flatMap((row) => toPrice(row, formatLocal))));
+      ? this.indiaMarketService.watchMarketData(symbols).pipe(map(({ rows }) => rows.flatMap((row) => toPrice(row, formatIndia))))
+      : this.usMarketService.watchMarketData(symbols).pipe(map(({ rows }) => rows.flatMap((row) => toPrice(row, formatLocal))));
   }
 
   /** Normal NSE hours, Monday to Friday 9:15–15:30 IST; exchange holidays are not known here. */
   isNseOpen(now = new Date()): boolean {
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Kolkata', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
     }).formatToParts(now);
     const part = (type: Intl.DateTimeFormatPartTypes): string => parts.find((entry) => entry.type === type)?.value ?? '';
     const minute = Number(part('hour')) * 60 + Number(part('minute'));
@@ -53,12 +55,14 @@ function toPrice(row: PricedRow, formatTime: (value: unknown) => string | null):
   if (!row.price) {
     return [];
   }
-  return [{
-    symbol: row.symbol.trim().toUpperCase(),
-    price: toNumber(row.price.value),
-    dayChangePercent: toNumber(row.changePercentage?.value),
-    asOf: formatTime(row.price.asOf),
-  }];
+  return [
+    {
+      symbol: row.symbol.trim().toUpperCase(),
+      price: toNumber(row.price.value),
+      dayChangePercent: toNumber(row.changePercentage?.value),
+      asOf: formatTime(row.price.asOf),
+    },
+  ];
 }
 
 function toNumber(value: unknown): number | null {
@@ -68,9 +72,7 @@ function toNumber(value: unknown): number | null {
 /** A saved time, shown in India time. */
 function formatIndia(value: unknown): string | null {
   const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
-  return Number.isFinite(time)
-    ? `${formatDate(time, 'dateTime', 'Asia/Kolkata')} IST`
-    : null;
+  return Number.isFinite(time) ? `${formatDate(time, 'dateTime', 'Asia/Kolkata')} IST` : null;
 }
 
 /** A saved time, shown in the browser's time zone. */

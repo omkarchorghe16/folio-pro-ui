@@ -13,11 +13,16 @@ import { toGrowthBars, toMarketSizeBars } from './sector-charts';
   template: `
     @if (marketBars().length) {
       <section id="section-charts" class="card research-card wide">
-        <h3>Market size <small>{{ content().marketSize.unit }}</small></h3>
+        <h3>
+          Market size <small>{{ content().marketSize.unit }}</small>
+        </h3>
         <ol class="column-chart">
           @for (bar of marketBars(); track bar.label) {
-            <li [class.forecast]="bar.forecast" [title]="bar.label + ': ' + (bar.value | number:'1.0-1') + (bar.forecast ? ' (forecast)' : '')">
-              <span class="column-value">{{ bar.value | number:'1.0-1' }}</span>
+            <li
+              [class.forecast]="bar.forecast"
+              [title]="bar.label + ': ' + (bar.value | number: '1.0-1') + (bar.forecast ? ' (forecast)' : '')"
+            >
+              <span class="column-value">{{ bar.value | number: '1.0-1' }}</span>
               <span class="column-track"><span class="column-bar" [style.height.%]="bar.size"></span></span>
               <span class="column-label">{{ bar.label }}{{ bar.forecast ? ' F' : '' }}</span>
             </li>
@@ -40,7 +45,7 @@ import { toGrowthBars, toMarketSizeBars } from './sector-charts';
             <li [class.falling]="bar.value < 0">
               <span>{{ bar.label }}</span>
               <span class="row-track"><span class="row-bar" [style.width.%]="bar.size"></span></span>
-              <strong>{{ bar.value | number:'1.0-1' }}%</strong>
+              <strong>{{ bar.value | number: '1.0-1' }}%</strong>
             </li>
           }
         </ul>

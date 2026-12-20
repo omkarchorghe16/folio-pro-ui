@@ -1,12 +1,8 @@
-import {
-  ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import { CryptoAnalyses, CryptoAnalysis, CryptoSubject, CryptoSubjectKind } from '../../core/crypto/crypto.models';
-import {
-  AI_PROVIDERS, AI_PROVIDER_NAMES, AiProvider, AiProviderChoice,
-} from '../../core/sectors/sector-research.models';
+import { AI_PROVIDERS, AI_PROVIDER_NAMES, AiProvider, AiProviderChoice } from '../../core/sectors/sector-research.models';
 import { CryptoAnalysisService } from '../../core/crypto/crypto-analysis.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
@@ -53,10 +49,12 @@ export class CryptoAnalysisComponent {
   private readonly picked = signal<AiProvider | null>(null);
 
   /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
-  readonly shownProvider = computed<AiProvider>(() => this.picked()
-    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.preferences().aiProvider);
+  readonly shownProvider = computed<AiProvider>(
+    () => this.picked() ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.preferences().aiProvider,
+  );
   readonly shown = computed<CryptoAnalysis | undefined>(() =>
-    this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
+    this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()),
+  );
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
@@ -77,22 +75,26 @@ export class CryptoAnalysisComponent {
       }),
       map((): Action => ({ call: this.service.getAnalyses(this.subject()), fallback: 'The analysis could not be loaded.' })),
     );
-    merge(opened$, this.actions$).pipe(
-      tap(() => this.error.set('')),
-      switchMap(({ call, fallback }) => call.pipe(
-        switchMap((state) => this.follow(state)),
-        tap((state) => {
-          this.requesting.set(false);
-          this.state.set(state);
-        }),
-        catchError((failure: unknown) => {
-          this.requesting.set(false);
-          this.error.set(researchErrorMessage(failure, fallback));
-          return of(null);
-        }),
-      )),
-      takeUntilDestroyed(),
-    ).subscribe();
+    merge(opened$, this.actions$)
+      .pipe(
+        tap(() => this.error.set('')),
+        switchMap(({ call, fallback }) =>
+          call.pipe(
+            switchMap((state) => this.follow(state)),
+            tap((state) => {
+              this.requesting.set(false);
+              this.state.set(state);
+            }),
+            catchError((failure: unknown) => {
+              this.requesting.set(false);
+              this.error.set(researchErrorMessage(failure, fallback));
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
   }
 
   text = label;

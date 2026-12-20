@@ -1,14 +1,18 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Folio Pro</title>
-    <meta name="description" content="AI research for long-term investors in stocks and ETFs, US and India.">
-    <base href="/">
+    <meta name="description" content="AI research for long-term investors in stocks and ETFs, US and India." />
+    <base href="/" />
     <script>
       // Sets the colour theme before the first paint (the last one used in this browser), so a light page never flashes dark.
-      try { document.documentElement.dataset.theme = localStorage.getItem('folio-theme') === 'light' ? 'light' : 'dark'; } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('folio-theme') === 'light' ? 'light' : 'dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
     </script>
   </head>
   <body>

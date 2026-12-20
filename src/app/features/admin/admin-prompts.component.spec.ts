@@ -5,9 +5,16 @@ import { PromptDetail } from '../../core/admin/prompt.models';
 import { AdminPromptsComponent } from './admin-prompts.component';
 
 const PROMPT: PromptDetail = {
-  key: 'etf-analysis', title: 'ETF analysis prompt', description: 'ETF page: a single ETF.', saved: false,
-  updatedAt: null, content: 'Analyse {{symbol}}', fileStatus: 'IN_SYNC', fileName: 'etf-analysis-prompt.txt',
-  placeholders: ['{{symbol}}'], groqCharacterLimit: 2500,
+  key: 'etf-analysis',
+  title: 'ETF analysis prompt',
+  description: 'ETF page: a single ETF.',
+  saved: false,
+  updatedAt: null,
+  content: 'Analyse {{symbol}}',
+  fileStatus: 'IN_SYNC',
+  fileName: 'etf-analysis-prompt.txt',
+  placeholders: ['{{symbol}}'],
+  groqCharacterLimit: 2500,
 };
 
 describe('AdminPromptsComponent', () => {

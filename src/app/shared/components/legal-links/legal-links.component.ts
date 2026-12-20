@@ -10,14 +10,26 @@ import { LEGAL_PAGES } from '../../../core/site/site-info';
   template: `
     <nav class="legal-links" aria-label="About and legal">
       <a routerLink="/about">About</a>
-      @for (page of pages; track page.key) { <a [routerLink]="page.path">{{ page.title }}</a> }
+      @for (page of pages; track page.key) {
+        <a [routerLink]="page.path">{{ page.title }}</a>
+      }
     </nav>
   `,
   styles: [
     `
-      .legal-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; }
-      a { color: var(--c-8d9ab0); }
-      a:hover, a:focus-visible { color: var(--c-f3ce68); }
+      .legal-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        font-size: 12px;
+      }
+      a {
+        color: var(--c-8d9ab0);
+      }
+      a:hover,
+      a:focus-visible {
+        color: var(--c-f3ce68);
+      }
     `,
   ],
 })

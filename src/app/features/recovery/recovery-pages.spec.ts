@@ -77,9 +77,15 @@ describe('ResetPasswordComponent', () => {
   });
 
   it('offers a new link when the link is no longer valid', () => {
-    const resetPassword = vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 400, error: { details: { token: 'This link has expired or was already used. Ask for a new one.' } },
-    })));
+    const resetPassword = vi.fn().mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { details: { token: 'This link has expired or was already used. Ask for a new one.' } },
+          }),
+      ),
+    );
     const fixture = setUp(ResetPasswordComponent, { resetPassword }, 'tok');
     fixture.componentInstance.save(submit(), 'Moonrise2027', 'Moonrise2027');
     fixture.detectChanges();
@@ -98,9 +104,15 @@ describe('ConfirmEmailComponent', () => {
   });
 
   it('says why a link did not work', () => {
-    const confirmEmail = vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 400, error: { details: { token: 'This link has expired or was already used.' } },
-    })));
+    const confirmEmail = vi.fn().mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { details: { token: 'This link has expired or was already used.' } },
+          }),
+      ),
+    );
     const fixture = setUp(ConfirmEmailComponent, { confirmEmail }, 'tok');
     fixture.detectChanges();
     expect(text(fixture)).toContain('expired or was already used');

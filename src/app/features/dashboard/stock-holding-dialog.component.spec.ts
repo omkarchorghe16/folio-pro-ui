@@ -9,8 +9,16 @@ import { SectorsService } from '../../core/sectors/sectors.service';
 import { StockHoldingDialogComponent } from './stock-holding-dialog.component';
 
 const HOLDING: StockHolding = {
-  id: 5, userId: 7, country: 'US', currency: 'USD', symbol: 'AAPL', name: 'Apple Inc.', assetType: 'STOCK',
-  quantity: 10, averageCost: 150.5, sector: 'Technology',
+  id: 5,
+  userId: 7,
+  country: 'US',
+  currency: 'USD',
+  symbol: 'AAPL',
+  name: 'Apple Inc.',
+  assetType: 'STOCK',
+  quantity: 10,
+  averageCost: 150.5,
+  sector: 'Technology',
 };
 
 describe('StockHoldingDialogComponent', () => {
@@ -102,11 +110,13 @@ describe('StockHoldingDialogComponent', () => {
   });
 
   it('searches the US list after a pause, shows only priceable symbols and picks one with its sector', () => {
-    usSearch.mockReturnValue(of([
-      { symbol: 'AAPL', name: 'Apple Inc.', type: 'EQUITY' },
-      { symbol: 'ABR$D', name: 'Preferred', type: 'EQUITY' },
-      { symbol: 'SPY', name: null, type: 'ETF' },
-    ]));
+    usSearch.mockReturnValue(
+      of([
+        { symbol: 'AAPL', name: 'Apple Inc.', type: 'EQUITY' },
+        { symbol: 'ABR$D', name: 'Preferred', type: 'EQUITY' },
+        { symbol: 'SPY', name: null, type: 'ETF' },
+      ]),
+    );
     render();
     search('a');
     expect(usSearch).toHaveBeenCalledWith('a', 8);
@@ -136,7 +146,12 @@ describe('StockHoldingDialogComponent', () => {
   });
 
   it('moves through the suggestions with the arrow keys, picks with Enter and closes the list with Escape', () => {
-    usSearch.mockReturnValue(of([{ symbol: 'AAPL', name: 'Apple', type: 'EQUITY' }, { symbol: 'AMZN', name: 'Amazon', type: 'EQUITY' }]));
+    usSearch.mockReturnValue(
+      of([
+        { symbol: 'AAPL', name: 'Apple', type: 'EQUITY' },
+        { symbol: 'AMZN', name: 'Amazon', type: 'EQUITY' },
+      ]),
+    );
     render();
     search('a');
     expect(component.isListOpen()).toBe(true);
@@ -214,7 +229,12 @@ describe('StockHoldingDialogComponent', () => {
     component.averageCost.set('$1,234.50');
     submit();
     expect(createHolding).toHaveBeenCalledWith(7, 'US', {
-      symbol: 'AAPL', name: 'Apple', assetType: 'STOCK', quantity: null, averageCost: 1234.5, sector: 'Technology',
+      symbol: 'AAPL',
+      name: 'Apple',
+      assetType: 'STOCK',
+      quantity: null,
+      averageCost: 1234.5,
+      sector: 'Technology',
     });
     expect(saved).toBe(1);
   });

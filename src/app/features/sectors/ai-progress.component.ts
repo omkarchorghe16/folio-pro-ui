@@ -13,7 +13,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       <span class="ai-spinner" aria-hidden="true"></span>
       <div class="ai-text">
         <strong>{{ title() }}</strong>
-        @if (hint()) { <span class="ai-hint">{{ hint() }}</span> }
+        @if (hint()) {
+          <span class="ai-hint">{{ hint() }}</span>
+        }
         <span class="ai-bar" aria-hidden="true"></span>
       </div>
     </div>

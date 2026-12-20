@@ -5,8 +5,17 @@ import { ScreenerFilters, ScreenerResult } from './screener.models';
 import { ScreenerService } from './screener.service';
 
 const FILTERS: ScreenerFilters = {
-  market: 'US', sector: 'Technology', industry: '', marketCap: '', peRatio: 'Under 25', roe: '', debtToEquity: '',
-  dividendYield: '', revenueGrowth: '', profitMargin: '', idea: '',
+  market: 'US',
+  sector: 'Technology',
+  industry: '',
+  marketCap: '',
+  peRatio: 'Under 25',
+  roe: '',
+  debtToEquity: '',
+  dividendYield: '',
+  revenueGrowth: '',
+  profitMargin: '',
+  idea: '',
 };
 
 describe('ScreenerService', () => {

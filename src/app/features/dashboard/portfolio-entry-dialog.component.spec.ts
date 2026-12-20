@@ -6,7 +6,11 @@ import { PortfolioEntryDialogComponent } from './portfolio-entry-dialog.componen
 
 function month(extra: Partial<PortfolioMonth> = {}): PortfolioMonth {
   return {
-    userId: 1, country: 'US', currency: 'USD', month: '2026-12', saved: true,
+    userId: 1,
+    country: 'US',
+    currency: 'USD',
+    month: '2026-12',
+    saved: true,
     assetTypes: [
       { assetType: 'STOCKS', name: 'Stocks', hidden: false },
       { assetType: 'BONDS', name: 'Bonds', hidden: false },
@@ -47,8 +51,9 @@ describe('PortfolioEntryDialogComponent', () => {
     fixture.detectChanges();
   };
   const press = (label: string): void => {
-    const button = [...page.querySelectorAll('button')]
-      .find((one) => one.getAttribute('aria-label') === label || one.textContent!.trim() === label);
+    const button = [...page.querySelectorAll('button')].find(
+      (one) => one.getAttribute('aria-label') === label || one.textContent!.trim() === label,
+    );
     button!.click();
     fixture.detectChanges();
   };
@@ -122,8 +127,7 @@ describe('PortfolioEntryDialogComponent', () => {
     press('Delete Bonds');
     submit();
 
-    expect(window.confirm).toHaveBeenCalledWith(
-      'Delete Bonds and its 1 sub asset type? Amounts are removed when you save.');
+    expect(window.confirm).toHaveBeenCalledWith('Delete Bonds and its 1 sub asset type? Amounts are removed when you save.');
     expect(saved().entries).toEqual([{ assetType: 'STOCKS', investedAmount: 100, currentValue: 150 }]);
     expect(saved().assetTypes).toEqual([{ assetType: 'BONDS', name: 'Bonds', hidden: true }]);
     // Its sub asset type loses its amounts but is not hidden itself.

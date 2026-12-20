@@ -3,24 +3,15 @@
     <div class="page-header">
       <div>
         <h1>Portfolio</h1>
-        <p>
-          Your US and India asset types and stock holdings, each in its own
-          currency.
-        </p>
+        <p>Your US and India asset types and stock holdings, each in its own currency.</p>
       </div>
       <div class="page-tools">
-        <span class="data-note"
-          >Stocks and ETFs from your holdings · other amounts as you entered
-          them</span
-        >
+        <span class="data-note">Stocks and ETFs from your holdings · other amounts as you entered them</span>
         <app-privacy-toggle></app-privacy-toggle>
       </div>
     </div>
 
-    <section
-      class="card panel-block portfolios-panel"
-      aria-labelledby="portfolios-heading"
-    >
+    <section class="card panel-block portfolios-panel" aria-labelledby="portfolios-heading">
       <div class="panel-header">
         <span class="eyebrow">Asset types and sub asset types</span>
         <h2 id="portfolios-heading">All portfolios</h2>
@@ -32,20 +23,12 @@
             <span class="eyebrow">{{ country.currency }}</span>
           </h3>
           @if (country.saved) {
-            <p class="state-note text-success" role="status">
-              Saved {{ country.market }} changes.
-            </p>
+            <p class="state-note text-success" role="status">Saved {{ country.market }} changes.</p>
           }
           @if (country.error) {
             <p class="dialog-error" role="alert">
               {{ country.error }}
-              <button
-                type="button"
-                class="secondary-button"
-                (click)="store.load(country.market)"
-              >
-                Try again
-              </button>
+              <button type="button" class="secondary-button" (click)="store.load(country.market)">Try again</button>
             </p>
           }
           @for (note of country.notes; track note) {
@@ -58,22 +41,14 @@
               [editable]="true"
               [label]="country.market + ' portfolio table'"
               [sources]="country.sources"
-              (sourceChange)="
-                store.setManual(country.market, $event.assetType, $event.manual)
-              "
+              (sourceChange)="store.setManual(country.market, $event.assetType, $event.manual)"
               (edit)="openEntryDialog(country.market, $event)"
             ></app-asset-breakdown-table>
           } @else {
             <p class="state-note">
               {{ emptyText(country) }}
               @if (country.summary && !country.summary.assets.length) {
-                <button
-                  type="button"
-                  class="primary-button"
-                  (click)="openEntryDialog(country.market)"
-                >
-                  Add entries
-                </button>
+                <button type="button" class="primary-button" (click)="openEntryDialog(country.market)">Add entries</button>
               }
             </p>
           }
@@ -84,9 +59,7 @@
     <app-sector-allocation [states]="holdings()"></app-sector-allocation>
 
     @for (country of countries(); track trackMarket($index, country)) {
-      <app-stock-holdings-panel
-        [market]="country.market"
-      ></app-stock-holdings-panel>
+      <app-stock-holdings-panel [market]="country.market"></app-stock-holdings-panel>
     }
   </div>
 

@@ -13,7 +13,16 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 @Component({
   selector: 'app-admin-design-page',
   standalone: true,
-  imports: [BadgeComponent, CardComponent, DataTableComponent, DialogComponent, EmptyStateComponent, ErrorBannerComponent, RouterLink, ShellComponent],
+  imports: [
+    BadgeComponent,
+    CardComponent,
+    DataTableComponent,
+    DialogComponent,
+    EmptyStateComponent,
+    ErrorBannerComponent,
+    RouterLink,
+    ShellComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-design-page.component.html',
   styleUrl: './admin-design-page.component.scss',
@@ -24,7 +33,13 @@ export class AdminDesignPageComponent {
   readonly spaces = SPACE_TOKENS;
   readonly radii = RADIUS_TOKENS;
   readonly tones = ['neutral', 'info', 'positive', 'negative', 'warning'] as const;
-  readonly columns: DataColumn[] = [{ key: 'name', label: 'Name' }, { key: 'change', label: 'Change', numeric: true }];
-  readonly rows = [{ name: 'Gain', change: '▲ +2.4%' }, { name: 'Loss', change: '▼ −1.1%' }];
+  readonly columns: DataColumn[] = [
+    { key: 'name', label: 'Name' },
+    { key: 'change', label: 'Change', numeric: true },
+  ];
+  readonly rows = [
+    { name: 'Gain', change: '▲ +2.4%' },
+    { name: 'Loss', change: '▼ −1.1%' },
+  ];
   readonly dialogOpen = signal(false);
 }

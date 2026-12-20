@@ -15,7 +15,12 @@ describe('DataExportService', () => {
         { provide: ProfileService, useValue: { getProfile: () => of({ id: 7 }) } },
         { provide: PreferencesService, useValue: { load: () => of({ dateFormat: 'ISO' }) } },
         { provide: PortfolioEntriesService, useValue: { getSummary: (_: number, market: string) => of({ market }) } },
-        { provide: StockHoldingsService, useValue: { listHoldings: (_: number, market: string) => (market === 'India' ? throwError(() => new Error('x')) : of([{ symbol: 'AAPL' }])) } },
+        {
+          provide: StockHoldingsService,
+          useValue: {
+            listHoldings: (_: number, market: string) => (market === 'India' ? throwError(() => new Error('x')) : of([{ symbol: 'AAPL' }])),
+          },
+        },
         { provide: WatchlistsService, useValue: { getWatchlists: () => of([]) } },
         { provide: CryptoCatalogService, useValue: { getCatalog: () => crypto } },
       ],
@@ -25,7 +30,9 @@ describe('DataExportService', () => {
 
   it('gathers every part by market and names the parts that could not be read', () => {
     let result: unknown;
-    setUp(of({ categories: [], coins: [] })).collect().subscribe((data) => (result = data));
+    setUp(of({ categories: [], coins: [] }))
+      .collect()
+      .subscribe((data) => (result = data));
     expect(result).toMatchObject({
       unavailable: ['stock holdings (India)'],
       profile: { id: 7 },
@@ -39,7 +46,9 @@ describe('DataExportService', () => {
 
   it('still writes the file when the crypto part fails', () => {
     let result: { unavailable: string[]; crypto: unknown } | undefined;
-    setUp(throwError(() => new Error('down'))).collect().subscribe((data) => (result = data as typeof result));
+    setUp(throwError(() => new Error('down')))
+      .collect()
+      .subscribe((data) => (result = data as typeof result));
     expect(result?.unavailable).toContain('crypto');
     expect(result?.crypto).toBeNull();
   });

@@ -1,6 +1,17 @@
 import {
-  AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, output,
-  effect, signal, viewChild,
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  effect,
+  signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -44,8 +55,8 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
   /** The symbol list's name; null when it does not list the ticker, undefined while unknown. */
   private readonly listedName = signal<string | null | undefined>(undefined);
 
-  readonly marketLabel = computed(() => this.market() === 'India' ? 'India' : 'US');
-  readonly watchlistsPath = computed(() => this.market() === 'India' ? '/watchlists/india' : '/watchlists/us');
+  readonly marketLabel = computed(() => (this.market() === 'India' ? 'India' : 'US'));
+  readonly watchlistsPath = computed(() => (this.market() === 'India' ? '/watchlists/india' : '/watchlists/us'));
   readonly isNotListed = computed(() => this.listedName() === null);
   /** The lists whose name contains the typed text (case ignored). */
   readonly visibleLists = computed(() => {
@@ -69,7 +80,9 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.load();
-    this.findListedName().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((name) => this.listedName.set(name));
+    this.findListedName()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((name) => this.listedName.set(name));
   }
 
   ngAfterViewInit(): void {
@@ -79,13 +92,16 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
   load(): void {
     this.loadFailed.set(false);
     this.watchlists.set(null);
-    this.watchlistsService.getWatchlists(this.market()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (lists) => {
-        this.watchlists.set(lists);
-        this.selectedIds.set([]);
-      },
-      error: () => this.loadFailed.set(true),
-    });
+    this.watchlistsService
+      .getWatchlists(this.market())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (lists) => {
+          this.watchlists.set(lists);
+          this.selectedIds.set([]);
+        },
+        error: () => this.loadFailed.set(true),
+      });
   }
 
   holds(list: ApiWatchlist): boolean {
@@ -101,7 +117,7 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
       return;
     }
     this.error.set('');
-    this.selectedIds.update((ids) => ids.includes(list.id) ? ids.filter((id) => id !== list.id) : [...ids, list.id]);
+    this.selectedIds.update((ids) => (ids.includes(list.id) ? ids.filter((id) => id !== list.id) : [...ids, list.id]));
   }
 
   setFilter(event: Event): void {
@@ -144,8 +160,9 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
       // Not cancelled with the dialog, so that an open page still hears of a save that was under way.
       this.watchlistsService.addItems(this.market(), list.id, [item], currentUserId()).subscribe({
         next: ([saved]) => {
-          this.watchlists.update((lists) => lists!.map((other) =>
-            other.id === list.id ? { ...other, items: [...other.items, saved] } : other));
+          this.watchlists.update((lists) =>
+            lists!.map((other) => (other.id === list.id ? { ...other, items: [...other.items, saved] } : other)),
+          );
           this.selectedIds.update((ids) => ids.filter((id) => id !== list.id));
           this.additions.announce({ market: this.market(), watchlistId: list.id, watchlistName: list.name, item: saved });
           done.push(list.name);
@@ -171,8 +188,8 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
 
   /** Undefined when the list cannot be read, so that nothing is claimed about the ticker. */
   private findListedName(): Observable<string | null | undefined> {
-    const matches$: Observable<{ symbol: string; name: string | null }[]> = this.market() === 'India'
-      ? this.nseSymbols.search(this.symbol()) : this.usSymbols.search(this.symbol());
+    const matches$: Observable<{ symbol: string; name: string | null }[]> =
+      this.market() === 'India' ? this.nseSymbols.search(this.symbol()) : this.usSymbols.search(this.symbol());
     return matches$.pipe(
       map((matches) => {
         const match = matches.find((found) => found.symbol.toUpperCase() === this.symbol());

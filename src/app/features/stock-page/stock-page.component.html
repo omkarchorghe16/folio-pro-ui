@@ -5,57 +5,87 @@
     } @else {
       @let listing = data()!.listing;
       @let stock = item()!;
-      @let exchange = listing.market === 'US' ? stock.metrics?.['exchange'] ?? listing.exchange : null;
+      @let exchange = listing.market === 'US' ? (stock.metrics?.['exchange'] ?? listing.exchange) : null;
       @let industry = stock.metrics?.['industry'];
       @let priceAsOf = stock.metrics?.['priceAsOf'];
       <header class="card hero">
         <div>
-          <p class="eyebrow">{{ listing.market === 'US' ? 'US' : 'NSE' }} {{ listing.isEtf ? 'ETF' : 'stock' }}@if (exchange) { · {{ exchange }} }</p>
-          <h1>{{ stock.name }} <span class="ticker">{{ listing.symbol }}</span>
-            @if (!isUnknown()) { <app-add-to-watchlist [market]="listing.market" [symbol]="listing.symbol" [name]="stock.name" /> }</h1>
+          <p class="eyebrow">
+            {{ listing.market === 'US' ? 'US' : 'NSE' }} {{ listing.isEtf ? 'ETF' : 'stock' }}
+            @if (exchange) {
+              · {{ exchange }}
+            }
+          </p>
+          <h1>
+            {{ stock.name }} <span class="ticker">{{ listing.symbol }}</span>
+            @if (!isUnknown()) {
+              <app-add-to-watchlist [market]="listing.market" [symbol]="listing.symbol" [name]="stock.name" />
+            }
+          </h1>
           @if (stock.sector || industry) {
-            <p class="classification">{{ stock.sector }}@if (industry) { · {{ industry }} }</p>
+            <p class="classification">
+              {{ stock.sector }}
+              @if (industry) {
+                · {{ industry }}
+              }
+            </p>
           }
           <p class="lists">
-            @if (listing.watchlists === null) { Your watchlists could not be checked. }
-            @else if (!listing.watchlists.length) { Not in your watchlists. }
-            @else {
+            @if (listing.watchlists === null) {
+              Your watchlists could not be checked.
+            } @else if (!listing.watchlists.length) {
+              Not in your watchlists.
+            } @else {
               In your watchlists:
-              @for (name of listing.watchlists; track $index) { <span class="chip">{{ name }}</span> }
+              @for (name of listing.watchlists; track $index) {
+                <span class="chip">{{ name }}</span>
+              }
             }
           </p>
           @if (!isUnknown()) {
-            <div class="links"><app-research-links [market]="listing.market" [symbol]="listing.symbol"
-              [name]="stock.name" [exchange]="listing.exchange" /></div>
+            <div class="links">
+              <app-research-links [market]="listing.market" [symbol]="listing.symbol" [name]="stock.name" [exchange]="listing.exchange" />
+            </div>
           }
         </div>
         <div class="quote">
           @if (stock.price !== undefined) {
-            <p class="price">{{ listing.market === 'US' ? '$' : '₹' }}{{ stock.price | appNumber:'1.2-2':listing.market !== 'US' }}</p>
+            <p class="price">{{ listing.market === 'US' ? '$' : '₹' }}{{ stock.price | appNumber: '1.2-2' : listing.market !== 'US' }}</p>
             @if (stock.change !== undefined) {
-              <p class="change" [class.down]="stock.change < 0">{{ stock.change < 0 ? '▼' : '▲' }}
-                {{ stock.change | appNumber:'1.2-2' }}%</p>
+              <p class="change" [class.down]="stock.change < 0">
+                {{ stock.change < 0 ? '▼' : '▲' }} {{ stock.change | appNumber: '1.2-2' }}%
+              </p>
             }
-            @if (priceAsOf) { <p class="research-note">As of {{ priceAsOf }}</p> }
+            @if (priceAsOf) {
+              <p class="research-note">As of {{ priceAsOf }}</p>
+            }
           } @else {
             <p class="research-note">No price is saved for this stock.</p>
           }
         </div>
       </header>
       @if (isUnknown()) {
-        <p class="research-error" role="alert">{{ listing.symbol }} is not in the {{ listing.market === 'US' ? 'US' : 'NSE' }}
-          stock list or your watchlists, so it is not analysed. Search for it in the box above.</p>
+        <p class="research-error" role="alert">
+          {{ listing.symbol }} is not in the {{ listing.market === 'US' ? 'US' : 'NSE' }} stock list or your watchlists, so it is not
+          analysed. Search for it in the box above.
+        </p>
       }
       @if (ranges().length) {
         <section class="card ranges" aria-label="Where the price sits">
           @for (range of ranges(); track range.label) {
             <div class="range">
               <h2>{{ range.label }}</h2>
-              <div class="track" role="img"
-                [attr.aria-label]="'Price is ' + (range.percent | appNumber:'1.0-0') + '% of the way from the low to the high'">
+              <div
+                class="track"
+                role="img"
+                [attr.aria-label]="'Price is ' + (range.percent | appNumber: '1.0-0') + '% of the way from the low to the high'"
+              >
                 <span [style.width.%]="range.percent"></span><i [style.left.%]="range.percent"></i>
               </div>
-              <p><span>Low {{ range.low | appNumber:'1.2-2' }}</span><span>High {{ range.high | appNumber:'1.2-2' }}</span></p>
+              <p>
+                <span>Low {{ range.low | appNumber: '1.2-2' }}</span
+                ><span>High {{ range.high | appNumber: '1.2-2' }}</span>
+              </p>
             </div>
           }
         </section>
@@ -65,13 +95,23 @@
           @for (group of figures(); track group.title) {
             <section class="card">
               <h2>{{ group.title }}</h2>
-              <dl>@for (figure of group.figures; track figure.label) { <div><dt>{{ figure.label }}</dt><dd>{{ figure.value }}</dd></div> }</dl>
+              <dl>
+                @for (figure of group.figures; track figure.label) {
+                  <div>
+                    <dt>{{ figure.label }}</dt>
+                    <dd>{{ figure.value }}</dd>
+                  </div>
+                }
+              </dl>
             </section>
           }
         </div>
       }
       @if (stock.profileData?.['description']; as description) {
-        <section class="card about"><h2>About the company</h2><p>{{ description }}</p></section>
+        <section class="card about">
+          <h2>About the company</h2>
+          <p>{{ description }}</p>
+        </section>
       }
       @if (listing.isEtf && !isUnknown()) {
         <h2 class="section-title">AI analysis</h2>

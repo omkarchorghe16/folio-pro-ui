@@ -12,8 +12,9 @@ import { marketRoutes, routeMarket } from './market-routes';
 const routes = marketRoutes('sectors', 'sectors', 'Sectors', async () => class Page {});
 
 async function run(guard: CanActivateFn): Promise<boolean | UrlTree> {
-  const result = runInInjectionContext(TestBed.inject(EnvironmentInjector),
-    () => guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+  const result = runInInjectionContext(TestBed.inject(EnvironmentInjector), () =>
+    guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+  );
   return firstValueFrom(isObservable(result) ? result : of(result)) as Promise<boolean | UrlTree>;
 }
 

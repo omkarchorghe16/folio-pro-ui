@@ -1,7 +1,18 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
-  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, computed, inject,
-  input, output, signal, viewChild,
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PortfolioMonth, currencyOf } from '../../core/portfolio/portfolio-entries.models';
@@ -11,10 +22,31 @@ import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.
 import { DeleteButtonComponent } from '../../shared/components/delete-button/delete-button.component';
 import { currencySymbol, currentMonth, formatMoney, formatSignedMoney, gainClass } from './dashboard-format';
 import {
-  AmountField, AmountRow, Amounts, AssetRow, RowField, addUp, allRows, amountsByCode, deleteSavedRow, findProblem,
-  hasBothAmounts, isBlank, isSummed, isTuckedAway, nameError, newRow, parseAmount, replaceRow, retypedHeldTypes, setField,
+  AmountField,
+  AmountRow,
+  Amounts,
+  AssetRow,
+  RowField,
+  addUp,
+  allRows,
+  amountsByCode,
+  deleteSavedRow,
+  findProblem,
+  hasBothAmounts,
+  isBlank,
+  isSummed,
+  isTuckedAway,
+  nameError,
+  newRow,
+  parseAmount,
+  replaceRow,
+  retypedHeldTypes,
+  setField,
   toRows,
-  toSaveRequest, toggleHiddenRow, withNewSubAsset, withoutSubAsset,
+  toSaveRequest,
+  toggleHiddenRow,
+  withNewSubAsset,
+  withoutSubAsset,
 } from './portfolio-entry-rows';
 import { currentUserId } from '../../core/auth/current-user';
 
@@ -53,8 +85,9 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
   readonly currency = computed(() => currencyOf(this.market()));
   readonly symbol = computed(() => currencySymbol(this.currency()));
   /** Hidden asset types are listed while they hold amounts, until the hiding is saved, or on request. */
-  readonly visibleRows = computed(() => this.rows().filter((row) =>
-    this.showHidden() || !this.isTuckedAway(row) || row.subs.some((sub) => !isBlank(sub))));
+  readonly visibleRows = computed(() =>
+    this.rows().filter((row) => this.showHidden() || !this.isTuckedAway(row) || row.subs.some((sub) => !isBlank(sub))),
+  );
   readonly hiddenCount = computed(() => {
     const listed = this.rows().filter((row) => !this.isTuckedAway(row));
     return this.rows().length - listed.length + listed.flatMap((row) => row.subs).filter((sub) => this.isTuckedAway(sub)).length;
@@ -127,7 +160,7 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
         this.rows.update((rows) => rows.filter((row) => row.code !== item.code));
       }
     } else {
-      const subCount = parent ? 0 : this.rows().find((row) => row.code === item.code)?.subs.length ?? 0;
+      const subCount = parent ? 0 : (this.rows().find((row) => row.code === item.code)?.subs.length ?? 0);
       const subs = subCount ? ` and its ${subCount} sub asset ${subCount === 1 ? 'type' : 'types'}` : '';
       if (!window.confirm(`Delete ${item.savedName}${subs}? Amounts are removed when you save.`)) {
         return;
@@ -194,14 +227,15 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
       this.error.set('Enter at least one asset.');
       return;
     }
-    if (!entries.length && this.monthIsSaved() && !window.confirm(
-      `Remove all current ${this.market()} entries? If earlier amounts are saved, the dashboard shows those instead.`)) {
+    if (
+      !entries.length &&
+      this.monthIsSaved() &&
+      !window.confirm(`Remove all current ${this.market()} entries? If earlier amounts are saved, the dashboard shows those instead.`)
+    ) {
       return;
     }
     this.saving.set(true);
-    this.portfolioEntriesService.saveMonth(
-      currentUserId(), this.market(), this.month, request,
-    ).subscribe({
+    this.portfolioEntriesService.saveMonth(currentUserId(), this.market(), this.month, request).subscribe({
       next: () => this.saved.emit(retypedHeldTypes(this.rows(), JSON.parse(this.loadedRows) as AssetRow[])),
       error: (error: unknown) => {
         this.saving.set(false);
@@ -254,29 +288,27 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     this.showErrors.set(false);
     this.notice.set('Loading…');
     this.rows.set([]);
-    this.loadSubscription = this.portfolioEntriesService
-      .getMonth(currentUserId(), this.market(), this.month)
-      .subscribe({
-        next: (month) => {
-          if (!month.assetTypes || !month.subAssetTypes) {
-            // An older folio-portfolio-api; saving an empty table would clear the month.
-            this.notice.set('');
-            this.loadFailed.set(true);
-            this.error.set('Asset types could not be loaded. Restart the portfolio service (port 8081) to update it.');
-            return;
-          }
-          this.monthIsSaved.set(month.saved);
-          this.setRows(month);
-          this.notice.set(!month.saved && month.sourceMonth ? 'Filled in with your last saved amounts; update and save.' : '');
-          this.ready.set(true);
-          this.focusFirstField();
-        },
-        error: (error: unknown) => {
+    this.loadSubscription = this.portfolioEntriesService.getMonth(currentUserId(), this.market(), this.month).subscribe({
+      next: (month) => {
+        if (!month.assetTypes || !month.subAssetTypes) {
+          // An older folio-portfolio-api; saving an empty table would clear the month.
           this.notice.set('');
           this.loadFailed.set(true);
-          this.error.set(apiErrorMessage(error, 'The amounts could not be loaded.'));
-        },
-      });
+          this.error.set('Asset types could not be loaded. Restart the portfolio service (port 8081) to update it.');
+          return;
+        }
+        this.monthIsSaved.set(month.saved);
+        this.setRows(month);
+        this.notice.set(!month.saved && month.sourceMonth ? 'Filled in with your last saved amounts; update and save.' : '');
+        this.ready.set(true);
+        this.focusFirstField();
+      },
+      error: (error: unknown) => {
+        this.notice.set('');
+        this.loadFailed.set(true);
+        this.error.set(apiErrorMessage(error, 'The amounts could not be loaded.'));
+      },
+    });
   }
 
   private setRows(month: PortfolioMonth): void {

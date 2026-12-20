@@ -1,6 +1,10 @@
 /** The rows of the "Update portfolio" dialog and the rules for changing, checking and saving them. */
 import {
-  PortfolioAssetType, PortfolioEntry, PortfolioMonth, PortfolioMonthRequest, PortfolioSubAssetType,
+  PortfolioAssetType,
+  PortfolioEntry,
+  PortfolioMonth,
+  PortfolioMonthRequest,
+  PortfolioSubAssetType,
 } from '../../core/portfolio/portfolio-entries.models';
 import { parseDecimal } from './dashboard-format';
 
@@ -45,8 +49,19 @@ export interface RowProblem {
 /** The client picks the code, so that a repeated save does not add the row twice. */
 export function newRow(prefix: 'CUSTOM' | 'SUB'): AmountRow {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
-  const digits = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
-  return { code: `${prefix}_${digits}`, name: '', savedName: '', hidden: false, savedHidden: false, deleted: false, invested: '', value: '' };
+  const digits = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
+  return {
+    code: `${prefix}_${digits}`,
+    name: '',
+    savedName: '',
+    hidden: false,
+    savedHidden: false,
+    deleted: false,
+    invested: '',
+    value: '',
+  };
 }
 
 /** The dialog's rows for a loaded month. */
@@ -67,8 +82,7 @@ export function toRows(month: PortfolioMonth): AssetRow[] {
   };
   return month.assetTypes.map(({ assetType, name, hidden }) => ({
     ...toRow(assetType, name, hidden),
-    subs: month.subAssetTypes.filter((sub) => sub.assetType === assetType)
-      .map((sub) => toRow(sub.subAssetType, sub.name, sub.hidden)),
+    subs: month.subAssetTypes.filter((sub) => sub.assetType === assetType).map((sub) => toRow(sub.subAssetType, sub.name, sub.hidden)),
   }));
 }
 
@@ -125,12 +139,12 @@ export function isTuckedAway(row: AmountRow, loaded: Amounts | undefined): boole
 }
 
 export function setField(rows: readonly AssetRow[], code: string, field: RowField, text: string): AssetRow[] {
-  const update = <T extends AmountRow>(row: T): T => row.code === code ? { ...row, [field]: text } : row;
+  const update = <T extends AmountRow>(row: T): T => (row.code === code ? { ...row, [field]: text } : row);
   return rows.map((row) => ({ ...update(row), subs: row.subs.map(update) }));
 }
 
 export function replaceRow(rows: readonly AssetRow[], changed: AssetRow): AssetRow[] {
-  return rows.map((row) => row.code === changed.code ? changed : row);
+  return rows.map((row) => (row.code === changed.code ? changed : row));
 }
 
 /** Amounts the asset type has of its own move to the new sub asset type, so that nothing is lost or counted twice. */
@@ -148,12 +162,13 @@ export function withoutSubAsset(row: AssetRow, sub: AmountRow): AssetRow {
 /** A saved row is hidden and loses its amounts with the next save. */
 export function deleteSavedRow(rows: readonly AssetRow[], code: string): AssetRow[] {
   const clear = <T extends AmountRow>(row: T): T => ({ ...row, invested: '', value: '' });
-  const remove = <T extends AmountRow>(row: T): T =>
-    ({ ...clear(row), name: row.savedName, hidden: true, deleted: true });
-  return rows.map((row) => row.code === code
-    // Sub asset types that were never saved go with it.
-    ? { ...remove(row), subs: row.subs.filter((sub) => sub.savedName).map(clear) }
-    : { ...row, subs: row.subs.map((sub) => sub.code === code ? remove(sub) : sub) });
+  const remove = <T extends AmountRow>(row: T): T => ({ ...clear(row), name: row.savedName, hidden: true, deleted: true });
+  return rows.map((row) =>
+    row.code === code
+      ? // Sub asset types that were never saved go with it.
+        { ...remove(row), subs: row.subs.filter((sub) => sub.savedName).map(clear) }
+      : { ...row, subs: row.subs.map((sub) => (sub.code === code ? remove(sub) : sub)) },
+  );
 }
 
 /**
@@ -162,7 +177,10 @@ export function deleteSavedRow(rows: readonly AssetRow[], code: string): AssetRo
  * undoes a delete that is not saved yet.
  */
 export function toggleHiddenRow(
-  rows: readonly AssetRow[], item: AmountRow, monthIsSaved: boolean, loaded: ReadonlyMap<string, Amounts>,
+  rows: readonly AssetRow[],
+  item: AmountRow,
+  monthIsSaved: boolean,
+  loaded: ReadonlyMap<string, Amounts>,
 ): AssetRow[] {
   const hidden = !item.hidden;
   const toggle = <T extends AmountRow>(row: T): T => ({ ...row, hidden, deleted: false });
@@ -192,14 +210,14 @@ export function nameError(rows: readonly AssetRow[], row: AmountRow): string {
   const kind = parent ? 'sub asset type' : 'asset type';
   const name = normalizedName(row);
   if (!name) {
-    const isUsed = row.savedName || !isBlank(row)
-      || assetRow?.subs.some((sub) => normalizedName(sub) || !isBlank(sub));
+    const isUsed = row.savedName || !isBlank(row) || assetRow?.subs.some((sub) => normalizedName(sub) || !isBlank(sub));
     return isUsed ? `Every ${kind} needs a name.` : '';
   }
   const siblings: readonly AmountRow[] = parent ? parent.subs : rows;
   return siblings.some((other) => other.code !== row.code && normalizedName(other) === name)
-    ? `There is more than one ${kind} named ${row.name.trim()}${parent ? ` in ${parent.name.trim()}` : ''}`
-      + `${siblings.some((other) => other.hidden && normalizedName(other) === name) ? ' (one is hidden)' : ''}.` : '';
+    ? `There is more than one ${kind} named ${row.name.trim()}${parent ? ` in ${parent.name.trim()}` : ''}` +
+        `${siblings.some((other) => other.hidden && normalizedName(other) === name) ? ' (one is hidden)' : ''}.`
+    : '';
 }
 
 /** An asset type may have its own amounts or amounts of sub asset types, not both. */
@@ -219,15 +237,16 @@ export function findProblem(rows: readonly AssetRow[]): RowProblem | null {
   if (doubled) {
     return {
       message: `${doubled.name} has amounts of its own and of its sub asset types. Clear one of them.`,
-      code: doubled.code, field: 'invested',
+      code: doubled.code,
+      field: 'invested',
     };
   }
-  const invalid = every.find((row) => !isBlank(row)
-    && (parseAmount(row.invested) === null || parseAmount(row.value) === null));
+  const invalid = every.find((row) => !isBlank(row) && (parseAmount(row.invested) === null || parseAmount(row.value) === null));
   if (invalid) {
     return {
       message: `${invalid.name}: enter both amounts as numbers of 0 or more, with at most two decimals.`,
-      code: invalid.code, field: parseAmount(invalid.invested) === null ? 'invested' : 'value',
+      code: invalid.code,
+      field: parseAmount(invalid.invested) === null ? 'invested' : 'value',
     };
   }
   return null;
@@ -235,14 +254,15 @@ export function findProblem(rows: readonly AssetRow[]): RowProblem | null {
 
 /** The request for the rows as typed. Call only when findProblem found nothing. */
 export function toSaveRequest(rows: readonly AssetRow[]): PortfolioMonthRequest {
-  const assetTypes: PortfolioAssetType[] = rows.filter(isChanged)
+  const assetTypes: PortfolioAssetType[] = rows
+    .filter(isChanged)
     .map((row) => ({ assetType: row.code, name: row.name.trim(), hidden: row.hidden }));
-  const subAssetTypes: PortfolioSubAssetType[] = rows.flatMap((row) => row.subs.filter(isChanged)
-    .map((sub) => ({ subAssetType: sub.code, assetType: row.code, name: sub.name.trim(), hidden: sub.hidden })));
+  const subAssetTypes: PortfolioSubAssetType[] = rows.flatMap((row) =>
+    row.subs.filter(isChanged).map((sub) => ({ subAssetType: sub.code, assetType: row.code, name: sub.name.trim(), hidden: sub.hidden })),
+  );
   const entries: PortfolioEntry[] = rows.flatMap((row) => [
     ...toAmounts(row).map((amounts) => ({ assetType: row.code, ...amounts })),
-    ...row.subs.flatMap((sub) =>
-      toAmounts(sub).map((amounts) => ({ assetType: row.code, subAssetType: sub.code, ...amounts }))),
+    ...row.subs.flatMap((sub) => toAmounts(sub).map((amounts) => ({ assetType: row.code, subAssetType: sub.code, ...amounts }))),
   ]);
   return { entries, assetTypes, subAssetTypes };
 }

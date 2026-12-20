@@ -1,5 +1,11 @@
-<dialog #dialog class="dashboard-dialog narrow" aria-labelledby="add-to-watchlist-title" (close)="closed.emit()"
-  (click)="keepInside($event)" (keydown)="keepInside($event)">
+<dialog
+  #dialog
+  class="dashboard-dialog narrow"
+  aria-labelledby="add-to-watchlist-title"
+  (close)="closed.emit()"
+  (click)="keepInside($event)"
+  (keydown)="keepInside($event)"
+>
   <header class="dialog-header">
     <div>
       <span class="eyebrow">{{ marketLabel() }} watchlists</span>
@@ -10,30 +16,48 @@
   </header>
   <form (submit)="add($event)">
     @if (isNotListed()) {
-      <p class="dialog-error" role="status">{{ symbol() }} is not in the {{ market() === 'India' ? 'NSE' : 'US' }} symbol
-        list. The AI may have written it wrongly: check it before adding.</p>
+      <p class="dialog-error" role="status">
+        {{ symbol() }} is not in the {{ market() === 'India' ? 'NSE' : 'US' }} symbol list. The AI may have written it wrongly: check it
+        before adding.
+      </p>
     }
     @if (loadFailed()) {
-      <p class="dialog-error" role="alert">Your watchlists could not be loaded.
-        <button type="button" class="secondary-button" (click)="load()">Try again</button></p>
+      <p class="dialog-error" role="alert">
+        Your watchlists could not be loaded. <button type="button" class="secondary-button" (click)="load()">Try again</button>
+      </p>
     } @else if (watchlists() === null) {
       <p class="dialog-note" role="status">Loading your watchlists…</p>
     } @else if (!watchlists()!.length) {
-      <p class="dialog-note">You have no {{ marketLabel() }} watchlist yet.
-        <a [routerLink]="watchlistsPath()">Create one on the watchlist page.</a></p>
+      <p class="dialog-note">
+        You have no {{ marketLabel() }} watchlist yet. <a [routerLink]="watchlistsPath()">Create one on the watchlist page.</a>
+      </p>
     } @else {
-      <label class="filter">Find a watchlist
-        <input #filterBox type="search" autocomplete="off" placeholder="Type to filter" [value]="filter()" (input)="setFilter($event)"
-          [disabled]="saving()">
+      <label class="filter"
+        >Find a watchlist
+        <input
+          #filterBox
+          type="search"
+          autocomplete="off"
+          placeholder="Type to filter"
+          [value]="filter()"
+          (input)="setFilter($event)"
+          [disabled]="saving()"
+        />
       </label>
       <fieldset [attr.aria-invalid]="error() === 'Tick at least one watchlist.' ? 'true' : null">
         <legend>Which watchlists? Tick one or more.</legend>
         @for (list of visibleLists(); track list.id) {
           <label [class.holds]="holds(list)">
-            <input type="checkbox" [checked]="holds(list) || isSelected(list)" [disabled]="holds(list) || saving()"
-              (change)="toggle(list)">
+            <input
+              type="checkbox"
+              [checked]="holds(list) || isSelected(list)"
+              [disabled]="holds(list) || saving()"
+              (change)="toggle(list)"
+            />
             <span>{{ list.name }}</span>
-            @if (holds(list)) { <small>already there</small> }
+            @if (holds(list)) {
+              <small>already there</small>
+            }
           </label>
         } @empty {
           <p class="dialog-note">No watchlist matches “{{ filter().trim() }}”.</p>
@@ -41,11 +65,14 @@
       </fieldset>
     }
     <p class="dialog-note text-success" role="status">{{ notice() }}</p>
-    @if (error()) { <p class="dialog-error" role="alert">{{ error() }}</p> }
+    @if (error()) {
+      <p class="dialog-error" role="alert">{{ error() }}</p>
+    }
     <footer class="dialog-actions">
       <button type="button" class="secondary-button" (click)="close()">Close</button>
       <button type="submit" class="primary-button" [disabled]="saving()">
-        {{ saving() ? 'Adding…' : selectedIds().length > 1 ? 'Add to ' + selectedIds().length + ' watchlists' : 'Add' }}</button>
+        {{ saving() ? 'Adding…' : selectedIds().length > 1 ? 'Add to ' + selectedIds().length + ' watchlists' : 'Add' }}
+      </button>
     </footer>
   </form>
 </dialog>

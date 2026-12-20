@@ -16,9 +16,7 @@ export function matchesCoin(coin: CryptoCoin, query: string): boolean {
  * group whose own name matches shows all its coins, any other group only the coins that match, and a group with none
  * is left out.
  */
-export function viewGroups(
-  groups: readonly CryptoGroup[], coinById: ReadonlyMap<number, CryptoCoin>, query: string,
-): CryptoGroupView[] {
+export function viewGroups(groups: readonly CryptoGroup[], coinById: ReadonlyMap<number, CryptoCoin>, query: string): CryptoGroupView[] {
   const text = query.trim().toLowerCase();
   return groups.flatMap((group) => {
     const all = group.coinIds.flatMap((id) => coinById.get(id) ?? []);

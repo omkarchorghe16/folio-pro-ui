@@ -1,17 +1,52 @@
 import { WatchlistGroup } from '../../core/portfolio/wealth.models';
 import { ApiWatchlist } from '../../core/watchlists/watchlists.service';
 import {
-  FAVORITES_LIST_ID, emptyGroup, favoriteSymbolsOf, favoritesGroup, isSavedListId, sessionGroup, toWatchlistGroup, withFavorite,
-  withItemsAdded, withMarketRows, withoutItem,
+  FAVORITES_LIST_ID,
+  emptyGroup,
+  favoriteSymbolsOf,
+  favoritesGroup,
+  isSavedListId,
+  sessionGroup,
+  toWatchlistGroup,
+  withFavorite,
+  withItemsAdded,
+  withMarketRows,
+  withoutItem,
 } from './watchlist-lists';
 
 const api: ApiWatchlist = {
-  id: 4, name: 'Ideas', market: 'US', currency: 'USD', userId: 1, isFavorite: true,
-  items: [{ id: 1, symbol: 'AAPL', name: 'Apple', isFavorite: true }, { id: 2, symbol: 'MSFT', name: 'Microsoft', isFavorite: false }],
+  id: 4,
+  name: 'Ideas',
+  market: 'US',
+  currency: 'USD',
+  userId: 1,
+  isFavorite: true,
+  items: [
+    { id: 1, symbol: 'AAPL', name: 'Apple', isFavorite: true },
+    { id: 2, symbol: 'MSFT', name: 'Microsoft', isFavorite: false },
+  ],
 };
 const lists: WatchlistGroup[] = [
-  { id: '1', name: 'A', market: 'US', currency: 'USD', items: [{ symbol: 'AAPL', name: 'Apple' }, { symbol: 'MSFT', name: 'Microsoft' }] },
-  { id: '2', name: 'B', market: 'US', currency: 'USD', items: [{ symbol: 'AAPL', name: 'Apple' }, { symbol: 'NVDA', name: 'NVIDIA' }] },
+  {
+    id: '1',
+    name: 'A',
+    market: 'US',
+    currency: 'USD',
+    items: [
+      { symbol: 'AAPL', name: 'Apple' },
+      { symbol: 'MSFT', name: 'Microsoft' },
+    ],
+  },
+  {
+    id: '2',
+    name: 'B',
+    market: 'US',
+    currency: 'USD',
+    items: [
+      { symbol: 'AAPL', name: 'Apple' },
+      { symbol: 'NVDA', name: 'NVIDIA' },
+    ],
+  },
 ];
 
 describe('watchlist lists', () => {
@@ -24,8 +59,15 @@ describe('watchlist lists', () => {
 
   it('turns the service answer into a list and finds the favorite stocks', () => {
     expect(toWatchlistGroup(api)).toEqual({
-      id: '4', name: 'Ideas', market: 'US', currency: 'USD', isFavorite: true,
-      items: [{ symbol: 'AAPL', name: 'Apple' }, { symbol: 'MSFT', name: 'Microsoft' }],
+      id: '4',
+      name: 'Ideas',
+      market: 'US',
+      currency: 'USD',
+      isFavorite: true,
+      items: [
+        { symbol: 'AAPL', name: 'Apple' },
+        { symbol: 'MSFT', name: 'Microsoft' },
+      ],
     });
     expect([...favoriteSymbolsOf([api])]).toEqual(['AAPL']);
   });

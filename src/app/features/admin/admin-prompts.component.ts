@@ -23,7 +23,9 @@ const GROUPS: { title: string; keys: string[] }[] = [
       <h2 id="group-prompts">AI prompts</h2>
       <p class="research-note">The prompts of the AI analyses. A change applies to new analyses; saved ones change only with Fetch new.</p>
       @if (error()) {
-        <p class="research-error" role="alert">{{ error() }} <button type="button" class="research-button" (click)="load()">Retry</button></p>
+        <p class="research-error" role="alert">
+          {{ error() }} <button type="button" class="research-button" (click)="load()">Retry</button>
+        </p>
       }
       @for (group of groups(); track group.title) {
         <section class="prompt-group" [attr.aria-labelledby]="'prompt-group-' + $index">
@@ -34,9 +36,17 @@ const GROUPS: { title: string; keys: string[] }[] = [
                 <span class="prompt-icon" aria-hidden="true">✦</span>
                 <h4>{{ prompt.title }}</h4>
                 <p class="prompt-state" [class.edited]="prompt.saved">
-                  {{ prompt.saved ? 'Edited ' + (prompt.updatedAt | appDate:'dateTime') : 'From the prompt file' }}</p>
-                <button type="button" class="research-button prompt-edit" (click)="selected.set(prompt)" aria-haspopup="dialog"
-                  [attr.aria-label]="'Edit ' + prompt.title"><span aria-hidden="true">✎</span> Edit</button>
+                  {{ prompt.saved ? 'Edited ' + (prompt.updatedAt | appDate: 'dateTime') : 'From the prompt file' }}
+                </p>
+                <button
+                  type="button"
+                  class="research-button prompt-edit"
+                  (click)="selected.set(prompt)"
+                  aria-haspopup="dialog"
+                  [attr.aria-label]="'Edit ' + prompt.title"
+                >
+                  <span aria-hidden="true">✎</span> Edit
+                </button>
               </li>
             }
           </ul>

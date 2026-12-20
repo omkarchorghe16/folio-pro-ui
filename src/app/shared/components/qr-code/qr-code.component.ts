@@ -5,8 +5,19 @@ import { ChangeDetectionStrategy, Component, Input, OnChanges, signal } from '@a
   selector: 'app-qr-code',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `@if (image()) { <img [src]="image()" width="140" height="140" [alt]="label" /> }`,
-  styles: [`img { display: block; background: #fff; padding: 6px; border-radius: var(--radius-md); }`],
+  template: `@if (image()) {
+    <img [src]="image()" width="140" height="140" [alt]="label" />
+  }`,
+  styles: [
+    `
+      img {
+        display: block;
+        background: #fff;
+        padding: 6px;
+        border-radius: var(--radius-md);
+      }
+    `,
+  ],
 })
 export class QrCodeComponent implements OnChanges {
   @Input({ required: true }) value = '';

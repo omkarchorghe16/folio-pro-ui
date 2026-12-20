@@ -49,13 +49,15 @@ export class AdminComponent implements OnDestroy {
       return;
     }
     this.running.add(action.id);
-    this.subscriptions.add(this.adminActionsService.run(action).subscribe((result) => {
-      this.running.delete(action.id);
-      this.results = { ...this.results, [action.id]: result };
-      if (!result.ok) {
-        console.error(`[Admin] ${action.name} failed`, result);
-      }
-    }));
+    this.subscriptions.add(
+      this.adminActionsService.run(action).subscribe((result) => {
+        this.running.delete(action.id);
+        this.results = { ...this.results, [action.id]: result };
+        if (!result.ok) {
+          console.error(`[Admin] ${action.name} failed`, result);
+        }
+      }),
+    );
   }
 
   /** Shows 8081 URLs without the host so both services read the same way. */

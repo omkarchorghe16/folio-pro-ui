@@ -63,10 +63,10 @@ export class ProfileComponent implements OnInit {
     currentYearTarget: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
   });
 
-  private readonly countryCode = toSignal(
-    this.form.controls.countryCode.valueChanges.pipe(startWith('')), { initialValue: '' });
+  private readonly countryCode = toSignal(this.form.controls.countryCode.valueChanges.pipe(startWith('')), { initialValue: '' });
   readonly country = computed<CountryOption | undefined>(() =>
-    this.options()?.countries.find((candidate) => candidate.code === this.countryCode()));
+    this.options()?.countries.find((candidate) => candidate.code === this.countryCode()),
+  );
   readonly states = computed(() => this.country()?.states ?? []);
   readonly currency = computed(() => this.country()?.currencyCode ?? this.account()?.currencyCode ?? '');
   readonly initials = computed(() => {
@@ -99,7 +99,11 @@ export class ProfileComponent implements OnInit {
     if (value === null || value === undefined) {
       return '—';
     }
-    return new Intl.NumberFormat(numberLocale(currencyCode === 'INR'), { style: 'currency', currency: currencyCode, maximumFractionDigits: 0 }).format(value);
+    return new Intl.NumberFormat(numberLocale(currencyCode === 'INR'), {
+      style: 'currency',
+      currency: currencyCode,
+      maximumFractionDigits: 0,
+    }).format(value);
   }
 
   text(value: string | number | null | undefined): string {
@@ -166,9 +170,7 @@ export class ProfileComponent implements OnInit {
   }
 
   toggleIndustry(industryId: number): void {
-    this.industryIds.update((picked) => picked.includes(industryId)
-      ? picked.filter((id) => id !== industryId)
-      : [...picked, industryId]);
+    this.industryIds.update((picked) => (picked.includes(industryId) ? picked.filter((id) => id !== industryId) : [...picked, industryId]));
   }
 
   setRisk(kind: 'tolerance' | 'capacity', event: Event): void {
@@ -200,9 +202,11 @@ export class ProfileComponent implements OnInit {
         this.isSaving.set(false);
         const fields = fieldErrors(failure);
         this.serverErrors.set(fields);
-        this.saveError.set(Object.keys(fields).length
-          ? 'The service did not accept some answers. They are marked below.'
-          : accountsErrorMessage(failure, 'Your profile could not be saved.'));
+        this.saveError.set(
+          Object.keys(fields).length
+            ? 'The service did not accept some answers. They are marked below.'
+            : accountsErrorMessage(failure, 'Your profile could not be saved.'),
+        );
       },
     });
   }

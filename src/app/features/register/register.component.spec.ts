@@ -12,7 +12,16 @@ const OPTIONS: RegistrationOptions = {
     { code: 'US', name: 'United States', currencyCode: 'USD', states: [{ code: 'CA', name: 'California' }] },
     { code: 'GB', name: 'United Kingdom', currencyCode: 'GBP', states: [] },
   ],
-  sectors: [{ id: 1, name: 'Technology', industries: [{ id: 11, name: 'Software' }, { id: 12, name: 'Chips' }] }],
+  sectors: [
+    {
+      id: 1,
+      name: 'Technology',
+      industries: [
+        { id: 11, name: 'Software' },
+        { id: 12, name: 'Chips' },
+      ],
+    },
+  ],
 };
 
 describe('RegisterComponent', () => {
@@ -33,8 +42,13 @@ describe('RegisterComponent', () => {
 
   function fillValid(country = 'GB'): void {
     component.form.patchValue({
-      firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com', password: 'Sunrise2026',
-      confirmPassword: 'Sunrise2026', dateOfBirth: '1990-05-17', countryCode: country,
+      firstName: 'Asha',
+      lastName: 'Rao',
+      email: 'asha@example.com',
+      password: 'Sunrise2026',
+      confirmPassword: 'Sunrise2026',
+      dateOfBirth: '1990-05-17',
+      countryCode: country,
     });
     component.toggleIndustry(11);
   }
@@ -108,8 +122,15 @@ describe('RegisterComponent', () => {
     component.registerAccount();
     expect(registerAccount).toHaveBeenCalledOnce();
     expect(registerAccount.mock.calls[0][0]).toMatchObject({
-      firstName: 'Asha', stateCode: null, city: null, address: null, professionId: null, riskTolerance: null,
-      riskCapacity: null, annualIncome: null, industryIds: [11],
+      firstName: 'Asha',
+      stateCode: null,
+      city: null,
+      address: null,
+      professionId: null,
+      riskTolerance: null,
+      riskCapacity: null,
+      annualIncome: null,
+      industryIds: [11],
     });
     expect(component.isDone()).toBe(true);
   });
@@ -123,7 +144,11 @@ describe('RegisterComponent', () => {
     component.toggleIndustry(12);
     component.registerAccount();
     expect(registerAccount.mock.calls[0][0]).toMatchObject({
-      stateCode: 'CA', professionId: 1, annualIncome: 50000, riskTolerance: 70, riskCapacity: 30,
+      stateCode: 'CA',
+      professionId: 1,
+      annualIncome: 50000,
+      riskTolerance: 70,
+      riskCapacity: 30,
       industryIds: [11, 12],
     });
     component.clearRisk('tolerance');
@@ -133,9 +158,16 @@ describe('RegisterComponent', () => {
   });
 
   it('marks the fields the service refused', () => {
-    setUp(of(OPTIONS), throwError(() => new HttpErrorResponse({
-      status: 409, error: { message: 'taken', details: { email: 'An account with this email already exists' } },
-    })));
+    setUp(
+      of(OPTIONS),
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'taken', details: { email: 'An account with this email already exists' } },
+          }),
+      ),
+    );
     fillValid();
     component.registerAccount();
     expect(component.errorOf('email')).toBe('An account with this email already exists');
@@ -146,7 +178,10 @@ describe('RegisterComponent', () => {
   });
 
   it('shows a general message when the service cannot be reached', () => {
-    setUp(of(OPTIONS), throwError(() => new HttpErrorResponse({ status: 0 })));
+    setUp(
+      of(OPTIONS),
+      throwError(() => new HttpErrorResponse({ status: 0 })),
+    );
     fillValid();
     component.registerAccount();
     expect(component.submitError()).toContain('not reachable');

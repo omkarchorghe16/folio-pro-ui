@@ -2,14 +2,27 @@
   <header class="detail-header">
     <div>
       <div class="title-line">
-        <h2 id="crypto-ai-title">{{ name() }}@if (symbol()) { <span class="tile-note"> {{ symbol() }}</span> }</h2>
+        <h2 id="crypto-ai-title">
+          {{ name() }}
+          @if (symbol()) {
+            <span class="tile-note"> {{ symbol() }}</span>
+          }
+        </h2>
         @if (age(); as age) {
           <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }} · {{ age.advice }}</span>
         }
       </div>
-      <p class="updated">{{ kind() === 'COIN' ? 'Coin' : 'Group of coins' }}@if (shown(); as analysis) {
-        · {{ analysis.generatedAt ? 'Last updated ' + (analysis.generatedAt | appDate:'dateTime') + ' by ' + names[analysis.provider]
-          : names[analysis.provider] + ' is writing it now' }}}</p>
+      <p class="updated">
+        {{ kind() === 'COIN' ? 'Coin' : 'Group of coins' }}
+        @if (shown(); as analysis) {
+          ·
+          {{
+            analysis.generatedAt
+              ? 'Last updated ' + (analysis.generatedAt | appDate: 'dateTime') + ' by ' + names[analysis.provider]
+              : names[analysis.provider] + ' is writing it now'
+          }}
+        }
+      </p>
     </div>
     <div class="detail-actions">
       @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
@@ -17,180 +30,319 @@
       }
       <div role="group" aria-label="AI provider of the analysis">
         @for (provider of providers; track provider) {
-          <button type="button" class="research-button" [attr.aria-pressed]="provider === shownProvider()"
-            [disabled]="!state() || busy()" (click)="pick(provider)">
-            {{ names[provider] }}{{ isSaved(provider) ? ' ✓' : '' }}</button>
+          <button
+            type="button"
+            class="research-button"
+            [attr.aria-pressed]="provider === shownProvider()"
+            [disabled]="!state() || busy()"
+            (click)="pick(provider)"
+          >
+            {{ names[provider] }}{{ isSaved(provider) ? ' ✓' : '' }}
+          </button>
         }
       </div>
-      <button type="button" class="research-button primary" [disabled]="!state() || busy()"
-        (click)="fetchNew()">{{ shown() ? '↻ Fetch new' : 'Analyse with ' + names[shownProvider()] }}</button>
+      <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">
+        {{ shown() ? '↻ Fetch new' : 'Analyse with ' + names[shownProvider()] }}
+      </button>
     </div>
   </header>
-  @if (!state() && !error()) { <app-ai-progress title="Loading the saved analysis…" /> }
+  @if (!state() && !error()) {
+    <app-ai-progress title="Loading the saved analysis…" />
+  }
   @if (requesting() && !isWriting()) {
-    <app-ai-progress [title]="'Asking ' + names[shownProvider()] + ' to write the analysis…'"
-      hint="The request is being sent. Please keep this page open." />
+    <app-ai-progress
+      [title]="'Asking ' + names[shownProvider()] + ' to write the analysis…'"
+      hint="The request is being sent. Please keep this page open."
+    />
   }
   @if (isWriting()) {
-    <app-ai-progress [title]="writingNames() + ' is writing the analysis…'"
-      hint="Gemini's answer appears below as it is written; Groq's appears when complete. You can open others meanwhile." />
+    <app-ai-progress
+      [title]="writingNames() + ' is writing the analysis…'"
+      hint="Gemini's answer appears below as it is written; Groq's appears when complete. You can open others meanwhile."
+    />
   }
   @for (failure of state()?.failures ?? []; track failure.provider) {
     <p class="research-error" role="alert">{{ failure.message }}.</p>
   }
   @if (error()) {
-    <p class="research-error" role="alert">{{ error() }}
-      <button type="button" class="research-button" (click)="load()">Check again</button></p>
+    <p class="research-error" role="alert">
+      {{ error() }} <button type="button" class="research-button" (click)="load()">Check again</button>
+    </p>
   }
   @if (shown(); as analysis) {
     @let c = analysis.content;
-    <p class="research-note">Model: {{ analysis.model }}. AI-generated from the model's training data, with no live
-      data: prices and figures can be outdated or wrong. Crypto is very volatile. Not investment advice.</p>
+    <p class="research-note">
+      Model: {{ analysis.model }}. AI-generated from the model's training data, with no live data: prices and figures can be outdated or
+      wrong. Crypto is very volatile. Not investment advice.
+    </p>
     <div #report>
-    <div class="ipo-cards ai-cards">
-      <section class="card research-card">
-        <h4>Summary</h4>
-        <p>{{ c.summary }}</p>
-        @if (c.whatItIs) { <h4>What it is</h4><p>{{ c.whatItIs }}</p> }
-        @if (c.useCases.length) {
-          <h4>Used for</h4>
-          <ul class="ipo-ai-check">@for (item of c.useCases; track item) { <li>{{ item }}</li> }</ul>
-        }
-      </section>
-      @if (c.verdict; as verdict) {
+      <div class="ipo-cards ai-cards">
         <section class="card research-card">
-          <h4>Verdict</h4>
-          <dl class="ipo-facts">
-            <div><dt>Attractiveness</dt><dd><span class="ipo-level" [attr.data-level]="verdict.attractiveness">{{ verdict.attractiveness }}</span></dd></div>
-            <div><dt>Risk</dt><dd><span class="ipo-level" [attr.data-level]="verdict.riskLevel">{{ text(verdict.riskLevel) }}</span></dd></div>
-            <div><dt>Maturity</dt><dd>{{ text(verdict.maturity) }}</dd></div>
-            <div><dt>Opportunity</dt><dd><span class="ipo-level" [attr.data-level]="verdict.opportunity">{{ verdict.opportunity }}</span></dd></div>
-          </dl>
-          @if (verdict.reasoning) { <p>{{ verdict.reasoning }}</p> }
-          @if (verdict.researchFurther.length) {
-            <h4>Research further</h4>
-            <ul class="ipo-ai-check">@for (item of verdict.researchFurther; track item) { <li>{{ item }}</li> }</ul>
+          <h4>Summary</h4>
+          <p>{{ c.summary }}</p>
+          @if (c.whatItIs) {
+            <h4>What it is</h4>
+            <p>{{ c.whatItIs }}</p>
           }
-          @if (verdict.avoid.length) {
-            <h4>Avoid</h4>
-            <ul class="ipo-ai-check">@for (item of verdict.avoid; track item) { <li>{{ item }}</li> }</ul>
+          @if (c.useCases.length) {
+            <h4>Used for</h4>
+            <ul class="ipo-ai-check">
+              @for (item of c.useCases; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
           }
         </section>
-      }
-      @if (c.stats.length) {
-        <section class="card research-card">
-          <h4>At a glance</h4>
-          <dl class="ipo-facts">
-            @for (item of c.stats; track item.label) {
-              <div><dt>{{ item.label }}</dt><dd>{{ item.value }}@if (item.note) { <small class="tile-note"> · {{ item.note }}</small> }</dd></div>
-            }
-          </dl>
-        </section>
-      }
-      @if (c.coins.length) {
-        <section class="card research-card">
-          <h4>Coins worth knowing</h4>
-          <ul class="ipo-ai-list">
-            @for (item of c.coins; track $index) {
-              <li><div class="head">{{ item.name || item.symbol }}@if (item.name && item.symbol) { <span class="tile-note">{{ item.symbol }}</span> }</div>
-                @if (item.note) { <div class="note">{{ item.note }}</div> }</li>
-            }
-          </ul>
-        </section>
-      }
-      @if (c.technology.length) {
-        <section class="card research-card">
-          <h4>Technology</h4>
-          <ul class="ipo-ai-list">
-            @for (item of c.technology; track item.title) {
-              <li><div class="head">{{ item.title }}</div>@if (item.detail) { <div class="note">{{ item.detail }}</div> }</li>
-            }
-          </ul>
-        </section>
-      }
-      @if (c.tokenomics; as tokenomics) {
-        <section class="card research-card">
-          <h4>Supply and tokenomics</h4>
-          @if (tokenomics.summary) { <p>{{ tokenomics.summary }}</p> }
-          @if (tokenomics.metrics.length) {
+        @if (c.verdict; as verdict) {
+          <section class="card research-card">
+            <h4>Verdict</h4>
             <dl class="ipo-facts">
-              @for (item of tokenomics.metrics; track item.label) {
-                <div><dt>{{ item.label }}</dt><dd>{{ item.value }}@if (item.note) { <small class="tile-note"> · {{ item.note }}</small> }</dd></div>
+              <div>
+                <dt>Attractiveness</dt>
+                <dd>
+                  <span class="ipo-level" [attr.data-level]="verdict.attractiveness">{{ verdict.attractiveness }}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Risk</dt>
+                <dd>
+                  <span class="ipo-level" [attr.data-level]="verdict.riskLevel">{{ text(verdict.riskLevel) }}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Maturity</dt>
+                <dd>{{ text(verdict.maturity) }}</dd>
+              </div>
+              <div>
+                <dt>Opportunity</dt>
+                <dd>
+                  <span class="ipo-level" [attr.data-level]="verdict.opportunity">{{ verdict.opportunity }}</span>
+                </dd>
+              </div>
+            </dl>
+            @if (verdict.reasoning) {
+              <p>{{ verdict.reasoning }}</p>
+            }
+            @if (verdict.researchFurther.length) {
+              <h4>Research further</h4>
+              <ul class="ipo-ai-check">
+                @for (item of verdict.researchFurther; track item) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            }
+            @if (verdict.avoid.length) {
+              <h4>Avoid</h4>
+              <ul class="ipo-ai-check">
+                @for (item of verdict.avoid; track item) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            }
+          </section>
+        }
+        @if (c.stats.length) {
+          <section class="card research-card">
+            <h4>At a glance</h4>
+            <dl class="ipo-facts">
+              @for (item of c.stats; track item.label) {
+                <div>
+                  <dt>{{ item.label }}</dt>
+                  <dd>
+                    {{ item.value }}
+                    @if (item.note) {
+                      <small class="tile-note"> · {{ item.note }}</small>
+                    }
+                  </dd>
+                </div>
               }
             </dl>
-          }
-        </section>
-      }
-      @if (c.performance; as performance) {
-        <section class="card research-card">
-          <h4>Price behaviour@if (performance.asOf) { <span class="tile-note"> as of {{ performance.asOf }}</span> }</h4>
-          <ul class="ipo-ai-list">
-            @for (item of performance.returns; track item.period) {
-              <li><div class="head">{{ item.period }}<span class="tile-note">{{ percent(item.percent) }}</span></div></li>
+          </section>
+        }
+        @if (c.coins.length) {
+          <section class="card research-card">
+            <h4>Coins worth knowing</h4>
+            <ul class="ipo-ai-list">
+              @for (item of c.coins; track $index) {
+                <li>
+                  <div class="head">
+                    {{ item.name || item.symbol }}
+                    @if (item.name && item.symbol) {
+                      <span class="tile-note">{{ item.symbol }}</span>
+                    }
+                  </div>
+                  @if (item.note) {
+                    <div class="note">{{ item.note }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (c.technology.length) {
+          <section class="card research-card">
+            <h4>Technology</h4>
+            <ul class="ipo-ai-list">
+              @for (item of c.technology; track item.title) {
+                <li>
+                  <div class="head">{{ item.title }}</div>
+                  @if (item.detail) {
+                    <div class="note">{{ item.detail }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (c.tokenomics; as tokenomics) {
+          <section class="card research-card">
+            <h4>Supply and tokenomics</h4>
+            @if (tokenomics.summary) {
+              <p>{{ tokenomics.summary }}</p>
             }
-          </ul>
-          @if (performance.risk.length) {
-            <dl class="ipo-facts">@for (item of performance.risk; track item.label) { <div><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div> }</dl>
-          }
-          @if (performance.notes) { <p class="research-note">{{ performance.notes }}</p> }
-        </section>
-      }
-      @if (c.drivers.length) {
-        <section class="card research-card">
-          <h4>What moves the price</h4>
-          <ul class="ipo-ai-list">
-            @for (item of c.drivers; track item.title) {
-              <li><div class="head">{{ item.title }}<span class="tile-note">{{ item.effect.toLowerCase() }} · {{ item.impact.toLowerCase() }} impact</span></div>
-                @if (item.detail) { <div class="note">{{ item.detail }}</div> }</li>
+            @if (tokenomics.metrics.length) {
+              <dl class="ipo-facts">
+                @for (item of tokenomics.metrics; track item.label) {
+                  <div>
+                    <dt>{{ item.label }}</dt>
+                    <dd>
+                      {{ item.value }}
+                      @if (item.note) {
+                        <small class="tile-note"> · {{ item.note }}</small>
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
             }
-          </ul>
-        </section>
-      }
-      @if (c.risks.length) {
-        <section class="card research-card">
-          <h4>Risks</h4>
-          <ul class="ipo-ai-list">
-            @for (item of c.risks; track item.title) {
-              <li><div class="head">{{ item.title }}<span class="ipo-level" [attr.data-level]="item.level">{{ item.level }}</span></div>
-                @if (item.detail) { <div class="note">{{ item.detail }}</div> }</li>
+          </section>
+        }
+        @if (c.performance; as performance) {
+          <section class="card research-card">
+            <h4>
+              Price behaviour
+              @if (performance.asOf) {
+                <span class="tile-note"> as of {{ performance.asOf }}</span>
+              }
+            </h4>
+            <ul class="ipo-ai-list">
+              @for (item of performance.returns; track item.period) {
+                <li>
+                  <div class="head">
+                    {{ item.period }}<span class="tile-note">{{ percent(item.percent) }}</span>
+                  </div>
+                </li>
+              }
+            </ul>
+            @if (performance.risk.length) {
+              <dl class="ipo-facts">
+                @for (item of performance.risk; track item.label) {
+                  <div>
+                    <dt>{{ item.label }}</dt>
+                    <dd>{{ item.value }}</dd>
+                  </div>
+                }
+              </dl>
             }
-          </ul>
-        </section>
-      }
-      @if (c.competitors.length) {
-        <section class="card research-card">
-          <h4>Competitors</h4>
-          <ul class="ipo-ai-list">
-            @for (item of c.competitors; track item.name) {
-              <li><div class="head">{{ item.name }}@if (item.symbol) { <span class="tile-note">{{ item.symbol }}</span> }</div>
-                @if (item.comparison) { <div class="note">{{ item.comparison }}</div> }</li>
+            @if (performance.notes) {
+              <p class="research-note">{{ performance.notes }}</p>
             }
-          </ul>
-        </section>
-      }
-      @if (c.regulation || c.security) {
-        <section class="card research-card">
-          <h4>Regulation and security</h4>
-          @if (c.regulation) { <p><strong>Regulation:</strong> {{ c.regulation }}</p> }
-          @if (c.security) { <p><strong>Security:</strong> {{ c.security }}</p> }
-        </section>
-      }
-      @if (c.developments.length) {
-        <section class="card research-card">
-          <h4>Recent developments</h4>
-          <ul class="ipo-ai-list">
-            @for (item of c.developments; track item.title) {
-              <li><div class="head">{{ item.title }}@if (item.period) { <span class="tile-note">{{ item.period }}</span> }</div>
-                @if (item.detail) { <div class="note">{{ item.detail }}</div> }</li>
+          </section>
+        }
+        @if (c.drivers.length) {
+          <section class="card research-card">
+            <h4>What moves the price</h4>
+            <ul class="ipo-ai-list">
+              @for (item of c.drivers; track item.title) {
+                <li>
+                  <div class="head">
+                    {{ item.title }}<span class="tile-note">{{ item.effect.toLowerCase() }} · {{ item.impact.toLowerCase() }} impact</span>
+                  </div>
+                  @if (item.detail) {
+                    <div class="note">{{ item.detail }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (c.risks.length) {
+          <section class="card research-card">
+            <h4>Risks</h4>
+            <ul class="ipo-ai-list">
+              @for (item of c.risks; track item.title) {
+                <li>
+                  <div class="head">
+                    {{ item.title }}<span class="ipo-level" [attr.data-level]="item.level">{{ item.level }}</span>
+                  </div>
+                  @if (item.detail) {
+                    <div class="note">{{ item.detail }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (c.competitors.length) {
+          <section class="card research-card">
+            <h4>Competitors</h4>
+            <ul class="ipo-ai-list">
+              @for (item of c.competitors; track item.name) {
+                <li>
+                  <div class="head">
+                    {{ item.name }}
+                    @if (item.symbol) {
+                      <span class="tile-note">{{ item.symbol }}</span>
+                    }
+                  </div>
+                  @if (item.comparison) {
+                    <div class="note">{{ item.comparison }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (c.regulation || c.security) {
+          <section class="card research-card">
+            <h4>Regulation and security</h4>
+            @if (c.regulation) {
+              <p><strong>Regulation:</strong> {{ c.regulation }}</p>
             }
-          </ul>
-        </section>
+            @if (c.security) {
+              <p><strong>Security:</strong> {{ c.security }}</p>
+            }
+          </section>
+        }
+        @if (c.developments.length) {
+          <section class="card research-card">
+            <h4>Recent developments</h4>
+            <ul class="ipo-ai-list">
+              @for (item of c.developments; track item.title) {
+                <li>
+                  <div class="head">
+                    {{ item.title }}
+                    @if (item.period) {
+                      <span class="tile-note">{{ item.period }}</span>
+                    }
+                  </div>
+                  @if (item.detail) {
+                    <div class="note">{{ item.detail }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+      @if (c.notes) {
+        <p class="research-note">{{ c.notes }}</p>
       }
-    </div>
-    @if (c.notes) { <p class="research-note">{{ c.notes }}</p> }
     </div>
   } @else if (state() && !busy()) {
-    <p class="research-note">No {{ names[shownProvider()] }} analysis is saved for this {{ kind() === 'COIN' ? 'coin' : 'group' }}.
-      Choose {{ names[shownProvider()] }} or the button to write one; it uses the provider's free quota.</p>
+    <p class="research-note">
+      No {{ names[shownProvider()] }} analysis is saved for this {{ kind() === 'COIN' ? 'coin' : 'group' }}. Choose
+      {{ names[shownProvider()] }} or the button to write one; it uses the provider's free quota.
+    </p>
   }
 </section>

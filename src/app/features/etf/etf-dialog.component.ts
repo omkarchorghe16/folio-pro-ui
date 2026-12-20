@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal, } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { EtfMarket } from '../../core/etf/etf.models';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
@@ -12,15 +12,27 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
   imports: [DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-dialog [heading]="'Add ' + (market() === 'India' ? 'an India' : 'a US') + ' ETF type'" [dismissible]="!saving()" (closed)="closed.emit()">
+    <app-dialog
+      [heading]="'Add ' + (market() === 'India' ? 'an India' : 'a US') + ' ETF type'"
+      [dismissible]="!saving()"
+      (closed)="closed.emit()"
+    >
       <p>Put the ETFs in it by importing a CSV whose first row names the type, with the symbols below.</p>
       <form (submit)="save($event)" novalidate>
-        <label>ETF type name
-          <input type="text" name="name" maxlength="100" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))">
+        <label
+          >ETF type name
+          <input type="text" name="name" maxlength="100" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))" />
         </label>
-        <label>Short description (optional)
-          <input type="text" name="description" maxlength="500" autocomplete="off" [value]="description()"
-            (input)="description.set(textOf($event))">
+        <label
+          >Short description (optional)
+          <input
+            type="text"
+            name="description"
+            maxlength="500"
+            autocomplete="off"
+            [value]="description()"
+            (input)="description.set(textOf($event))"
+          />
         </label>
         <app-error-banner [message]="error()" />
         <footer>
@@ -59,14 +71,13 @@ export class EtfDialogComponent {
     }
     this.error.set('');
     this.saving.set(true);
-    this.etfCatalogService.addGroup(this.market(), { kind: 'TYPE', name, description: this.description().trim() || null })
-      .subscribe({
-        next: () => this.added.emit(),
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.error.set(apiErrorMessage(error, 'The ETF type could not be added.'));
-        },
-      });
+    this.etfCatalogService.addGroup(this.market(), { kind: 'TYPE', name, description: this.description().trim() || null }).subscribe({
+      next: () => this.added.emit(),
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.error.set(apiErrorMessage(error, 'The ETF type could not be added.'));
+      },
+    });
   }
 
   requestClose(): void {

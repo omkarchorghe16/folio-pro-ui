@@ -8,140 +8,222 @@
         }
       </div>
       @if (shown(); as analysis) {
-        <p class="updated">{{ analysis.generatedAt ? 'Last updated ' + (analysis.generatedAt | appDate:'dateTime') + ' by ' + names[analysis.provider]
-          : names[analysis.provider] + ' is writing it now' }}</p>
+        <p class="updated">
+          {{
+            analysis.generatedAt
+              ? 'Last updated ' + (analysis.generatedAt | appDate: 'dateTime') + ' by ' + names[analysis.provider]
+              : names[analysis.provider] + ' is writing it now'
+          }}
+        </p>
       }
     </div>
     <div class="detail-actions">
       @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
-        <app-sector-audio [market]="listing().market === 'US' ? 'US' : 'INDIA'" [sectorName]="listing().name"
-          [report]="reportElement()?.nativeElement" />
+        <app-sector-audio
+          [market]="listing().market === 'US' ? 'US' : 'INDIA'"
+          [sectorName]="listing().name"
+          [report]="reportElement()?.nativeElement"
+        />
       }
       <div role="group" aria-label="AI provider of the analysis">
         @for (provider of providers; track provider) {
-          <button type="button" class="research-button" [attr.aria-pressed]="provider === shownProvider()"
-            [disabled]="!state() || busy()" (click)="pick(provider)">
-            {{ names[provider] }}{{ isSaved(provider) ? ' ✓' : '' }}</button>
+          <button
+            type="button"
+            class="research-button"
+            [attr.aria-pressed]="provider === shownProvider()"
+            [disabled]="!state() || busy()"
+            (click)="pick(provider)"
+          >
+            {{ names[provider] }}{{ isSaved(provider) ? ' ✓' : '' }}
+          </button>
         }
       </div>
-      <button type="button" class="research-button primary" [disabled]="!state() || busy()"
-        (click)="fetchNew()">{{ shown() ? '↻ Fetch new' : 'Analyse with ' + names[shownProvider()] }}</button>
+      <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">
+        {{ shown() ? '↻ Fetch new' : 'Analyse with ' + names[shownProvider()] }}
+      </button>
     </div>
   </header>
-  @if (!state() && !error()) { <app-ai-progress title="Loading the saved analysis…" /> }
+  @if (!state() && !error()) {
+    <app-ai-progress title="Loading the saved analysis…" />
+  }
   @if (requesting() && !isWriting()) {
-    <app-ai-progress [title]="'Asking ' + names[shownProvider()] + ' to write the analysis…'"
-      hint="The request is being sent. Please keep this page open." />
+    <app-ai-progress
+      [title]="'Asking ' + names[shownProvider()] + ' to write the analysis…'"
+      hint="The request is being sent. Please keep this page open."
+    />
   }
   @if (isWriting()) {
-    <app-ai-progress [title]="writingNames() + ' is writing the analysis…'"
-      hint="Gemini's answer appears below as it is written; Groq's appears when complete. You can open others meanwhile." />
+    <app-ai-progress
+      [title]="writingNames() + ' is writing the analysis…'"
+      hint="Gemini's answer appears below as it is written; Groq's appears when complete. You can open others meanwhile."
+    />
   }
   @for (failure of state()?.failures ?? []; track failure.provider) {
     <p class="research-error" role="alert">{{ failure.message }}.</p>
   }
   @if (error()) {
-    <p class="research-error" role="alert">{{ error() }}
-      <button type="button" class="research-button" (click)="load()">Check again</button></p>
+    <p class="research-error" role="alert">
+      {{ error() }} <button type="button" class="research-button" (click)="load()">Check again</button>
+    </p>
   }
   @if (shown(); as analysis) {
-    <p class="research-note">Model: {{ analysis.model }}. AI-generated from the model's training data and the
-      facts above, not from the prospectus: figures can be outdated or wrong. Not investment advice.</p>
+    <p class="research-note">
+      Model: {{ analysis.model }}. AI-generated from the model's training data and the facts above, not from the prospectus: figures can be
+      outdated or wrong. Not investment advice.
+    </p>
     <div #report>
-    <div class="ipo-cards ai-cards">
-      <section class="card research-card">
-        <h4>Summary</h4>
-        <p>{{ analysis.content.summary }}</p>
-        @if (analysis.content.businessModel) {
-          <h4>How it earns</h4>
-          <p>{{ analysis.content.businessModel }}</p>
-        }
-      </section>
-      @if (analysis.content.verdict; as verdict) {
+      <div class="ipo-cards ai-cards">
         <section class="card research-card">
-          <h4>Risk level <span class="ipo-level" [attr.data-level]="verdict.riskLevel">{{ verdict.riskLevel.replace('_', ' ') }}</span></h4>
-          @if (verdict.suitedFor) { <p><strong>May suit:</strong> {{ verdict.suitedFor }}</p> }
-          @if (verdict.reasoning) { <p>{{ verdict.reasoning }}</p> }
-        </section>
-      }
-      @if (analysis.content.valuation; as valuation) {
-        <section class="card research-card">
-          <h4>Valuation <span class="ipo-level" [attr.data-level]="valuation.assessment">{{ valuation.assessment }}</span></h4>
-          @if (valuation.reasoning) { <p>{{ valuation.reasoning }}</p> }
-          @if (analysis.content.peers.length) {
-            <h4>Listed peers</h4>
-            <ul class="ipo-ai-list">
-              @for (peer of analysis.content.peers; track peer.name) {
-                <li><div class="head"><app-stock-link [market]="listing().market" [symbol]="peer.symbol">{{ peer.name }}</app-stock-link>@if (peer.symbol) { <span class="tile-note"><app-stock-link [market]="listing().market" [symbol]="peer.symbol">{{ peer.symbol }}</app-stock-link></span> <app-add-to-watchlist [market]="listing().market" [symbol]="peer.symbol" [name]="peer.name" /> }</div>
-                  @if (peer.comparison) { <div class="note">{{ peer.comparison }}</div> }</li>
-              }
-            </ul>
+          <h4>Summary</h4>
+          <p>{{ analysis.content.summary }}</p>
+          @if (analysis.content.businessModel) {
+            <h4>How it earns</h4>
+            <p>{{ analysis.content.businessModel }}</p>
           }
         </section>
-      }
-      @if (analysis.content.highlights.length) {
-        <section class="card research-card">
-          <h4>Key numbers</h4>
-          <dl class="ipo-facts">
-            @for (item of analysis.content.highlights; track item.label) {
-              <div><dt>{{ item.label }}</dt><dd>{{ item.value }}@if (item.note) { <small class="tile-note"> · {{ item.note }}</small> }</dd></div>
+        @if (analysis.content.verdict; as verdict) {
+          <section class="card research-card">
+            <h4>
+              Risk level <span class="ipo-level" [attr.data-level]="verdict.riskLevel">{{ verdict.riskLevel.replace('_', ' ') }}</span>
+            </h4>
+            @if (verdict.suitedFor) {
+              <p><strong>May suit:</strong> {{ verdict.suitedFor }}</p>
             }
-          </dl>
-        </section>
-      }
-      @if (analysis.content.useOfProceeds.length) {
-        <section class="card research-card">
-          <h4>Use of proceeds</h4>
-          <ul class="ipo-ai-list">
-            @for (item of analysis.content.useOfProceeds; track item.purpose) {
-              <li><div class="head">{{ item.purpose }}@if (item.sharePercent !== null) { <span class="tile-note">{{ item.sharePercent }}%</span> }</div>
-                @if (item.detail) { <div class="note">{{ item.detail }}</div> }</li>
+            @if (verdict.reasoning) {
+              <p>{{ verdict.reasoning }}</p>
             }
-          </ul>
-        </section>
-      }
-      @if (analysis.content.strengths.length) {
-        <section class="card research-card">
-          <h4>Strengths</h4>
-          <ul class="ipo-ai-list">
-            @for (item of analysis.content.strengths; track item.title) {
-              <li><div class="head">{{ item.title }}</div>@if (item.detail) { <div class="note">{{ item.detail }}</div> }</li>
+          </section>
+        }
+        @if (analysis.content.valuation; as valuation) {
+          <section class="card research-card">
+            <h4>
+              Valuation <span class="ipo-level" [attr.data-level]="valuation.assessment">{{ valuation.assessment }}</span>
+            </h4>
+            @if (valuation.reasoning) {
+              <p>{{ valuation.reasoning }}</p>
             }
-          </ul>
-        </section>
-      }
-      @if (analysis.content.risks.length) {
-        <section class="card research-card">
-          <h4>Risks</h4>
-          <ul class="ipo-ai-list">
-            @for (item of analysis.content.risks; track item.title) {
-              <li><div class="head">{{ item.title }}<span class="ipo-level" [attr.data-level]="item.level">{{ item.level }}</span></div>
-                @if (item.detail) { <div class="note">{{ item.detail }}</div> }</li>
+            @if (analysis.content.peers.length) {
+              <h4>Listed peers</h4>
+              <ul class="ipo-ai-list">
+                @for (peer of analysis.content.peers; track peer.name) {
+                  <li>
+                    <div class="head">
+                      <app-stock-link [market]="listing().market" [symbol]="peer.symbol">{{ peer.name }}</app-stock-link>
+                      @if (peer.symbol) {
+                        <span class="tile-note"
+                          ><app-stock-link [market]="listing().market" [symbol]="peer.symbol">{{ peer.symbol }}</app-stock-link></span
+                        >
+                        <app-add-to-watchlist [market]="listing().market" [symbol]="peer.symbol" [name]="peer.name" />
+                      }
+                    </div>
+                    @if (peer.comparison) {
+                      <div class="note">{{ peer.comparison }}</div>
+                    }
+                  </li>
+                }
+              </ul>
             }
-          </ul>
-        </section>
+          </section>
+        }
+        @if (analysis.content.highlights.length) {
+          <section class="card research-card">
+            <h4>Key numbers</h4>
+            <dl class="ipo-facts">
+              @for (item of analysis.content.highlights; track item.label) {
+                <div>
+                  <dt>{{ item.label }}</dt>
+                  <dd>
+                    {{ item.value }}
+                    @if (item.note) {
+                      <small class="tile-note"> · {{ item.note }}</small>
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+          </section>
+        }
+        @if (analysis.content.useOfProceeds.length) {
+          <section class="card research-card">
+            <h4>Use of proceeds</h4>
+            <ul class="ipo-ai-list">
+              @for (item of analysis.content.useOfProceeds; track item.purpose) {
+                <li>
+                  <div class="head">
+                    {{ item.purpose }}
+                    @if (item.sharePercent !== null) {
+                      <span class="tile-note">{{ item.sharePercent }}%</span>
+                    }
+                  </div>
+                  @if (item.detail) {
+                    <div class="note">{{ item.detail }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (analysis.content.strengths.length) {
+          <section class="card research-card">
+            <h4>Strengths</h4>
+            <ul class="ipo-ai-list">
+              @for (item of analysis.content.strengths; track item.title) {
+                <li>
+                  <div class="head">{{ item.title }}</div>
+                  @if (item.detail) {
+                    <div class="note">{{ item.detail }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (analysis.content.risks.length) {
+          <section class="card research-card">
+            <h4>Risks</h4>
+            <ul class="ipo-ai-list">
+              @for (item of analysis.content.risks; track item.title) {
+                <li>
+                  <div class="head">
+                    {{ item.title }}<span class="ipo-level" [attr.data-level]="item.level">{{ item.level }}</span>
+                  </div>
+                  @if (item.detail) {
+                    <div class="note">{{ item.detail }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+        @if (analysis.content.redFlags.length) {
+          <section class="card research-card">
+            <h4>Red flags to look for</h4>
+            <ul class="ipo-ai-check">
+              @for (flag of analysis.content.redFlags; track flag) {
+                <li>{{ flag }}</li>
+              }
+            </ul>
+          </section>
+        }
+        @if (analysis.content.checklist.length) {
+          <section class="card research-card">
+            <h4>Check in the prospectus</h4>
+            <ul class="ipo-ai-check">
+              @for (item of analysis.content.checklist; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+      @if (analysis.content.notes) {
+        <p class="research-note">{{ analysis.content.notes }}</p>
       }
-      @if (analysis.content.redFlags.length) {
-        <section class="card research-card">
-          <h4>Red flags to look for</h4>
-          <ul class="ipo-ai-check">
-            @for (flag of analysis.content.redFlags; track flag) { <li>{{ flag }}</li> }
-          </ul>
-        </section>
-      }
-      @if (analysis.content.checklist.length) {
-        <section class="card research-card">
-          <h4>Check in the prospectus</h4>
-          <ul class="ipo-ai-check">
-            @for (item of analysis.content.checklist; track item) { <li>{{ item }}</li> }
-          </ul>
-        </section>
-      }
-    </div>
-    @if (analysis.content.notes) { <p class="research-note">{{ analysis.content.notes }}</p> }
     </div>
   } @else if (state() && !isWriting()) {
-    <p class="research-note">No {{ names[shownProvider()] }} analysis is saved for this IPO. Choose
-      {{ names[shownProvider()] }} or the button to write one; it uses the provider's free quota.</p>
+    <p class="research-note">
+      No {{ names[shownProvider()] }} analysis is saved for this IPO. Choose {{ names[shownProvider()] }} or the button to write one; it
+      uses the provider's free quota.
+    </p>
   }
 </section>

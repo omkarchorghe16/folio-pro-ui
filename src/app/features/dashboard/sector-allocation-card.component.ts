@@ -27,8 +27,7 @@ export class SectorAllocationCardComponent {
   readonly headingId = computed(() => `sectors-${this.market().toLowerCase()}`);
   readonly allocation = computed(() => allocateBySector(this.state()?.rows ?? [], this.basis()));
   readonly largest = computed(() => this.allocation().slices.at(0) ?? null);
-  readonly shownSlices = computed(() =>
-    this.showAll() ? this.allocation().slices : this.allocation().slices.slice(0, SECTORS_SHOWN));
+  readonly shownSlices = computed(() => (this.showAll() ? this.allocation().slices : this.allocation().slices.slice(0, SECTORS_SHOWN)));
   readonly emptyText = computed(() => {
     const state = this.state();
     if (state?.failed) {

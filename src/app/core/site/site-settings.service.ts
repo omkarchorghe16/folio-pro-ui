@@ -16,7 +16,14 @@ export interface SiteSettings {
 }
 
 export const EMPTY_SITE_SETTINGS: SiteSettings = {
-  legalName: '', registration: '', phone: '', email: '', address: '', website: '', androidUrl: '', iosUrl: '',
+  legalName: '',
+  registration: '',
+  phone: '',
+  email: '',
+  address: '',
+  website: '',
+  androidUrl: '',
+  iosUrl: '',
 };
 
 /** Reads the details for the About page (open to everyone) and saves them for the admin. */

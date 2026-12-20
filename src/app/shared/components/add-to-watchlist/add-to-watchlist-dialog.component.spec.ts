@@ -9,8 +9,15 @@ import { ApiWatchlist, WatchlistsService } from '../../../core/watchlists/watchl
 import { AddToWatchlistDialogComponent } from './add-to-watchlist-dialog.component';
 
 const held = { id: 1, symbol: 'AAPL', name: 'Apple', isFavorite: false };
-const list = (id: number, name: string, items = [] as ApiWatchlist['items']): ApiWatchlist =>
-  ({ id, name, market: 'US', currency: 'USD', userId: 1, isFavorite: false, items });
+const list = (id: number, name: string, items = [] as ApiWatchlist['items']): ApiWatchlist => ({
+  id,
+  name,
+  market: 'US',
+  currency: 'USD',
+  userId: 1,
+  isFavorite: false,
+  items,
+});
 
 describe('AddToWatchlistDialogComponent', () => {
   const getWatchlists = vi.fn();
@@ -63,7 +70,11 @@ describe('AddToWatchlistDialogComponent', () => {
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalled();
     expect(page.querySelector('h2')?.textContent).toBe('Add AAPL to a watchlist');
     expect(page.querySelector('.company')?.textContent).toContain('Apple Inc.');
-    expect(boxes().map((box) => [box.checked, box.disabled])).toEqual([[true, true], [false, false], [false, false]]);
+    expect(boxes().map((box) => [box.checked, box.disabled])).toEqual([
+      [true, true],
+      [false, false],
+      [false, false],
+    ]);
     expect(page.textContent).toContain('already there');
   });
 
@@ -140,9 +151,11 @@ describe('AddToWatchlistDialogComponent', () => {
   });
 
   it('names the lists that failed and why, and still reports those that worked', () => {
-    addItems.mockImplementation((_market, id) => id === 2
-      ? of([{ id: 12, symbol: 'AAPL', name: 'Apple Inc.', isFavorite: false }])
-      : throwError(() => new HttpErrorResponse({ status: 0 })));
+    addItems.mockImplementation((_market, id) =>
+      id === 2
+        ? of([{ id: 12, symbol: 'AAPL', name: 'Apple Inc.', isFavorite: false }])
+        : throwError(() => new HttpErrorResponse({ status: 0 })),
+    );
     render();
     tick(1);
     tick(2);

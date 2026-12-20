@@ -1,11 +1,4 @@
-import {
-  HttpClient,
-  HttpEvent,
-  HttpErrorResponse,
-  HttpEventType,
-  HttpParams,
-  HttpResponse,
-} from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpErrorResponse, HttpEventType, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, TimeoutError, catchError, tap, throwError, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -40,13 +33,15 @@ function isWatchlistImportResponse(value: unknown): value is WatchlistImportResp
     return false;
   }
   const response = value as Record<string, unknown>;
-  return Number.isInteger(response['watchlistsCreated'])
-    && isOptionalInteger(response['watchlistsUpdated'])
-    && Number.isInteger(response['itemsCreated'])
-    && isOptionalInteger(response['itemsSkipped'])
-    && isOptionalInteger(response['itemsInvalid'])
-    && Array.isArray(response['watchlistNames'])
-    && response['watchlistNames'].every((name) => typeof name === 'string');
+  return (
+    Number.isInteger(response['watchlistsCreated']) &&
+    isOptionalInteger(response['watchlistsUpdated']) &&
+    Number.isInteger(response['itemsCreated']) &&
+    isOptionalInteger(response['itemsSkipped']) &&
+    isOptionalInteger(response['itemsInvalid']) &&
+    Array.isArray(response['watchlistNames']) &&
+    response['watchlistNames'].every((name) => typeof name === 'string')
+  );
 }
 
 @Injectable({ providedIn: 'root' })
@@ -71,46 +66,48 @@ export class WatchlistImportService {
       userId,
     });
 
-    return this.http.post<WatchlistImportResponse>(this.importUrl, formData, {
-      params,
-      reportProgress: true,
-      observe: 'events',
-    }).pipe(
-      timeout({ each: 120_000 }),
-      tap((event) => {
-        if (event.type === HttpEventType.UploadProgress) {
-          const progress = event.total ? Math.round((event.loaded / event.total) * 100) : undefined;
-          console.info('[Watchlist CSV Import] Upload progress', {
-            loadedBytes: event.loaded,
-            totalBytes: event.total,
-            percent: progress,
-          });
-        } else if (event instanceof HttpResponse) {
-          if (!isWatchlistImportResponse(event.body)) {
-            throw new Error('The server response did not contain valid watchlist import results.');
+    return this.http
+      .post<WatchlistImportResponse>(this.importUrl, formData, {
+        params,
+        reportProgress: true,
+        observe: 'events',
+      })
+      .pipe(
+        timeout({ each: 120_000 }),
+        tap((event) => {
+          if (event.type === HttpEventType.UploadProgress) {
+            const progress = event.total ? Math.round((event.loaded / event.total) * 100) : undefined;
+            console.info('[Watchlist CSV Import] Upload progress', {
+              loadedBytes: event.loaded,
+              totalBytes: event.total,
+              percent: progress,
+            });
+          } else if (event instanceof HttpResponse) {
+            if (!isWatchlistImportResponse(event.body)) {
+              throw new Error('The server response did not contain valid watchlist import results.');
+            }
+            console.info('[Watchlist CSV Import] Server response', {
+              status: event.status,
+              statusText: event.statusText,
+              body: event.body,
+            });
           }
-          console.info('[Watchlist CSV Import] Server response', {
-            status: event.status,
-            statusText: event.statusText,
-            body: event.body,
-          });
-        }
-      }),
-      catchError((error: unknown) => {
-        if (error instanceof HttpErrorResponse) {
-          console.error('[Watchlist CSV Import] HTTP request failed', {
-            status: error.status,
-            statusText: error.statusText,
-            url: error.url,
-            responseBody: error.error,
-          });
-        } else if (error instanceof TimeoutError) {
-          console.error('[Watchlist CSV Import] No server response within 120 seconds', error);
-        } else {
-          console.error('[Watchlist CSV Import] Request failed', error);
-        }
-        return throwError(() => error);
-      }),
-    );
+        }),
+        catchError((error: unknown) => {
+          if (error instanceof HttpErrorResponse) {
+            console.error('[Watchlist CSV Import] HTTP request failed', {
+              status: error.status,
+              statusText: error.statusText,
+              url: error.url,
+              responseBody: error.error,
+            });
+          } else if (error instanceof TimeoutError) {
+            console.error('[Watchlist CSV Import] No server response within 120 seconds', error);
+          } else {
+            console.error('[Watchlist CSV Import] Request failed', error);
+          }
+          return throwError(() => error);
+        }),
+      );
   }
 }

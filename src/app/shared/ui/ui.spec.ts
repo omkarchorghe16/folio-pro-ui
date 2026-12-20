@@ -17,15 +17,24 @@ import { ErrorBannerComponent } from './error-banner.component';
     <app-card heading="Totals"><p>inside</p></app-card>
     <app-data-table caption="Things" [columns]="columns" [rows]="rows" />
     <app-data-table caption="None" [columns]="columns" [rows]="[]" emptyText="Nothing here." />
-    <app-dialog heading="Sure?" [dismissible]="dismissible()" (closed)="closes = closes + 1"><p>Text</p><footer><button>OK</button></footer></app-dialog>
+    <app-dialog heading="Sure?" [dismissible]="dismissible()" (closed)="closes = closes + 1"
+      ><p>Text</p>
+      <footer><button>OK</button></footer></app-dialog
+    >
   `,
 })
 class HostComponent {
   error = signal('It failed.');
   dismissible = signal(true);
   closes = 0;
-  columns = [{ key: 'name', label: 'Name' }, { key: 'n', label: 'Count', numeric: true }];
-  rows = [{ name: 'A', n: 1 }, { name: 'B', n: 22 }];
+  columns = [
+    { key: 'name', label: 'Name' },
+    { key: 'n', label: 'Count', numeric: true },
+  ];
+  rows = [
+    { name: 'A', n: 1 },
+    { name: 'B', n: 22 },
+  ];
 }
 
 describe('shared ui components', () => {
@@ -64,7 +73,7 @@ describe('shared ui components', () => {
     const tables = page.querySelectorAll('app-data-table');
     expect([...tables[0].querySelectorAll('tbody th')].map((cell) => cell.textContent)).toEqual(['A', 'B']);
     expect(tables[0].querySelectorAll('td.numeric').length).toBe(2);
-    expect(tables[0].querySelector('caption')!.textContent).toBe('Things');
+    expect(tables[0].querySelector('caption')!.textContent!.trim()).toBe('Things');
     expect(tables[1].textContent).toContain('Nothing here.');
   });
 

@@ -63,20 +63,26 @@ export class MfFundDetailComponent {
   private readonly service = inject(MutualFundService);
 
   constructor() {
-    toObservable(this.schemeCode).pipe(
-      switchMap((code) => this.service.getFund(code).pipe(
-        map((fund): Loaded => ({ fund, error: '' })),
-        catchError((failure: unknown) => of<Loaded>({ fund: null, error: researchErrorMessage(failure, 'The fund could not be loaded.') })),
-        startWith<Loaded>(null),
-      )),
-      takeUntilDestroyed(),
-    ).subscribe((loaded) => {
-      this.allHoldings.set(false);
-      this.loaded.set(loaded);
-      if (loaded?.fund) {
-        this.loadedFund.emit(loaded.fund);
-      }
-    });
+    toObservable(this.schemeCode)
+      .pipe(
+        switchMap((code) =>
+          this.service.getFund(code).pipe(
+            map((fund): Loaded => ({ fund, error: '' })),
+            catchError((failure: unknown) =>
+              of<Loaded>({ fund: null, error: researchErrorMessage(failure, 'The fund could not be loaded.') }),
+            ),
+            startWith<Loaded>(null),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((loaded) => {
+        this.allHoldings.set(false);
+        this.loaded.set(loaded);
+        if (loaded?.fund) {
+          this.loadedFund.emit(loaded.fund);
+        }
+      });
   }
 
   /** Groww gives some websites without a scheme. */

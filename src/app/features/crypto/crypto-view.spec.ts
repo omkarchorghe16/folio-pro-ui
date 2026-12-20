@@ -20,8 +20,10 @@ describe('crypto view', () => {
   });
 
   it('shows every group with all its coins when nothing is typed', () => {
-    expect(viewGroups(groups, coins, '').map((view) => view.coins.map((coin) => coin.symbol)))
-      .toEqual([['BTC', 'ETH'], ['ETH', 'UNI']]);
+    expect(viewGroups(groups, coins, '').map((view) => view.coins.map((coin) => coin.symbol))).toEqual([
+      ['BTC', 'ETH'],
+      ['ETH', 'UNI'],
+    ]);
   });
 
   it('shows all coins of a group whose name matches, else only matching coins, and drops empty groups', () => {

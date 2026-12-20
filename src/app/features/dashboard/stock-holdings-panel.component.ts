@@ -1,6 +1,4 @@
-import {
-  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, filter, interval } from 'rxjs';
 import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
@@ -43,15 +41,19 @@ export class StockHoldingsPanelComponent implements OnInit {
 
   readonly currency = computed(() => currencyOf(this.market()));
   readonly headingId = computed(() => `holdings-${this.market().toLowerCase()}`);
-  readonly priceNote = computed(() => this.market() === 'India'
-    ? 'Live NSE prices from Upstox, refreshed every minute while the market is open.'
-    : 'Latest saved US prices, refreshed in the background. The time is shown under each price.');
-  readonly rows = computed(() =>
-    this.holdings().map((holding) => toHoldingRow(holding, this.pricesBySymbol().get(holding.symbol))));
+  readonly priceNote = computed(() =>
+    this.market() === 'India'
+      ? 'Live NSE prices from Upstox, refreshed every minute while the market is open.'
+      : 'Latest saved US prices, refreshed in the background. The time is shown under each price.',
+  );
+  readonly rows = computed(() => this.holdings().map((holding) => toHoldingRow(holding, this.pricesBySymbol().get(holding.symbol))));
   readonly totals = computed(() => totalHoldings(this.rows()));
   /** For the sector allocation, which shows the same holdings. */
   readonly state = computed<HoldingsState>(() => ({
-    rows: this.rows(), loading: this.loading(), failed: !!this.error() && !this.holdings().length, pricing: this.loadingPrices(),
+    rows: this.rows(),
+    loading: this.loading(),
+    failed: !!this.error() && !this.holdings().length,
+    pricing: this.loadingPrices(),
   }));
 
   private readonly mask = injectAmountMask();
@@ -63,10 +65,12 @@ export class StockHoldingsPanelComponent implements OnInit {
   ngOnInit(): void {
     this.loadHoldings();
     if (this.market() === 'India') {
-      interval(INDIA_REFRESH_MS).pipe(
-        filter(() => !document.hidden && !this.loadingPrices() && this.holdingPricesService.isNseOpen()),
-        takeUntilDestroyed(this.destroyRef),
-      ).subscribe(() => this.loadPrices());
+      interval(INDIA_REFRESH_MS)
+        .pipe(
+          filter(() => !document.hidden && !this.loadingPrices() && this.holdingPricesService.isNseOpen()),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(() => this.loadPrices());
     }
   }
 
@@ -120,7 +124,8 @@ export class StockHoldingsPanelComponent implements OnInit {
   loadHoldings(): void {
     this.loading.set(true);
     this.error.set('');
-    this.stockHoldingsService.listHoldings(currentUserId(), this.market())
+    this.stockHoldingsService
+      .listHoldings(currentUserId(), this.market())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (holdings) => {
@@ -140,13 +145,17 @@ export class StockHoldingsPanelComponent implements OnInit {
     this.priceSubscription?.unsubscribe();
     this.loadingPrices.set(true);
     this.priceSubscription = this.holdingPricesService
-      .getPrices(this.market(), this.holdings().map((holding) => holding.symbol))
+      .getPrices(
+        this.market(),
+        this.holdings().map((holding) => holding.symbol),
+      )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (prices) => {
           this.priceError.set('');
-          this.pricesBySymbol.update((current) =>
-            new Map([...current, ...prices.map((price): [string, HoldingPrice] => [price.symbol, price])]));
+          this.pricesBySymbol.update(
+            (current) => new Map([...current, ...prices.map((price): [string, HoldingPrice] => [price.symbol, price])]),
+          );
         },
         error: () => {
           this.loadingPrices.set(false);

@@ -1,42 +1,62 @@
 <app-shell>
   <div class="page-shell sectors-page">
     <div class="page-header">
-      <div><h1>Sectors · {{ market() === 'INDIA' ? 'India' : 'US' }}</h1><p>{{ market() === 'INDIA' ? 'India' : 'US' }} sectors with saved AI analysis. Switch market from the Sectors menu.</p></div>
+      <div>
+        <h1>Sectors · {{ market() === 'INDIA' ? 'India' : 'US' }}</h1>
+        <p>{{ market() === 'INDIA' ? 'India' : 'US' }} sectors with saved AI analysis. Switch market from the Sectors menu.</p>
+      </div>
     </div>
-    <app-favorite-bar label="Favorite sectors" [favorites]="list.favorites()" [selectedId]="selected()?.id ?? null"
-      [canReorder]="!!list.customOrder()" (selected)="selectFavorite($event)" (orderChange)="list.arrangeFavorites($event)"
-      (orderCommit)="list.saveShownOrder()" (announce)="list.announcement.set($event)" />
+    <app-favorite-bar
+      label="Favorite sectors"
+      [favorites]="list.favorites()"
+      [selectedId]="selected()?.id ?? null"
+      [canReorder]="!!list.customOrder()"
+      (selected)="selectFavorite($event)"
+      (orderChange)="list.arrangeFavorites($event)"
+      (orderCommit)="list.saveShownOrder()"
+      (announce)="list.announcement.set($event)"
+    />
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="Sectors">
         <div class="filter-row">
-          <input type="search" aria-label="Filter sectors" placeholder="Filter sectors" [value]="filter()"
-            (input)="updateFilter($event)">
+          <input type="search" aria-label="Filter sectors" placeholder="Filter sectors" [value]="filter()" (input)="updateFilter($event)" />
           @if (isAdmin()) {
-            <button type="button" class="research-button icon-only" aria-label="Add sector" title="Add sector"
-              (click)="isAdding.set(true)">＋</button>
+            <button type="button" class="research-button icon-only" aria-label="Add sector" title="Add sector" (click)="isAdding.set(true)">
+              ＋
+            </button>
           }
         </div>
         <div role="status">
-          @if (isLoading()) { <p class="research-note">Loading sectors…</p> }
-          @else if (!error() && !list.shown().length) { <p class="research-note">No sector matches.</p> }
+          @if (isLoading()) {
+            <p class="research-note">Loading sectors…</p>
+          } @else if (!error() && !list.shown().length) {
+            <p class="research-note">No sector matches.</p>
+          }
         </div>
         @if (error()) {
-          <p class="research-error" role="alert">{{ error() }}
-            <button type="button" class="research-button" (click)="loadSectors()">Try again</button></p>
+          <p class="research-error" role="alert">
+            {{ error() }} <button type="button" class="research-button" (click)="loadSectors()">Try again</button>
+          </p>
         }
         @if (list.favoritesError()) {
-          <p class="research-error" role="alert">{{ list.favoritesError() }}
+          <p class="research-error" role="alert">
+            {{ list.favoritesError() }}
             @if (!list.favoriteIds()) {
               <button type="button" class="research-button" (click)="list.loadFavorites()">Try again</button>
-            }</p>
+            }
+          </p>
         }
-        <p id="reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to move
-          a sector within its group.</p>
+        <p id="reorder-help" class="visually-hidden">
+          Drag, or press the up and down arrow keys, Home or End, to move a sector within its group.
+        </p>
         <p class="visually-hidden" aria-live="polite">{{ list.announcement() }}</p>
-        @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange sectors.</p> }
+        @if (isFiltering()) {
+          <p class="research-note">Clear the filter to rearrange sectors.</p>
+        }
         @if (list.orderError()) {
-          <p class="research-error" role="alert">{{ list.orderError() }}
-            <button type="button" class="research-button" (click)="list.retryOrder()">Try again</button></p>
+          <p class="research-error" role="alert">
+            {{ list.orderError() }} <button type="button" class="research-button" (click)="list.retryOrder()">Try again</button>
+          </p>
         }
         <ul>
           @for (sector of list.shown(); track sector.id; let index = $index) {
@@ -44,19 +64,45 @@
               <li class="list-heading">{{ index === 0 ? 'Favorites' : 'Other sectors' }}</li>
             }
             <li class="sector-row" [attr.data-row-id]="sector.id" [class.dragging]="sector.id === list.draggingId()">
-              <button type="button" class="drag-handle" [attr.data-move-id]="sector.id"
-                [attr.aria-label]="'Move ' + sector.name" aria-describedby="reorder-help" [disabled]="!list.canReorder()"
-                (pointerdown)="list.startDrag($event, sector)" (keydown)="list.moveWithKey($event, sector)">⠿</button>
-              <button type="button" class="favorite-star" [attr.data-sector-id]="sector.id"
-                [attr.aria-label]="'Favorite ' + sector.name" [attr.aria-pressed]="list.isFavorite(sector.id)"
-                [disabled]="!list.favoriteIds() || list.savingIds().has(sector.id)" (click)="list.toggleFavorite(sector)">
-                {{ list.isFavorite(sector.id) ? '★' : '☆' }}</button>
-              <button type="button" class="sector-toggle" [attr.data-toggle-id]="sector.id"
+              <button
+                type="button"
+                class="drag-handle"
+                [attr.data-move-id]="sector.id"
+                [attr.aria-label]="'Move ' + sector.name"
+                aria-describedby="reorder-help"
+                [disabled]="!list.canReorder()"
+                (pointerdown)="list.startDrag($event, sector)"
+                (keydown)="list.moveWithKey($event, sector)"
+              >
+                ⠿
+              </button>
+              <button
+                type="button"
+                class="favorite-star"
+                [attr.data-sector-id]="sector.id"
+                [attr.aria-label]="'Favorite ' + sector.name"
+                [attr.aria-pressed]="list.isFavorite(sector.id)"
+                [disabled]="!list.favoriteIds() || list.savingIds().has(sector.id)"
+                (click)="list.toggleFavorite(sector)"
+              >
+                {{ list.isFavorite(sector.id) ? '★' : '☆' }}
+              </button>
+              <button
+                type="button"
+                class="sector-toggle"
+                [attr.data-toggle-id]="sector.id"
                 [attr.aria-label]="(sector.id === selected()?.id && industriesOpen() ? 'Collapse ' : 'Expand ') + sector.name"
-                [attr.aria-expanded]="sector.id === selected()?.id && industriesOpen()" (click)="toggle(sector)">
-                {{ sector.id === selected()?.id && industriesOpen() ? '▾' : '▸' }}</button>
-              <button type="button" class="sector-pick" (click)="select(sector)"
-                [attr.aria-current]="sector.id === selected()?.id && !selectedIndustry() ? 'true' : null">
+                [attr.aria-expanded]="sector.id === selected()?.id && industriesOpen()"
+                (click)="toggle(sector)"
+              >
+                {{ sector.id === selected()?.id && industriesOpen() ? '▾' : '▸' }}
+              </button>
+              <button
+                type="button"
+                class="sector-pick"
+                (click)="select(sector)"
+                [attr.aria-current]="sector.id === selected()?.id && !selectedIndustry() ? 'true' : null"
+              >
                 <span class="sector-name">{{ sector.name }}</span>
               </button>
               @if (isAdmin()) {
@@ -67,14 +113,21 @@
               <li>
                 <ul class="industry-list" [attr.aria-label]="'Industries of ' + sector.name">
                   @for (industry of industries(); track industry.id) {
-                    <li><button type="button" class="sector-pick" (click)="selectedIndustry.set(industry)"
-                      [attr.aria-current]="industry.id === selectedIndustry()?.id ? 'true' : null">
-                      <span class="industry-name">{{ industry.name }}</span>
-                    </button></li>
+                    <li>
+                      <button
+                        type="button"
+                        class="sector-pick"
+                        (click)="selectedIndustry.set(industry)"
+                        [attr.aria-current]="industry.id === selectedIndustry()?.id ? 'true' : null"
+                      >
+                        <span class="industry-name">{{ industry.name }}</span>
+                      </button>
+                    </li>
                   }
                   @if (industriesError()) {
-                    <li class="research-error" role="alert">{{ industriesError() }}
-                      <button type="button" class="research-button" (click)="loadIndustries()">Try again</button></li>
+                    <li class="research-error" role="alert">
+                      {{ industriesError() }} <button type="button" class="research-button" (click)="loadIndustries()">Try again</button>
+                    </li>
                   } @else if (isAdmin()) {
                     <li><button type="button" class="research-button" (click)="isAddingIndustry.set(true)">＋ Add industry</button></li>
                   }
@@ -86,12 +139,20 @@
       </nav>
       <div #detail class="sector-detail">
         @for (report of reports(); track report.key) {
-          <app-sector-detail [market]="market()" [sector]="report.sector" [industry]="report.industry"
+          <app-sector-detail
+            [market]="market()"
+            [sector]="report.sector"
+            [industry]="report.industry"
             [industryNames]="industryNames()"
-            (openIndustry)="openIndustry($event)" (back)="selectedIndustry.set(null)" />
+            (openIndustry)="openIndustry($event)"
+            (back)="selectedIndustry.set(null)"
+          />
         } @empty {
-          <div class="card research-card"><p class="research-note">Pick a sector. A saved analysis opens at once; a
-            sector without one is sent to Gemini, or to Groq if Gemini gives nothing.</p></div>
+          <div class="card research-card">
+            <p class="research-note">
+              Pick a sector. A saved analysis opens at once; a sector without one is sent to Gemini, or to Groq if Gemini gives nothing.
+            </p>
+          </div>
         }
       </div>
     </div>
@@ -100,11 +161,14 @@
     <app-add-sector-dialog [market]="market()" (closed)="isAdding.set(false)" (added)="showAdded($event)" />
   }
   @if (isAdmin() && deleting(); as sector) {
-    <app-delete-sector-dialog [market]="market()" [sector]="sector" (closed)="deleting.set(null)"
-      (deleted)="showDeleted($event)" />
+    <app-delete-sector-dialog [market]="market()" [sector]="sector" (closed)="deleting.set(null)" (deleted)="showDeleted($event)" />
   }
   @if (isAdmin() && isAddingIndustry() && selected(); as sector) {
-    <app-add-sector-dialog [market]="market()" [sector]="sector" (closed)="isAddingIndustry.set(false)"
-      (added)="showAddedIndustry($event)" />
+    <app-add-sector-dialog
+      [market]="market()"
+      [sector]="sector"
+      (closed)="isAddingIndustry.set(false)"
+      (added)="showAddedIndustry($event)"
+    />
   }
 </app-shell>

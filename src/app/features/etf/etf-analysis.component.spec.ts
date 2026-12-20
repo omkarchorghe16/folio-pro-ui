@@ -6,18 +6,33 @@ import { EtfAnalysisService } from '../../core/etf/etf-analysis.service';
 import { EtfAnalysisComponent } from './etf-analysis.component';
 
 const content: EtfAnalysisContent = {
-  summary: 'SPY tracks the S&P 500.', objective: 'Holds the 500 stocks.',
+  summary: 'SPY tracks the S&P 500.',
+  objective: 'Holds the 500 stocks.',
   keyFacts: [{ label: 'Expense ratio', value: '0.09%', note: 'as of 2025' }],
-  holdings: [{ name: 'Apple', symbol: 'AAPL', weightPercent: 7.1 }], sectors: [{ name: 'Technology', percent: null }],
+  holdings: [{ name: 'Apple', symbol: 'AAPL', weightPercent: 7.1 }],
+  sectors: [{ name: 'Technology', percent: null }],
   performance: { asOf: '2025', returns: [{ period: '1y', percent: null }], risk: [], notes: null },
-  drivers: [], risks: [{ title: 'Concentration', level: 'HIGH', detail: null }], alternatives: [],
-  suitability: null, taxation: null, verdict: null, notes: 'Estimates only.',
+  drivers: [],
+  risks: [{ title: 'Concentration', level: 'HIGH', detail: null }],
+  alternatives: [],
+  suitability: null,
+  taxation: null,
+  verdict: null,
+  notes: 'Estimates only.',
 };
 
 function state(extra: Partial<EtfAnalyses> = {}): EtfAnalyses {
   return {
-    market: 'US', symbol: 'SPY', analyses: [], pending: [], failures: [],
-    providers: [{ provider: 'GEMINI', configured: true }, { provider: 'GROQ', configured: true }], ...extra,
+    market: 'US',
+    symbol: 'SPY',
+    analyses: [],
+    pending: [],
+    failures: [],
+    providers: [
+      { provider: 'GEMINI', configured: true },
+      { provider: 'GROQ', configured: true },
+    ],
+    ...extra,
   };
 }
 
@@ -66,9 +81,11 @@ describe('EtfAnalysisComponent', () => {
 
     expect(page.querySelector('app-ai-progress')).toBeNull();
     expect(text(page)).toContain('SPY tracks the S&P 500.');
-    expect(text(page)).toMatch(/Apple.*AAPL.*\+7\.1%/);
+    expect(text(page)).toMatch(/Apple.*AAPL.*\+\s*7\.1%/);
     // The company name and the ticker open the full analysis of the stock in another tab.
-    const links = [...page.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')].filter((link) => link.getAttribute('href') === '/stock/us/AAPL');
+    const links = [...page.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]')].filter(
+      (link) => link.getAttribute('href') === '/stock/us/AAPL',
+    );
     expect(links.length).toBe(2);
     expect(text(page)).toContain('Technology—');
     expect(text(page)).toContain('Estimates only.');
@@ -76,27 +93,36 @@ describe('EtfAnalysisComponent', () => {
   });
 
   it('shows the fundamentals of the holdings and marks the size of each similar ETF', () => {
-    getAnalyses.mockReturnValue(of(state({
-      analyses: [{
-        provider: 'GEMINI', model: 'm', generatedAt: '2026-12-01T10:00:00Z',
-        content: {
-          ...content,
-          fundamentals: {
-            asOf: 'Dec 2026', assessment: 'Fairly valued.',
-            groups: [{ name: 'Valuation', rating: 'AVERAGE', metrics: [{ label: 'P/E', value: '22', note: '5y avg 19' }] }],
-          },
-          alternatives: [
-            { name: 'Small Fund', symbol: 'SMF', scale: 'SMALL', aum: '$200M', comparison: 'Cheaper.' },
-            { name: 'Giant Fund', symbol: 'GNT', scale: 'LARGE', aum: '$500B', comparison: null },
+    getAnalyses.mockReturnValue(
+      of(
+        state({
+          analyses: [
+            {
+              provider: 'GEMINI',
+              model: 'm',
+              generatedAt: '2026-12-01T10:00:00Z',
+              content: {
+                ...content,
+                fundamentals: {
+                  asOf: 'Dec 2026',
+                  assessment: 'Fairly valued.',
+                  groups: [{ name: 'Valuation', rating: 'AVERAGE', metrics: [{ label: 'P/E', value: '22', note: '5y avg 19' }] }],
+                },
+                alternatives: [
+                  { name: 'Small Fund', symbol: 'SMF', scale: 'SMALL', aum: '$200M', comparison: 'Cheaper.' },
+                  { name: 'Giant Fund', symbol: 'GNT', scale: 'LARGE', aum: '$500B', comparison: null },
+                ],
+              },
+            },
           ],
-        },
-      }],
-    })));
+        }),
+      ),
+    );
     const page = render();
     const all = page.textContent!.replace(/\s+/g, ' ');
 
     expect(all).toContain('Fundamentals of the holdings');
-    expect(all).toContain('P/E22 · 5y avg 19');
+    expect(all).toMatch(/P\/E\s*22\s*·\s*5y avg 19/);
     expect(all).toContain('Fairly valued.');
     expect(all).toContain('Small and mid-sized funds first');
     expect(all).toContain('Small · $200M');
@@ -121,8 +147,7 @@ describe('EtfAnalysisComponent', () => {
     click(page, 'Groq');
 
     expect(text(page)).toContain('Asking Groq to write the analysis');
-    expect(requestAnalysis).toHaveBeenCalledWith(
-      { market: 'US', symbol: 'SPY', name: 'SPDR S&P 500', types: ['S&P 500'] }, 'GROQ');
+    expect(requestAnalysis).toHaveBeenCalledWith({ market: 'US', symbol: 'SPY', name: 'SPDR S&P 500', types: ['S&P 500'] }, 'GROQ');
 
     sent$.next(state({ pending: ['GROQ'] }));
     fixture.detectChanges();
@@ -148,8 +173,9 @@ describe('EtfAnalysisComponent', () => {
 
     expect(requestAnalysis).not.toHaveBeenCalled();
     expect(page.textContent).toContain('No Gemini analysis is saved for this ETF');
-    const button = [...page.querySelectorAll<HTMLButtonElement>('.detail-actions .primary')]
-      .find((candidate) => candidate.textContent!.includes('Analyse with'))!;
+    const button = [...page.querySelectorAll<HTMLButtonElement>('.detail-actions .primary')].find((candidate) =>
+      candidate.textContent!.includes('Analyse with'),
+    )!;
     button.click();
     fixture.detectChanges();
 

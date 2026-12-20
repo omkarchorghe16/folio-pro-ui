@@ -11,14 +11,31 @@ import { InfoLayoutComponent } from '../../shared/components/info-layout/info-la
   template: `
     <app-info-layout>
       <div class="page-shell">
-        <div class="page-header"><div><h1>{{ page.title }}</h1></div></div>
+        <div class="page-header">
+          <div>
+            <h1>{{ page.title }}</h1>
+          </div>
+        </div>
         <section class="card panel-block">
-          @for (paragraph of paragraphs; track paragraph) { <p>{{ paragraph }}</p> }
+          @for (paragraph of paragraphs; track paragraph) {
+            <p>{{ paragraph }}</p>
+          }
         </section>
       </div>
     </app-info-layout>
   `,
-  styles: [`.panel-block { padding: 22px; color: var(--color-text-muted); max-width: 70ch; } p { margin: 0 0 12px; }`],
+  styles: [
+    `
+      .panel-block {
+        padding: 22px;
+        color: var(--color-text-muted);
+        max-width: 70ch;
+      }
+      p {
+        margin: 0 0 12px;
+      }
+    `,
+  ],
 })
 export class LegalPageComponent {
   private readonly key = inject(ActivatedRoute).snapshot.data['legal'] as LegalKey;

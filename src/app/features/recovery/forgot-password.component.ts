@@ -15,15 +15,30 @@ import { RecoveryService } from '../../core/auth/recovery.service';
       <a class="brand" routerLink="/login">Folio <b>Pro</b></a>
       <h1>Forgot your password?</h1>
       @if (sent()) {
-        <p class="done" role="status">If an account uses that email, a link to choose a new password is on its way. It works once, for 60 minutes. Check your spam folder too.</p>
+        <p class="done" role="status">
+          If an account uses that email, a link to choose a new password is on its way. It works once, for 60 minutes. Check your spam
+          folder too.
+        </p>
       } @else {
         <p class="lead">Enter the email of your account and we will send you a link to choose a new password.</p>
         <form (submit)="send($event, email.value)" novalidate>
-          <label for="email">Email
-            <input #email id="email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false"
-              placeholder="you@example.com" [attr.aria-invalid]="error() ? 'true' : null">
+          <label for="email"
+            >Email
+            <input
+              #email
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="you@example.com"
+              [attr.aria-invalid]="error() ? 'true' : null"
+            />
           </label>
-          @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+          @if (error()) {
+            <p class="form-error" role="alert">{{ error() }}</p>
+          }
           <button class="primary-button" type="submit" [disabled]="isSending()">{{ isSending() ? 'Sending…' : 'Send the link' }}</button>
         </form>
       }

@@ -49,9 +49,11 @@ export class WatchlistCsvActionsComponent {
       error: (error: unknown) => {
         console.error(`[Watchlist CSV Export] Failed for ${market} watchlists`, error);
         this.isExporting = false;
-        this.status.emit(error instanceof HttpErrorResponse && error.status === 0
-          ? 'Could not reach the watchlist service (port 8081) to export the CSV.'
-          : 'Exporting the CSV failed. Check the backend logs.');
+        this.status.emit(
+          error instanceof HttpErrorResponse && error.status === 0
+            ? 'Could not reach the watchlist service (port 8081) to export the CSV.'
+            : 'Exporting the CSV failed. Check the backend logs.',
+        );
       },
     });
   }
@@ -86,9 +88,9 @@ export class WatchlistCsvActionsComponent {
       next: (event) => {
         if (event.type === HttpEventType.UploadProgress) {
           const percent = event.total ? Math.round((event.loaded / event.total) * 100) : undefined;
-          this.status.emit(percent === undefined
-            ? `Uploading ${file.name} to ${market} watchlists…`
-            : `Uploading ${file.name}: ${percent}%`);
+          this.status.emit(
+            percent === undefined ? `Uploading ${file.name} to ${market} watchlists…` : `Uploading ${file.name}: ${percent}%`,
+          );
           return;
         }
         if (event instanceof HttpResponse) {

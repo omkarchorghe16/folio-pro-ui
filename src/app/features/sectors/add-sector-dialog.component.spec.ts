@@ -91,7 +91,13 @@ describe('AddSectorDialogComponent', () => {
   });
 
   it('ignores a second save while one is running', () => {
-    createSector.mockReturnValue(new (class { subscribe() { return { unsubscribe() {} }; } })());
+    createSector.mockReturnValue(
+      new (class {
+        subscribe() {
+          return { unsubscribe() {} };
+        }
+      })(),
+    );
     render();
     fill('Energy');
     submit();

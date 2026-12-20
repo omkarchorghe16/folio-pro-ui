@@ -14,22 +14,38 @@ describe('AddToWatchlistComponent', () => {
   afterEach(() => sessionStorage.removeItem('folio-session'));
 
   const item = { id: 1, symbol: 'INFY', name: 'Infosys', isFavorite: false };
-  const list = (id: number, name: string, items: typeof item[]) =>
-    ({ id, name, market: 'India', currency: 'INR', userId: 1, isFavorite: false, items });
+  const list = (id: number, name: string, items: (typeof item)[]) => ({
+    id,
+    name,
+    market: 'India',
+    currency: 'INR',
+    userId: 1,
+    isFavorite: false,
+    items,
+  });
   const addItems = vi.fn().mockReturnValue(of([item]));
 
   beforeAll(() => {
-    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')); };
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    };
   });
 
   function render(symbol: string | null) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: WatchlistsService, useValue: {
-          getWatchlists: () => of([list(1, 'Held', [item]), list(2, 'Ideas', [])]), addItems,
-        } },
+        {
+          provide: WatchlistsService,
+          useValue: {
+            getWatchlists: () => of([list(1, 'Held', [item]), list(2, 'Ideas', [])]),
+            addItems,
+          },
+        },
         { provide: NseSymbolsService, useValue: { search: () => of([{ symbol: 'INFY', name: 'Infosys Limited' }]) } },
         { provide: UsSymbolsService, useValue: { search: () => of([]) } },
       ],
@@ -58,7 +74,10 @@ describe('AddToWatchlistComponent', () => {
     const { fixture, page } = await open();
     TestBed.inject(WatchlistAdditionsService).added$.subscribe((addition) => added.push(addition));
 
-    expect(boxes(page).map((box) => [box.disabled, box.checked])).toEqual([[true, true], [false, false]]);
+    expect(boxes(page).map((box) => [box.disabled, box.checked])).toEqual([
+      [true, true],
+      [false, false],
+    ]);
     expect(page.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
 
     boxes(page)[1].click();
@@ -97,10 +116,13 @@ describe('AddToWatchlistComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: WatchlistsService, useValue: {
-          getWatchlists: () => of(three),
-          addItems: (_market: string, id: number) => id === 4 ? throwError(() => new Error('nope')) : of([item]),
-        } },
+        {
+          provide: WatchlistsService,
+          useValue: {
+            getWatchlists: () => of(three),
+            addItems: (_market: string, id: number) => (id === 4 ? throwError(() => new Error('nope')) : of([item])),
+          },
+        },
         { provide: NseSymbolsService, useValue: { search: () => of([]) } },
         { provide: UsSymbolsService, useValue: { search: () => of([]) } },
       ],

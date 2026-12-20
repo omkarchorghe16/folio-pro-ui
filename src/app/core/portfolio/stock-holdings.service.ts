@@ -22,7 +22,10 @@ export class StockHoldingsService {
   }
 
   updateHoldingPosition(
-    userId: number, market: WatchlistMarket, id: number, request: StockHoldingPositionRequest,
+    userId: number,
+    market: WatchlistMarket,
+    id: number,
+    request: StockHoldingPositionRequest,
   ): Observable<StockHolding> {
     return this.http.put<StockHolding>(`${this.url(userId, market)}/${id}`, request);
   }

@@ -41,7 +41,8 @@ npm test                                    # unit tests
 npm run test:coverage                       # unit tests plus the coverage gate
 npm run e2e                                 # Playwright smoke tests (every screen, backends stubbed)
 npm run docs:check                          # docs match the routes, services and links
-npm run lint:all                            # ESLint, stylelint and the design token ratchet (CI runs it)
+npm run lint:all                            # ESLint, stylelint, Prettier check and the design token ratchet (CI runs it)
+npm run format                              # Prettier fix for src, e2e and root .ts files
 npx tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 docker compose up --build -d                # UI + both backends in Docker, http://localhost:8080
 bash scripts/deploy-local-k8s.sh            # all three to Docker Desktop Kubernetes, http://localhost:8090

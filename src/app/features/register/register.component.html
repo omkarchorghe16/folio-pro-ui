@@ -31,32 +31,60 @@
         <fieldset>
           <legend>About you</legend>
           <div class="row">
-            <label>First name <span class="required-mark" aria-hidden="true">*</span>
-              <input formControlName="firstName" autocomplete="given-name" [attr.aria-invalid]="errorOf('firstName') ? 'true' : null">
+            <label
+              >First name <span class="required-mark" aria-hidden="true">*</span>
+              <input formControlName="firstName" autocomplete="given-name" [attr.aria-invalid]="errorOf('firstName') ? 'true' : null" />
               <span class="field-error" role="alert">{{ errorOf('firstName') }}</span>
             </label>
-            <label>Last name <span class="required-mark" aria-hidden="true">*</span>
-              <input formControlName="lastName" autocomplete="family-name" [attr.aria-invalid]="errorOf('lastName') ? 'true' : null">
+            <label
+              >Last name <span class="required-mark" aria-hidden="true">*</span>
+              <input formControlName="lastName" autocomplete="family-name" [attr.aria-invalid]="errorOf('lastName') ? 'true' : null" />
               <span class="field-error" role="alert">{{ errorOf('lastName') }}</span>
             </label>
           </div>
-          <label>Email <span class="required-mark" aria-hidden="true">*</span>
-            <input type="email" formControlName="email" autocomplete="email" autocapitalize="none" [attr.aria-invalid]="errorOf('email') ? 'true' : null">
+          <label
+            >Email <span class="required-mark" aria-hidden="true">*</span>
+            <input
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              autocapitalize="none"
+              [attr.aria-invalid]="errorOf('email') ? 'true' : null"
+            />
             <span class="field-error" role="alert">{{ errorOf('email') }}</span>
           </label>
           <div class="row">
-            <label>Password <span class="required-mark" aria-hidden="true">*</span>
-              <input type="password" formControlName="password" autocomplete="new-password" [attr.aria-invalid]="errorOf('password') ? 'true' : null">
+            <label
+              >Password <span class="required-mark" aria-hidden="true">*</span>
+              <input
+                type="password"
+                formControlName="password"
+                autocomplete="new-password"
+                [attr.aria-invalid]="errorOf('password') ? 'true' : null"
+              />
               <span class="hint">8 to 72 characters, with a letter and a digit.</span>
               <span class="field-error" role="alert">{{ errorOf('password') }}</span>
             </label>
-            <label>Confirm password <span class="required-mark" aria-hidden="true">*</span>
-              <input type="password" formControlName="confirmPassword" autocomplete="new-password" [attr.aria-invalid]="errorOf('confirmPassword') ? 'true' : null">
+            <label
+              >Confirm password <span class="required-mark" aria-hidden="true">*</span>
+              <input
+                type="password"
+                formControlName="confirmPassword"
+                autocomplete="new-password"
+                [attr.aria-invalid]="errorOf('confirmPassword') ? 'true' : null"
+              />
               <span class="field-error" role="alert">{{ errorOf('confirmPassword') }}</span>
             </label>
           </div>
-          <label class="narrow">Date of birth <span class="required-mark" aria-hidden="true">*</span>
-            <input type="date" formControlName="dateOfBirth" [max]="today" autocomplete="bday" [attr.aria-invalid]="errorOf('dateOfBirth') ? 'true' : null">
+          <label class="narrow"
+            >Date of birth <span class="required-mark" aria-hidden="true">*</span>
+            <input
+              type="date"
+              formControlName="dateOfBirth"
+              [max]="today"
+              autocomplete="bday"
+              [attr.aria-invalid]="errorOf('dateOfBirth') ? 'true' : null"
+            />
             <span class="field-error" role="alert">{{ errorOf('dateOfBirth') }}</span>
           </label>
         </fieldset>
@@ -64,7 +92,8 @@
         <fieldset>
           <legend>Where you live</legend>
           <div class="row">
-            <label>Country <span class="required-mark" aria-hidden="true">*</span>
+            <label
+              >Country <span class="required-mark" aria-hidden="true">*</span>
               <select formControlName="countryCode" autocomplete="country" [attr.aria-invalid]="errorOf('countryCode') ? 'true' : null">
                 <option value="">Choose a country</option>
                 @for (country of options()!.countries; track country.code) {
@@ -74,7 +103,8 @@
               <span class="field-error" role="alert">{{ errorOf('countryCode') }}</span>
             </label>
             @if (states().length) {
-              <label>State <span class="required-mark" aria-hidden="true">*</span>
+              <label
+                >State <span class="required-mark" aria-hidden="true">*</span>
                 <select formControlName="stateCode" [attr.aria-invalid]="errorOf('stateCode') ? 'true' : null">
                   <option value="">Choose a state</option>
                   @for (state of states(); track state.code) {
@@ -86,12 +116,14 @@
             }
           </div>
           <div class="row">
-            <label>City
-              <input formControlName="city" autocomplete="address-level2" [attr.aria-invalid]="errorOf('city') ? 'true' : null">
+            <label
+              >City
+              <input formControlName="city" autocomplete="address-level2" [attr.aria-invalid]="errorOf('city') ? 'true' : null" />
               <span class="field-error" role="alert">{{ errorOf('city') }}</span>
             </label>
-            <label>Address
-              <input formControlName="address" autocomplete="street-address" [attr.aria-invalid]="errorOf('address') ? 'true' : null">
+            <label
+              >Address
+              <input formControlName="address" autocomplete="street-address" [attr.aria-invalid]="errorOf('address') ? 'true' : null" />
               <span class="field-error" role="alert">{{ errorOf('address') }}</span>
             </label>
           </div>
@@ -100,7 +132,8 @@
         <fieldset>
           <legend>Work and money <small>optional</small></legend>
           <div class="row">
-            <label>Profession
+            <label
+              >Profession
               <select formControlName="professionId" [attr.aria-invalid]="errorOf('professionId') ? 'true' : null">
                 <option value="">Prefer not to say</option>
                 @for (profession of options()!.professions; track profession.id) {
@@ -109,8 +142,15 @@
               </select>
               <span class="field-error" role="alert">{{ errorOf('professionId') }}</span>
             </label>
-            <label>Annual income{{ currency() ? ' (' + currency() + ')' : '' }}
-              <input type="number" min="0" formControlName="annualIncome" inputmode="decimal" [attr.aria-invalid]="errorOf('annualIncome') ? 'true' : null">
+            <label
+              >Annual income{{ currency() ? ' (' + currency() + ')' : '' }}
+              <input
+                type="number"
+                min="0"
+                formControlName="annualIncome"
+                inputmode="decimal"
+                [attr.aria-invalid]="errorOf('annualIncome') ? 'true' : null"
+              />
               <span class="hint">Before tax. Only you can see it.</span>
               <span class="field-error" role="alert">{{ errorOf('annualIncome') }}</span>
             </label>
@@ -121,36 +161,79 @@
           <legend>Risk and goals <small>optional</small></legend>
           <div class="row">
             <div class="slider">
-              <label for="risk-tolerance">Risk tolerance: how much risk you are willing to take
-                <output>{{ riskTolerance() === null ? 'Not set' : riskTolerance() + ' / 100' }}</output></label>
-              <input id="risk-tolerance" type="range" min="0" max="100" step="5" [value]="riskTolerance() ?? 50"
-                (input)="setRisk('tolerance', $event)">
+              <label for="risk-tolerance"
+                >Risk tolerance: how much risk you are willing to take
+                <output>{{ riskTolerance() === null ? 'Not set' : riskTolerance() + ' / 100' }}</output></label
+              >
+              <input
+                id="risk-tolerance"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                [value]="riskTolerance() ?? 50"
+                (input)="setRisk('tolerance', $event)"
+              />
               <span class="scale"><span>Avoid risk</span><span>Accept any risk</span></span>
-              @if (riskTolerance() !== null) { <button type="button" class="link-button" (click)="clearRisk('tolerance')">Clear</button> }
+              @if (riskTolerance() !== null) {
+                <button type="button" class="link-button" (click)="clearRisk('tolerance')">Clear</button>
+              }
               <span class="field-error" role="alert">{{ errorOf('riskTolerance') }}</span>
             </div>
             <div class="slider">
-              <label for="risk-capacity">Risk capacity: how much loss you could afford
-                <output>{{ riskCapacity() === null ? 'Not set' : riskCapacity() + ' / 100' }}</output></label>
-              <input id="risk-capacity" type="range" min="0" max="100" step="5" [value]="riskCapacity() ?? 50"
-                (input)="setRisk('capacity', $event)">
+              <label for="risk-capacity"
+                >Risk capacity: how much loss you could afford
+                <output>{{ riskCapacity() === null ? 'Not set' : riskCapacity() + ' / 100' }}</output></label
+              >
+              <input
+                id="risk-capacity"
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                [value]="riskCapacity() ?? 50"
+                (input)="setRisk('capacity', $event)"
+              />
               <span class="scale"><span>Very little</span><span>A great deal</span></span>
-              @if (riskCapacity() !== null) { <button type="button" class="link-button" (click)="clearRisk('capacity')">Clear</button> }
+              @if (riskCapacity() !== null) {
+                <button type="button" class="link-button" (click)="clearRisk('capacity')">Clear</button>
+              }
               <span class="field-error" role="alert">{{ errorOf('riskCapacity') }}</span>
             </div>
           </div>
           <div class="row">
-            <label>Retirement target{{ currency() ? ' (' + currency() + ')' : '' }}
-              <input type="number" min="0" formControlName="retirementTargetAmount" inputmode="decimal" [attr.aria-invalid]="errorOf('retirementTargetAmount') ? 'true' : null">
+            <label
+              >Retirement target{{ currency() ? ' (' + currency() + ')' : '' }}
+              <input
+                type="number"
+                min="0"
+                formControlName="retirementTargetAmount"
+                inputmode="decimal"
+                [attr.aria-invalid]="errorOf('retirementTargetAmount') ? 'true' : null"
+              />
               <span class="field-error" role="alert">{{ errorOf('retirementTargetAmount') }}</span>
             </label>
-            <label>Retirement year
-              <input type="number" [min]="thisYear" formControlName="retirementTargetYear" inputmode="numeric" [attr.aria-invalid]="errorOf('retirementTargetYear') ? 'true' : null">
+            <label
+              >Retirement year
+              <input
+                type="number"
+                [min]="thisYear"
+                formControlName="retirementTargetYear"
+                inputmode="numeric"
+                [attr.aria-invalid]="errorOf('retirementTargetYear') ? 'true' : null"
+              />
               <span class="field-error" role="alert">{{ errorOf('retirementTargetYear') }}</span>
             </label>
           </div>
-          <label class="narrow">Target for this year{{ currency() ? ' (' + currency() + ')' : '' }}
-            <input type="number" min="0" formControlName="currentYearTarget" inputmode="decimal" [attr.aria-invalid]="errorOf('currentYearTarget') ? 'true' : null">
+          <label class="narrow"
+            >Target for this year{{ currency() ? ' (' + currency() + ')' : '' }}
+            <input
+              type="number"
+              min="0"
+              formControlName="currentYearTarget"
+              inputmode="decimal"
+              [attr.aria-invalid]="errorOf('currentYearTarget') ? 'true' : null"
+            />
             <span class="field-error" role="alert">{{ errorOf('currentYearTarget') }}</span>
           </label>
         </fieldset>
@@ -163,20 +246,31 @@
               <h3>{{ sector.name }}</h3>
               <div class="chips">
                 @for (industry of sector.industries; track industry.id) {
-                  <button type="button" class="chip" [attr.aria-pressed]="isIndustryPicked(industry.id)"
-                    (click)="toggleIndustry(industry.id)">{{ industry.name }}</button>
+                  <button
+                    type="button"
+                    class="chip"
+                    [attr.aria-pressed]="isIndustryPicked(industry.id)"
+                    (click)="toggleIndustry(industry.id)"
+                  >
+                    {{ industry.name }}
+                  </button>
                 }
               </div>
             </div>
           }
           @if ((submitted() && industryCount() === 0) || errorOf('industryIds')) {
-            <span class="field-error section-error" role="alert" tabindex="-1">{{ errorOf('industryIds') || 'Pick at least one industry' }}</span>
+            <span class="field-error section-error" role="alert" tabindex="-1">{{
+              errorOf('industryIds') || 'Pick at least one industry'
+            }}</span>
           }
         </fieldset>
 
-        @if (submitError()) { <p class="form-error" role="alert">{{ submitError() }}</p> }
+        @if (submitError()) {
+          <p class="form-error" role="alert">{{ submitError() }}</p>
+        }
         <button type="submit" class="primary-button submit" [disabled]="isSaving()">
-          {{ isSaving() ? 'Creating your account…' : 'Create account' }}</button>
+          {{ isSaving() ? 'Creating your account…' : 'Create account' }}
+        </button>
       </form>
     }
   </section>

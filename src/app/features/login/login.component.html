@@ -1,7 +1,9 @@
 <main class="login-page">
   <section class="brand-panel" aria-label="About Folio Pro">
     <a class="brand" routerLink="/login" aria-label="Folio Pro home">
-      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 15 5-5 4 4 7-8M14 6h6v6" /></svg></span>
+      <span class="brand-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24"><path d="m4 15 5-5 4 4 7-8M14 6h6v6" /></svg
+      ></span>
       <span>Folio <b>Pro</b></span>
     </a>
     <div class="brand-copy">
@@ -17,15 +19,34 @@
       <h2>Welcome back</h2>
       <p>Sign in to your investment dashboard.</p>
       <label for="identifier">Email</label>
-      <input #identifier id="identifier" name="identifier" type="text" placeholder="you@example.com"
-        autocomplete="username" autocapitalize="none" spellcheck="false" [attr.aria-invalid]="error() ? 'true' : null">
+      <input
+        #identifier
+        id="identifier"
+        name="identifier"
+        type="text"
+        placeholder="you@example.com"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        [attr.aria-invalid]="error() ? 'true' : null"
+      />
       <label for="password">Password</label>
-      <input #password id="password" name="password" type="password" placeholder="••••••••"
-        autocomplete="current-password" [attr.aria-invalid]="error() ? 'true' : null">
+      <input
+        #password
+        id="password"
+        name="password"
+        type="password"
+        placeholder="••••••••"
+        autocomplete="current-password"
+        [attr.aria-invalid]="error() ? 'true' : null"
+      />
       <p class="forgot"><a routerLink="/forgot-password">Forgot password?</a></p>
-      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+      @if (error()) {
+        <p class="form-error" role="alert">{{ error() }}</p>
+      }
       <button class="primary-button sign-in" type="submit" [disabled]="isSigningIn()">
-        {{ isSigningIn() ? 'Signing in…' : 'Sign in' }}</button>
+        {{ isSigningIn() ? 'Signing in…' : 'Sign in' }}
+      </button>
       <p class="create-account">New here? <a routerLink="/register">Create an account</a></p>
       <app-legal-links class="legal" />
     </form>

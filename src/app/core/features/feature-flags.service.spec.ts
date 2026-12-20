@@ -49,11 +49,20 @@ describe('FeatureFlagsService and featureGuard', () => {
     const matrix = [{ key: 'crypto', label: 'Crypto', access: { ADMIN: true, USER: false } }];
     service.loadAccess().subscribe((value) => expect(value).toEqual(matrix));
     http.expectOne('http://localhost:8083/api/v1/admin/features').flush(matrix);
-    service.saveAccess([{ key: 'crypto', role: 'USER', isEnabled: true }, { key: 'ipo', role: 'USER', indiaEnabled: false }]).subscribe();
+    service
+      .saveAccess([
+        { key: 'crypto', role: 'USER', isEnabled: true },
+        { key: 'ipo', role: 'USER', indiaEnabled: false },
+      ])
+      .subscribe();
     const request = http.expectOne('http://localhost:8083/api/v1/admin/features');
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ changes: [
-      { key: 'crypto', role: 'USER', isEnabled: true }, { key: 'ipo', role: 'USER', indiaEnabled: false }] });
+    expect(request.request.body).toEqual({
+      changes: [
+        { key: 'crypto', role: 'USER', isEnabled: true },
+        { key: 'ipo', role: 'USER', indiaEnabled: false },
+      ],
+    });
     request.flush(matrix);
   });
 
@@ -90,8 +99,9 @@ describe('FeatureFlagsService and featureGuard', () => {
   it('lets a visit through when the page is on, and otherwise sends it to the dashboard, or Profile', () => {
     const run = (key: string): boolean | string => {
       let outcome: boolean | UrlTree = false;
-      (TestBed.runInInjectionContext(() => featureGuard(key)({} as never, {} as never)) as Observable<boolean | UrlTree>)
-        .subscribe((value) => (outcome = value));
+      (TestBed.runInInjectionContext(() => featureGuard(key)({} as never, {} as never)) as Observable<boolean | UrlTree>).subscribe(
+        (value) => (outcome = value),
+      );
       http.match(URL).forEach((request) => request.flush(LIST));
       return typeof outcome === 'boolean' ? outcome : TestBed.inject(Router).serializeUrl(outcome);
     };

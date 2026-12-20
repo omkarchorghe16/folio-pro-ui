@@ -38,10 +38,10 @@ describe('StockSearchComponent', () => {
     input.value = 'nvda';
     input.dispatchEvent(new Event('input'));
     vi.advanceTimersByTime(200);
-    http.expectOne('/api/us/nasdaq/symbols?query=nvda&limit=8&type=EQUITY')
+    http
+      .expectOne('/api/us/nasdaq/symbols?query=nvda&limit=8&type=EQUITY')
       .flush([{ symbol: 'NVDA', name: 'NVIDIA Corporation - Common Stock', type: 'EQUITY', exchange: 'NASDAQ' }]);
-    http.expectOne('/api/india/nse/symbols?query=nvda&limit=8&type=EQUITY')
-      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    http.expectOne('/api/india/nse/symbols?query=nvda&limit=8&type=EQUITY').flush(null, { status: 503, statusText: 'Service Unavailable' });
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('NVIDIA Corporation');

@@ -1,7 +1,5 @@
 /** Puts the value of the stock and ETF holdings in place of the typed Stocks and ETFs amounts. */
-import {
-  PortfolioAssetSummary, PortfolioEntriesSummary, PortfolioTotals,
-} from '../../core/portfolio/portfolio-entries.models';
+import { PortfolioAssetSummary, PortfolioEntriesSummary, PortfolioTotals } from '../../core/portfolio/portfolio-entries.models';
 import { StockHoldingAssetType } from '../../core/portfolio/stock-holdings.models';
 import { HoldingRow, HoldingTotals, totalHoldings } from './holding-calculations';
 
@@ -39,9 +37,7 @@ const HELD: { code: HeldAssetType; name: string; holdingType: StockHoldingAssetT
  * The holdings are used unless the user chose the typed amount. The typed amount also stands in while the holdings
  * have no value. Totals, allocation and profit are worked out again when anything was replaced.
  */
-export function applyHoldings(
-  summary: PortfolioEntriesSummary, rows: readonly HoldingRow[], manualTypes: ReadonlySet<string>,
-): Valuation {
+export function applyHoldings(summary: PortfolioEntriesSummary, rows: readonly HoldingRow[], manualTypes: ReadonlySet<string>): Valuation {
   const sources: ValueSources = {};
   const added: PortfolioAssetSummary[] = [];
   let assets = summary.assets;
@@ -57,7 +53,10 @@ export function applyHoldings(
     const manual = typed ? { investedAmount: typed.investedAmount, currentValue: typed.currentValue } : null;
     const useHoldings = !!holdings && !(manualTypes.has(code) && manual);
     sources[code] = {
-      source: useHoldings ? 'holdings' : 'manual', holdings, manual, leftOut: held.length - (totals?.valuedCount ?? 0),
+      source: useHoldings ? 'holdings' : 'manual',
+      holdings,
+      manual,
+      leftOut: held.length - (totals?.valuedCount ?? 0),
     };
     if (!useHoldings) {
       continue;
@@ -66,7 +65,7 @@ export function applyHoldings(
     // Its typed sub asset types do not add up to the holdings' value, so they are not listed.
     const asset = toAsset(code, typed?.name ?? name, holdings);
     if (typed) {
-      assets = assets.map((other) => other.assetType === code ? asset : other);
+      assets = assets.map((other) => (other.assetType === code ? asset : other));
     } else {
       added.push(asset);
     }
@@ -84,12 +83,16 @@ function recalculate(summary: PortfolioEntriesSummary, assets: PortfolioAssetSum
   const currentValue = cents(assets.reduce((sum, asset) => sum + asset.currentValue, 0));
   const profit = cents(currentValue - investedAmount);
   const totals: PortfolioTotals = {
-    investedAmount, currentValue, profit, profitPercent: percentOf(profit, investedAmount),
+    investedAmount,
+    currentValue,
+    profit,
+    profitPercent: percentOf(profit, investedAmount),
     // Earlier months hold typed amounts only, so a change against them would not mean anything.
     monthlyReturnPercent: null,
   };
   return {
-    ...summary, totals,
+    ...summary,
+    totals,
     assets: assets.map((asset) => ({ ...asset, allocationPercent: percentOf(asset.currentValue, currentValue) })),
   };
 }

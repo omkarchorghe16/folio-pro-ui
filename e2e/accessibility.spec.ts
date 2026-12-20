@@ -9,12 +9,28 @@ import { stubBackends } from './support';
  * docs/long-term-todo.md); a new rule on a screen, or a rule that is fixed but still listed, fails the test.
  */
 const SCREENS: { route: string; admin?: boolean }[] = [
-  { route: '/dashboard' }, { route: '/portfolio' }, { route: '/watchlists/us' }, { route: '/watchlists/india' },
-  { route: '/sectors/us' }, { route: '/ipo' }, { route: '/etfs/us' }, { route: '/crypto' }, { route: '/mutual-funds' },
-  { route: '/stocks' }, { route: '/profile' }, { route: '/settings' }, { route: '/about' }, { route: '/disclaimer' },
-  { route: '/privacy' }, { route: '/terms' },
-  { route: '/admin', admin: true }, { route: '/admin/architecture', admin: true }, { route: '/admin/metrics', admin: true },
-  { route: '/admin/design', admin: true }, { route: '/admin/logs', admin: true }, { route: '/admin/access', admin: true },
+  { route: '/dashboard' },
+  { route: '/portfolio' },
+  { route: '/watchlists/us' },
+  { route: '/watchlists/india' },
+  { route: '/sectors/us' },
+  { route: '/ipo' },
+  { route: '/etfs/us' },
+  { route: '/crypto' },
+  { route: '/mutual-funds' },
+  { route: '/stocks' },
+  { route: '/profile' },
+  { route: '/settings' },
+  { route: '/about' },
+  { route: '/disclaimer' },
+  { route: '/privacy' },
+  { route: '/terms' },
+  { route: '/admin', admin: true },
+  { route: '/admin/architecture', admin: true },
+  { route: '/admin/metrics', admin: true },
+  { route: '/admin/design', admin: true },
+  { route: '/admin/logs', admin: true },
+  { route: '/admin/access', admin: true },
 ];
 
 /** `route|theme` to the rule ids axe may still report there. */
@@ -35,7 +51,9 @@ for (const theme of ['dark', 'light'] as const) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('iframe').analyze();
       const found = [...new Set(result.violations.map((violation) => violation.id))].sort();
-      const details = result.violations.map((violation) => `${violation.id} (${violation.nodes.length}): ${violation.nodes[0]?.target.join(' ')}`);
+      const details = result.violations.map(
+        (violation) => `${violation.id} (${violation.nodes.length}): ${violation.nodes[0]?.target.join(' ')}`,
+      );
       if (process.env['AXE_RECORD']) {
         appendFileSync(process.env['AXE_RECORD'], `${JSON.stringify({ key: `${route}|${theme}`, found })}\n`);
         return;

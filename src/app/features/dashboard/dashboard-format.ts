@@ -17,7 +17,10 @@ export function formatMoney(value: OptionalNumber, currency: Currency): string {
   }
   const rounded = Math.round(value) || 0; // `|| 0` turns -0 (a loss under half a unit) into 0, so it never shows as "-$0"
   return new Intl.NumberFormat(numberLocale(currency === 'INR'), {
-    style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 0,
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   }).format(rounded);
 }
 
@@ -35,7 +38,9 @@ export function formatSignedPercent(value: OptionalNumber): string {
 }
 
 export function formatQuantity(value: OptionalNumber): string {
-  return value === null || value === undefined ? MISSING : new Intl.NumberFormat(numberLocale(false), { maximumFractionDigits: 8 }).format(value);
+  return value === null || value === undefined
+    ? MISSING
+    : new Intl.NumberFormat(numberLocale(false), { maximumFractionDigits: 8 }).format(value);
 }
 
 /** CSS class for a gain or loss; none for zero or missing. */

@@ -26,15 +26,24 @@ export class HoldingStatesService {
     let latest: ReadonlyMap<string, HoldingPrice> = new Map();
     const state = (pricing: boolean): HoldingsState => ({
       rows: holdings.map((holding) => toHoldingRow(holding, latest.get(holding.symbol))),
-      loading: false, failed: false, pricing,
+      loading: false,
+      failed: false,
+      pricing,
     });
-    return this.holdingPricesService.getPrices(market, holdings.map((holding) => holding.symbol)).pipe(
-      scan((known, prices) => new Map([...known, ...prices.map((price): [string, HoldingPrice] => [price.symbol, price])]),
-        new Map<string, HoldingPrice>()),
-      tap((known) => latest = known),
-      map(() => state(false)),
-      catchError(() => of(state(false))),
-      startWith(state(true)),
-    );
+    return this.holdingPricesService
+      .getPrices(
+        market,
+        holdings.map((holding) => holding.symbol),
+      )
+      .pipe(
+        scan(
+          (known, prices) => new Map([...known, ...prices.map((price): [string, HoldingPrice] => [price.symbol, price])]),
+          new Map<string, HoldingPrice>(),
+        ),
+        tap((known) => (latest = known)),
+        map(() => state(false)),
+        catchError(() => of(state(false))),
+        startWith(state(true)),
+      );
   }
 }

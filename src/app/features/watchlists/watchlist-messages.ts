@@ -43,7 +43,9 @@ export function importErrorMessage(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) {
     return error instanceof Error && error.name === 'TimeoutError'
       ? 'The server did not respond within 120 seconds. Check that the backend is running and inspect its logs.'
-      : error instanceof Error ? error.message : 'Unable to import this CSV file.';
+      : error instanceof Error
+        ? error.message
+        : 'Unable to import this CSV file.';
   }
   if (error.status === 0) {
     return 'Unable to reach the watchlist service. Check that the backend is running and try again.';
@@ -87,7 +89,8 @@ export function marketDataNote(market: WatchlistMarket, tapetideAvailable: boole
  */
 export function tapetidePauseMessage(refreshDate: string | undefined): string {
   return `Company details such as ratios and profiles are showing the last saved values and will refresh ${
-    refreshDate === undefined ? 'later' : `after ${refreshDate}`}. Add the "Last updated" column (Edit columns) to see the date.`;
+    refreshDate === undefined ? 'later' : `after ${refreshDate}`
+  }. Add the "Last updated" column (Edit columns) to see the date.`;
 }
 
 /** After the star of a watchlist could not be saved. */

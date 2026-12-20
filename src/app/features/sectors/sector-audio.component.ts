@@ -25,7 +25,8 @@ export const SPEECH_RATE_KEY = 'folio.sector-audio-rate';
           <button type="button" class="research-button" (click)="pause()">⏸ Pause</button>
         } @else {
           <button type="button" class="research-button" (click)="play()">
-            {{ playback() === 'paused' ? '▶ Resume' : '🔊 Listen' }}</button>
+            {{ playback() === 'paused' ? '▶ Resume' : '🔊 Listen' }}
+          </button>
         }
         <select aria-label="Reading speed" (change)="changeRate($event)">
           @for (option of rates; track option) {
@@ -37,17 +38,40 @@ export const SPEECH_RATE_KEY = 'folio.sector-audio-rate';
           <span class="audio-progress">{{ progress() }}%</span>
         }
       </div>
-      @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+      @if (error()) {
+        <p class="research-error" role="alert">{{ error() }}</p>
+      }
     } @else {
       <span class="research-note">This browser cannot read text aloud.</span>
     }
   `,
-  styles: [`
-    div { display:flex; align-items:center; gap:7px; }
-    select { min-height:34px; padding:0 6px; border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-surface-raised); color:var(--color-text); font-size:.76rem; }
-    .audio-progress { min-width:34px; color:var(--color-text-muted); font-size:.7rem; }
-    p,span.research-note { margin:0; }
-  `],
+  styles: [
+    `
+      div {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      select {
+        min-height: 34px;
+        padding: 0 6px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+        background: var(--color-surface-raised);
+        color: var(--color-text);
+        font-size: 0.76rem;
+      }
+      .audio-progress {
+        min-width: 34px;
+        color: var(--color-text-muted);
+        font-size: 0.7rem;
+      }
+      p,
+      span.research-note {
+        margin: 0;
+      }
+    `,
+  ],
 })
 export class SectorAudioComponent {
   readonly market = input.required<ResearchMarket>();
@@ -55,8 +79,7 @@ export class SectorAudioComponent {
   /** The element that holds the report; its text is what gets read. */
   readonly report = input<Element | undefined>();
 
-  readonly isSupported = typeof globalThis.speechSynthesis !== 'undefined'
-    && typeof globalThis.SpeechSynthesisUtterance !== 'undefined';
+  readonly isSupported = typeof globalThis.speechSynthesis !== 'undefined' && typeof globalThis.SpeechSynthesisUtterance !== 'undefined';
   readonly playback = signal<Playback>('idle');
   readonly error = signal('');
   readonly rates = SPEECH_RATES;

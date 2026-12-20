@@ -6,7 +6,13 @@ import { AdminAccount } from '../../core/auth/auth.models';
 import { AddAdminDialogComponent } from './add-admin-dialog.component';
 
 const CREATED: AdminAccount = {
-  id: 2, username: 'ops', firstName: 'Ops', lastName: 'One', email: 'ops@example.com', status: 'ACTIVE', createdAt: '2026-12-19T00:00:00Z',
+  id: 2,
+  username: 'ops',
+  firstName: 'Ops',
+  lastName: 'One',
+  email: 'ops@example.com',
+  status: 'ACTIVE',
+  createdAt: '2026-12-19T00:00:00Z',
 };
 
 describe('AddAdminDialogComponent', () => {
@@ -20,7 +26,10 @@ describe('AddAdminDialogComponent', () => {
   beforeEach(() => {
     createAdmin.mockReset();
     HTMLDialogElement.prototype.showModal = vi.fn();
-    TestBed.configureTestingModule({ imports: [AddAdminDialogComponent], providers: [{ provide: AdminAccountsService, useValue: { createAdmin } }] });
+    TestBed.configureTestingModule({
+      imports: [AddAdminDialogComponent],
+      providers: [{ provide: AdminAccountsService, useValue: { createAdmin } }],
+    });
     fixture = TestBed.createComponent(AddAdminDialogComponent);
     component = fixture.componentInstance;
     added = [];
@@ -74,9 +83,15 @@ describe('AddAdminDialogComponent', () => {
   });
 
   it('marks the box the service refused and allows another try', () => {
-    createAdmin.mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 409, error: { details: { username: 'An admin with this username already exists' } },
-    })));
+    createAdmin.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { details: { username: 'An admin with this username already exists' } },
+          }),
+      ),
+    );
     fillAll();
     submit();
     expect(component.problem('username')).toBe('An admin with this username already exists');

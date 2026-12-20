@@ -1,7 +1,16 @@
 import { IndiaIpoDetail, IpoListing } from '../../core/ipo/ipo.models';
 import {
-  changeFrom, daysFromToday, describeTiming, filterIpos, formatOfferSize, formatPriceRange, formatDay, minimumInvestment,
-  orderIpos, parseDay, sortIpos,
+  changeFrom,
+  daysFromToday,
+  describeTiming,
+  filterIpos,
+  formatOfferSize,
+  formatPriceRange,
+  formatDay,
+  minimumInvestment,
+  orderIpos,
+  parseDay,
+  sortIpos,
 } from './ipo-view';
 
 const TODAY = new Date(2026, 11, 6);
@@ -30,22 +39,23 @@ describe('describeTiming', () => {
   it('says when bidding opens or closes', () => {
     expect(describeTiming(ipo({}), TODAY)).toBe('Bidding opens in 2 days');
     expect(describeTiming(ipo({ date: '2026-12-07' }), TODAY)).toBe('Bidding opens tomorrow');
-    expect(describeTiming(ipo({ status: 'open', date: '2026-12-04', endDate: '2026-12-06' }), TODAY))
-      .toBe('Bidding closes today');
+    expect(describeTiming(ipo({ status: 'open', date: '2026-12-04', endDate: '2026-12-06' }), TODAY)).toBe('Bidding closes today');
     expect(describeTiming(ipo({ status: 'closed', endDate: '2026-12-05' }), TODAY)).toBe('Bidding closed yesterday');
   });
 
   it('describes the US statuses', () => {
-    expect(describeTiming(ipo({ market: 'US', status: 'expected', date: '2026-12-10' }), TODAY))
-      .toBe('Pricing expected in 4 days');
-    expect(describeTiming(ipo({ market: 'US', status: 'expected', date: '2026-12-01' }), TODAY))
-      .toBe('Pricing was expected 5 days ago; not priced yet');
+    expect(describeTiming(ipo({ market: 'US', status: 'expected', date: '2026-12-10' }), TODAY)).toBe('Pricing expected in 4 days');
+    expect(describeTiming(ipo({ market: 'US', status: 'expected', date: '2026-12-01' }), TODAY)).toBe(
+      'Pricing was expected 5 days ago; not priced yet',
+    );
     expect(describeTiming(ipo({ market: 'US', status: 'priced', date: '2026-12-02' }), TODAY)).toBe('Priced 4 days ago');
   });
 });
 
 describe('orderIpos', () => {
-  const rows = ['a', 'b', 'c', 'd'].map((id) => ({ market: 'US', id, name: id, status: 'expected', date: '2099-01-01', currency: 'USD' }) as IpoListing);
+  const rows = ['a', 'b', 'c', 'd'].map(
+    (id) => ({ market: 'US', id, name: id, status: 'expected', date: '2099-01-01', currency: 'USD' }) as IpoListing,
+  );
 
   it('follows the saved order and leaves the others after it in their own order', () => {
     expect(orderIpos(rows, ['c', 'a']).map((ipo) => ipo.id)).toEqual(['c', 'a', 'b', 'd']);

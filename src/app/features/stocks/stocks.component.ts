@@ -6,7 +6,13 @@ import { FUNDAMENTAL_FILTERS, IDEA_MAX_LENGTH, SIZE_FILTER, ScreenerOptionGroup 
 import { ScreenerFilters, ScreenerResult } from '../../core/screener/screener.models';
 import { ScreenerService } from '../../core/screener/screener.service';
 import {
-  AI_PROVIDERS, AI_PROVIDER_NAMES, AiProvider, AiProviderChoice, ResearchIndustry, ResearchMarket, ResearchSector,
+  AI_PROVIDERS,
+  AI_PROVIDER_NAMES,
+  AiProvider,
+  AiProviderChoice,
+  ResearchIndustry,
+  ResearchMarket,
+  ResearchSector,
 } from '../../core/sectors/sector-research.models';
 import { SectorResearchService, researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
@@ -18,8 +24,17 @@ import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
 type TextFilter = Exclude<keyof ScreenerFilters, 'market'>;
 
 const NO_FILTERS: ScreenerFilters = {
-  market: 'US', sector: '', industry: '', marketCap: '', peRatio: '', roe: '', debtToEquity: '', dividendYield: '',
-  revenueGrowth: '', profitMargin: '', idea: '',
+  market: 'US',
+  sector: '',
+  industry: '',
+  marketCap: '',
+  peRatio: '',
+  roe: '',
+  debtToEquity: '',
+  dividendYield: '',
+  revenueGrowth: '',
+  profitMargin: '',
+  idea: '',
 };
 
 /**
@@ -54,8 +69,9 @@ export class StocksComponent {
   readonly catalogError = signal('');
   readonly loadingSaved = signal(false);
 
-  readonly result = computed<ScreenerResult | undefined>(() =>
-    this.results().find((candidate) => candidate.provider === this.picked()) ?? this.results()[0]);
+  readonly result = computed<ScreenerResult | undefined>(
+    () => this.results().find((candidate) => candidate.provider === this.picked()) ?? this.results()[0],
+  );
   readonly chosenCount = computed(() => {
     const { market: _market, ...rest } = this.filters();
     return Object.values(rest).filter((value) => value.trim()).length;
@@ -72,21 +88,25 @@ export class StocksComponent {
     this.filters.set({ ...NO_FILTERS, market: first });
     this.loadSectors(first);
     // Saved lists follow the filters after a short pause; this never calls an AI provider.
-    toObservable(this.filters).pipe(
-      debounceTime(300),
-      tap(() => this.loadingSaved.set(true)),
-      switchMap((filters) => this.service.getSaved(filters).pipe(
-        catchError(() => {
-          this.error.set('The saved lists could not be loaded.');
-          return of([] as ScreenerResult[]);
-        }),
-      )),
-      takeUntilDestroyed(),
-    ).subscribe((saved) => {
-      this.loadingSaved.set(false);
-      this.results.set(saved);
-      this.picked.set(null);
-    });
+    toObservable(this.filters)
+      .pipe(
+        debounceTime(300),
+        tap(() => this.loadingSaved.set(true)),
+        switchMap((filters) =>
+          this.service.getSaved(filters).pipe(
+            catchError(() => {
+              this.error.set('The saved lists could not be loaded.');
+              return of([] as ScreenerResult[]);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((saved) => {
+        this.loadingSaved.set(false);
+        this.results.set(saved);
+        this.picked.set(null);
+      });
   }
 
   isPicked(provider: AiProvider): boolean {

@@ -4,7 +4,10 @@
     <div class="page-header">
       <div>
         <h1>Architecture</h1>
-        <p>How the web app, the three backends, the database and the providers fit together; below it, the work still pending for the web app and the iOS app, and the endpoints this web app does not call.</p>
+        <p>
+          How the web app, the three backends, the database and the providers fit together; below it, the work still pending for the web app
+          and the iOS app, and the endpoints this web app does not call.
+        </p>
       </div>
       <nav class="jump" aria-label="On this page">
         <a href="#pending-web">Web to-do</a>
@@ -14,8 +17,14 @@
       </nav>
     </div>
 
-    <iframe #diagram class="diagram" title="Architecture diagram" src="/architecture/index.html?embedded=1" [style.height.px]="height()"
-      (load)="fitDiagram()"></iframe>
+    <iframe
+      #diagram
+      class="diagram"
+      title="Architecture diagram"
+      src="/architecture/index.html?embedded=1"
+      [style.height.px]="height()"
+      (load)="fitDiagram()"
+    ></iframe>
 
     @for (section of sections; track section.id) {
       <section class="admin-group" [id]="section.id" [attr.aria-labelledby]="section.id + '-title'">
@@ -25,7 +34,9 @@
         </div>
         @for (group of section.groups; track group.title) {
           <div class="todo-group">
-            <h3>{{ group.title }} <app-badge tone="info">{{ group.items.length }}</app-badge></h3>
+            <h3>
+              {{ group.title }} <app-badge tone="info">{{ group.items.length }}</app-badge>
+            </h3>
             <app-data-table [caption]="section.title + ': ' + group.title" [columns]="columns" [rows]="group.items" />
           </div>
         }
@@ -35,7 +46,10 @@
     <section class="admin-group" id="unused-endpoints" aria-labelledby="unused-endpoints-title">
       <div class="group-heading">
         <h2 id="unused-endpoints-title">API endpoints this web app does not call</h2>
-        <p>Endpoints of the three backends that no screen uses yet. Decide for each whether to build a screen, keep it for another client, or remove it.</p>
+        <p>
+          Endpoints of the three backends that no screen uses yet. Decide for each whether to build a screen, keep it for another client, or
+          remove it.
+        </p>
       </div>
       <app-unused-endpoints />
     </section>

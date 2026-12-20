@@ -23,14 +23,16 @@ export class CryptoAnalysisService {
 
   /** Uses the provider's quota. The answer arrives while the analysis is still being written. */
   requestAnalysis(subject: CryptoSubject, choice: AiProviderChoice): Observable<CryptoAnalyses> {
-    return this.http.post<CryptoAnalyses>(ANALYSIS_URL,
+    return this.http.post<CryptoAnalyses>(
+      ANALYSIS_URL,
       { kind: subject.kind, name: subject.name, symbol: subject.symbol, symbols: subject.symbols },
-      { params: new HttpParams().set('provider', choice) });
+      { params: new HttpParams().set('provider', choice) },
+    );
   }
 
   /** Emits newer states until no provider is writing. */
   watchPending(subject: CryptoSubject): Observable<CryptoAnalyses> {
     const check$ = timer(ANALYSIS_POLL_MILLISECONDS).pipe(switchMap(() => this.getAnalyses(subject)));
-    return check$.pipe(expand((next, index) => next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY));
+    return check$.pipe(expand((next, index) => (next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY)));
   }
 }

@@ -41,8 +41,9 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
     group: 'Scheduled jobs',
     service: 'folio-market-feed-svc',
     name: 'NSE symbol list sync',
-    description: 'Downloads NSE\'s equity and ETF lists used by the India "Add stocks" search. '
-      + 'If the download fails, the previous lists are kept.',
+    description:
+      'Downloads NSE\'s equity and ETF lists used by the India "Add stocks" search. ' +
+      'If the download fails, the previous lists are kept.',
     method: 'POST',
     url: '/api/india/nse/sync',
     schedule: 'Sundays 06:00 Asia/Kolkata (NSE_SCHEDULE_CRON_EXPRESSION)',
@@ -52,8 +53,9 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
     group: 'Scheduled jobs',
     service: 'folio-market-feed-svc',
     name: 'US symbol list sync',
-    description: 'Downloads Nasdaq Trader\'s US stock and ETF lists used by the US "Add stocks" search. '
-      + 'If the download fails, the previous lists are kept.',
+    description:
+      'Downloads Nasdaq Trader\'s US stock and ETF lists used by the US "Add stocks" search. ' +
+      'If the download fails, the previous lists are kept.',
     method: 'POST',
     url: '/api/us/nasdaq/sync',
     schedule: 'Daily 06:00 America/New_York (NASDAQ_SCHEDULE_CRON_EXPRESSION)',
@@ -63,10 +65,11 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
     group: 'Scheduled jobs',
     service: 'folio-market-feed-svc',
     name: 'Mutual fund sync (Groww)',
-    description: 'Copies every mutual fund from Groww into the database: the list, then each fund\'s details and its '
-      + 'Regular plan (about an hour; funds fetched in the last 7 days are skipped). Runs in the background; the '
-      + 'Mutual Funds page shows its progress. If Groww answers 429 it stops at once and refuses to start again until '
-      + 'the pause ends (answer 429 here); data saved so far is kept.',
+    description:
+      "Copies every mutual fund from Groww into the database: the list, then each fund's details and its " +
+      'Regular plan (about an hour; funds fetched in the last 7 days are skipped). Runs in the background; the ' +
+      'Mutual Funds page shows its progress. If Groww answers 429 it stops at once and refuses to start again until ' +
+      'the pause ends (answer 429 here); data saved so far is kept.',
     method: 'POST',
     url: '/api/mutual-funds/sync',
     schedule: 'List daily 06:30, details Sundays 02:00 Asia/Kolkata (MUTUAL_FUNDS_LIST_CRON, MUTUAL_FUNDS_DETAILS_CRON)',

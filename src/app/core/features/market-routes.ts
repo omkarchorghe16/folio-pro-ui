@@ -40,13 +40,15 @@ function marketGuard(path: string, key: string, market: RouteMarket): CanActivat
   return () => {
     const router = inject(Router);
     const features = inject(FeatureFlagsService);
-    return features.ensureFresh().pipe(map(() => {
-      if (features.allowsMarket(key, market)) {
-        return true;
-      }
-      const other = features.enabledMarkets(key)[0];
-      return router.createUrlTree([other ? `/${path}/${other.toLowerCase()}` : '/dashboard']);
-    }));
+    return features.ensureFresh().pipe(
+      map(() => {
+        if (features.allowsMarket(key, market)) {
+          return true;
+        }
+        const other = features.enabledMarkets(key)[0];
+        return router.createUrlTree([other ? `/${path}/${other.toLowerCase()}` : '/dashboard']);
+      }),
+    );
   };
 }
 
@@ -55,10 +57,12 @@ function openLastMarket(path: string, key: string): CanActivateFn {
     const router = inject(Router);
     const features = inject(FeatureFlagsService);
     const preferences = inject(PreferencesService);
-    return features.ensureFresh().pipe(map(() => {
-      const preferred = lastMarket<RouteMarket>(path, marketOf(preferences.preferences(), 'INDIA'), 'INDIA');
-      const market = features.pickMarket<RouteMarket>(key, preferred, ['US', 'INDIA']);
-      return router.createUrlTree([`/${path}/${market.toLowerCase()}`]);
-    }));
+    return features.ensureFresh().pipe(
+      map(() => {
+        const preferred = lastMarket<RouteMarket>(path, marketOf(preferences.preferences(), 'INDIA'), 'INDIA');
+        const market = features.pickMarket<RouteMarket>(key, preferred, ['US', 'INDIA']);
+        return router.createUrlTree([`/${path}/${market.toLowerCase()}`]);
+      }),
+    );
   };
 }

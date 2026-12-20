@@ -19,7 +19,10 @@ describe('reading the report', () => {
 
     expect(collectReading('Banking', report).map((chunk) => chunk.text)).toEqual([
       'Banking analysis. These are AI-generated estimates and can be wrong.',
-      'Overview.', 'Banks lend money.', 'Positive.', 'Sample Bank. Ticker: SMP.',
+      'Overview.',
+      'Banks lend money.',
+      'Positive.',
+      'Sample Bank. Ticker: SMP.',
     ]);
   });
 
@@ -30,10 +33,12 @@ describe('reading the report', () => {
 
     expect(chunk.text).toBe('Strong growth ahead.');
     expect(chunk.element).toBe(report.querySelector('p'));
-    expect(chunk.spans.map((span) => span.node.data.slice(span.nodeStart, span.nodeStart + span.length)))
-      .toEqual(['Strong', 'growth', 'ahead']);
-    expect(chunk.spans.map((span) => chunk.text.slice(span.start, span.start + span.length)))
-      .toEqual(['Strong', 'growth', 'ahead']);
+    expect(chunk.spans.map((span) => span.node.data.slice(span.nodeStart, span.nodeStart + span.length))).toEqual([
+      'Strong',
+      'growth',
+      'ahead',
+    ]);
+    expect(chunk.spans.map((span) => chunk.text.slice(span.start, span.start + span.length))).toEqual(['Strong', 'growth', 'ahead']);
   });
 
   it('keeps the places when long text is cut into short pieces', () => {

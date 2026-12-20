@@ -8,8 +8,8 @@ export function featureGuard(key: string): CanActivateFn {
   return () => {
     const router = inject(Router);
     const features = inject(FeatureFlagsService);
-    return features.ensureFresh().pipe(
-      map(() => features.isEnabled(key) || router.createUrlTree([features.isEnabled('dashboard') ? '/dashboard' : '/profile'])),
-    );
+    return features
+      .ensureFresh()
+      .pipe(map(() => features.isEnabled(key) || router.createUrlTree([features.isEnabled('dashboard') ? '/dashboard' : '/profile'])));
   };
 }

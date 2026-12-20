@@ -22,9 +22,13 @@ export function weekRange(item: WatchlistItem): WeekRange | null {
   }
   const percent = Math.max(0, Math.min(100, ((price - low) / (high - low)) * 100));
   return {
-    low, high, price, percent,
-    description: `52-week range: low ${low.toFixed(2)}, price ${price.toFixed(2)}, high ${high.toFixed(2)}; `
-      + `${Math.round(percent)}% of the way from the low to the high.`,
+    low,
+    high,
+    price,
+    percent,
+    description:
+      `52-week range: low ${low.toFixed(2)}, price ${price.toFixed(2)}, high ${high.toFixed(2)}; ` +
+      `${Math.round(percent)}% of the way from the low to the high.`,
   };
 }
 

@@ -16,25 +16,35 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
     <app-dialog [heading]="mode() === 'group' ? 'Add a group of coins' : 'Add a coin'" [dismissible]="!saving()" (closed)="closed.emit()">
       <form (submit)="save($event)" novalidate>
         @if (mode() === 'group') {
-          <label>Group name
-            <input type="text" name="name" maxlength="100" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))">
+          <label
+            >Group name
+            <input type="text" name="name" maxlength="100" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))" />
           </label>
-          <label>Short description (optional)
-            <input type="text" name="description" maxlength="500" autocomplete="off" [value]="description()"
-              (input)="description.set(textOf($event))">
+          <label
+            >Short description (optional)
+            <input
+              type="text"
+              name="description"
+              maxlength="500"
+              autocomplete="off"
+              [value]="description()"
+              (input)="description.set(textOf($event))"
+            />
           </label>
         } @else {
-          <label>Ticker, such as BTC
-            <input type="text" name="symbol" maxlength="30" autocomplete="off" [value]="symbol()" (input)="symbol.set(textOf($event))">
+          <label
+            >Ticker, such as BTC
+            <input type="text" name="symbol" maxlength="30" autocomplete="off" [value]="symbol()" (input)="symbol.set(textOf($event))" />
           </label>
-          <label>Coin name (optional)
-            <input type="text" name="name" maxlength="200" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))">
+          <label
+            >Coin name (optional)
+            <input type="text" name="name" maxlength="200" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))" />
           </label>
           <fieldset>
             <legend>Put it in</legend>
             @for (group of groups(); track group.id) {
               <label class="check-row">
-                <input type="checkbox" [checked]="chosen().has(group.id)" (change)="toggle(group.id)"> {{ group.name }}
+                <input type="checkbox" [checked]="chosen().has(group.id)" (change)="toggle(group.id)" /> {{ group.name }}
               </label>
             } @empty {
               <p class="research-note">Add a group first.</p>
@@ -45,7 +55,8 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
         <footer>
           <button type="button" class="research-button" (click)="requestClose()">Cancel</button>
           <button type="submit" class="research-button primary" [disabled]="saving()">
-            {{ saving() ? 'Adding…' : (mode() === 'group' ? 'Add group' : 'Add coin') }}</button>
+            {{ saving() ? 'Adding…' : mode() === 'group' ? 'Add group' : 'Add coin' }}
+          </button>
         </footer>
       </form>
     </app-dialog>
@@ -105,8 +116,7 @@ export class CryptoDialogComponent implements OnInit {
       next: () => this.added.emit(),
       error: (error: unknown) => {
         this.saving.set(false);
-        this.error.set(apiErrorMessage(error, this.mode() === 'group'
-          ? 'The group could not be added.' : 'The coin could not be added.'));
+        this.error.set(apiErrorMessage(error, this.mode() === 'group' ? 'The group could not be added.' : 'The coin could not be added.'));
       },
     });
   }
@@ -137,7 +147,10 @@ export class CryptoDialogComponent implements OnInit {
       return null;
     }
     return this.catalogService.addCoin({
-      symbol, name: this.name().trim() || null, notes: null, categoryIds: [...this.chosen()],
+      symbol,
+      name: this.name().trim() || null,
+      notes: null,
+      categoryIds: [...this.chosen()],
     });
   }
 }

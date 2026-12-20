@@ -42,7 +42,11 @@ export interface NewCryptoCoin {
 export type CryptoSubjectKind = 'COIN' | 'GROUP';
 export type CryptoLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
-export interface CryptoMetric { label: string; value: string; note: string | null }
+export interface CryptoMetric {
+  label: string;
+  value: string;
+  note: string | null;
+}
 
 /** An AI analysis of one coin or group. Every figure is an estimate from the model's training data. */
 export interface CryptoAnalysisContent {

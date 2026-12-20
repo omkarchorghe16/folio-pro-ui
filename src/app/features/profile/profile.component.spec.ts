@@ -8,10 +8,26 @@ import { RegistrationService } from '../../core/auth/registration.service';
 import { ProfileComponent } from './profile.component';
 
 const ACCOUNT: Account = {
-  id: 7, firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com', dateOfBirth: '1990-05-17', age: 36,
-  countryCode: 'US', countryName: 'United States', currencyCode: 'USD', stateCode: 'CA', stateName: 'California',
-  city: 'San Jose', address: null, profession: { id: 1, name: 'Teacher' }, annualIncome: 120000, riskTolerance: 60,
-  riskCapacity: null, retirementTargetAmount: 2000000, retirementTargetYear: 2055, currentYearTarget: null,
+  id: 7,
+  firstName: 'Asha',
+  lastName: 'Rao',
+  email: 'asha@example.com',
+  dateOfBirth: '1990-05-17',
+  age: 36,
+  countryCode: 'US',
+  countryName: 'United States',
+  currencyCode: 'USD',
+  stateCode: 'CA',
+  stateName: 'California',
+  city: 'San Jose',
+  address: null,
+  profession: { id: 1, name: 'Teacher' },
+  annualIncome: 120000,
+  riskTolerance: 60,
+  riskCapacity: null,
+  retirementTargetAmount: 2000000,
+  retirementTargetYear: 2055,
+  currentYearTarget: null,
   investmentFocus: [{ industryId: 11, industryName: 'Software', sectorName: 'Technology' }],
   createdAt: '2026-12-18T00:00:00Z',
 };
@@ -22,7 +38,16 @@ const OPTIONS: RegistrationOptions = {
     { code: 'US', name: 'United States', currencyCode: 'USD', states: [{ code: 'CA', name: 'California' }] },
     { code: 'GB', name: 'United Kingdom', currencyCode: 'GBP', states: [] },
   ],
-  sectors: [{ id: 1, name: 'Technology', industries: [{ id: 11, name: 'Software' }, { id: 12, name: 'Chips' }] }],
+  sectors: [
+    {
+      id: 1,
+      name: 'Technology',
+      industries: [
+        { id: 11, name: 'Software' },
+        { id: 12, name: 'Chips' },
+      ],
+    },
+  ],
 };
 
 describe('ProfileComponent', () => {
@@ -106,8 +131,14 @@ describe('ProfileComponent', () => {
     component.setRisk('capacity', { target: { value: '30' } } as unknown as Event);
     component.save();
     expect(updateProfile.mock.calls[0][0]).toMatchObject({
-      firstName: 'Meera', address: null, professionId: null, stateCode: 'CA', riskTolerance: null, riskCapacity: 30,
-      industryIds: [11, 12], annualIncome: 120000,
+      firstName: 'Meera',
+      address: null,
+      professionId: null,
+      stateCode: 'CA',
+      riskTolerance: null,
+      riskCapacity: 30,
+      industryIds: [11, 12],
+      annualIncome: 120000,
     });
     expect(component.account()?.firstName).toBe('Meera');
     expect(component.isEditing()).toBe(false);
@@ -115,7 +146,10 @@ describe('ProfileComponent', () => {
   });
 
   it('marks the fields the service refused and keeps the form open', () => {
-    setUp(of(ACCOUNT), throwError(() => new HttpErrorResponse({ status: 400, error: { details: { city: 'Too long' } } })));
+    setUp(
+      of(ACCOUNT),
+      throwError(() => new HttpErrorResponse({ status: 400, error: { details: { city: 'Too long' } } })),
+    );
     component.startEdit();
     component.save();
     expect(component.errorOf('city')).toBe('Too long');

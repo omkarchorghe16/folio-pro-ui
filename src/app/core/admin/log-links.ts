@@ -11,7 +11,10 @@ export const LOGS_DASHBOARD_URL = `${environment.logsBaseUrl}/d/folio-logs`;
 export const LOG_APPS = [
   { app: 'folio-pro-ui', description: 'This Angular app served by nginx: page loads and proxied API calls.' },
   { app: 'folio-pro-api', description: 'folio-portfolio-api (8081): watchlists, portfolios, favorites, ETF and crypto catalogs.' },
-  { app: 'folio-market-feed-svc', description: 'folio-market-feed-svc (8082): market data, AI analyses, mutual fund sync, provider limits.' },
+  {
+    app: 'folio-market-feed-svc',
+    description: 'folio-market-feed-svc (8082): market data, AI analyses, mutual fund sync, provider limits.',
+  },
 ] as const;
 
 export type LogApp = (typeof LOG_APPS)[number]['app'];

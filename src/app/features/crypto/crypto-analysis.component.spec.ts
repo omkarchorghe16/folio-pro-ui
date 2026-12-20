@@ -5,17 +5,37 @@ import { CryptoAnalysisService } from '../../core/crypto/crypto-analysis.service
 import { CryptoAnalysisComponent } from './crypto-analysis.component';
 
 const content: CryptoAnalysisContent = {
-  summary: 'Solana is a fast layer 1 network.', whatItIs: 'A blockchain.', useCases: ['Payments'],
-  stats: [{ label: 'Rank', value: '5', note: 'as of 2025' }], technology: [], tokenomics: null, coins: [],
+  summary: 'Solana is a fast layer 1 network.',
+  whatItIs: 'A blockchain.',
+  useCases: ['Payments'],
+  stats: [{ label: 'Rank', value: '5', note: 'as of 2025' }],
+  technology: [],
+  tokenomics: null,
+  coins: [],
   performance: { asOf: '2025', returns: [{ period: '1y', percent: null }], risk: [], notes: null },
-  drivers: [], risks: [{ title: 'Outages', level: 'HIGH', detail: null }], competitors: [], developments: [],
-  regulation: null, security: null, verdict: null, notes: 'Estimates only.',
+  drivers: [],
+  risks: [{ title: 'Outages', level: 'HIGH', detail: null }],
+  competitors: [],
+  developments: [],
+  regulation: null,
+  security: null,
+  verdict: null,
+  notes: 'Estimates only.',
 };
 
 function state(extra: Partial<CryptoAnalyses> = {}): CryptoAnalyses {
   return {
-    kind: 'COIN', name: 'Solana', symbol: 'SOL', analyses: [], pending: [], failures: [],
-    providers: [{ provider: 'GEMINI', configured: true }, { provider: 'GROQ', configured: true }], ...extra,
+    kind: 'COIN',
+    name: 'Solana',
+    symbol: 'SOL',
+    analyses: [],
+    pending: [],
+    failures: [],
+    providers: [
+      { provider: 'GEMINI', configured: true },
+      { provider: 'GROQ', configured: true },
+    ],
+    ...extra,
   };
 }
 

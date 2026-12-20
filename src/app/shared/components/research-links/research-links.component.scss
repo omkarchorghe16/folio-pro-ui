@@ -1,5 +1,24 @@
-:host { display: contents; }
+:host {
+  display: contents;
+}
 /* A research link is the site's own icon; its name is the tooltip. */
-.site-icon-link { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-raised); }
-.site-icon-link:hover, .site-icon-link:focus-visible { border-color: var(--color-primary); background: var(--color-primary-a12); }
-.site-icon-link img { width: 18px; height: 18px; border-radius: var(--radius-sm); object-fit: contain; }
+.site-icon-link {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+}
+.site-icon-link:hover,
+.site-icon-link:focus-visible {
+  border-color: var(--color-primary);
+  background: var(--color-primary-a12);
+}
+.site-icon-link img {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}

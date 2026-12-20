@@ -2,7 +2,12 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, expand, switchMap, timer } from 'rxjs';
 import {
-  AiProviderChoice, NewResearchSector, ResearchIndustry, ResearchMarket, ResearchSector, SectorAnalyses,
+  AiProviderChoice,
+  NewResearchSector,
+  ResearchIndustry,
+  ResearchMarket,
+  ResearchSector,
+  SectorAnalyses,
 } from './sector-research.models';
 
 export const ANALYSIS_POLL_MILLISECONDS = 1_500;
@@ -39,13 +44,15 @@ export class SectorResearchService {
 
   /** Saved analyses of the sector, or of one of its industries; never calls an AI provider. */
   getAnalyses(sectorId: number, market: ResearchMarket, industryId: number | null = null): Observable<SectorAnalyses> {
-    return this.http.get<SectorAnalyses>(analysesUrl(sectorId, industryId),
-      { params: new HttpParams().set('market', market) });
+    return this.http.get<SectorAnalyses>(analysesUrl(sectorId, industryId), { params: new HttpParams().set('market', market) });
   }
 
   /** Uses the provider's quota. The answer arrives while the analysis is still being written. */
   requestAnalysis(
-    sectorId: number, market: ResearchMarket, choice: AiProviderChoice, industryId: number | null = null,
+    sectorId: number,
+    market: ResearchMarket,
+    choice: AiProviderChoice,
+    industryId: number | null = null,
   ): Observable<SectorAnalyses> {
     const params = new HttpParams().set('market', market).set('provider', choice);
     return this.http.post<SectorAnalyses>(analysesUrl(sectorId, industryId), null, { params });
@@ -53,10 +60,10 @@ export class SectorResearchService {
 
   /** Emits the given state, then the newer ones until no provider is writing. */
   watchPending(state: SectorAnalyses): Observable<SectorAnalyses> {
-    const check$ = timer(ANALYSIS_POLL_MILLISECONDS)
-      .pipe(switchMap(() => this.getAnalyses(state.sectorId, state.market, state.industryId ?? null)));
-    return check$.pipe(expand((next, index) =>
-      next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY));
+    const check$ = timer(ANALYSIS_POLL_MILLISECONDS).pipe(
+      switchMap(() => this.getAnalyses(state.sectorId, state.market, state.industryId ?? null)),
+    );
+    return check$.pipe(expand((next, index) => (next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY)));
   }
 }
 

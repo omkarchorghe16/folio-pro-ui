@@ -12,13 +12,20 @@ import { StockAnalysisService } from '../../core/watchlists/stock-analysis.servi
 import { FAVORITE_SYMBOLS_STORAGE_KEY } from './stored-favorites';
 import { WatchlistsComponent } from './watchlists.component';
 
-const watchlists: ApiWatchlist[] = [{
-  id: 1, name: 'TOP', market: 'US', currency: 'USD', userId: 1, isFavorite: false,
-  items: [
-    { id: 1, symbol: 'AAPL', name: 'Apple', isFavorite: false },
-    { id: 2, symbol: 'MSFT', name: 'Microsoft', isFavorite: true },
-  ],
-}];
+const watchlists: ApiWatchlist[] = [
+  {
+    id: 1,
+    name: 'TOP',
+    market: 'US',
+    currency: 'USD',
+    userId: 1,
+    isFavorite: false,
+    items: [
+      { id: 1, symbol: 'AAPL', name: 'Apple', isFavorite: false },
+      { id: 2, symbol: 'MSFT', name: 'Microsoft', isFavorite: true },
+    ],
+  },
+];
 
 describe('WatchlistsComponent', () => {
   // The user ID of every call is the signed-in account.
@@ -35,15 +42,15 @@ describe('WatchlistsComponent', () => {
   beforeEach(() => {
     localStorage.clear();
     setStockFavorite.mockReset().mockReturnValue(of(undefined));
-    watchMarketData.mockReset().mockReturnValue(of({
-      rows: [{ symbol: 'AAPL', price: { value: 310.5, source: 'Finnhub' } }],
-      refreshing: [],
-    }));
+    watchMarketData.mockReset().mockReturnValue(
+      of({
+        rows: [{ symbol: 'AAPL', price: { value: 310.5, source: 'Finnhub' } }],
+        refreshing: [],
+      }),
+    );
   });
 
-  function render(
-    lists: ApiWatchlist[] = watchlists, extra: Record<string, unknown> = {}, columnKeys: string[] = [],
-  ): HTMLElement {
+  function render(lists: ApiWatchlist[] = watchlists, extra: Record<string, unknown> = {}, columnKeys: string[] = []): HTMLElement {
     TestBed.configureTestingModule({
       imports: [WatchlistsComponent],
       providers: [
@@ -55,10 +62,19 @@ describe('WatchlistsComponent', () => {
         { provide: IndiaMarketService, useValue: { watchMarketData: vi.fn() } },
         { provide: WatchlistsService, useValue: { getWatchlists: () => of(lists), setStockFavorite, ...extra } },
         { provide: StockAnalysisService, useValue: { getAnalyses: getStockAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } },
-        { provide: EtfAnalysisService, useValue: { getAnalyses: getEtfAnalyses, requestAnalysis: requestEtfAnalysis, watchPending: vi.fn() } },
-        { provide: WatchlistColumnPreferencesService, useValue: { getPreferences: () => of({
-          columns: columnKeys.map((columnKey, index) => ({ columnKey, displayOrder: index + 1 })),
-        }) } },
+        {
+          provide: EtfAnalysisService,
+          useValue: { getAnalyses: getEtfAnalyses, requestAnalysis: requestEtfAnalysis, watchPending: vi.fn() },
+        },
+        {
+          provide: WatchlistColumnPreferencesService,
+          useValue: {
+            getPreferences: () =>
+              of({
+                columns: columnKeys.map((columnKey, index) => ({ columnKey, displayOrder: index + 1 })),
+              }),
+          },
+        },
       ],
     });
     const fixture = TestBed.createComponent(WatchlistsComponent);
@@ -87,7 +103,9 @@ describe('WatchlistsComponent', () => {
     TestBed.configureTestingModule({
       imports: [WatchlistsComponent],
       providers: [
-        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { data: { market: 'US' } }, data: of({ market: 'US' }) } },
         { provide: UsMarketService, useValue: { watchMarketData } },
         { provide: IndiaMarketService, useValue: { watchMarketData: vi.fn() } },
@@ -98,7 +116,9 @@ describe('WatchlistsComponent', () => {
     const component = TestBed.createComponent(WatchlistsComponent).componentInstance;
     component.selectedMarket = 'India';
     component.tapetideStatus = {
-      available: false, pausedUntil: '2026-12-07T18:47:00Z', reason: 'Your free Tapetide access is now over.',
+      available: false,
+      pausedUntil: '2026-12-07T18:47:00Z',
+      reason: 'Your free Tapetide access is now over.',
     };
 
     expect(component.tapetidePauseNotice).toContain('will refresh after 08 Dec 2026');
@@ -152,7 +172,13 @@ describe('WatchlistsComponent', () => {
 
   describe('watchlist dropdown order', () => {
     const lists: ApiWatchlist[] = ['One', 'Two', 'Three'].map((name, index) => ({
-      id: index + 1, name, market: 'US', currency: 'USD', userId: 1, isFavorite: false, items: [],
+      id: index + 1,
+      name,
+      market: 'US',
+      currency: 'USD',
+      userId: 1,
+      isFavorite: false,
+      items: [],
     }));
     const saveWatchlistOrder = vi.fn();
     const setFavorite = vi.fn();
@@ -168,15 +194,15 @@ describe('WatchlistsComponent', () => {
     }
 
     const press = (root: HTMLElement, id: number, key: string): void => {
-      root.querySelector<HTMLElement>(`[data-move-id="${id}"]`)!
+      root
+        .querySelector<HTMLElement>(`[data-move-id="${id}"]`)!
         .dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
       page.detectChanges();
     };
 
     beforeEach(() => {
       saveWatchlistOrder.mockReset().mockReturnValue(of(undefined));
-      setFavorite.mockReset().mockImplementation((id: number, isFavorite: boolean) =>
-        of({ ...lists[id - 1], isFavorite }));
+      setFavorite.mockReset().mockImplementation((id: number, isFavorite: boolean) => of({ ...lists[id - 1], isFavorite }));
     });
 
     it('moves a watchlist with the keyboard and saves the order', () => {
@@ -218,14 +244,20 @@ describe('WatchlistsComponent', () => {
     const lists: ApiWatchlist[] = [{ ...watchlists[0], items: rows }];
 
     beforeEach(() => {
-      watchMarketData.mockReturnValue(of({
-        rows: [
-          { symbol: 'AAPL', price: { value: 150, source: 'Finnhub' },
-            week52Low: { value: 100, source: 'Finnhub' }, week52High: { value: 200, source: 'Finnhub' } },
-          { symbol: 'SPY', price: { value: 500, source: 'Finnhub' }, etf: { value: true, source: 'FMP' } },
-        ],
-        refreshing: [],
-      }));
+      watchMarketData.mockReturnValue(
+        of({
+          rows: [
+            {
+              symbol: 'AAPL',
+              price: { value: 150, source: 'Finnhub' },
+              week52Low: { value: 100, source: 'Finnhub' },
+              week52High: { value: 200, source: 'Finnhub' },
+            },
+            { symbol: 'SPY', price: { value: 500, source: 'Finnhub' }, etf: { value: true, source: 'FMP' } },
+          ],
+          refreshing: [],
+        }),
+      );
     });
 
     it('shows each research link as the site icon, with its name only as the tooltip', () => {
@@ -241,13 +273,14 @@ describe('WatchlistsComponent', () => {
 
     it('links Google Finance with the listing exchange from the US symbol directory', () => {
       const root = render(lists, {}, ['symbol', 'description']);
-      TestBed.inject(HttpTestingController).expectOne('/api/us/nasdaq/symbols').flush([
-        { symbol: 'AAPL', name: 'Apple', type: 'EQUITY', exchange: 'NYSE' },
-        { symbol: 'SPY', name: 'S&P 500', type: 'ETF', exchange: 'NYSE Arca' },
-      ]);
+      TestBed.inject(HttpTestingController)
+        .expectOne('/api/us/nasdaq/symbols')
+        .flush([
+          { symbol: 'AAPL', name: 'Apple', type: 'EQUITY', exchange: 'NYSE' },
+          { symbol: 'SPY', name: 'S&P 500', type: 'ETF', exchange: 'NYSE Arca' },
+        ]);
       page.detectChanges();
-      const links = [...root.querySelectorAll<HTMLAnchorElement>('a[title="Google Finance"]')]
-        .map((link) => link.getAttribute('href'));
+      const links = [...root.querySelectorAll<HTMLAnchorElement>('a[title="Google Finance"]')].map((link) => link.getAttribute('href'));
 
       expect(links).toContain('https://www.google.com/finance/beta/quote/AAPL:NYSE');
       expect(links).toContain('https://www.google.com/finance/beta/quote/SPY:NYSEARCA');
@@ -257,8 +290,7 @@ describe('WatchlistsComponent', () => {
 
     it('leaves out the View button for an ETF and keeps it for a stock', () => {
       const page = render(lists, {}, ['symbol', 'description']);
-      const rowOf = (symbol: string) => [...page.querySelectorAll('tbody tr')]
-        .find((row) => row.textContent!.includes(symbol))!;
+      const rowOf = (symbol: string) => [...page.querySelectorAll('tbody tr')].find((row) => row.textContent!.includes(symbol))!;
 
       const view = rowOf('AAPL').querySelector('.description-view-button')!;
       expect(view.textContent!.trim()).toBe('');
@@ -270,12 +302,18 @@ describe('WatchlistsComponent', () => {
     });
 
     it('opens the AI analysis popup for a stock with its ticker, name and market', () => {
-      getStockAnalyses.mockReset().mockReturnValue(of({
-        market: 'US', symbol: 'AAPL', analyses: [], pending: [], failures: [], providers: [],
-      }));
+      getStockAnalyses.mockReset().mockReturnValue(
+        of({
+          market: 'US',
+          symbol: 'AAPL',
+          analyses: [],
+          pending: [],
+          failures: [],
+          providers: [],
+        }),
+      );
       const root = render(lists, {}, ['symbol', 'description']);
-      const rowOf = (symbol: string) => [...root.querySelectorAll('tbody tr')]
-        .find((row) => row.textContent!.includes(symbol))!;
+      const rowOf = (symbol: string) => [...root.querySelectorAll('tbody tr')].find((row) => row.textContent!.includes(symbol))!;
       const ai = rowOf('AAPL').querySelector<HTMLButtonElement>('.ai-analysis-button')!;
 
       expect(ai.getAttribute('aria-label')).toBe('AI analysis of Apple');
@@ -294,14 +332,26 @@ describe('WatchlistsComponent', () => {
     });
 
     it('opens the ETF analysis for an ETF and waits for the Analyse button when none is saved', () => {
-      getEtfAnalyses.mockReset().mockReturnValue(of({
-        market: 'US', symbol: 'SPY', analyses: [], pending: [], failures: [],
-        providers: [{ provider: 'GEMINI', configured: true }],
-      }));
-      requestEtfAnalysis.mockReset().mockReturnValue(of({
-        market: 'US', symbol: 'SPY', analyses: [], pending: [], failures: [{ provider: 'GEMINI', message: 'Busy' }],
-        providers: [{ provider: 'GEMINI', configured: true }],
-      }));
+      getEtfAnalyses.mockReset().mockReturnValue(
+        of({
+          market: 'US',
+          symbol: 'SPY',
+          analyses: [],
+          pending: [],
+          failures: [],
+          providers: [{ provider: 'GEMINI', configured: true }],
+        }),
+      );
+      requestEtfAnalysis.mockReset().mockReturnValue(
+        of({
+          market: 'US',
+          symbol: 'SPY',
+          analyses: [],
+          pending: [],
+          failures: [{ provider: 'GEMINI', message: 'Busy' }],
+          providers: [{ provider: 'GEMINI', configured: true }],
+        }),
+      );
       const root = render(lists, {}, ['symbol', 'description']);
       const spy = [...root.querySelectorAll('tbody tr')].find((row) => row.textContent!.includes('SPY'))!;
 
@@ -319,13 +369,15 @@ describe('WatchlistsComponent', () => {
     });
 
     it('lists the ETFs after the stocks, whatever column sorts the table', () => {
-      watchMarketData.mockReturnValue(of({
-        rows: [
-          { symbol: 'AAPL', price: { value: 150, source: 'Finnhub' } },
-          { symbol: 'SPY', price: { value: 500, source: 'Finnhub' }, etf: { value: true, source: 'FMP' } },
-        ],
-        refreshing: [],
-      }));
+      watchMarketData.mockReturnValue(
+        of({
+          rows: [
+            { symbol: 'AAPL', price: { value: 150, source: 'Finnhub' } },
+            { symbol: 'SPY', price: { value: 500, source: 'Finnhub' }, etf: { value: true, source: 'FMP' } },
+          ],
+          refreshing: [],
+        }),
+      );
       const etfFirst = [{ ...watchlists[0], items: [rows[1], rows[0]] }];
       const root = render(etfFirst, {}, ['symbol', 'price']);
       const symbols = () => [...root.querySelectorAll('tbody tr')].map((row) => row.textContent!.match(/AAPL|SPY/)![0]);

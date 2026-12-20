@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal, } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { ResearchMarket, ResearchSector } from '../../core/sectors/sector-research.models';
 import { SectorResearchService, researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { DialogComponent } from '../../shared/ui/dialog.component';
@@ -11,19 +11,30 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
   imports: [DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-dialog [heading]="sector() ? 'Add an industry to ' + sector()!.name : 'Add a ' + (market() === 'INDIA' ? 'India' : 'US') + ' sector'" [dismissible]="!saving()" (closed)="closed.emit()">
-      <p>Check the spelling: {{ sector() ? 'an industry' : 'a sector' }} cannot be renamed. The name is checked first: anything that is not a real {{ sector() ? 'industry' : 'sector or industry' }} is refused.</p>
+    <app-dialog
+      [heading]="sector() ? 'Add an industry to ' + sector()!.name : 'Add a ' + (market() === 'INDIA' ? 'India' : 'US') + ' sector'"
+      [dismissible]="!saving()"
+      (closed)="closed.emit()"
+    >
+      <p>
+        Check the spelling: {{ sector() ? 'an industry' : 'a sector' }} cannot be renamed. The name is checked first: anything that is not a
+        real {{ sector() ? 'industry' : 'sector or industry' }} is refused.
+      </p>
       <form (submit)="save($event)" novalidate>
-        <label>{{ sector() ? 'Industry' : 'Sector' }} name
-          <input type="text" maxlength="80" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))">
+        <label
+          >{{ sector() ? 'Industry' : 'Sector' }} name
+          <input type="text" maxlength="80" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))" />
         </label>
-        <label>Short description (optional)
-          <input type="text" maxlength="300" autocomplete="off" [value]="description()" (input)="description.set(textOf($event))">
+        <label
+          >Short description (optional)
+          <input type="text" maxlength="300" autocomplete="off" [value]="description()" (input)="description.set(textOf($event))" />
         </label>
         <app-error-banner [message]="error()" />
         <footer>
           <button type="button" class="research-button" (click)="requestClose()">Cancel</button>
-          <button type="submit" class="research-button primary" [disabled]="saving()">{{ saving() ? 'Checking the name…' : sector() ? 'Add industry' : 'Add sector' }}</button>
+          <button type="submit" class="research-button primary" [disabled]="saving()">
+            {{ saving() ? 'Checking the name…' : sector() ? 'Add industry' : 'Add sector' }}
+          </button>
         </footer>
       </form>
     </app-dialog>

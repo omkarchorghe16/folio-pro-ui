@@ -12,20 +12,29 @@ import { toDonutSlices } from './sector-charts';
   template: `
     <svg viewBox="0 0 42 42" aria-hidden="true">
       @for (slice of slices(); track $index) {
-        <circle cx="21" cy="21" r="15.915" fill="none" [attr.stroke]="slice.color"
-          [attr.stroke-dasharray]="slice.dash" [attr.stroke-dashoffset]="slice.offset">
-          <title>{{ slice.name }}: {{ slice.sharePercent | number:'1.0-1' }}%</title>
+        <circle
+          cx="21"
+          cy="21"
+          r="15.915"
+          fill="none"
+          [attr.stroke]="slice.color"
+          [attr.stroke-dasharray]="slice.dash"
+          [attr.stroke-dashoffset]="slice.offset"
+        >
+          <title>{{ slice.name }}: {{ slice.sharePercent | number: '1.0-1' }}%</title>
         </circle>
       }
       @if (largest(); as top) {
-        <text x="21" y="21.5" text-anchor="middle">{{ top.sharePercent | number:'1.0-0' }}%</text>
+        <text x="21" y="21.5" text-anchor="middle">{{ top.sharePercent | number: '1.0-0' }}%</text>
         <text class="caption" x="21" y="27" text-anchor="middle">largest</text>
       }
     </svg>
     <ul>
       @for (slice of slices(); track $index) {
-        <li><span class="swatch" [style.background]="slice.color"></span>{{ slice.name }}
-          <strong>{{ slice.sharePercent | number:'1.0-1' }}%</strong></li>
+        <li>
+          <span class="swatch" [style.background]="slice.color"></span>{{ slice.name }}
+          <strong>{{ slice.sharePercent | number: '1.0-1' }}%</strong>
+        </li>
       }
     </ul>
   `,

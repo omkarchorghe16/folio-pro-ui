@@ -60,7 +60,7 @@ describe('ProfileService', () => {
 });
 
 describe('AdminAccountsService activity calls', () => {
-  it('reads everyone\'s activity, or one account\'s, and ends a sign-in', () => {
+  it("reads everyone's activity, or one account's, and ends a sign-in", () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const service = TestBed.inject(AdminAccountsService);
     const http = TestBed.inject(HttpTestingController);

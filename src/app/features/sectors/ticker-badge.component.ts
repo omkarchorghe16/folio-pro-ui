@@ -3,9 +3,7 @@ import { StockLinkComponent } from '../../shared/components/stock-link/stock-lin
 import { TickerCheck } from '../../core/sectors/sector-research.models';
 
 /** The check of this company and ticker, if one was made. */
-export function findTickerCheck(
-  checks: readonly TickerCheck[], name: string, symbol: string,
-): TickerCheck | undefined {
+export function findTickerCheck(checks: readonly TickerCheck[], name: string, symbol: string): TickerCheck | undefined {
   return checks.find((check) => check.name === name && check.symbol === symbol);
 }
 
@@ -31,14 +29,18 @@ const MARKS = { MATCH: '✓', OTHER_COMPANY: '⚠', NOT_LISTED: '?' } as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (symbol(); as ticker) {
-      <span class="ticker"><app-stock-link [market]="market()" [symbol]="ticker">{{ ticker }}</app-stock-link></span>
+      <span class="ticker"
+        ><app-stock-link [market]="market()" [symbol]="ticker">{{ ticker }}</app-stock-link></span
+      >
       @if (check(); as result) {
         <span class="ticker-check" [attr.data-status]="result.status" [title]="verdict()">
           <span aria-hidden="true">{{ marks[result.status] }}</span>
           <span [class.visually-hidden]="result.status === 'MATCH'">{{ verdict() }}</span>
         </span>
       }
-    } @else { — }
+    } @else {
+      —
+    }
   `,
 })
 export class TickerBadgeComponent {

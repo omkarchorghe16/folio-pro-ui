@@ -66,7 +66,16 @@ describe('Admin sub pages', () => {
   it('the Admin page links to the sub pages instead of holding them', () => {
     const page = render(AdminComponent);
     const hrefs = [...page.querySelectorAll('a.page-link')].map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/admin/admins', '/admin/activity', '/admin/logs', '/admin/metrics', '/admin/access', '/admin/site', '/admin/architecture', '/admin/design']);
+    expect(hrefs).toEqual([
+      '/admin/admins',
+      '/admin/activity',
+      '/admin/logs',
+      '/admin/metrics',
+      '/admin/access',
+      '/admin/site',
+      '/admin/architecture',
+      '/admin/design',
+    ]);
     expect(page.querySelector('section[aria-labelledby="group-logs"]')).toBeNull();
     expect(page.querySelector('app-admin-access')).toBeNull();
     expect(page.querySelector('form.add-admin')).toBeNull();
@@ -77,10 +86,16 @@ describe('Admin sub pages', () => {
     const page = render(AdminComponent);
     expect(page.querySelector('a[href="/admin/architecture"]')).not.toBeNull();
     expect(page.querySelector('.unused-endpoints')).toBeNull();
-    const swagger = [...page.querySelectorAll<HTMLAnchorElement>('a.swagger-button')].map((link) => [link.textContent!.trim(), link.getAttribute('href')]);
+    const swagger = [...page.querySelectorAll<HTMLAnchorElement>('a.swagger-button')].map((link) => [
+      link.textContent!.trim(),
+      link.getAttribute('href'),
+    ]);
     expect(swagger.filter(([name]) => name === 'Dev Swagger').length).toBe(3);
     expect(swagger.filter(([name]) => name === 'Local Swagger').map(([, href]) => href)).toEqual([
-      'http://localhost:8081/swagger-ui.html', 'http://localhost:8082/swagger-ui.html', 'http://localhost:8083/swagger-ui.html']);
+      'http://localhost:8081/swagger-ui.html',
+      'http://localhost:8082/swagger-ui.html',
+      'http://localhost:8083/swagger-ui.html',
+    ]);
     expect(swagger.find(([name]) => name === 'Dev Swagger')![1]).toBe('http://localhost:8090/swagger-ui.html');
   });
 
@@ -120,7 +135,12 @@ describe('Admin sub pages', () => {
     expect(links.every((href) => href!.includes('/d/folio-slo') && href!.includes('viewPanel=panel-'))).toBe(true);
     expect(page.textContent).toContain('Not measured yet');
     expect(page.textContent).toContain('99.5%');
-    expect([...page.querySelectorAll<HTMLAnchorElement>('.range-link')].map((link) => link.target)).toEqual(['_blank', '_blank', '_blank', '_blank']);
+    expect([...page.querySelectorAll<HTMLAnchorElement>('.range-link')].map((link) => link.target)).toEqual([
+      '_blank',
+      '_blank',
+      '_blank',
+      '_blank',
+    ]);
   });
 
   it('the Design page lists every token and shows the shared components', () => {
@@ -133,7 +153,7 @@ describe('Admin sub pages', () => {
     expect(names.every((name) => name.startsWith('--color-'))).toBe(true);
     expect(page.querySelectorAll('app-badge').length).toBe(5);
     expect(page.querySelector('app-error-banner p[role="alert"]')).not.toBeNull();
-    expect(page.querySelector('app-data-table caption')!.textContent).toBe('Example table');
+    expect(page.querySelector('app-data-table caption')!.textContent!.trim()).toBe('Example table');
     expect(page.querySelector('app-empty-state')).not.toBeNull();
     expect(page.querySelector('app-dialog')).toBeNull();
   });

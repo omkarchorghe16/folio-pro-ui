@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, output, signal, } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { AdminAccountsService } from '../../core/auth/admin-accounts.service';
 import { AdminAccount } from '../../core/auth/auth.models';
@@ -20,40 +20,102 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
     <app-dialog [heading]="'Add an admin'" [dismissible]="!saving()" (closed)="closed.emit()">
       <p>We email them their username and a link, valid 24 hours, to choose their own password. No password is sent or shown.</p>
       <form (submit)="save($event)" novalidate>
-        <label>Username (used to sign in)
-          <input type="text" name="username" maxlength="40" autocomplete="off" autocapitalize="none" [value]="values().username"
-            [attr.aria-invalid]="problem('username') ? 'true' : null" (input)="set('username', $event)">
+        <label
+          >Username (used to sign in)
+          <input
+            type="text"
+            name="username"
+            maxlength="40"
+            autocomplete="off"
+            autocapitalize="none"
+            [value]="values().username"
+            [attr.aria-invalid]="problem('username') ? 'true' : null"
+            (input)="set('username', $event)"
+          />
           <span class="field-error" role="alert">{{ problem('username') }}</span>
         </label>
-        <label>First name
-          <input type="text" name="firstName" maxlength="60" autocomplete="off" [value]="values().firstName"
-            [attr.aria-invalid]="problem('firstName') ? 'true' : null" (input)="set('firstName', $event)">
+        <label
+          >First name
+          <input
+            type="text"
+            name="firstName"
+            maxlength="60"
+            autocomplete="off"
+            [value]="values().firstName"
+            [attr.aria-invalid]="problem('firstName') ? 'true' : null"
+            (input)="set('firstName', $event)"
+          />
           <span class="field-error" role="alert">{{ problem('firstName') }}</span>
         </label>
-        <label>Last name
-          <input type="text" name="lastName" maxlength="60" autocomplete="off" [value]="values().lastName"
-            [attr.aria-invalid]="problem('lastName') ? 'true' : null" (input)="set('lastName', $event)">
+        <label
+          >Last name
+          <input
+            type="text"
+            name="lastName"
+            maxlength="60"
+            autocomplete="off"
+            [value]="values().lastName"
+            [attr.aria-invalid]="problem('lastName') ? 'true' : null"
+            (input)="set('lastName', $event)"
+          />
           <span class="field-error" role="alert">{{ problem('lastName') }}</span>
         </label>
-        <label>Email (where the link goes)
-          <input type="email" name="email" maxlength="254" autocomplete="off" autocapitalize="none" [value]="values().email"
-            [attr.aria-invalid]="problem('email') ? 'true' : null" (input)="set('email', $event)">
+        <label
+          >Email (where the link goes)
+          <input
+            type="email"
+            name="email"
+            maxlength="254"
+            autocomplete="off"
+            autocapitalize="none"
+            [value]="values().email"
+            [attr.aria-invalid]="problem('email') ? 'true' : null"
+            (input)="set('email', $event)"
+          />
           <span class="field-error" role="alert">{{ problem('email') }}</span>
         </label>
         <app-error-banner [message]="error()" />
         <footer>
           <button type="button" class="research-button" (click)="requestClose()">Cancel</button>
-          <button type="submit" class="research-button primary" [disabled]="saving()">{{ saving() ? 'Adding…' : 'Add admin and send the email' }}</button>
+          <button type="submit" class="research-button primary" [disabled]="saving()">
+            {{ saving() ? 'Adding…' : 'Add admin and send the email' }}
+          </button>
         </footer>
       </form>
     </app-dialog>
   `,
   styles: `
-    label { display: block; margin: 0 0 10px; font-size: 12px; color: var(--c-94a1b7); }
-    input { display: block; width: 100%; height: 34px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-sunken); color: var(--color-text-strong); }
-    input[aria-invalid="true"] { border-color: var(--color-danger-text); }
-    input:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-    .field-error { display: block; min-height: 14px; margin-top: 2px; color: var(--color-danger-text); font-size: 12px; }
+    label {
+      display: block;
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: var(--c-94a1b7);
+    }
+    input {
+      display: block;
+      width: 100%;
+      height: 34px;
+      margin-top: 4px;
+      padding: 0 10px;
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-sunken);
+      color: var(--color-text-strong);
+    }
+    input[aria-invalid='true'] {
+      border-color: var(--color-danger-text);
+    }
+    input:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+    .field-error {
+      display: block;
+      min-height: 14px;
+      margin-top: 2px;
+      color: var(--color-danger-text);
+      font-size: 12px;
+    }
   `,
 })
 export class AddAdminDialogComponent {
@@ -108,8 +170,11 @@ export class AddAdminDialogComponent {
         this.saving.set(false);
         const fields = fieldErrors(failure);
         this.problems.set(fields as Partial<Record<Field, string>>);
-        this.error.set(Object.keys(fields).length ? 'The admin was not added. See the marked boxes.'
-          : accountsErrorMessage(failure, 'The admin could not be added.'));
+        this.error.set(
+          Object.keys(fields).length
+            ? 'The admin was not added. See the marked boxes.'
+            : accountsErrorMessage(failure, 'The admin could not be added.'),
+        );
       },
     });
   }

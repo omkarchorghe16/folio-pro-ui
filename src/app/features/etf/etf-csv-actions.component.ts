@@ -15,13 +15,56 @@ const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024;
   styles: ':host { display: contents; }',
   template: `
     @if (isAdmin()) {
-    <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="csvInput.click()"
-      title="Import CSV" aria-label="Import CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></button>
-    <input #csvInput type="file" hidden accept=".csv,text/csv" aria-label="Choose ETF CSV to import"
-      (change)="importCsv($event)">
+      <button
+        type="button"
+        class="research-button icon-only"
+        [disabled]="isBusy()"
+        (click)="csvInput.click()"
+        title="Import CSV"
+        aria-label="Import CSV"
+      >
+        <svg
+          class="button-icon"
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <path d="M7 10l5 5 5-5M12 15V3" />
+        </svg>
+      </button>
+      <input #csvInput type="file" hidden accept=".csv,text/csv" aria-label="Choose ETF CSV to import" (change)="importCsv($event)" />
     }
-    <button type="button" class="research-button icon-only" [disabled]="isBusy()" (click)="exportCsv()"
-      title="Export CSV" aria-label="Export CSV"><svg class="button-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg></button>
+    <button
+      type="button"
+      class="research-button icon-only"
+      [disabled]="isBusy()"
+      (click)="exportCsv()"
+      title="Export CSV"
+      aria-label="Export CSV"
+    >
+      <svg
+        class="button-icon"
+        viewBox="0 0 24 24"
+        width="16"
+        height="16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <path d="M17 8l-5-5-5 5M12 3v12" />
+      </svg>
+    </button>
   `,
 })
 export class EtfCsvActionsComponent {
@@ -74,17 +117,23 @@ export class EtfCsvActionsComponent {
       next: (result) => {
         this.isBusy.set(false);
         input.value = '';
-        const skipped = result.rowsSkipped ? ` ${result.rowsSkipped} ${result.rowsSkipped === 1 ? 'entry was' : 'entries were'} skipped.` : '';
-        this.notice.emit(`Imported: ${result.categoriesAdded} new ETF types, ${result.etfsAdded} new ETFs, `
-          + `${result.membershipsAdded} ETFs placed in types.${skipped}`);
+        const skipped = result.rowsSkipped
+          ? ` ${result.rowsSkipped} ${result.rowsSkipped === 1 ? 'entry was' : 'entries were'} skipped.`
+          : '';
+        this.notice.emit(
+          `Imported: ${result.categoriesAdded} new ETF types, ${result.etfsAdded} new ETFs, ` +
+            `${result.membershipsAdded} ETFs placed in types.${skipped}`,
+        );
         this.imported.emit(market);
       },
       error: (error: unknown) => {
         this.isBusy.set(false);
         input.value = '';
-        this.notice.emit(error instanceof HttpErrorResponse && error.status === 0
-          ? 'Could not reach the portfolio service (port 8081) to import the CSV.'
-          : apiErrorMessage(error, 'Importing the CSV failed.'));
+        this.notice.emit(
+          error instanceof HttpErrorResponse && error.status === 0
+            ? 'Could not reach the portfolio service (port 8081) to import the CSV.'
+            : apiErrorMessage(error, 'Importing the CSV failed.'),
+        );
       },
     });
   }

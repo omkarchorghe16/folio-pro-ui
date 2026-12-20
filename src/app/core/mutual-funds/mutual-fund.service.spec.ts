@@ -20,8 +20,7 @@ describe('mutual fund services', () => {
   it('reads the catalog from folio-market-feed-svc and leaves out empty filters', () => {
     const service = TestBed.inject(MutualFundService);
 
-    service.findFunds({ category: 'equity-flexi-cap', q: '', amc: null, codes: [], sort: 'RETURN_3Y', page: 2, size: 25 })
-      .subscribe();
+    service.findFunds({ category: 'equity-flexi-cap', q: '', amc: null, codes: [], sort: 'RETURN_3Y', page: 2, size: 25 }).subscribe();
     const list = http.expectOne((request) => request.url === '/api/mutual-funds/funds');
     expect(list.request.params.keys().sort()).toEqual(['category', 'page', 'size', 'sort']);
     expect(list.request.params.get('sort')).toBe('RETURN_3Y');

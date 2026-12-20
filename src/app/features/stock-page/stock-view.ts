@@ -29,13 +29,21 @@ const GROUPS: readonly { title: string; keys: readonly WatchlistColumnKey[] }[] 
   { title: 'Trading', keys: ['open', 'previousClose', 'dayHigh', 'dayLow', 'volume', 'averageVolume'] },
   {
     title: 'Valuation',
-    keys: ['marketCap', 'peRatio', 'forwardPE', 'eps', 'pegRatio', 'priceToBook', 'priceToSales', 'dividendYield',
-      'analystTarget'],
+    keys: ['marketCap', 'peRatio', 'forwardPE', 'eps', 'pegRatio', 'priceToBook', 'priceToSales', 'dividendYield', 'analystTarget'],
   },
   {
     title: 'Quality and growth',
-    keys: ['roe', 'roa', 'grossMargin', 'operatingMargin', 'profitMargin', 'debtToEquity', 'revenueGrowth',
-      'earningsGrowth', 'freeCashFlow'],
+    keys: [
+      'roe',
+      'roa',
+      'grossMargin',
+      'operatingMargin',
+      'profitMargin',
+      'debtToEquity',
+      'revenueGrowth',
+      'earningsGrowth',
+      'freeCashFlow',
+    ],
   },
   {
     title: 'Risk and trend',
@@ -44,8 +52,12 @@ const GROUPS: readonly { title: string; keys: readonly WatchlistColumnKey[] }[] 
 ];
 
 /** The stock as a watchlist row, so that it is filled and formatted exactly as on the watchlist pages. */
-export function toStockItem(market: WatchlistMarket, symbol: string, name: string,
-  row: UsMarketRow | IndiaMarketRow | null): WatchlistItem {
+export function toStockItem(
+  market: WatchlistMarket,
+  symbol: string,
+  name: string,
+  row: UsMarketRow | IndiaMarketRow | null,
+): WatchlistItem {
   const item: WatchlistItem = { symbol, name };
   if (!row) {
     return item;
@@ -58,10 +70,12 @@ export function figureGroups(item: WatchlistItem, market: WatchlistMarket): Figu
   const currency = market === 'India' ? 'INR' : 'USD';
   return GROUPS.map((group) => ({
     title: group.title,
-    figures: group.keys.filter((key) => columnValue(item, key) !== '—').map((key) => ({
-      label: WATCHLIST_COLUMNS.find((column) => column.key === key)?.label ?? key,
-      value: formatCell(item, key, currency),
-    })),
+    figures: group.keys
+      .filter((key) => columnValue(item, key) !== '—')
+      .map((key) => ({
+        label: WATCHLIST_COLUMNS.find((column) => column.key === key)?.label ?? key,
+        value: formatCell(item, key, currency),
+      })),
   })).filter((group) => group.figures.length);
 }
 

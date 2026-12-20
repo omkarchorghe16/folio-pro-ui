@@ -6,7 +6,14 @@ import { FundamentalsCardComponent } from './fundamentals-card.component';
 const FUNDAMENTALS: FundamentalsContent = {
   asOf: 'FY2025',
   groups: [
-    { name: 'Profitability', rating: 'STRONG', metrics: [{ label: 'ROE', value: '150%', note: 'peers 20%' }, { label: 'Net margin', value: '25%', note: null }] },
+    {
+      name: 'Profitability',
+      rating: 'STRONG',
+      metrics: [
+        { label: 'ROE', value: '150%', note: 'peers 20%' },
+        { label: 'Net margin', value: '25%', note: null },
+      ],
+    },
     { name: 'Valuation', rating: '', metrics: [{ label: 'P/E', value: '30', note: null }] },
   ],
   assessment: 'Profitable and cash rich.',
@@ -15,7 +22,9 @@ const FUNDAMENTALS: FundamentalsContent = {
 function render(fundamentals: FundamentalsContent | null | undefined, title?: string): ComponentFixture<FundamentalsCardComponent> {
   const fixture = TestBed.createComponent(FundamentalsCardComponent);
   fixture.componentRef.setInput('fundamentals', fundamentals);
-  if (title) { fixture.componentRef.setInput('title', title); }
+  if (title) {
+    fixture.componentRef.setInput('title', title);
+  }
   fixture.detectChanges();
   return fixture;
 }
@@ -29,7 +38,7 @@ describe('FundamentalsCardComponent', () => {
     expect(root.querySelectorAll('.group')).toHaveLength(2);
     expect(root.querySelector('.rating.strong')?.textContent).toBe('Strong');
     expect(root.textContent).toContain('ROE');
-    expect(root.textContent).toContain('150% · peers 20%');
+    expect(root.textContent!.replace(/\s+/g, ' ')).toContain('150% · peers 20%');
     expect(root.querySelector('.assessment')?.textContent).toBe('Profitable and cash rich.');
   });
 

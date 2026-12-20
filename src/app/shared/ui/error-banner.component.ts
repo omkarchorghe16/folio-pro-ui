@@ -5,8 +5,16 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'app-error-banner',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@if (message()) { <p class="error-banner" role="alert">{{ message() }}</p> }`,
-  styles: `.error-banner { margin: 0 0 var(--space-3); color: var(--color-negative); font-size: var(--text-sm); }`,
+  template: `@if (message()) {
+    <p class="error-banner" role="alert">{{ message() }}</p>
+  }`,
+  styles: `
+    .error-banner {
+      margin: 0 0 var(--space-3);
+      color: var(--color-negative);
+      font-size: var(--text-sm);
+    }
+  `,
 })
 export class ErrorBannerComponent {
   readonly message = input<string | null | undefined>('');

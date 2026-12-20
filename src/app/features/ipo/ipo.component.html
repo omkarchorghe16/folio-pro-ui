@@ -1,12 +1,21 @@
 <app-shell>
   <div class="page-shell sectors-page ipo-page">
     <div class="page-header">
-      <div><h1>IPO Screen</h1><p>Upcoming, open and recently listed IPOs in the US and India.</p></div>
+      <div>
+        <h1>IPO Screen</h1>
+        <p>Upcoming, open and recently listed IPOs in the US and India.</p>
+      </div>
       @if (markets().length > 1) {
         <div role="group" aria-label="Market">
           @for (option of markets(); track option.value) {
-            <button type="button" class="research-button" [attr.aria-pressed]="option.value === market()"
-              (click)="showMarket(option.value)">{{ option.label }}</button>
+            <button
+              type="button"
+              class="research-button"
+              [attr.aria-pressed]="option.value === market()"
+              (click)="showMarket(option.value)"
+            >
+              {{ option.label }}
+            </button>
           }
         </div>
       }
@@ -15,46 +24,73 @@
       <nav class="card sector-list" aria-label="IPOs">
         <div role="tablist" class="ipo-tabs" [attr.aria-label]="market() + ' IPO status'">
           @for (tab of tabs(); track tab.status) {
-            <button type="button" role="tab" class="ipo-tab" [attr.aria-selected]="tab.status === status()"
-              (click)="status.set(tab.status)">{{ tab.label }}
-              <span class="ipo-count">{{ countOf(tab.status) }}</span></button>
+            <button
+              type="button"
+              role="tab"
+              class="ipo-tab"
+              [attr.aria-selected]="tab.status === status()"
+              (click)="status.set(tab.status)"
+            >
+              {{ tab.label }} <span class="ipo-count">{{ countOf(tab.status) }}</span>
+            </button>
           }
         </div>
         <p class="research-note">{{ activeTab().hint }}</p>
-        <input type="search" aria-label="Filter IPOs" placeholder="Filter by name, symbol or industry"
-          [value]="filter()" (input)="updateFilter($event)">
+        <input
+          type="search"
+          aria-label="Filter IPOs"
+          placeholder="Filter by name, symbol or industry"
+          [value]="filter()"
+          (input)="updateFilter($event)"
+        />
         @if (market() === 'India') {
           <div role="group" aria-label="Issue type" class="ipo-issue-types">
             @for (option of issueTypes; track option.value) {
-              <button type="button" class="research-button" [attr.aria-pressed]="issueFilter() === option.value"
-                (click)="issueFilter.set(option.value)">{{ option.label }}</button>
+              <button
+                type="button"
+                class="research-button"
+                [attr.aria-pressed]="issueFilter() === option.value"
+                (click)="issueFilter.set(option.value)"
+              >
+                {{ option.label }}
+              </button>
             }
           </div>
         }
         <div role="status">
-          @if (isLoading()) { <p class="research-note">Loading IPOs…</p> }
-          @else if (!failures().length && !list.shown().length) { <p class="research-note">No IPO here.</p> }
+          @if (isLoading()) {
+            <p class="research-note">Loading IPOs…</p>
+          } @else if (!failures().length && !list.shown().length) {
+            <p class="research-note">No IPO here.</p>
+          }
         </div>
         @if (failures().length) {
-          <p class="research-error" role="alert">{{ failures()[0] }}
-            <button type="button" class="research-button" (click)="load()">Try again</button></p>
+          <p class="research-error" role="alert">
+            {{ failures()[0] }} <button type="button" class="research-button" (click)="load()">Try again</button>
+          </p>
         }
         @if (list.favoritesError()) {
-          <p class="research-error" role="alert">{{ list.favoritesError() }}
+          <p class="research-error" role="alert">
+            {{ list.favoritesError() }}
             @if (!list.favoriteIds()) {
               <button type="button" class="research-button" (click)="list.loadFavorites()">Try again</button>
-            }</p>
+            }
+          </p>
         }
         @if (list.customOrder()?.length) {
           <button type="button" class="research-button" (click)="list.resetOrder()">Reset to date order</button>
         }
-        <p id="ipo-reorder-help" class="visually-hidden">Drag, or press the up and down arrow keys, Home or End, to
-          move an IPO within its group.</p>
+        <p id="ipo-reorder-help" class="visually-hidden">
+          Drag, or press the up and down arrow keys, Home or End, to move an IPO within its group.
+        </p>
         <p class="visually-hidden" aria-live="polite">{{ list.announcement() }}</p>
-        @if (isFiltering()) { <p class="research-note">Clear the filter to rearrange IPOs.</p> }
+        @if (isFiltering()) {
+          <p class="research-note">Clear the filter to rearrange IPOs.</p>
+        }
         @if (list.orderError()) {
-          <p class="research-error" role="alert">{{ list.orderError() }}
-            <button type="button" class="research-button" (click)="list.retryOrder()">Try again</button></p>
+          <p class="research-error" role="alert">
+            {{ list.orderError() }} <button type="button" class="research-button" (click)="list.retryOrder()">Try again</button>
+          </p>
         }
         <ul>
           @for (ipo of list.shown(); track ipo.id; let index = $index) {
@@ -62,15 +98,35 @@
               <li class="list-heading">{{ index === 0 ? 'Favorites' : 'Other IPOs' }}</li>
             }
             <li class="sector-row" [attr.data-row-id]="ipo.id" [class.dragging]="ipo.id === list.draggingId()">
-              <button type="button" class="drag-handle" [attr.data-move-id]="ipo.id"
-                [attr.aria-label]="'Move ' + ipo.name" aria-describedby="ipo-reorder-help" [disabled]="!list.canReorder()"
-                (pointerdown)="list.startDrag($event, ipo)" (keydown)="list.moveWithKey($event, ipo)">⠿</button>
-              <button type="button" class="favorite-star" [attr.data-ipo-id]="ipo.id"
-                [attr.aria-label]="'Favorite ' + ipo.name" [attr.aria-pressed]="list.isFavorite(ipo.id)"
-                [disabled]="!list.favoriteIds() || list.savingIds().has(ipo.id)" (click)="list.toggleFavorite(ipo)">
-                {{ list.isFavorite(ipo.id) ? '★' : '☆' }}</button>
-              <button type="button" class="sector-pick ipo-pick" (click)="selected.set(ipo)"
-                [attr.aria-current]="ipo.id === selected()?.id ? 'true' : null">
+              <button
+                type="button"
+                class="drag-handle"
+                [attr.data-move-id]="ipo.id"
+                [attr.aria-label]="'Move ' + ipo.name"
+                aria-describedby="ipo-reorder-help"
+                [disabled]="!list.canReorder()"
+                (pointerdown)="list.startDrag($event, ipo)"
+                (keydown)="list.moveWithKey($event, ipo)"
+              >
+                ⠿
+              </button>
+              <button
+                type="button"
+                class="favorite-star"
+                [attr.data-ipo-id]="ipo.id"
+                [attr.aria-label]="'Favorite ' + ipo.name"
+                [attr.aria-pressed]="list.isFavorite(ipo.id)"
+                [disabled]="!list.favoriteIds() || list.savingIds().has(ipo.id)"
+                (click)="list.toggleFavorite(ipo)"
+              >
+                {{ list.isFavorite(ipo.id) ? '★' : '☆' }}
+              </button>
+              <button
+                type="button"
+                class="sector-pick ipo-pick"
+                (click)="selected.set(ipo)"
+                [attr.aria-current]="ipo.id === selected()?.id ? 'true' : null"
+              >
                 <span class="sector-name">{{ ipo.name }}</span>
                 <span class="ipo-line">{{ lineOf(ipo) }}</span>
               </button>
@@ -83,9 +139,10 @@
           <app-ipo-detail [listing]="ipo" />
         } @else {
           <div class="card research-card">
-            <p class="research-note">Pick an IPO to see its price range, size, timeline and links to its documents.
-              {{ market() === 'US'
-                ? 'The US calendar comes from Finnhub.' : 'The India lists come from Upstox.' }}</p>
+            <p class="research-note">
+              Pick an IPO to see its price range, size, timeline and links to its documents.
+              {{ market() === 'US' ? 'The US calendar comes from Finnhub.' : 'The India lists come from Upstox.' }}
+            </p>
           </div>
         }
       </div>

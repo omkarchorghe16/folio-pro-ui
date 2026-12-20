@@ -1,5 +1,14 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, effect, inject, input, signal,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  effect,
+  inject,
+  input,
+  signal,
 } from '@angular/core';
 import { ReportSection } from './sector-sections';
 
@@ -17,17 +26,50 @@ const READING_LINE_PIXELS = 170;
   template: `
     <nav aria-label="Report sections">
       @for (section of sections(); track section.id) {
-        <button type="button" [attr.data-section]="section.id" [attr.aria-current]="section.id === activeId() ? 'true' : null"
-          (click)="jumpTo(section.id)">{{ section.label }}</button>
+        <button
+          type="button"
+          [attr.data-section]="section.id"
+          [attr.aria-current]="section.id === activeId() ? 'true' : null"
+          (click)="jumpTo(section.id)"
+        >
+          {{ section.label }}
+        </button>
       }
     </nav>
   `,
-  styles: [`
-    nav { display:flex; gap:4px; padding:8px; overflow-x:auto; border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--c-1e1e20f2); box-shadow:0 8px 18px var(--c-0006); }
-    button { flex-shrink:0; min-height:32px; padding:0 12px; border:0; border-radius:var(--radius-pill); background:transparent; color:var(--color-text-muted); font-size:.76rem; font-weight:600; }
-    button:hover { background:var(--c-ffffff0f); color:var(--color-text); }
-    button[aria-current="true"] { background:var(--color-primary-solid); color:white; }
-  `],
+  styles: [
+    `
+      nav {
+        display: flex;
+        gap: 4px;
+        padding: 8px;
+        overflow-x: auto;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        background: var(--c-1e1e20f2);
+        box-shadow: 0 8px 18px var(--c-0006);
+      }
+      button {
+        flex-shrink: 0;
+        min-height: 32px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: var(--radius-pill);
+        background: transparent;
+        color: var(--color-text-muted);
+        font-size: 0.76rem;
+        font-weight: 600;
+      }
+      button:hover {
+        background: var(--c-ffffff0f);
+        color: var(--color-text);
+      }
+      button[aria-current='true'] {
+        background: var(--color-primary-solid);
+        color: white;
+      }
+    `,
+  ],
 })
 export class SectorMenuComponent {
   readonly sections = input.required<ReportSection[]>();
@@ -65,10 +107,9 @@ export class SectorMenuComponent {
       .map((section) => ({ id: section.id, element: document.getElementById(section.id) }))
       .filter((section) => section.element);
     const page = document.documentElement;
-    const isAtEnd = page.scrollHeight > page.clientHeight
-      && page.scrollTop + page.clientHeight >= page.scrollHeight - 2;
+    const isAtEnd = page.scrollHeight > page.clientHeight && page.scrollTop + page.clientHeight >= page.scrollHeight - 2;
     const reached = present.filter((section) => section.element!.getBoundingClientRect().top <= READING_LINE_PIXELS);
-    const current = isAtEnd ? present.at(-1) : reached.at(-1) ?? present[0];
+    const current = isAtEnd ? present.at(-1) : (reached.at(-1) ?? present[0]);
     if (current) {
       this.activate(current.id);
     }

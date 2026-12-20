@@ -42,8 +42,12 @@ export class WatchlistsService {
    * Saves stocks into a watchlist owned by the user (watchlist_items_usa or watchlist_items_india). All or none:
    * the backend answers 400 if a symbol is already in the list, 404 if the list is not this market's or user's.
    */
-  addItems(market: WatchlistMarket, watchlistId: string | number, items: NewWatchlistItem[],
-           userId: number): Observable<ApiWatchlistItem[]> {
+  addItems(
+    market: WatchlistMarket,
+    watchlistId: string | number,
+    items: NewWatchlistItem[],
+    userId: number,
+  ): Observable<ApiWatchlistItem[]> {
     const params = new HttpParams().set('userId', userId);
     return this.http.post<ApiWatchlistItem[]>(`${this.itemsUrl(market, watchlistId)}`, { items }, { params });
   }
@@ -63,7 +67,9 @@ export class WatchlistsService {
     const params = new HttpParams().set('userId', userId);
     const marketPath = market === 'US' ? 'us' : 'india';
     return this.http.put<void>(
-      `${this.watchlistsUrl}/${marketPath}/favorite-symbols/${encodeURIComponent(symbol)}`, { isFavorite }, { params },
+      `${this.watchlistsUrl}/${marketPath}/favorite-symbols/${encodeURIComponent(symbol)}`,
+      { isFavorite },
+      { params },
     );
   }
 
@@ -80,8 +86,6 @@ export class WatchlistsService {
   saveWatchlistOrder(market: WatchlistMarket, watchlistIds: Array<string | number>, userId: number): Observable<void> {
     const params = new HttpParams().set('userId', userId);
     const marketPath = market === 'US' ? 'us' : 'india';
-    return this.http.put<void>(
-      `${this.watchlistsUrl}/${marketPath}/order`, { watchlistIds: watchlistIds.map(Number) }, { params },
-    );
+    return this.http.put<void>(`${this.watchlistsUrl}/${marketPath}/order`, { watchlistIds: watchlistIds.map(Number) }, { params });
   }
 }

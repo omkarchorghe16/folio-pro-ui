@@ -13,14 +13,26 @@ const SECTORS = '/api/research/sectors?market=US';
 const FAVORITES = `${environment.apiBaseUrl}/api/v1/users/${currentUserId()}/favorite-sectors/us`;
 const ORDER = `${environment.apiBaseUrl}/api/v1/users/${currentUserId()}/sector-order/us`;
 
-const sectors: ResearchSector[] = ['Aviation', 'Banking', 'Chemicals']
-  .map((name, index) => ({ id: index + 1, name, description: null, builtIn: true, savedProviders: [] }));
+const sectors: ResearchSector[] = ['Aviation', 'Banking', 'Chemicals'].map((name, index) => ({
+  id: index + 1,
+  name,
+  description: null,
+  builtIn: true,
+  savedProviders: [],
+}));
 
 /** A failure keeps the report from asking AI by itself. */
 function emptyState(industryId: number | null) {
   return {
-    sectorId: 2, sectorName: 'Banking', industryId, description: null, market: 'US', analyses: [], pending: [],
-    failures: [{ provider: 'GEMINI', message: 'Gemini request failed' }], providers: [],
+    sectorId: 2,
+    sectorName: 'Banking',
+    industryId,
+    description: null,
+    market: 'US',
+    analyses: [],
+    pending: [],
+    failures: [{ provider: 'GEMINI', message: 'Gemini request failed' }],
+    providers: [],
   };
 }
 
@@ -230,8 +242,7 @@ describe('SectorsComponent', () => {
   });
 
   const INDUSTRIES = '/api/research/sectors/2/industries?market=US';
-  const industry: ResearchSector =
-    { id: 9, name: 'Digital Banks', description: null, builtIn: true, savedProviders: [] };
+  const industry: ResearchSector = { id: 9, name: 'Digital Banks', description: null, builtIn: true, savedProviders: [] };
 
   function press(selector: string, text: string): void {
     fixture.detectChanges();
@@ -260,8 +271,10 @@ describe('SectorsComponent', () => {
   it('opens a sector from its favorite button, and marks the button when the sector is picked on the left', () => {
     loadFavorites([2, 3]);
     fixture.detectChanges();
-    const chip = (name: string) => Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('.favorite-chip'))
-      .find((button) => button.textContent!.includes(name))!;
+    const chip = (name: string) =>
+      Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('.favorite-chip')).find((button) =>
+        button.textContent!.includes(name),
+      )!;
 
     chip('Banking').click();
     fixture.detectChanges();
@@ -348,13 +361,13 @@ describe('SectorsComponent', () => {
 
     press('[aria-label="Delete Chemicals"]', '');
     press('app-delete-sector-dialog .primary', 'Yes, delete');
-    http.expectOne({ method: 'DELETE', url: '/api/research/sectors/3?market=US' })
+    http
+      .expectOne({ method: 'DELETE', url: '/api/research/sectors/3?market=US' })
       .flush({ detail: 'Only an admin can add or remove a sector.' }, { status: 403, statusText: 'Forbidden' });
     fixture.detectChanges();
 
     expect(names()).toContain('Chemicals');
-    expect(fixture.nativeElement.querySelector('app-delete-sector-dialog [role="alert"]').textContent)
-      .toContain('Only an admin');
+    expect(fixture.nativeElement.querySelector('app-delete-sector-dialog [role="alert"]').textContent).toContain('Only an admin');
   });
 
   it('adds a sector to the shown market, lists it and remembers the market for the next load', () => {
@@ -379,8 +392,7 @@ describe('SectorsComponent', () => {
     loadFavorites([1, 3]);
     fixture.detectChanges();
 
-    fixture.nativeElement.querySelector('[data-favorite-id="3"]')
-      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+    fixture.nativeElement.querySelector('[data-favorite-id="3"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
 
     expect(savedOrder()).toEqual([3, 2, 1]);
     expect(names()).toEqual(['Chemicals', 'Aviation', 'Banking']);
@@ -416,9 +428,23 @@ describe('SectorsComponent for a normal user', () => {
     expect(fixture.componentInstance.isAdmin()).toBe(false);
 
     (page.querySelector('.sector-pick') as HTMLButtonElement).click();
-    http.match((request) => request.url.includes('/api/research/sectors/1')).forEach((request) => request.flush(
-      request.request.url.endsWith('/industries') ? [] : {
-        sectorId: 1, sectorName: 'Aviation', industryId: null, description: null, market: 'US', analyses: [], pending: [] }));
+    http
+      .match((request) => request.url.includes('/api/research/sectors/1'))
+      .forEach((request) =>
+        request.flush(
+          request.request.url.endsWith('/industries')
+            ? []
+            : {
+                sectorId: 1,
+                sectorName: 'Aviation',
+                industryId: null,
+                description: null,
+                market: 'US',
+                analyses: [],
+                pending: [],
+              },
+        ),
+      );
     fixture.detectChanges();
     expect(page.textContent).not.toContain('Add industry');
   });
@@ -433,8 +459,12 @@ describe('SectorsComponent on /sectors/india', () => {
     HTMLDialogElement.prototype.showModal = vi.fn();
     signInAs('USER');
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { data: { market: 'INDIA' } } } }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { market: 'INDIA' } } } },
+      ],
     });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(SectorsComponent);

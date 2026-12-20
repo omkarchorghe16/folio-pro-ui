@@ -21,7 +21,10 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
         <div class="page-header">
           <div>
             <h1>Website details</h1>
-            <p>Company contact and app store links for the About page. Leave a field empty to hide it. A store link also becomes a QR code there.</p>
+            <p>
+              Company contact and app store links for the About page. Leave a field empty to hide it. A store link also becomes a QR code
+              there.
+            </p>
           </div>
         </div>
         <form class="card site-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -31,27 +34,73 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
               @if (field.multiline) {
                 <textarea [formControlName]="field.name" rows="2" [attr.aria-invalid]="invalid(field.name) ? 'true' : null"></textarea>
               } @else {
-                <input [type]="field.type ?? 'text'" [formControlName]="field.name" [attr.aria-invalid]="invalid(field.name) ? 'true' : null">
+                <input
+                  [type]="field.type ?? 'text'"
+                  [formControlName]="field.name"
+                  [attr.aria-invalid]="invalid(field.name) ? 'true' : null"
+                />
               }
-              @if (message(field.name); as text) { <small class="field-error" role="alert">{{ text }}</small> }
+              @if (message(field.name); as text) {
+                <small class="field-error" role="alert">{{ text }}</small>
+              }
             </label>
           }
-          @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
-          @if (saved()) { <p class="saved" role="status">Saved.</p> }
-          <div><button class="primary-button" type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save' }}</button></div>
+          @if (error()) {
+            <p class="research-error" role="alert">{{ error() }}</p>
+          }
+          @if (saved()) {
+            <p class="saved" role="status">Saved.</p>
+          }
+          <div>
+            <button class="primary-button" type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save' }}</button>
+          </div>
         </form>
       </div>
     </app-shell>
   `,
   styles: `
-    .back-link { display: inline-block; margin-bottom: 10px; color: var(--color-link); font-size: .8rem; }
-    .site-form { display: grid; gap: 14px; padding: 22px; max-width: 640px; }
-    label { display: grid; gap: 6px; color: var(--color-text-muted); font-size: .78rem; }
-    input, textarea { font: inherit; padding: 9px 10px; border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--c-17171a); color: var(--color-text); }
-    input:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-    [aria-invalid='true'] { border-color: var(--color-danger-text); }
-    .field-error { color: var(--color-danger-text); }
-    .saved { margin: 0; color: var(--color-positive-text); }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 10px;
+      color: var(--color-link);
+      font-size: 0.8rem;
+    }
+    .site-form {
+      display: grid;
+      gap: 14px;
+      padding: 22px;
+      max-width: 640px;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--color-text-muted);
+      font-size: 0.78rem;
+    }
+    input,
+    textarea {
+      font: inherit;
+      padding: 9px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border);
+      background: var(--c-17171a);
+      color: var(--color-text);
+    }
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 1px;
+    }
+    [aria-invalid='true'] {
+      border-color: var(--color-danger-text);
+    }
+    .field-error {
+      color: var(--color-danger-text);
+    }
+    .saved {
+      margin: 0;
+      color: var(--color-positive-text);
+    }
   `,
 })
 export class AdminSitePageComponent implements OnInit {

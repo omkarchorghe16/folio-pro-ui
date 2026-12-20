@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import {
-  ACCESS_ROLES, AccessChange, AccessRole, FeatureAccess, FeatureFlagsService, FeatureMarket,
+  ACCESS_ROLES,
+  AccessChange,
+  AccessRole,
+  FeatureAccess,
+  FeatureFlagsService,
+  FeatureMarket,
 } from '../../core/features/feature-flags.service';
 
 /** The switches of one role on one page, in the order of the columns. */
@@ -20,18 +25,26 @@ const SWITCHES: readonly Switch[] = ['page', 'US', 'INDIA'];
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+    @if (error()) {
+      <p class="research-error" role="alert">{{ error() }}</p>
+    }
     <div class="card table-card">
       <table>
-        <caption class="sr-only">Which role may open which page, and use which market</caption>
+        <caption class="sr-only">
+          Which role may open which page, and use which market
+        </caption>
         <thead>
           <tr>
             <th scope="col" rowspan="2" class="page-col">Page</th>
-            @for (role of roles; track role) { <th scope="colgroup" colspan="3" class="group">{{ roleName(role) }}</th> }
+            @for (role of roles; track role) {
+              <th scope="colgroup" colspan="3" class="group">{{ roleName(role) }}</th>
+            }
           </tr>
           <tr>
             @for (role of roles; track role) {
-              <th scope="col" class="sub first">Open</th><th scope="col" class="sub">US</th><th scope="col" class="sub">India</th>
+              <th scope="col" class="sub first">Open</th>
+              <th scope="col" class="sub">US</th>
+              <th scope="col" class="sub">India</th>
             }
           </tr>
         </thead>
@@ -43,9 +56,14 @@ const SWITCHES: readonly Switch[] = ['page', 'US', 'INDIA'];
                 @for (sw of switches; track sw) {
                   <td class="cell" [class.first]="sw === 'page'" [class.changed]="differs(page.key, role, sw)">
                     @if (has(page, sw)) {
-                      <input type="checkbox" [checked]="value(page, role, sw)" [disabled]="saving()"
+                      <input
+                        type="checkbox"
+                        [checked]="value(page, role, sw)"
+                        [disabled]="saving()"
                         [class.dim]="sw !== 'page' && !value(page, role, 'page')"
-                        [attr.aria-label]="label(page, role, sw)" (change)="set(page.key, role, sw, $event)">
+                        [attr.aria-label]="label(page, role, sw)"
+                        (change)="set(page.key, role, sw, $event)"
+                      />
                     } @else {
                       <span class="none" aria-hidden="true">–</span>
                     }
@@ -54,46 +72,127 @@ const SWITCHES: readonly Switch[] = ['page', 'US', 'INDIA'];
               }
             </tr>
           } @empty {
-            <tr><td colspan="7">{{ loaded() ? '—' : 'Loading…' }}</td></tr>
+            <tr>
+              <td colspan="7">{{ loaded() ? '—' : 'Loading…' }}</td>
+            </tr>
           }
         </tbody>
       </table>
     </div>
     <div class="actions">
       <button class="primary-button" type="button" [disabled]="saving() || !changes().length" (click)="submit()">
-        {{ saving() ? 'Saving…' : 'Submit' }}</button>
+        {{ saving() ? 'Saving…' : 'Submit' }}
+      </button>
       <button class="secondary-button" type="button" [disabled]="saving() || !changes().length" (click)="discard()">Discard</button>
       <span class="count" role="status">{{ status() }}</span>
     </div>
-    <p class="note"><strong>Open</strong> is the page itself. <strong>US</strong> and <strong>India</strong> are the markets a page shows;
-      a market that is off is hidden on that page for the role, and a page whose markets are all off is closed. Mutual Funds is India
-      only; Crypto and the two watchlist pages have no markets. A highlighted box is a change not saved yet: nothing reaches the
-      database until you press Submit, and only the boxes you changed are updated.</p>
-    <p class="note">Profile, Admin, Logs and Page access are always open to admins, and Profile to everyone. Turning a page off for
-      a role hides it from the menus and sends a direct visit to the dashboard.</p>
+    <p class="note">
+      <strong>Open</strong> is the page itself. <strong>US</strong> and <strong>India</strong> are the markets a page shows; a market that
+      is off is hidden on that page for the role, and a page whose markets are all off is closed. Mutual Funds is India only; Crypto and the
+      two watchlist pages have no markets. A highlighted box is a change not saved yet: nothing reaches the database until you press Submit,
+      and only the boxes you changed are updated.
+    </p>
+    <p class="note">
+      Profile, Admin, Logs and Page access are always open to admins, and Profile to everyone. Turning a page off for a role hides it from
+      the menus and sends a direct visit to the dashboard.
+    </p>
   `,
   styles: `
-    .table-card { overflow-x: auto; padding: 0; }
-    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
-    th, td { padding: 5px 10px; border-bottom: 1px solid var(--color-border); text-align: center; }
-    thead th { color: var(--color-text-muted); font-size: .7rem; font-weight: 600; text-transform: uppercase; }
-    .page-col, tbody th { text-align: left; }
-    tbody th { font-weight: 600; white-space: nowrap; }
-    .group { border-bottom: 1px solid var(--color-border); border-left: 1px solid var(--color-border); color: var(--color-text); }
-    .first { border-left: 1px solid var(--color-border); }
-    .sub { font-weight: 500; }
-    tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
-    tbody tr:hover { background: var(--color-primary-a9); }
-    .cell { width: 64px; }
-    .cell.changed { background: var(--color-primary-a9); box-shadow: inset 0 0 0 1px var(--color-primary); }
-    input { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--color-primary); cursor: pointer; }
-    input.dim { opacity: .5; }
-    input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-    .none { color: var(--color-text-muted); }
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
-    .count { color: var(--color-text-muted); font-size: .8rem; }
-    .note { margin: 12px 0 0; color: var(--color-text-muted); font-size: .78rem; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .table-card {
+      overflow-x: auto;
+      padding: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th,
+    td {
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--color-border);
+      text-align: center;
+    }
+    thead th {
+      color: var(--color-text-muted);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .page-col,
+    tbody th {
+      text-align: left;
+    }
+    tbody th {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .group {
+      border-bottom: 1px solid var(--color-border);
+      border-left: 1px solid var(--color-border);
+      color: var(--color-text);
+    }
+    .first {
+      border-left: 1px solid var(--color-border);
+    }
+    .sub {
+      font-weight: 500;
+    }
+    tbody tr:last-child th,
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    tbody tr:hover {
+      background: var(--color-primary-a9);
+    }
+    .cell {
+      width: 64px;
+    }
+    .cell.changed {
+      background: var(--color-primary-a9);
+      box-shadow: inset 0 0 0 1px var(--color-primary);
+    }
+    input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      vertical-align: middle;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+    }
+    input.dim {
+      opacity: 0.5;
+    }
+    input:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+    .none {
+      color: var(--color-text-muted);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .count {
+      color: var(--color-text-muted);
+      font-size: 0.8rem;
+    }
+    .note {
+      margin: 12px 0 0;
+      color: var(--color-text-muted);
+      font-size: 0.78rem;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
   `,
 })
 export class AdminAccessComponent implements OnInit {
@@ -116,16 +215,22 @@ export class AdminAccessComponent implements OnInit {
     const changes: AccessChange[] = [];
     for (const page of this.draft()) {
       const before = saved.get(page.key);
-      if (!before) { continue; }
+      if (!before) {
+        continue;
+      }
       for (const role of this.roles) {
         const change: AccessChange = { key: page.key, role };
-        if (this.value(page, role, 'page') !== this.value(before, role, 'page')) { change.isEnabled = this.value(page, role, 'page'); }
+        if (this.value(page, role, 'page') !== this.value(before, role, 'page')) {
+          change.isEnabled = this.value(page, role, 'page');
+        }
         for (const market of page.markets ?? []) {
           if (this.value(page, role, market) !== this.value(before, role, market)) {
             change[market === 'US' ? 'usEnabled' : 'indiaEnabled'] = this.value(page, role, market);
           }
         }
-        if (Object.keys(change).length > 2) { changes.push(change); }
+        if (Object.keys(change).length > 2) {
+          changes.push(change);
+        }
       }
     }
     return changes;
@@ -179,12 +284,18 @@ export class AdminAccessComponent implements OnInit {
     const on = (event.target as HTMLInputElement).checked;
     this.message.set('');
     this.error.set('');
-    this.draft.update((pages) => pages.map((page) => {
-      if (page.key !== key) { return page; }
-      if (sw === 'page') { return { ...page, access: { ...page.access, [role]: on } }; }
-      const market = page.marketAccess?.[sw] ?? { ADMIN: true, USER: true };
-      return { ...page, marketAccess: { ...page.marketAccess, [sw]: { ...market, [role]: on } } };
-    }));
+    this.draft.update((pages) =>
+      pages.map((page) => {
+        if (page.key !== key) {
+          return page;
+        }
+        if (sw === 'page') {
+          return { ...page, access: { ...page.access, [role]: on } };
+        }
+        const market = page.marketAccess?.[sw] ?? { ADMIN: true, USER: true };
+        return { ...page, marketAccess: { ...page.marketAccess, [sw]: { ...market, [role]: on } } };
+      }),
+    );
   }
 
   discard(): void {
@@ -195,7 +306,9 @@ export class AdminAccessComponent implements OnInit {
 
   submit(): void {
     const changes = this.changes();
-    if (!changes.length || this.saving()) { return; }
+    if (!changes.length || this.saving()) {
+      return;
+    }
     const count = this.count();
     this.saving.set(true);
     this.error.set('');

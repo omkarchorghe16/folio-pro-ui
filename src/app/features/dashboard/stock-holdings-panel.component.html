@@ -6,68 +6,117 @@
       <p class="price-note">{{ priceNote() }}</p>
     </div>
     <div class="holdings-actions">
-      <button type="button" class="secondary-button" [disabled]="!holdings().length || loadingPrices()"
-        [attr.aria-label]="'Refresh ' + market() + ' prices'" (click)="loadPrices()">
+      <button
+        type="button"
+        class="secondary-button"
+        [disabled]="!holdings().length || loadingPrices()"
+        [attr.aria-label]="'Refresh ' + market() + ' prices'"
+        (click)="loadPrices()"
+      >
         {{ loadingPrices() ? 'Refreshing…' : 'Refresh' }}
       </button>
-      <button type="button" class="primary-button" [attr.aria-label]="'Add ' + market() + ' stock or ETF'"
-        (click)="openDialog(null)">＋ Add</button>
+      <button type="button" class="primary-button" [attr.aria-label]="'Add ' + market() + ' stock or ETF'" (click)="openDialog(null)">
+        ＋ Add
+      </button>
     </div>
   </div>
 
   @if (error()) {
-    <p class="dialog-error" role="alert">{{ error() }}
-      <button type="button" class="secondary-button" (click)="loadHoldings()">Try again</button></p>
+    <p class="dialog-error" role="alert">
+      {{ error() }} <button type="button" class="secondary-button" (click)="loadHoldings()">Try again</button>
+    </p>
   }
-  @if (priceError()) { <p class="dialog-error" role="status">{{ priceError() }}</p> }
+  @if (priceError()) {
+    <p class="dialog-error" role="status">{{ priceError() }}</p>
+  }
 
   @if (rows().length) {
     <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="market() + ' stocks and ETFs table'">
       <table>
         <thead>
           <tr>
-            <th>Symbol</th><th>Name</th><th>Type</th><th>Sector</th><th class="num">Quantity</th>
-            <th class="num">Avg buy price</th><th class="num">Invested</th><th class="num">{{ market() === 'India' ? 'Live price' : 'Price' }}</th><th class="num">Day change</th>
-            <th class="num">Current value</th><th class="num">Profit</th><th class="num">Profit %</th><th>Actions</th>
+            <th>Symbol</th>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Sector</th>
+            <th class="num">Quantity</th>
+            <th class="num">Avg buy price</th>
+            <th class="num">Invested</th>
+            <th class="num">{{ market() === 'India' ? 'Live price' : 'Price' }}</th>
+            <th class="num">Day change</th>
+            <th class="num">Current value</th>
+            <th class="num">Profit</th>
+            <th class="num">Profit %</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           @for (row of rows(); track row.holding.id) {
             <tr>
-              <td><strong>{{ row.holding.symbol }}</strong></td>
+              <td>
+                <strong>{{ row.holding.symbol }}</strong>
+              </td>
               <td class="name">{{ row.holding.name }}</td>
               <td>{{ row.holding.assetType === 'ETF' ? 'ETF' : 'Stock' }}</td>
               <td>{{ row.holding.sector || missing }}</td>
               <td class="num">{{ quantity(row.holding.quantity) }}</td>
               <td class="num">{{ money(row.holding.averageCost) }}</td>
               <td class="num">{{ money(row.invested) }}</td>
-              <td class="num">{{ money(row.price) }}<small class="as-of">{{ row.asOf ?? missing }}</small></td>
+              <td class="num">
+                {{ money(row.price) }}<small class="as-of">{{ row.asOf ?? missing }}</small>
+              </td>
               <td class="num" [class]="gain(row.dayChangePercent)">{{ percent(row.dayChangePercent) }}</td>
               <td class="num">{{ money(row.currentValue) }}</td>
               <td class="num" [class]="gain(row.profit)">{{ signedMoney(row.profit) }}</td>
               <td class="num" [class]="gain(row.profitPercent)">{{ percent(row.profitPercent) }}</td>
-              <td><div class="row-actions">
-                <button type="button" class="edit-button" [attr.aria-label]="'Edit ' + row.holding.symbol"
-                  (click)="openDialog(row.holding)">Edit</button>
-                <button type="button" class="secondary-button" [attr.aria-label]="'Remove ' + row.holding.symbol"
-                  [disabled]="removingId() === row.holding.id" (click)="remove(row.holding)">Remove</button>
-              </div></td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="edit-button"
+                    [attr.aria-label]="'Edit ' + row.holding.symbol"
+                    (click)="openDialog(row.holding)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    [attr.aria-label]="'Remove ' + row.holding.symbol"
+                    [disabled]="removingId() === row.holding.id"
+                    (click)="remove(row.holding)"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </td>
             </tr>
           }
         </tbody>
         @if (totals(); as total) {
           <tfoot>
             <tr>
-              <td colspan="6"><strong>Total</strong>
+              <td colspan="6">
+                <strong>Total</strong>
                 @if (total.valuedCount < total.count) {
-                  <span class="price-note"> · {{ total.count - total.valuedCount }} of {{ total.count }} have no price or quantity and are left out</span>
+                  <span class="price-note">
+                    · {{ total.count - total.valuedCount }} of {{ total.count }} have no price or quantity and are left out</span
+                  >
                 }
               </td>
-              <td class="num"><strong>{{ money(total.invested) }}</strong></td>
+              <td class="num">
+                <strong>{{ money(total.invested) }}</strong>
+              </td>
               <td colspan="2"></td>
-              <td class="num"><strong>{{ money(total.currentValue) }}</strong></td>
-              <td class="num" [class]="gain(total.profit)"><strong>{{ signedMoney(total.profit) }}</strong></td>
-              <td class="num" [class]="gain(total.profit)"><strong>{{ percent(total.profitPercent) }}</strong></td>
+              <td class="num">
+                <strong>{{ money(total.currentValue) }}</strong>
+              </td>
+              <td class="num" [class]="gain(total.profit)">
+                <strong>{{ signedMoney(total.profit) }}</strong>
+              </td>
+              <td class="num" [class]="gain(total.profit)">
+                <strong>{{ percent(total.profitPercent) }}</strong>
+              </td>
               <td></td>
             </tr>
           </tfoot>
@@ -82,6 +131,10 @@
 </section>
 
 @if (dialogOpen()) {
-  <app-stock-holding-dialog [market]="market()" [holding]="editedHolding()"
-    (closed)="dialogOpen.set(false)" (saved)="onSaved()"></app-stock-holding-dialog>
+  <app-stock-holding-dialog
+    [market]="market()"
+    [holding]="editedHolding()"
+    (closed)="dialogOpen.set(false)"
+    (saved)="onSaved()"
+  ></app-stock-holding-dialog>
 }

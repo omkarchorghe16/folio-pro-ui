@@ -1,6 +1,4 @@
-import {
-  ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, switchMap } from 'rxjs';
 import { IpoListing, IpoMarket } from '../../core/ipo/ipo.models';
@@ -29,16 +27,23 @@ type IssueFilter = 'all' | 'regular' | 'sme';
 export class IpoComponent implements OnInit {
   private readonly features = inject(FeatureFlagsService);
   private readonly allMarkets: readonly { value: IpoMarket; label: string }[] = [
-    { value: 'US', label: 'US' }, { value: 'India', label: 'India' },
+    { value: 'US', label: 'US' },
+    { value: 'India', label: 'India' },
   ];
   /** The markets the person's role may use on this page. */
   readonly markets = computed(() => this.allMarkets.filter((option) => this.features.allowsMarket('ipo', option.value)));
   readonly issueTypes: readonly { value: IssueFilter; label: string }[] = [
-    { value: 'all', label: 'All' }, { value: 'regular', label: 'Mainboard' }, { value: 'sme', label: 'SME' },
+    { value: 'all', label: 'All' },
+    { value: 'regular', label: 'Mainboard' },
+    { value: 'sme', label: 'SME' },
   ];
 
-  readonly market = signal<IpoMarket>(this.features.pickMarket('ipo',
-    lastMarket<IpoMarket>('ipo', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'), ['US', 'India']));
+  readonly market = signal<IpoMarket>(
+    this.features.pickMarket('ipo', lastMarket<IpoMarket>('ipo', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'), [
+      'US',
+      'India',
+    ]),
+  );
   readonly status = signal('expected');
   readonly filter = signal('');
   readonly issueFilter = signal<IssueFilter>('all');
@@ -51,14 +56,14 @@ export class IpoComponent implements OnInit {
   readonly activeTab = computed(() => this.tabs().find((tab) => tab.status === this.status()) ?? this.tabs()[0]);
   /** The picked status's IPOs after the filters, in the order that suits the status. */
   private readonly matching = computed(() => {
-    const rows = (this.byStatus()[this.status()] ?? [])
-      .filter((ipo) => this.issueFilter() === 'all' || ipo.issueType === this.issueFilter());
+    const rows = (this.byStatus()[this.status()] ?? []).filter(
+      (ipo) => this.issueFilter() === 'all' || ipo.issueType === this.issueFilter(),
+    );
     return sortIpos(filterIpos(rows, this.filter()), this.status());
   });
   readonly isFiltering = computed(() => !!this.filter().trim());
   /** Every loaded IPO of the market: the order saved is of all of them, not only of the status shown. */
-  private readonly allIpos = computed(() =>
-    Object.entries(this.byStatus()).flatMap(([status, rows]) => sortIpos(rows, status)));
+  private readonly allIpos = computed(() => Object.entries(this.byStatus()).flatMap(([status, rows]) => sortIpos(rows, status)));
 
   private readonly ipoService = inject(IpoService);
   private readonly destroyRef = inject(DestroyRef);
@@ -85,16 +90,18 @@ export class IpoComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.load$.pipe(
-      // A newer market replaces lists that are still loading.
-      switchMap((market) => loadIpoLists(this.ipoService, market)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((loaded) => {
-      this.byStatus.set(loaded.byStatus);
-      this.failures.set(loaded.failures);
-      this.isLoading.set(false);
-      this.showFirstTabWithIpos();
-    });
+    this.load$
+      .pipe(
+        // A newer market replaces lists that are still loading.
+        switchMap((market) => loadIpoLists(this.ipoService, market)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((loaded) => {
+        this.byStatus.set(loaded.byStatus);
+        this.failures.set(loaded.failures);
+        this.isLoading.set(false);
+        this.showFirstTabWithIpos();
+      });
     this.load();
     this.list.load();
   }

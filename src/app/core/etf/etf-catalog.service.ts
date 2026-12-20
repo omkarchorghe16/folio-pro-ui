@@ -2,9 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import {
-  Etf, EtfCatalog, EtfGroup, EtfGroupKind, EtfImportResult, EtfMarket, NewEtf, NewEtfGroup,
-} from './etf.models';
+import { Etf, EtfCatalog, EtfGroup, EtfGroupKind, EtfImportResult, EtfMarket, NewEtf, NewEtfGroup } from './etf.models';
 import { currentUserId } from '../auth/current-user';
 
 /** The ETF page's groups, ETFs, order, favorites and CSV, saved by folio-portfolio-api (8081). */
@@ -35,14 +33,16 @@ export class EtfCatalogService {
   }
 
   setFavorite(market: EtfMarket, etfId: number, isFavorite: boolean): Observable<void> {
-    return this.http.put<void>(`${this.url(market)}/favorites/${etfId}`, { isFavorite },
-      { params: { userId: currentUserId() } });
+    return this.http.put<void>(`${this.url(market)}/favorites/${etfId}`, { isFavorite }, { params: { userId: currentUserId() } });
   }
 
   /** Marks or unmarks an ETF type as the user's favorite. */
   setGroupFavorite(market: EtfMarket, groupId: number, isFavorite: boolean): Observable<void> {
-    return this.http.put<void>(`${this.url(market)}/category-favorites/${groupId}`, { isFavorite },
-      { params: { userId: currentUserId() } });
+    return this.http.put<void>(
+      `${this.url(market)}/category-favorites/${groupId}`,
+      { isFavorite },
+      { params: { userId: currentUserId() } },
+    );
   }
 
   exportCsv(market: EtfMarket): Observable<Blob> {

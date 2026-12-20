@@ -1,6 +1,7 @@
 import { WatchlistMetricKey } from '../../core/portfolio/wealth.models';
 
-export type WatchlistColumnKey = 'symbol' | 'name' | 'assetType' | 'price' | 'change' | 'trend' | 'sector' | 'score' | 'volume' | 'week52Range' | WatchlistMetricKey;
+export type WatchlistColumnKey =
+  'symbol' | 'name' | 'assetType' | 'price' | 'change' | 'trend' | 'sector' | 'score' | 'volume' | 'week52Range' | WatchlistMetricKey;
 
 export interface WatchlistColumn {
   key: WatchlistColumnKey;
@@ -12,9 +13,26 @@ export interface WatchlistColumn {
 export const AMOUNT_COLUMNS = new Set<string>(['marketCap', 'salesTtm', 'netProfitTtm']);
 /** Columns holding a percentage number, shown with two decimals and a % sign. */
 export const PERCENT_COLUMNS = new Set<string>([
-  'dividendYield', 'roe', 'roce', 'roa', 'promoterHolding', 'revenueGrowth', 'earningsGrowth',
-  'salesGrowthQoQ', 'salesGrowthYoY', 'profitGrowthQoQ', 'profitGrowthYoY', 'salesCagr3y', 'salesCagr5y',
-  'profitCagr3y', 'profitCagr5y', 'roe3y', 'priceCagr1y', 'priceCagr3y', 'priceCagr5y', 'analystBuyPercent',
+  'dividendYield',
+  'roe',
+  'roce',
+  'roa',
+  'promoterHolding',
+  'revenueGrowth',
+  'earningsGrowth',
+  'salesGrowthQoQ',
+  'salesGrowthYoY',
+  'profitGrowthQoQ',
+  'profitGrowthYoY',
+  'salesCagr3y',
+  'salesCagr5y',
+  'profitCagr3y',
+  'profitCagr5y',
+  'roe3y',
+  'priceCagr1y',
+  'priceCagr3y',
+  'priceCagr5y',
+  'analystBuyPercent',
 ]);
 
 /** Every column the table can show, in the order the column editor lists them. */

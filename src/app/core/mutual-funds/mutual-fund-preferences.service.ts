@@ -23,20 +23,18 @@ export class MutualFundPreferencesService {
   }
 
   setCategoryFavorite(categoryKey: string, isFavorite: boolean): Observable<void> {
-    return this.http.put<void>(`${this.url}/favorite-mutual-fund-categories/${encodeURIComponent(categoryKey)}`,
-      { isFavorite });
+    return this.http.put<void>(`${this.url}/favorite-mutual-fund-categories/${encodeURIComponent(categoryKey)}`, { isFavorite });
   }
 
   /** Category keys from the top down; an empty list removes the saved order. */
   saveCategoryOrder(categoryKeys: string[]): Observable<void> {
-    return this.http.put<MfPreferences>(`${this.url}/mutual-fund-order/categories`, { categoryKeys })
-      .pipe(map(() => undefined));
+    return this.http.put<MfPreferences>(`${this.url}/mutual-fund-order/categories`, { categoryKeys }).pipe(map(() => undefined));
   }
 
   /** Scheme codes of one category from the top down; an empty list removes the saved order. */
   saveFundOrder(categoryKey: string, schemeCodes: string[]): Observable<void> {
-    return this.http.put<MfPreferences>(
-      `${this.url}/mutual-fund-order/categories/${encodeURIComponent(categoryKey)}`, { schemeCodes })
+    return this.http
+      .put<MfPreferences>(`${this.url}/mutual-fund-order/categories/${encodeURIComponent(categoryKey)}`, { schemeCodes })
       .pipe(map(() => undefined));
   }
 }

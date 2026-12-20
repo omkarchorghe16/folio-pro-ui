@@ -17,11 +17,15 @@ export interface QueuedSave {
  */
 export function createSaveQueue<S extends QueuedSave>(settled: (save: S, failure: string) => void): (save: S) => void {
   const saves$ = new Subject<S>();
-  saves$.pipe(
-    concatMap((save) => save.request.pipe(
-      map(() => ({ save, failure: '' })),
-      catchError((error: unknown) => of({ save, failure: apiErrorMessage(error, save.failure) })),
-    )),
-  ).subscribe(({ save, failure }) => settled(save, failure));
+  saves$
+    .pipe(
+      concatMap((save) =>
+        save.request.pipe(
+          map(() => ({ save, failure: '' })),
+          catchError((error: unknown) => of({ save, failure: apiErrorMessage(error, save.failure) })),
+        ),
+      ),
+    )
+    .subscribe(({ save, failure }) => settled(save, failure));
   return (save) => saves$.next(save);
 }

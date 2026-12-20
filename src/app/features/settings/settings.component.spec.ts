@@ -16,8 +16,17 @@ describe('SettingsComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(SettingsComponent);
     fixture.detectChanges();
-    http.expectOne((req) => req.url.endsWith('/api/v1/accounts/me/preferences'))
-      .flush({ defaultMarket: 'US', hideAmounts: false, dateFormat: 'DMY', numberFormat: 'AUTO', compactTables: false, aiProvider: 'GEMINI', theme: 'DARK' });
+    http
+      .expectOne((req) => req.url.endsWith('/api/v1/accounts/me/preferences'))
+      .flush({
+        defaultMarket: 'US',
+        hideAmounts: false,
+        dateFormat: 'DMY',
+        numberFormat: 'AUTO',
+        compactTables: false,
+        aiProvider: 'GEMINI',
+        theme: 'DARK',
+      });
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -37,10 +46,24 @@ describe('SettingsComponent', () => {
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
     const request = http.expectOne((req) => req.method === 'PUT' && req.url.endsWith('/api/v1/accounts/me/preferences'));
     expect(request.request.body).toEqual({
-      startPage: null, defaultMarket: 'INDIA', hideAmounts: false, dateFormat: 'DMY', numberFormat: 'AUTO', compactTables: false,
-      aiProvider: 'GEMINI', theme: 'DARK',
+      startPage: null,
+      defaultMarket: 'INDIA',
+      hideAmounts: false,
+      dateFormat: 'DMY',
+      numberFormat: 'AUTO',
+      compactTables: false,
+      aiProvider: 'GEMINI',
+      theme: 'DARK',
     });
-    request.flush({ defaultMarket: 'INDIA', hideAmounts: false, dateFormat: 'DMY', numberFormat: 'AUTO', compactTables: false, aiProvider: 'GEMINI', theme: 'DARK' });
+    request.flush({
+      defaultMarket: 'INDIA',
+      hideAmounts: false,
+      dateFormat: 'DMY',
+      numberFormat: 'AUTO',
+      compactTables: false,
+      aiProvider: 'GEMINI',
+      theme: 'DARK',
+    });
     fixture.detectChanges();
     expect(root.querySelector('[role=status]')?.textContent).toContain('Saved');
   });

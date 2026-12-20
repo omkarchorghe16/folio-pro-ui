@@ -4,7 +4,10 @@ import { toHoldingRow } from './holding-calculations';
 import { applyHoldings } from './portfolio-valuation';
 
 const summary: PortfolioEntriesSummary = {
-  userId: 1, country: 'US', currency: 'USD', history: [],
+  userId: 1,
+  country: 'US',
+  currency: 'USD',
+  history: [],
   totals: { investedAmount: 300, currentValue: 400, profit: 100, profitPercent: 33.33, monthlyReturnPercent: 2 },
   assets: [
     { assetType: 'STOCKS', name: 'Shares', investedAmount: 100, currentValue: 200, profit: 100, subAssets: [] },
@@ -24,8 +27,11 @@ describe('applyHoldings', () => {
   it('uses the holdings, adds a missing asset type and works out the totals again', () => {
     const { summary: result, sources } = applyHoldings(summary, [row('STOCK', 5, 20), row('ETF', 10, 30)], new Set());
 
-    expect(result.assets.map((asset) => [asset.assetType, asset.name, asset.investedAmount, asset.currentValue]))
-      .toEqual([['ETFS', 'ETFs', 100, 300], ['STOCKS', 'Shares', 50, 100], ['CASH', 'Cash', 200, 200]]);
+    expect(result.assets.map((asset) => [asset.assetType, asset.name, asset.investedAmount, asset.currentValue])).toEqual([
+      ['ETFS', 'ETFs', 100, 300],
+      ['STOCKS', 'Shares', 50, 100],
+      ['CASH', 'Cash', 200, 200],
+    ]);
     expect(result.totals).toMatchObject({ investedAmount: 350, currentValue: 600, profit: 250, monthlyReturnPercent: null });
     expect(result.assets[0].allocationPercent).toBe(50);
     expect(sources.STOCKS).toMatchObject({ source: 'holdings', manual: { currentValue: 200 } });

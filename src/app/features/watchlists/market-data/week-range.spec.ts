@@ -1,7 +1,10 @@
 import { weekRange } from './week-range';
 
 const item = (price: number | undefined, low?: string | number, high?: string | number) => ({
-  symbol: 'X', name: 'X', price, metrics: { week52Low: low, week52High: high },
+  symbol: 'X',
+  name: 'X',
+  price,
+  metrics: { week52Low: low, week52High: high },
 });
 
 describe('weekRange', () => {

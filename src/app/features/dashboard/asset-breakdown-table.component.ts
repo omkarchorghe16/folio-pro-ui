@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import {
-  PortfolioAssetSummary, PortfolioSubAssetSummary, currencyOf,
-} from '../../core/portfolio/portfolio-entries.models';
+import { PortfolioAssetSummary, PortfolioSubAssetSummary, currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { DeleteButtonComponent } from '../../shared/components/delete-button/delete-button.component';
 import { injectAmountMask } from '../../shared/state/amount-privacy';
@@ -36,9 +34,17 @@ interface BreakdownRow {
 
 const ICON_DIR = 'asset-icons/';
 const ICON_FILES: Record<string, string> = {
-  STOCKS: 'stocks', MUTUAL_FUNDS: 'mutual-funds', ETFS: 'etfs', RESIDENTIAL_PROPERTY: 'residential-property',
-  COMMERCIAL_PROPERTY: 'commercial-property', LAND: 'land', REITS: 'reits', BONDS_FIXED_INCOME: 'bonds',
-  CASH: 'cash', CRYPTO: 'crypto', GOLD_COMMODITIES: 'gold-commodities',
+  STOCKS: 'stocks',
+  MUTUAL_FUNDS: 'mutual-funds',
+  ETFS: 'etfs',
+  RESIDENTIAL_PROPERTY: 'residential-property',
+  COMMERCIAL_PROPERTY: 'commercial-property',
+  LAND: 'land',
+  REITS: 'reits',
+  BONDS_FIXED_INCOME: 'bonds',
+  CASH: 'cash',
+  CRYPTO: 'crypto',
+  GOLD_COMMODITIES: 'gold-commodities',
 };
 
 /** The icon of an asset type code; user-made (CUSTOM_...) types use a generic one. */
@@ -81,16 +87,28 @@ export class AssetBreakdownTableComponent {
   private readonly mask = injectAmountMask();
   private readonly currency = computed(() => currencyOf(this.market()));
 
-  readonly rows = computed<BreakdownRow[]>(() => this.assets().flatMap((asset) => [
-    {
-      code: asset.assetType, assetName: asset.name, subName: '', subCount: asset.subAssets.length, amounts: asset,
-      icon: assetIcon(asset.assetType), share: asset.allocationPercent ?? null,
-    },
-    ...asset.subAssets.map((sub) => ({
-      code: sub.subAssetType, assetName: asset.name, subName: sub.name, subCount: 0, amounts: sub,
-      icon: '', share: this.shareOf(sub.currentValue),
-    })),
-  ]));
+  readonly rows = computed<BreakdownRow[]>(() =>
+    this.assets().flatMap((asset) => [
+      {
+        code: asset.assetType,
+        assetName: asset.name,
+        subName: '',
+        subCount: asset.subAssets.length,
+        amounts: asset,
+        icon: assetIcon(asset.assetType),
+        share: asset.allocationPercent ?? null,
+      },
+      ...asset.subAssets.map((sub) => ({
+        code: sub.subAssetType,
+        assetName: asset.name,
+        subName: sub.name,
+        subCount: 0,
+        amounts: sub,
+        icon: '',
+        share: this.shareOf(sub.currentValue),
+      })),
+    ]),
+  );
 
   deleteTarget(row: BreakdownRow): DeleteTarget {
     return { code: row.code, name: row.subName || row.assetName, subCount: row.subCount };
@@ -105,7 +123,7 @@ export class AssetBreakdownTableComponent {
   }
 
   sourceOf(row: BreakdownRow): ValueSource | null {
-    return row.subName ? null : this.sources()[row.code as HeldAssetType] ?? null;
+    return row.subName ? null : (this.sources()[row.code as HeldAssetType] ?? null);
   }
 
   shareText(share: number | null): string {

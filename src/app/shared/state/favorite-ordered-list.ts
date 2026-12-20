@@ -67,14 +67,10 @@ export class FavoriteOrderedList<Id extends string | number, Market, Item extend
     this.canReorder = computed(() => !!this.customOrder() && options.canReorder());
     this.shown = computed(() => {
       const ordered = options.arrange(options.matching(), this.customOrder() ?? []);
-      return [
-        ...ordered.filter((item) => this.isFavorite(item.id)),
-        ...ordered.filter((item) => !this.isFavorite(item.id)),
-      ];
+      return [...ordered.filter((item) => this.isFavorite(item.id)), ...ordered.filter((item) => !this.isFavorite(item.id))];
     });
     this.shownFavoriteCount = computed(() => options.matching().filter((item) => this.isFavorite(item.id)).length);
-    this.favorites = computed(() => options.arrange(options.all(), this.customOrder() ?? [])
-      .filter((item) => this.isFavorite(item.id)));
+    this.favorites = computed(() => options.arrange(options.all(), this.customOrder() ?? []).filter((item) => this.isFavorite(item.id)));
     this.destroyRef.onDestroy(() => this.cancelDrag());
     this.watchLoads();
     this.watchOrderSaves();
@@ -132,7 +128,8 @@ export class FavoriteOrderedList<Id extends string | number, Market, Item extend
     const before = this.customOrder();
     this.draggingId.set(item.id);
     this.endDrag = startPointerDrag<Id>({
-      event, id: item.id,
+      event,
+      id: item.id,
       ids: () => this.groupOf(item.id).map((member) => member.id),
       rowOf: (id) => this.host.nativeElement.querySelector(`[data-row-id="${id}"]`),
       moveTo: (place) => this.move(item.id, place),
@@ -196,39 +193,50 @@ export class FavoriteOrderedList<Id extends string | number, Market, Item extend
   }
 
   private watchLoads(): void {
-    this.favorites$.pipe(
-      switchMap((market) => this.options.loadFavoriteIds(market).pipe(
-        catchError((error: unknown) => {
-          this.favoritesError.set(apiErrorMessage(error, 'Favorites could not be loaded.'));
-          return of(null);
-        }),
-      )),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((ids) => this.favoriteIds.set(ids && new Set(ids)));
-    this.order$.pipe(
-      switchMap((market) => this.options.loadOrder(market).pipe(
-        catchError((error: unknown) => {
-          this.orderError.set(apiErrorMessage(error, this.options.orderLoadFailure));
-          return of(null);
-        }),
-      )),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((ids) => this.customOrder.set(ids && [...ids]));
+    this.favorites$
+      .pipe(
+        switchMap((market) =>
+          this.options.loadFavoriteIds(market).pipe(
+            catchError((error: unknown) => {
+              this.favoritesError.set(apiErrorMessage(error, 'Favorites could not be loaded.'));
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((ids) => this.favoriteIds.set(ids && new Set(ids)));
+    this.order$
+      .pipe(
+        switchMap((market) =>
+          this.options.loadOrder(market).pipe(
+            catchError((error: unknown) => {
+              this.orderError.set(apiErrorMessage(error, this.options.orderLoadFailure));
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((ids) => this.customOrder.set(ids && [...ids]));
   }
 
   /** One save at a time, so the last move wins. Not ended with the page: a move made just before leaving is still saved. */
   private watchOrderSaves(): void {
-    this.orderSaves$.pipe(
-      concatMap(({ market, ids }) => this.options.saveOrder(market, ids).pipe(
-        map(() => ({ market, failure: '' })),
-        catchError((error: unknown) =>
-          of({ market, failure: apiErrorMessage(error, this.options.orderSaveFailure) })),
-      )),
-    ).subscribe(({ market, failure }) => {
-      if (market === this.options.market()) {
-        this.orderError.set(failure);
-      }
-    });
+    this.orderSaves$
+      .pipe(
+        concatMap(({ market, ids }) =>
+          this.options.saveOrder(market, ids).pipe(
+            map(() => ({ market, failure: '' })),
+            catchError((error: unknown) => of({ market, failure: apiErrorMessage(error, this.options.orderSaveFailure) })),
+          ),
+        ),
+      )
+      .subscribe(({ market, failure }) => {
+        if (market === this.options.market()) {
+          this.orderError.set(failure);
+        }
+      });
   }
 
   private loadOrder(): void {
@@ -275,11 +283,14 @@ export class FavoriteOrderedList<Id extends string | number, Market, Item extend
 
   /** Moving a row, or disabling its star while saving, takes the keyboard focus away. */
   private keepFocus(selector: string): void {
-    afterNextRender(() => {
-      const active = document.activeElement;
-      if (!active || active === document.body) {
-        this.host.nativeElement.querySelector<HTMLButtonElement>(selector)?.focus();
-      }
-    }, { injector: this.injector });
+    afterNextRender(
+      () => {
+        const active = document.activeElement;
+        if (!active || active === document.body) {
+          this.host.nativeElement.querySelector<HTMLButtonElement>(selector)?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 }

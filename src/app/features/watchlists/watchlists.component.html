@@ -3,16 +3,11 @@
     <div class="page-header">
       <div>
         <h1>
-          {{ selectedMarket === "US" ? "US Watchlist" : "India Watchlist" }}
+          {{ selectedMarket === 'US' ? 'US Watchlist' : 'India Watchlist' }}
         </h1>
-        <p>
-          Monitor {{ selectedMarket === "US" ? "US" : "India" }} assets in your
-          watchlists.
-        </p>
+        <p>Monitor {{ selectedMarket === 'US' ? 'US' : 'India' }} assets in your watchlists.</p>
       </div>
-      <span class="sample-note"
-        >{{ marketDataNote }} Informational only, not investment advice.</span
-      >
+      <span class="sample-note">{{ marketDataNote }} Informational only, not investment advice.</span>
     </div>
 
     <section class="card watchlist-panel">
@@ -76,13 +71,7 @@
           (announce)="statusMessage = $event"
           (add)="openAddWatchlistDialog()"
         />
-        <button
-          type="button"
-          class="add-stocks-button"
-          [disabled]="isFavoritesList"
-          (click)="openAddStocksDialog()"
-          aria-haspopup="dialog"
-        >
+        <button type="button" class="add-stocks-button" [disabled]="isFavoritesList" (click)="openAddStocksDialog()" aria-haspopup="dialog">
           <span aria-hidden="true">＋</span> Add stocks
         </button>
         <div class="list-summary">
@@ -131,20 +120,10 @@
                   {{ descriptionDialogItem.name }}
                 </h2>
               </div>
-              <button
-                type="button"
-                class="modal-close"
-                aria-label="Close company description"
-                (click)="closeDescriptionDialog()"
-              >
-                ×
-              </button>
+              <button type="button" class="modal-close" aria-label="Close company description" (click)="closeDescriptionDialog()">×</button>
             </header>
             <p class="description-content">
-              {{
-                descriptionDialogItem.profileData?.["description"] ||
-                  "No company description is available."
-              }}
+              {{ descriptionDialogItem.profileData?.['description'] || 'No company description is available.' }}
             </p>
           </section>
         </div>
@@ -166,25 +145,14 @@
               <div>
                 <span class="eyebrow"
                   >{{ aiDialogSubject.symbol }} ·
-                  {{
-                    aiDialogSubject.market === "India"
-                      ? "India"
-                      : "United States"
-                  }}
+                  {{ aiDialogSubject.market === 'India' ? 'India' : 'United States' }}
                   · AI analysis</span
                 >
                 <h2 id="stock-ai-title">
                   {{ aiDialogSubject.name || aiDialogSubject.symbol }}
                 </h2>
               </div>
-              <button
-                type="button"
-                class="modal-close"
-                aria-label="Close AI analysis"
-                (click)="closeAiDialog()"
-              >
-                ×
-              </button>
+              <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
             </header>
             <div class="ai-analysis-body sectors-page">
               <app-stock-analysis [subject]="aiDialogSubject" />
@@ -207,31 +175,16 @@
           >
             <header class="modal-header">
               <div>
-                <span class="eyebrow"
-                  >{{ etf.symbol }} ·
-                  {{ etf.market === "India" ? "India" : "United States" }} · ETF
-                  AI analysis</span
-                >
+                <span class="eyebrow">{{ etf.symbol }} · {{ etf.market === 'India' ? 'India' : 'United States' }} · ETF AI analysis</span>
                 <h2 id="watchlist-etf-ai-title">
                   {{ etf.name || etf.symbol }}
                 </h2>
               </div>
-              <button
-                type="button"
-                class="modal-close"
-                aria-label="Close AI analysis"
-                (click)="closeAiDialog()"
-              >
-                ×
-              </button>
+              <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
             </header>
             <!-- The ETF analysis is styled for the ETFs page, so its styles apply here through the same class. -->
             <div class="ai-analysis-body sectors-page">
-              <app-etf-analysis
-                [market]="etf.market"
-                [symbol]="etf.symbol"
-                [name]="etf.name"
-              />
+              <app-etf-analysis [market]="etf.market" [symbol]="etf.symbol" [name]="etf.name" />
             </div>
           </section>
         </div>

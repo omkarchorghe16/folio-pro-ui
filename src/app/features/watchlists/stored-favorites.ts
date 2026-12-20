@@ -25,7 +25,7 @@ export function clearStoredFavorites(market: WatchlistMarket, storage: Storage =
 function readAll(storage: Storage): StoredFavorites {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(FAVORITE_SYMBOLS_STORAGE_KEY) ?? '{}');
-    return typeof parsed === 'object' && parsed !== null ? parsed as StoredFavorites : {};
+    return typeof parsed === 'object' && parsed !== null ? (parsed as StoredFavorites) : {};
   } catch (error) {
     if (error instanceof SyntaxError) {
       return {};

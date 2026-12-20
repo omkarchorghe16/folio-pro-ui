@@ -1,5 +1,14 @@
 import {
-  ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
 } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { Etf, EtfGroup, EtfMarket } from '../../core/etf/etf.models';
@@ -22,7 +31,14 @@ import { viewGroups } from './etf-view';
 @Component({
   selector: 'app-etf',
   standalone: true,
-  imports: [ShellComponent, FavoriteBarComponent, EtfDialogComponent, EtfTypeAnalysisComponent, EtfAnalysisComponent, EtfCsvActionsComponent],
+  imports: [
+    ShellComponent,
+    FavoriteBarComponent,
+    EtfDialogComponent,
+    EtfTypeAnalysisComponent,
+    EtfAnalysisComponent,
+    EtfCsvActionsComponent,
+  ],
   providers: [EtfCatalogStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf.component.html',
@@ -47,20 +63,25 @@ export class EtfComponent implements OnInit {
   readonly isFiltering = computed(() => !!this.filter().trim());
   /** Moving rows of a filtered list would save only the rows shown. */
   readonly canReorder = computed(() => !!this.store.catalog() && !this.isFiltering() && !this.store.isLoading());
-  readonly sections = computed(() => [{
-    heading: 'ETF types',
-    views: viewGroups(this.store.allGroups(), this.store.etfById(), this.filter()),
-  }]);
+  readonly sections = computed(() => [
+    {
+      heading: 'ETF types',
+      views: viewGroups(this.store.allGroups(), this.store.etfById(), this.filter()),
+    },
+  ]);
   /** The favorite types with their ETFs, for the list on top. A starred ETF stays under its own type. */
   readonly favoriteViews = computed(() => this.sections()[0].views.filter((view) => view.group.favorite));
   /** The buttons above the list; the filter does not change them. */
   readonly favoriteTypes = computed(() => this.store.allGroups().filter((group) => group.favorite));
-  readonly selectedType = computed(() =>
-    this.store.allGroups().find((group) => group.id === this.selectedTypeId()) ?? null);
+  readonly selectedType = computed(() => this.store.allGroups().find((group) => group.id === this.selectedTypeId()) ?? null);
   readonly selectedEtf = computed(() => this.store.etfById().get(this.selectedId() ?? -1) ?? null);
   /** Names of the types the selected ETF is in, for its AI analysis. */
-  readonly selectedTypeNames = computed(() => this.store.allGroups()
-    .filter((group) => group.etfIds.includes(this.selectedId() ?? -1)).map((group) => group.name));
+  readonly selectedTypeNames = computed(() =>
+    this.store
+      .allGroups()
+      .filter((group) => group.etfIds.includes(this.selectedId() ?? -1))
+      .map((group) => group.name),
+  );
 
   readonly reorder = new RowReorder({
     canReorder: () => this.canReorder(),
@@ -104,8 +125,10 @@ export class EtfComponent implements OnInit {
     this.filter.set('');
     this.pickType(group);
     this.openedFavorites.update((ids) => (ids.has(group.id) ? ids : toggled(ids, group.id)));
-    afterNextRender(() => this.host.nativeElement.querySelector(`[data-type-star="f-${group.id}"]`)
-      ?.scrollIntoView?.({ block: 'nearest' }), { injector: this.injector });
+    afterNextRender(
+      () => this.host.nativeElement.querySelector(`[data-type-star="f-${group.id}"]`)?.scrollIntoView?.({ block: 'nearest' }),
+      { injector: this.injector },
+    );
   }
 
   /** The tickers kept in the type, in the saved order. */
@@ -154,7 +177,8 @@ export class EtfComponent implements OnInit {
   /** A type as a row the handle and the keys can move. */
   groupRow(group: EtfGroup): ReorderableRow<number> {
     return {
-      key: `g${group.id}`, id: group.id,
+      key: `g${group.id}`,
+      id: group.id,
       ids: () => this.store.allGroups().map((other) => other.id),
       selector: (id) => `[data-group-head="${id}"]`,
       moveTo: (place) => this.store.moveGroup(group, place),
@@ -164,7 +188,8 @@ export class EtfComponent implements OnInit {
 
   etfRow(group: EtfGroup, etf: Etf): ReorderableRow<number> {
     return {
-      key: `e${group.id}-${etf.id}`, id: etf.id,
+      key: `e${group.id}-${etf.id}`,
+      id: etf.id,
       ids: () => this.store.groupNow(group.id)?.etfIds ?? [],
       selector: (id) => `[data-etf-row="${group.id}-${id}"]`,
       moveTo: (place) => this.store.moveEtf(group, etf, place),

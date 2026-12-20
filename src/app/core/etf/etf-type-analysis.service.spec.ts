@@ -5,7 +5,12 @@ import { EtfTypeAnalyses } from './etf.models';
 import { EtfTypeAnalysisService } from './etf-type-analysis.service';
 
 const state = (pending: string[]): EtfTypeAnalyses => ({
-  market: 'US', name: 'Gold', analyses: [], pending: pending as never, failures: [], providers: [],
+  market: 'US',
+  name: 'Gold',
+  analyses: [],
+  pending: pending as never,
+  failures: [],
+  providers: [],
 });
 
 describe('EtfTypeAnalysisService', () => {

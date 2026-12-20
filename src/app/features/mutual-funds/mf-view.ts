@@ -40,7 +40,8 @@ export function inSavedOrder<T>(items: readonly T[], keyOf: (item: T) => string,
     return [...items];
   }
   const place = new Map(saved.map((key, index) => [key, index]));
-  const known = items.filter((item) => place.has(keyOf(item)))
+  const known = items
+    .filter((item) => place.has(keyOf(item)))
     .sort((first, second) => place.get(keyOf(first))! - place.get(keyOf(second))!);
   return [...known, ...items.filter((item) => !place.has(keyOf(item)))];
 }

@@ -6,11 +6,20 @@ import { AdminAccessComponent } from './admin-access.component';
 
 const MATRIX: FeatureAccess[] = [
   {
-    key: 'ipo', label: 'IPO', access: { ADMIN: true, USER: true }, markets: ['US', 'INDIA'],
+    key: 'ipo',
+    label: 'IPO',
+    access: { ADMIN: true, USER: true },
+    markets: ['US', 'INDIA'],
     marketAccess: { US: { ADMIN: true, USER: false }, INDIA: { ADMIN: true, USER: true } },
   },
   { key: 'crypto', label: 'Crypto', access: { ADMIN: true, USER: false } },
-  { key: 'mutual-funds', label: 'Mutual Funds', access: { ADMIN: true, USER: true }, markets: ['INDIA'], marketAccess: { INDIA: { ADMIN: true, USER: true } } },
+  {
+    key: 'mutual-funds',
+    label: 'Mutual Funds',
+    access: { ADMIN: true, USER: true },
+    markets: ['INDIA'],
+    marketAccess: { INDIA: { ADMIN: true, USER: true } },
+  },
 ];
 
 describe('AdminAccessComponent', () => {
@@ -26,7 +35,10 @@ describe('AdminAccessComponent', () => {
 
   const root = () => fixture.nativeElement as HTMLElement;
   const box = (label: string) => root().querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
-  const tick = (label: string) => { box(label).click(); fixture.detectChanges(); };
+  const tick = (label: string) => {
+    box(label).click();
+    fixture.detectChanges();
+  };
   const button = (name: string) => [...root().querySelectorAll('button')].find((b) => b.textContent!.trim() === name)!;
 
   it('shows one row per page with the page, US and India switches of each role on the same line', () => {
@@ -52,9 +64,13 @@ describe('AdminAccessComponent', () => {
       { key: 'crypto', role: 'USER', isEnabled: true },
     ]);
 
-    service.saveAccess.mockReturnValue(of([
-      { ...MATRIX[0], marketAccess: { US: { ADMIN: true, USER: false }, INDIA: { ADMIN: true, USER: false } } },
-      { ...MATRIX[1], access: { ADMIN: true, USER: true } }, MATRIX[2]]));
+    service.saveAccess.mockReturnValue(
+      of([
+        { ...MATRIX[0], marketAccess: { US: { ADMIN: true, USER: false }, INDIA: { ADMIN: true, USER: false } } },
+        { ...MATRIX[1], access: { ADMIN: true, USER: true } },
+        MATRIX[2],
+      ]),
+    );
     (button('Submit') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(service.saveAccess).toHaveBeenCalledTimes(1);

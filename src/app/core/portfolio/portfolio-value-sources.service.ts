@@ -19,12 +19,12 @@ export class PortfolioValueSourcesService {
   constructor(private readonly http: HttpClient) {}
 
   getManualAssetTypes(userId: number, market: WatchlistMarket): Observable<string[]> {
-    return this.http.get<ValueSourcesResponse>(this.url(userId, market))
-      .pipe(map((response) => response.manualAssetTypes ?? []));
+    return this.http.get<ValueSourcesResponse>(this.url(userId, market)).pipe(map((response) => response.manualAssetTypes ?? []));
   }
 
   setManual(userId: number, market: WatchlistMarket, assetType: string, manual: boolean): Observable<string[]> {
-    return this.http.put<ValueSourcesResponse>(`${this.url(userId, market)}/${assetType}`, { manual })
+    return this.http
+      .put<ValueSourcesResponse>(`${this.url(userId, market)}/${assetType}`, { manual })
       .pipe(map((response) => response.manualAssetTypes ?? []));
   }
 

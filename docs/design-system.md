@@ -40,7 +40,7 @@ Use the theme button in the top bar to check both. Add a token to `_tokens.scss`
 
 ## Checks
 
-`npm run lint:all` runs ESLint (Angular rules and template accessibility), stylelint (no raw hex colours) and the token ratchet; CI runs it before the build.
+`npm run lint:all` runs ESLint (Angular rules and template accessibility), stylelint (no raw hex colours), the Prettier check (`npm run format` fixes) and the token ratchet; CI runs it before the build.
 `e2e/accessibility.spec.ts` runs axe on 22 screens in both themes. Filled buttons use `--color-primary-solid` (white on `--color-primary` is only 3.2:1).
 
 ## Shared components (`src/app/shared/ui/`)

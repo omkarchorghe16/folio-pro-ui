@@ -9,7 +9,10 @@ const SYMBOL_PATTERN = /^[A-Z0-9.&$-]{1,15}$/;
  * is not a symbol that can be saved.
  */
 export function watchlistSymbol(market: WatchlistMarket, text: string | null | undefined): string | null {
-  const bare = (text ?? '').trim().toUpperCase().replace(/^(NSE|BSE|NYSE|NASDAQ):\s*/, '');
+  const bare = (text ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/^(NSE|BSE|NYSE|NASDAQ):\s*/, '');
   const symbol = market === 'India' ? indiaApiSymbol(bare) : bare;
   return SYMBOL_PATTERN.test(symbol) ? symbol : null;
 }

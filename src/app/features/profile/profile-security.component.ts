@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import {
-  AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators,
-} from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { PASSWORD_PATTERN } from '../../core/auth/account-form';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { ProfileService } from '../../core/auth/profile.service';
@@ -30,11 +28,14 @@ export class ProfileSecurityComponent {
   readonly error = signal('');
   readonly serverErrors = signal<Record<string, string>>({});
 
-  readonly form = this.formBuilder.group({
-    currentPassword: ['', [Validators.required, Validators.maxLength(72)]],
-    newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), Validators.pattern(PASSWORD_PATTERN)]],
-    confirmPassword: ['', [Validators.required]],
-  }, { validators: passwordsMatch });
+  readonly form = this.formBuilder.group(
+    {
+      currentPassword: ['', [Validators.required, Validators.maxLength(72)]],
+      newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), Validators.pattern(PASSWORD_PATTERN)]],
+      confirmPassword: ['', [Validators.required]],
+    },
+    { validators: passwordsMatch },
+  );
 
   constructor() {
     this.form.valueChanges.subscribe(() => this.serverErrors.set({}));
@@ -51,13 +52,17 @@ export class ProfileSecurityComponent {
       return '';
     }
     const key = Object.keys(errors)[0];
-    return ({
-      required: 'This is required',
-      minlength: 'Use at least 8 characters',
-      maxlength: 'Use at most 72 characters',
-      pattern: 'Use at least one letter and one digit',
-      mismatch: 'The passwords do not match',
-    } as Record<string, string>)[key] ?? 'Check this value';
+    return (
+      (
+        {
+          required: 'This is required',
+          minlength: 'Use at least 8 characters',
+          maxlength: 'Use at most 72 characters',
+          pattern: 'Use at least one letter and one digit',
+          mismatch: 'The passwords do not match',
+        } as Record<string, string>
+      )[key] ?? 'Check this value'
+    );
   }
 
   changePassword(): void {
@@ -81,8 +86,11 @@ export class ProfileSecurityComponent {
         this.isSaving.set(false);
         const fields = fieldErrors(failure);
         this.serverErrors.set(fields);
-        this.error.set(Object.keys(fields).length ? 'The password was not changed. See the marked fields.'
-          : accountsErrorMessage(failure, 'The password was not changed.'));
+        this.error.set(
+          Object.keys(fields).length
+            ? 'The password was not changed. See the marked fields.'
+            : accountsErrorMessage(failure, 'The password was not changed.'),
+        );
       },
     });
   }

@@ -6,8 +6,21 @@ import { timestamp } from './profile-values';
 
 /** Row values shown in a column of the same name. */
 const METRIC_FIELDS = [
-  'open', 'dayHigh', 'dayLow', 'previousClose', 'marketCap', 'peRatio', 'eps', 'beta', 'week52High', 'week52Low',
-  'industry', 'exchange', 'country', 'website', 'description',
+  'open',
+  'dayHigh',
+  'dayLow',
+  'previousClose',
+  'marketCap',
+  'peRatio',
+  'eps',
+  'beta',
+  'week52High',
+  'week52Low',
+  'industry',
+  'exchange',
+  'country',
+  'website',
+  'description',
 ] as const;
 /** Only the price's provider has these; when it changes, the previous provider's values must not stay. */
 const DAY_FIELDS = ['open', 'dayHigh', 'dayLow', 'previousClose'] as const;
@@ -54,9 +67,7 @@ export function applyUsMarketRow(item: WatchlistItem, row: UsMarketRow): Watchli
 }
 
 export function usSymbols(items: readonly WatchlistItem[]): string[] {
-  return [...new Set(items
-    .map((item) => item.symbol.trim().toUpperCase())
-    .filter((symbol) => symbol && !/(\.NS|\.BO)$/i.test(symbol)))];
+  return [...new Set(items.map((item) => item.symbol.trim().toUpperCase()).filter((symbol) => symbol && !/(\.NS|\.BO)$/i.test(symbol)))];
 }
 
 /** Explains why US data is missing, so a failure is visible on the page, not only in the console. */
@@ -73,6 +84,10 @@ export function usMarketErrorMessage(error: unknown): string {
 /** e.g. "29 Nov, 08:15", in the browser's time zone. */
 function formatLocalTime(time: number): string {
   return new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
   }).format(time);
 }

@@ -12,7 +12,9 @@ describe('column keys', () => {
   it('sorts saved columns by displayOrder', () => {
     const response = {
       columns: [
-        { columnKey: 'price', displayOrder: 2 }, { columnKey: 'symbol', displayOrder: 1 }, { columnKey: 'gone', displayOrder: 0 },
+        { columnKey: 'price', displayOrder: 2 },
+        { columnKey: 'symbol', displayOrder: 1 },
+        { columnKey: 'gone', displayOrder: 0 },
       ],
     } as unknown as Parameters<typeof columnKeysFromResponse>[0];
     expect(columnKeysFromResponse(response)).toEqual(['symbol', 'price']);

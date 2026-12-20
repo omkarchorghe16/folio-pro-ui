@@ -6,8 +6,13 @@ import { UsSymbolsService } from '../../../core/market/us-symbols.service';
 import { WatchlistGroup, WatchlistItem } from '../../../core/portfolio/wealth.models';
 import { AddStocksDialogComponent } from './add-stocks-dialog.component';
 
-const group = (market: 'US' | 'India', items: WatchlistItem[] = []): WatchlistGroup =>
-  ({ id: '1', name: 'Ideas', market, currency: market === 'US' ? 'USD' : 'INR', items });
+const group = (market: 'US' | 'India', items: WatchlistItem[] = []): WatchlistGroup => ({
+  id: '1',
+  name: 'Ideas',
+  market,
+  currency: market === 'US' ? 'USD' : 'INR',
+  items,
+});
 
 describe('AddStocksDialogComponent', () => {
   const usSearch = vi.fn();
@@ -82,7 +87,12 @@ describe('AddStocksDialogComponent', () => {
   });
 
   it('searches the US list after a pause and stages a picked suggestion', () => {
-    usSearch.mockReturnValue(of([{ symbol: 'AAPL', name: 'Apple Inc.', type: 'EQUITY' }, { symbol: 'SPY', name: 'SPDR S&P 500', type: 'ETF' }]));
+    usSearch.mockReturnValue(
+      of([
+        { symbol: 'AAPL', name: 'Apple Inc.', type: 'EQUITY' },
+        { symbol: 'SPY', name: 'SPDR S&P 500', type: 'ETF' },
+      ]),
+    );
     render();
     type('app');
     expect(usSearch).not.toHaveBeenCalled();
@@ -90,7 +100,7 @@ describe('AddStocksDialogComponent', () => {
     fixture.detectChanges();
     expect(usSearch).toHaveBeenCalledWith('app', 20);
     expect(page.textContent).toContain('Matching US symbols');
-    expect(page.textContent).toContain('SPDR S&P 500 · ETF');
+    expect(page.textContent!.replace(/\s+/g, ' ')).toContain('SPDR S&P 500 · ETF');
     press('AAPL');
     expect(component.stagedStocks.map((stock) => stock.symbol)).toEqual(['AAPL']);
     expect(page.querySelector<HTMLInputElement>('#stock-search')!.value).toBe('');
@@ -125,7 +135,12 @@ describe('AddStocksDialogComponent', () => {
   });
 
   it('hides suggestions that are already in the list or staged', () => {
-    usSearch.mockReturnValue(of([{ symbol: 'AAPL', name: 'Apple', type: 'EQUITY' }, { symbol: 'MSFT', name: 'Microsoft', type: 'EQUITY' }]));
+    usSearch.mockReturnValue(
+      of([
+        { symbol: 'AAPL', name: 'Apple', type: 'EQUITY' },
+        { symbol: 'MSFT', name: 'Microsoft', type: 'EQUITY' },
+      ]),
+    );
     render('US', [{ symbol: 'AAPL', name: 'Apple' }]);
     type('a');
     vi.advanceTimersByTime(260);

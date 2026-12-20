@@ -15,8 +15,7 @@ import { ResearchLinksComponent } from '../../shared/components/research-links/r
   imports: [ResearchLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: ':host { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }',
-  template: `<app-research-links [market]="market()" [symbol]="symbol()" [name]="name()" [isEtf]="true"
-    [exchange]="exchange()" />`,
+  template: `<app-research-links [market]="market()" [symbol]="symbol()" [name]="name()" [isEtf]="true" [exchange]="exchange()" />`,
 })
 export class EtfResearchLinksComponent {
   readonly market = input.required<EtfMarket>();
@@ -26,13 +25,20 @@ export class EtfResearchLinksComponent {
   private readonly usSymbolsService = inject(UsSymbolsService);
   private readonly etf = computed(() => ({ market: this.market(), symbol: this.symbol().trim().toUpperCase() }));
 
-  readonly exchange = toSignal(toObservable(this.etf).pipe(
-    switchMap(({ market, symbol }) => market !== 'US' ? of(null) : this.usSymbolsService.search(symbol, 5).pipe(
-      map((symbols) => symbols.find((found) => found.symbol === symbol)?.exchange ?? null),
-      // The links still work without it, except that Google Finance assumes NASDAQ.
-      catchError(() => of(null)),
-      // Never shows the previous ETF's exchange while this one is looked up.
-      startWith(null),
-    )),
-  ), { initialValue: null });
+  readonly exchange = toSignal(
+    toObservable(this.etf).pipe(
+      switchMap(({ market, symbol }) =>
+        market !== 'US'
+          ? of(null)
+          : this.usSymbolsService.search(symbol, 5).pipe(
+              map((symbols) => symbols.find((found) => found.symbol === symbol)?.exchange ?? null),
+              // The links still work without it, except that Google Finance assumes NASDAQ.
+              catchError(() => of(null)),
+              // Never shows the previous ETF's exchange while this one is looked up.
+              startWith(null),
+            ),
+      ),
+    ),
+    { initialValue: null },
+  );
 }

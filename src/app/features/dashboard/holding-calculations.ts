@@ -51,8 +51,12 @@ export function totalHoldings(rows: readonly HoldingRow[]): HoldingTotals | null
   const currentValue = valued.reduce((sum, row) => sum + (row.currentValue ?? 0), 0);
   const profit = currentValue - invested;
   return {
-    invested, currentValue, profit, profitPercent: percentOf(profit, invested),
-    valuedCount: valued.length, count: rows.length,
+    invested,
+    currentValue,
+    profit,
+    profitPercent: percentOf(profit, invested),
+    valuedCount: valued.length,
+    count: rows.length,
   };
 }
 

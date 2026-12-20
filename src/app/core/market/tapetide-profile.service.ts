@@ -9,28 +9,77 @@ type Str = string | null | undefined;
 export interface TapetideProfilePayload {
   data?: {
     company?: {
-      name?: Str; display_name?: Str; about?: Str; symbol?: Str; nse_symbol?: Str; bse_code?: Str;
-      exchange?: Str; isin?: Str; website?: Str; ceo?: Str; employees?: Num; listing_date?: Str;
-      sector?: Str; industry?: Str; basic_industry?: Str; macro_sector?: Str; stock_type?: Str;
-      is_active?: boolean | null; is_fno?: boolean | null; face_value?: Num;
-      pros?: string[] | null; cons?: string[] | null; updated_at?: Str;
+      name?: Str;
+      display_name?: Str;
+      about?: Str;
+      symbol?: Str;
+      nse_symbol?: Str;
+      bse_code?: Str;
+      exchange?: Str;
+      isin?: Str;
+      website?: Str;
+      ceo?: Str;
+      employees?: Num;
+      listing_date?: Str;
+      sector?: Str;
+      industry?: Str;
+      basic_industry?: Str;
+      macro_sector?: Str;
+      stock_type?: Str;
+      is_active?: boolean | null;
+      is_fno?: boolean | null;
+      face_value?: Num;
+      pros?: string[] | null;
+      cons?: string[] | null;
+      updated_at?: Str;
     };
     fundamentals?: {
-      book_value?: Num; company_classification?: Str; day_rsi14?: Num; debt_to_equity?: Num;
-      dividend_yield?: Num; eps?: Num; high_52w?: Num; low_52w?: Num; market_cap?: Num;
-      price_to_book?: Num; revenue_growth_1y?: Num; roce?: Num; roe?: Num; stock_pe?: Num;
-      volume?: Num; yoy_quarterly_profit_growth?: Num;
+      book_value?: Num;
+      company_classification?: Str;
+      day_rsi14?: Num;
+      debt_to_equity?: Num;
+      dividend_yield?: Num;
+      eps?: Num;
+      high_52w?: Num;
+      low_52w?: Num;
+      market_cap?: Num;
+      price_to_book?: Num;
+      revenue_growth_1y?: Num;
+      roce?: Num;
+      roe?: Num;
+      stock_pe?: Num;
+      volume?: Num;
+      yoy_quarterly_profit_growth?: Num;
     };
     price_metrics?: {
-      price?: Num; market_cap?: Num; pe_ttm?: Num; pb?: Num; eps_ttm?: Num; book_value?: Num;
-      high_52w?: Num; low_52w?: Num; shares_outstanding?: Num; as_of?: Str;
+      price?: Num;
+      market_cap?: Num;
+      pe_ttm?: Num;
+      pb?: Num;
+      eps_ttm?: Num;
+      book_value?: Num;
+      high_52w?: Num;
+      low_52w?: Num;
+      shares_outstanding?: Num;
+      as_of?: Str;
     };
     quote?: {
-      price?: Num; change?: Num; change_pct?: Num; open?: Num; high?: Num; low?: Num;
-      prev_close?: Num; volume?: Num; updated_at?: Str;
+      price?: Num;
+      change?: Num;
+      change_pct?: Num;
+      open?: Num;
+      high?: Num;
+      low?: Num;
+      prev_close?: Num;
+      volume?: Num;
+      updated_at?: Str;
     };
     quarterly_growth?: {
-      latest_quarter?: Str; net_profit_qoq?: Num; net_profit_yoy?: Num; sales_qoq?: Num; sales_yoy?: Num;
+      latest_quarter?: Str;
+      net_profit_qoq?: Num;
+      net_profit_yoy?: Num;
+      sales_qoq?: Num;
+      sales_yoy?: Num;
     };
     /** e.g. { "Compounded Sales Growth": { "5 Years": "22%" } } */
     growth_metrics?: Record<string, Record<string, string | null> | null>;
@@ -42,8 +91,12 @@ export interface TapetideProfilePayload {
   peers?: {
     data?: {
       rows?: Array<{
-        symbol?: Str; is_self?: boolean | null; promoter_holding?: Num; roa?: Num;
-        net_profit_ttm?: Num; sales_ttm?: Num;
+        symbol?: Str;
+        is_self?: boolean | null;
+        promoter_holding?: Num;
+        roa?: Num;
+        net_profit_ttm?: Num;
+        sales_ttm?: Num;
       }> | null;
       median?: { pe?: Num } | null;
     };
@@ -80,9 +133,9 @@ export class TapetideProfileService {
 
   getProfile(symbol: string): Observable<TapetideProfileResponse | null> {
     const params = new HttpParams().set('include', 'ratings,peers');
-    return this.http.get<TapetideProfileResponse | null>(
-      `${this.profileUrl}/${encodeURIComponent(symbol)}`, { params },
-    ).pipe(map((response) => response ?? null));
+    return this.http
+      .get<TapetideProfileResponse | null>(`${this.profileUrl}/${encodeURIComponent(symbol)}`, { params })
+      .pipe(map((response) => response ?? null));
   }
 
   /** Makes no Tapetide call; reports a pause after a quota, plan-expired or rejected-token answer. */

@@ -35,14 +35,16 @@ export class StockSearchComponent {
   readonly open = signal(false);
 
   constructor() {
-    this.queries$.pipe(
-      debounceTime(DEBOUNCE_MILLISECONDS),
-      switchMap((query) => query.trim() ? this.search(query) : of(null)),
-      takeUntilDestroyed(),
-    ).subscribe((found) => {
-      this.found.set(found);
-      this.active.set(0);
-    });
+    this.queries$
+      .pipe(
+        debounceTime(DEBOUNCE_MILLISECONDS),
+        switchMap((query) => (query.trim() ? this.search(query) : of(null))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((found) => {
+        this.found.set(found);
+        this.active.set(0);
+      });
   }
 
   type(query: string): void {
@@ -78,15 +80,28 @@ export class StockSearchComponent {
 
   private search(query: string): Observable<Found> {
     const failed: string[] = [];
-    const safely = (market: string, matches$: Observable<StockMatch[]>) => matches$.pipe(catchError(() => {
-      failed.push(market);
-      return of<StockMatch[]>([]);
-    }));
+    const safely = (market: string, matches$: Observable<StockMatch[]>) =>
+      matches$.pipe(
+        catchError(() => {
+          failed.push(market);
+          return of<StockMatch[]>([]);
+        }),
+      );
     return forkJoin([
-      safely('US', this.usSymbols.search(query, RESULTS_PER_MARKET, 'EQUITY').pipe(map((symbols) => symbols.map(
-        (item): StockMatch => ({ market: 'us', symbol: item.symbol, name: companyName(item.name) }))))),
-      safely('India', this.nseSymbols.search(query, RESULTS_PER_MARKET, 'EQUITY').pipe(map((symbols) => symbols.map(
-        (item): StockMatch => ({ market: 'india', symbol: item.symbol, name: companyName(item.name) }))))),
+      safely(
+        'US',
+        this.usSymbols
+          .search(query, RESULTS_PER_MARKET, 'EQUITY')
+          .pipe(map((symbols) => symbols.map((item): StockMatch => ({ market: 'us', symbol: item.symbol, name: companyName(item.name) })))),
+      ),
+      safely(
+        'India',
+        this.nseSymbols
+          .search(query, RESULTS_PER_MARKET, 'EQUITY')
+          .pipe(
+            map((symbols) => symbols.map((item): StockMatch => ({ market: 'india', symbol: item.symbol, name: companyName(item.name) }))),
+          ),
+      ),
     ]).pipe(map(([us, india]) => ({ matches: rankMatches(query, [...us, ...india]), failed })));
   }
 }

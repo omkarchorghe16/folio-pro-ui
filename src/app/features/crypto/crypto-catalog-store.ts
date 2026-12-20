@@ -33,16 +33,19 @@ export class CryptoCatalogStore {
 
   load(): void {
     this.loadError.set('');
-    this.catalogService.getCatalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (catalog) => {
-        this.isLoading.set(false);
-        this.catalog.set(catalog);
-      },
-      error: (error: unknown) => {
-        this.isLoading.set(false);
-        this.loadError.set(apiErrorMessage(error, 'The coins could not be loaded.'));
-      },
-    });
+    this.catalogService
+      .getCatalog()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (catalog) => {
+          this.isLoading.set(false);
+          this.catalog.set(catalog);
+        },
+        error: (error: unknown) => {
+          this.isLoading.set(false);
+          this.loadError.set(apiErrorMessage(error, 'The coins could not be loaded.'));
+        },
+      });
   }
 
   label(coin: CryptoCoin): string {
@@ -86,18 +89,25 @@ export class CryptoCatalogStore {
         return catalog;
       }
       const byId = new Map(catalog.categories.map((other) => [other.id, other]));
-      const reordered = moveKey(catalog.categories.map((other) => other.id), group.id, place)
-        .map((id, index) => ({ ...byId.get(id)!, sortOrder: index + 1 }));
+      const reordered = moveKey(
+        catalog.categories.map((other) => other.id),
+        group.id,
+        place,
+      ).map((id, index) => ({ ...byId.get(id)!, sortOrder: index + 1 }));
       return { ...catalog, categories: reordered };
     });
   }
 
   moveCoin(group: CryptoGroup, coin: CryptoCoin, place: number): void {
-    this.catalog.update((catalog) => catalog && ({
-      ...catalog,
-      categories: catalog.categories.map((other) =>
-        other.id === group.id ? { ...other, coinIds: moveKey(other.coinIds, coin.id, place) } : other),
-    }));
+    this.catalog.update(
+      (catalog) =>
+        catalog && {
+          ...catalog,
+          categories: catalog.categories.map((other) =>
+            other.id === group.id ? { ...other, coinIds: moveKey(other.coinIds, coin.id, place) } : other,
+          ),
+        },
+    );
   }
 
   saveGroupOrder(group: CryptoGroup): void {
@@ -133,14 +143,22 @@ export class CryptoCatalogStore {
   }
 
   private markGroupFavorite(groupId: number, favorite: boolean): void {
-    this.catalog.update((catalog) => catalog && ({
-      ...catalog, categories: catalog.categories.map((group) => (group.id === groupId ? { ...group, favorite } : group)),
-    }));
+    this.catalog.update(
+      (catalog) =>
+        catalog && {
+          ...catalog,
+          categories: catalog.categories.map((group) => (group.id === groupId ? { ...group, favorite } : group)),
+        },
+    );
   }
 
   private markFavorite(coinId: number, favorite: boolean): void {
-    this.catalog.update((catalog) => catalog && ({
-      ...catalog, coins: catalog.coins.map((coin) => (coin.id === coinId ? { ...coin, favorite } : coin)),
-    }));
+    this.catalog.update(
+      (catalog) =>
+        catalog && {
+          ...catalog,
+          coins: catalog.coins.map((coin) => (coin.id === coinId ? { ...coin, favorite } : coin)),
+        },
+    );
   }
 }

@@ -20,7 +20,7 @@ export function arrangeLike<T>(items: readonly T[], ids: readonly string[], idOf
 /** Reorders some keys of a list among the places they already hold; the other keys stay where they are. */
 export function reorderWithin<T>(keys: readonly T[], reordered: readonly T[]): T[] {
   const next = reordered[Symbol.iterator]();
-  return keys.map((key) => reordered.includes(key) ? next.next().value as T : key);
+  return keys.map((key) => (reordered.includes(key) ? (next.next().value as T) : key));
 }
 
 /** The place a key moves a row to, or undefined for a key that does not move it. */

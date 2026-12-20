@@ -28,24 +28,31 @@ const SYMBOLS_PER_REQUEST = 500;
  * refreshing some symbols. Fails only when a first request fails. Unsubscribing stops the checks.
  */
 export function watchMarket<Row extends { symbol: string }>(
-  http: HttpClient, url: string, symbols: readonly string[], details: boolean,
+  http: HttpClient,
+  url: string,
+  symbols: readonly string[],
+  details: boolean,
 ): Observable<MarketResponse<Row>> {
   const batches: string[][] = [];
   for (let start = 0; start < symbols.length; start += SYMBOLS_PER_REQUEST) {
     batches.push(symbols.slice(start, start + SYMBOLS_PER_REQUEST));
   }
-  return from(batches).pipe(mergeMap((batch) => {
-    const request = http.post<MarketResponse<Row>>(url, { symbols: batch, details });
-    return request.pipe(
-      expand((response, index) => response.refreshing.length && index < REFRESH_POLL_LIMIT
-        ? timer(REFRESH_POLL_MILLISECONDS).pipe(
-          switchMap(() => request),
-          catchError((error: unknown) => {
-            console.error(`[Market data] Could not check ${url} for refreshed data`, error);
-            return EMPTY;
-          }),
-        )
-        : EMPTY),
-    );
-  }));
+  return from(batches).pipe(
+    mergeMap((batch) => {
+      const request = http.post<MarketResponse<Row>>(url, { symbols: batch, details });
+      return request.pipe(
+        expand((response, index) =>
+          response.refreshing.length && index < REFRESH_POLL_LIMIT
+            ? timer(REFRESH_POLL_MILLISECONDS).pipe(
+                switchMap(() => request),
+                catchError((error: unknown) => {
+                  console.error(`[Market data] Could not check ${url} for refreshed data`, error);
+                  return EMPTY;
+                }),
+              )
+            : EMPTY,
+        ),
+      );
+    }),
+  );
 }

@@ -6,10 +6,20 @@ import { printAs, toPdfFileName } from './sector-pdf';
 import { listSections } from './sector-sections';
 
 const content: SectorAnalysisContent = {
-  summary: 'Banks lend money', businessModel: null, keyMetrics: [], marketSize: { unit: null, points: [] },
-  segments: [], industries: [], valueChain: [], companies: [{ name: 'Sample', symbol: null, role: null }],
-  growthDrivers: [], risks: [], swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] },
-  developments: [], competition: null, outlook: null,
+  summary: 'Banks lend money',
+  businessModel: null,
+  keyMetrics: [],
+  marketSize: { unit: null, points: [] },
+  segments: [],
+  industries: [],
+  valueChain: [],
+  companies: [{ name: 'Sample', symbol: null, role: null }],
+  growthDrivers: [],
+  risks: [],
+  swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] },
+  developments: [],
+  competition: null,
+  outlook: null,
 };
 
 describe('report sections', () => {
@@ -19,7 +29,10 @@ describe('report sections', () => {
 });
 
 describe('section menu', () => {
-  const sections = [{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }];
+  const sections = [
+    { id: 'one', label: 'One' },
+    { id: 'two', label: 'Two' },
+  ];
   let fixture: ComponentFixture<SectorMenuComponent>;
   let targets: HTMLElement[] = [];
 
@@ -72,8 +85,9 @@ describe('PDF download', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('names the file after the sector, market, provider and date', () => {
-    expect(toPdfFileName('Consumer Durables & Electronics', 'US', 'Gemini', '2026-11-29T22:00:00Z'))
-      .toBe('Consumer-Durables-Electronics_US_Gemini_2026-11-29');
+    expect(toPdfFileName('Consumer Durables & Electronics', 'US', 'Gemini', '2026-11-29T22:00:00Z')).toBe(
+      'Consumer-Durables-Electronics_US_Gemini_2026-11-29',
+    );
   });
 
   it('prints under that name and then restores the page title', () => {

@@ -43,13 +43,29 @@ describe('EtfComponent', () => {
     signInAs(role);
     TestBed.configureTestingModule({
       imports: [EtfComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
         ...(market ? [{ provide: ActivatedRoute, useValue: { snapshot: { data: { market } } } }] : []),
-        { provide: EtfCatalogService, useValue: {
-          getCatalog, saveGroupOrder, saveEtfOrder, setFavorite, setGroupFavorite, exportCsv, importCsv,
-          addGroup: vi.fn(), addEtf: vi.fn(), exportFileName: () => 'us-etfs.csv' } },
+        {
+          provide: EtfCatalogService,
+          useValue: {
+            getCatalog,
+            saveGroupOrder,
+            saveEtfOrder,
+            setFavorite,
+            setGroupFavorite,
+            exportCsv,
+            importCsv,
+            addGroup: vi.fn(),
+            addEtf: vi.fn(),
+            exportFileName: () => 'us-etfs.csv',
+          },
+        },
         { provide: EtfTypeAnalysisService, useValue: { getAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } },
-        { provide: EtfAnalysisService, useValue: { getAnalyses: getEtfAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } }],
+        { provide: EtfAnalysisService, useValue: { getAnalyses: getEtfAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } },
+      ],
     });
     fixture = TestBed.createComponent(EtfComponent);
     fixture.detectChanges();
@@ -67,7 +83,8 @@ describe('EtfComponent', () => {
     fixture.detectChanges();
   };
   const heads = () => [...page.querySelectorAll('.etf-group-head .sector-name')].map((n) => n.textContent!.replace(/[▾▸]/, '').trim());
-  const symbols = () => [...page.querySelectorAll('.industry-list:not(.favorite-list) .sector-pick .sector-name')].map((n) => n.textContent!.trim());
+  const symbols = () =>
+    [...page.querySelectorAll('.industry-list:not(.favorite-list) .sector-pick .sector-name')].map((n) => n.textContent!.trim());
 
   afterEach(() => sessionStorage.clear());
 
@@ -79,12 +96,26 @@ describe('EtfComponent', () => {
     setGroupFavorite.mockReset().mockReturnValue(of(undefined));
     exportCsv.mockReset();
     importCsv.mockReset();
-    getEtfAnalyses.mockReset().mockReturnValue(of({
-      market: 'US', symbol: 'QQQ', analyses: [], pending: [], failures: [], providers: [],
-    }));
-    getAnalyses.mockReset().mockReturnValue(of({
-      market: 'US', name: 'x', analyses: [], pending: [], failures: [], providers: [],
-    }));
+    getEtfAnalyses.mockReset().mockReturnValue(
+      of({
+        market: 'US',
+        symbol: 'QQQ',
+        analyses: [],
+        pending: [],
+        failures: [],
+        providers: [],
+      }),
+    );
+    getAnalyses.mockReset().mockReturnValue(
+      of({
+        market: 'US',
+        name: 'x',
+        analyses: [],
+        pending: [],
+        failures: [],
+        providers: [],
+      }),
+    );
   });
 
   it('lists the ETF types of the market, with favorites on top and only the buttons for types and CSV', () => {
@@ -92,11 +123,16 @@ describe('EtfComponent', () => {
 
     expect(getCatalog).toHaveBeenCalledWith('US');
     expect(heads()).toEqual(['S&P 500', 'Large Cap Growth', 'Technology']);
-    expect([...page.querySelectorAll('.list-heading')].map((heading) => heading.textContent!.trim()))
-      .toEqual(['Favorite ETF types', 'ETF types']);
+    expect([...page.querySelectorAll('.list-heading')].map((heading) => heading.textContent!.trim())).toEqual([
+      'Favorite ETF types',
+      'ETF types',
+    ]);
     const buttons = [...page.querySelectorAll<HTMLElement>('.etf-actions button')];
-    expect(buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent!.trim()))
-      .toEqual(['Add ETF type', 'Import CSV', 'Export CSV']);
+    expect(buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent!.trim())).toEqual([
+      'Add ETF type',
+      'Import CSV',
+      'Export CSV',
+    ]);
     expect(buttons.slice(1).every((button) => button.querySelector('svg') && !button.textContent!.trim())).toBe(true);
     expect(buttons[1].title).toBe('Import CSV');
     expect(page.querySelector('.add-in-group')).toBeNull();
@@ -133,7 +169,11 @@ describe('EtfComponent', () => {
     click('.industry-list:not(.favorite-list) .sector-pick', 'QQQ');
 
     expect(getEtfAnalyses).toHaveBeenCalledWith({
-      market: 'US', symbol: 'QQQ', name: 'Invesco QQQ', types: ['S&P 500', 'Large Cap Growth'] });
+      market: 'US',
+      symbol: 'QQQ',
+      name: 'Invesco QQQ',
+      types: ['S&P 500', 'Large Cap Growth'],
+    });
     const analysis = page.querySelector('app-etf-analysis')!.textContent!.replace(/\s+/g, ' ');
     expect(analysis).toContain('Invesco QQQ');
     expect(analysis).toContain('in S&P 500, Large Cap Growth');
@@ -141,7 +181,7 @@ describe('EtfComponent', () => {
     expect(page.querySelector('.etf-card')).toBeNull();
   });
 
-  it('shows the user\'s notes under the analysis of an ETF that has some', () => {
+  it("shows the user's notes under the analysis of an ETF that has some", () => {
     render();
     click('.etf-group-head .sector-pick', 'Technology');
     click('.industry-list:not(.favorite-list) .sector-pick', 'XLK');
@@ -323,8 +363,8 @@ describe('EtfComponent', () => {
   it('keeps the favorite type buttons on top and the list on the left in step', () => {
     render();
     const chips = () => [...page.querySelectorAll<HTMLButtonElement>('.favorite-chip')];
-    const current = () => [...page.querySelectorAll('.type-pick[aria-current="true"] .sector-name')]
-      .map((name) => name.textContent!.trim());
+    const current = () =>
+      [...page.querySelectorAll('.type-pick[aria-current="true"] .sector-name')].map((name) => name.textContent!.trim());
     expect(chips().map((chip) => chip.textContent!.trim())).toEqual(['★ Large Cap Growth']);
 
     chips()[0].click();
@@ -352,15 +392,19 @@ describe('EtfComponent', () => {
     page.querySelector('.favorite-chip')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
     fixture.detectChanges();
 
-    expect([...page.querySelectorAll('.favorite-chip')].map((chip) => chip.textContent!.trim()))
-      .toEqual(['★ Large Cap Growth', '★ S&P 500']);
+    expect([...page.querySelectorAll('.favorite-chip')].map((chip) => chip.textContent!.trim())).toEqual([
+      '★ Large Cap Growth',
+      '★ S&P 500',
+    ]);
     expect(saveGroupOrder).toHaveBeenCalledWith('US', 'TYPE', [2, 1, 3]);
   });
 
   it('gives a normal user the export button only: no import, no Add ETF type', () => {
     getCatalog.mockReturnValue(of(catalog()));
     render('USER');
-    const labels = [...page.querySelectorAll('.etf-actions button')].map((button) => button.getAttribute('aria-label') ?? button.textContent!.trim());
+    const labels = [...page.querySelectorAll('.etf-actions button')].map(
+      (button) => button.getAttribute('aria-label') ?? button.textContent!.trim(),
+    );
     expect(labels).toEqual(['Export CSV']);
     expect(page.querySelector('input[type="file"]')).toBeNull();
     expect(page.querySelector('.etf-actions')!.getAttribute('aria-label')).toBe('Export');
@@ -372,7 +416,9 @@ describe('EtfComponent', () => {
   it('gives an admin the import, export and Add ETF type buttons', () => {
     getCatalog.mockReturnValue(of(catalog()));
     render('ADMIN');
-    const labels = [...page.querySelectorAll('.etf-actions button')].map((button) => button.getAttribute('aria-label') ?? button.textContent!.trim());
+    const labels = [...page.querySelectorAll('.etf-actions button')].map(
+      (button) => button.getAttribute('aria-label') ?? button.textContent!.trim(),
+    );
     expect(labels).toEqual(['Add ETF type', 'Import CSV', 'Export CSV']);
   });
 });

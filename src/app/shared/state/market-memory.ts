@@ -22,7 +22,9 @@ export function rememberedMarket(page: string): RememberedMarket | null {
 export function rememberMarket(page: string, market: string): void {
   try {
     sessionStorage.setItem(PREFIX + page, market.toUpperCase());
-  } catch { /* private mode: the choice lasts until the page closes */ }
+  } catch {
+    /* private mode: the choice lasts until the page closes */
+  }
 }
 
 /**
@@ -40,6 +42,10 @@ export function lastMarket<M extends string>(page: string, fallback: M, india: M
 /** Forgets every remembered choice, at sign out. */
 export function forgetMarkets(): void {
   try {
-    Object.keys(sessionStorage).filter((key) => key.startsWith(PREFIX)).forEach((key) => sessionStorage.removeItem(key));
-  } catch { /* nothing was stored */ }
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith(PREFIX))
+      .forEach((key) => sessionStorage.removeItem(key));
+  } catch {
+    /* nothing was stored */
+  }
 }

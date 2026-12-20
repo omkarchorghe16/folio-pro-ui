@@ -8,10 +8,12 @@ export interface ReportSection {
 
 /** The parts of a report the section menu can jump to, in page order; only those with something to show. */
 export function listSections(content: SectorAnalysisContent): ReportSection[] {
-  const hasCharts = content.marketSize.points.length > 0 || content.segments.length > 0
-    || content.industries.some((industry) => typeof industry.growthPercent === 'number');
-  const hasDrivers = content.growthDrivers.length > 0 || content.risks.length > 0
-    || Object.values(content.swot).some((texts) => texts.length > 0);
+  const hasCharts =
+    content.marketSize.points.length > 0 ||
+    content.segments.length > 0 ||
+    content.industries.some((industry) => typeof industry.growthPercent === 'number');
+  const hasDrivers =
+    content.growthDrivers.length > 0 || content.risks.length > 0 || Object.values(content.swot).some((texts) => texts.length > 0);
   return [
     { id: 'section-overview', label: 'Overview', isShown: true },
     { id: 'section-charts', label: 'Charts', isShown: hasCharts },
@@ -23,5 +25,7 @@ export function listSections(content: SectorAnalysisContent): ReportSection[] {
     { id: 'section-developments', label: 'Developments', isShown: content.developments.length > 0 },
     { id: 'section-competition', label: 'Competition', isShown: !!content.competition },
     { id: 'section-outlook', label: 'Outlook', isShown: !!content.outlook },
-  ].filter((section) => section.isShown).map(({ id, label }) => ({ id, label }));
+  ]
+    .filter((section) => section.isShown)
+    .map(({ id, label }) => ({ id, label }));
 }

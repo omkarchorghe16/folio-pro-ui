@@ -1,17 +1,13 @@
 import { LegalLinksComponent } from '../../shared/components/legal-links/legal-links.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators,
-} from '@angular/forms';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { startWith } from 'rxjs';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { CountryOption, RegistrationOptions, RegistrationRequest } from '../../core/auth/auth.models';
 import { RegistrationService } from '../../core/auth/registration.service';
-import {
-  FORM_MESSAGES, NAME_PATTERN, PASSWORD_PATTERN, dateOfBirthValidator,
-} from '../../core/auth/account-form';
+import { FORM_MESSAGES, NAME_PATTERN, PASSWORD_PATTERN, dateOfBirthValidator } from '../../core/auth/account-form';
 
 const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const password = group.get('password')?.value as string;
@@ -49,29 +45,31 @@ export class RegisterComponent {
   readonly riskTolerance = signal<number | null>(null);
   readonly riskCapacity = signal<number | null>(null);
 
-  readonly form = this.formBuilder.group({
-    firstName: ['', [Validators.required, Validators.maxLength(60), Validators.pattern(NAME_PATTERN)]],
-    lastName: ['', [Validators.required, Validators.maxLength(60), Validators.pattern(NAME_PATTERN)]],
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
-    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72),
-      Validators.pattern(PASSWORD_PATTERN)]],
-    confirmPassword: ['', [Validators.required]],
-    dateOfBirth: ['', [Validators.required, dateOfBirthValidator]],
-    countryCode: ['', [Validators.required]],
-    stateCode: [''],
-    city: ['', [Validators.maxLength(80)]],
-    address: ['', [Validators.maxLength(200)]],
-    professionId: [''],
-    annualIncome: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
-    retirementTargetAmount: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
-    retirementTargetYear: this.formBuilder.control<number | null>(null, [Validators.min(1900), Validators.max(2300)]),
-    currentYearTarget: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
-  }, { validators: passwordsMatch });
+  readonly form = this.formBuilder.group(
+    {
+      firstName: ['', [Validators.required, Validators.maxLength(60), Validators.pattern(NAME_PATTERN)]],
+      lastName: ['', [Validators.required, Validators.maxLength(60), Validators.pattern(NAME_PATTERN)]],
+      email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
+      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), Validators.pattern(PASSWORD_PATTERN)]],
+      confirmPassword: ['', [Validators.required]],
+      dateOfBirth: ['', [Validators.required, dateOfBirthValidator]],
+      countryCode: ['', [Validators.required]],
+      stateCode: [''],
+      city: ['', [Validators.maxLength(80)]],
+      address: ['', [Validators.maxLength(200)]],
+      professionId: [''],
+      annualIncome: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
+      retirementTargetAmount: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
+      retirementTargetYear: this.formBuilder.control<number | null>(null, [Validators.min(1900), Validators.max(2300)]),
+      currentYearTarget: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
+    },
+    { validators: passwordsMatch },
+  );
 
-  private readonly countryCode = toSignal(
-    this.form.controls.countryCode.valueChanges.pipe(startWith('')), { initialValue: '' });
+  private readonly countryCode = toSignal(this.form.controls.countryCode.valueChanges.pipe(startWith('')), { initialValue: '' });
   readonly country = computed<CountryOption | undefined>(() =>
-    this.options()?.countries.find((candidate) => candidate.code === this.countryCode()));
+    this.options()?.countries.find((candidate) => candidate.code === this.countryCode()),
+  );
   readonly states = computed(() => this.country()?.states ?? []);
   readonly currency = computed(() => this.country()?.currencyCode ?? '');
   readonly industryCount = computed(() => this.industryIds().length);
@@ -86,8 +84,7 @@ export class RegisterComponent {
     this.loadError.set('');
     this.registration.getOptions().subscribe({
       next: (options) => this.options.set(options),
-      error: (failure: unknown) => this.loadError.set(
-        accountsErrorMessage(failure, 'The registration form could not be loaded.')),
+      error: (failure: unknown) => this.loadError.set(accountsErrorMessage(failure, 'The registration form could not be loaded.')),
     });
   }
 
@@ -112,9 +109,7 @@ export class RegisterComponent {
   }
 
   toggleIndustry(industryId: number): void {
-    this.industryIds.update((picked) => picked.includes(industryId)
-      ? picked.filter((id) => id !== industryId)
-      : [...picked, industryId]);
+    this.industryIds.update((picked) => (picked.includes(industryId) ? picked.filter((id) => id !== industryId) : [...picked, industryId]));
   }
 
   setRisk(kind: 'tolerance' | 'capacity', event: Event): void {
@@ -144,9 +139,11 @@ export class RegisterComponent {
         this.isSaving.set(false);
         const fields = fieldErrors(failure);
         this.serverErrors.set(fields);
-        this.submitError.set(Object.keys(fields).length
-          ? 'The service did not accept some answers. They are marked below.'
-          : accountsErrorMessage(failure, 'Registration failed.'));
+        this.submitError.set(
+          Object.keys(fields).length
+            ? 'The service did not accept some answers. They are marked below.'
+            : accountsErrorMessage(failure, 'Registration failed.'),
+        );
       },
     });
   }

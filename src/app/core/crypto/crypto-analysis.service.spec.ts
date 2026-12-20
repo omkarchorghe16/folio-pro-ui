@@ -11,7 +11,13 @@ describe('CryptoAnalysisService', () => {
   let http: HttpTestingController;
 
   const state = (pending: ('GEMINI' | 'GROQ')[] = []): CryptoAnalyses => ({
-    kind: 'COIN', name: 'Solana', symbol: 'SOL', analyses: [], pending, failures: [], providers: [],
+    kind: 'COIN',
+    name: 'Solana',
+    symbol: 'SOL',
+    analyses: [],
+    pending,
+    failures: [],
+    providers: [],
   });
 
   beforeEach(() => {

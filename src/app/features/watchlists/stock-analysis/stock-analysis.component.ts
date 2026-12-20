@@ -2,9 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { StockLinkComponent } from '../../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
-import {
-  AI_PROVIDERS, AI_PROVIDER_NAMES, AiProvider, AiProviderChoice,
-} from '../../../core/sectors/sector-research.models';
+import { AI_PROVIDERS, AI_PROVIDER_NAMES, AiProvider, AiProviderChoice } from '../../../core/sectors/sector-research.models';
 import { StockAnalyses, StockAnalysis, StockSubject } from '../../../core/watchlists/stock-analysis.models';
 import { StockAnalysisService } from '../../../core/watchlists/stock-analysis.service';
 import { researchErrorMessage } from '../../../core/sectors/sector-research.service';
@@ -32,7 +30,15 @@ interface Action {
 @Component({
   selector: 'app-stock-analysis',
   standalone: true,
-  imports: [StockLinkComponent, AddToWatchlistComponent, FundamentalsCardComponent, ScaleBadgeComponent, AppDatePipe, AiProgressComponent, DonutChartComponent],
+  imports: [
+    StockLinkComponent,
+    AddToWatchlistComponent,
+    FundamentalsCardComponent,
+    ScaleBadgeComponent,
+    AppDatePipe,
+    AiProgressComponent,
+    DonutChartComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-analysis.component.html',
   styleUrl: './stock-analysis.component.scss',
@@ -53,18 +59,19 @@ export class StockAnalysisComponent {
   private readonly picked = signal<AiProvider | null>(null);
 
   /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
-  readonly shownProvider = computed<AiProvider>(() => this.picked()
-    ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.preferences().aiProvider);
+  readonly shownProvider = computed<AiProvider>(
+    () => this.picked() ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.preferences().aiProvider,
+  );
   readonly shown = computed<StockAnalysis | undefined>(() =>
-    this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
+    this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()),
+  );
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
   readonly writingNames = computed(() => (this.state()?.pending ?? []).map((provider) => this.names[provider]).join(' and '));
   readonly noProvider = computed(() => {
     const state = this.state();
-    return !!state && !state.analyses.length && !!state.providers.length
-      && state.providers.every((provider) => !provider.configured);
+    return !!state && !state.analyses.length && !!state.providers.length && state.providers.every((provider) => !provider.configured);
   });
 
   private readonly service = inject(StockAnalysisService);
@@ -80,25 +87,30 @@ export class StockAnalysisComponent {
         this.picked.set(null);
       }),
       map((subject): Action => ({
-        call: this.service.getAnalyses(subject), fallback: 'The analysis could not be loaded.',
+        call: this.service.getAnalyses(subject),
+        fallback: 'The analysis could not be loaded.',
       })),
     );
-    merge(opened$, this.actions$).pipe(
-      tap(() => this.error.set('')),
-      switchMap(({ call, fallback }) => call.pipe(
-        switchMap((state) => this.follow(state)),
-        tap((state) => {
-          this.requesting.set(false);
-          this.state.set(state);
-        }),
-        catchError((failure: unknown) => {
-          this.requesting.set(false);
-          this.error.set(researchErrorMessage(failure, fallback));
-          return of(null);
-        }),
-      )),
-      takeUntilDestroyed(),
-    ).subscribe();
+    merge(opened$, this.actions$)
+      .pipe(
+        tap(() => this.error.set('')),
+        switchMap(({ call, fallback }) =>
+          call.pipe(
+            switchMap((state) => this.follow(state)),
+            tap((state) => {
+              this.requesting.set(false);
+              this.state.set(state);
+            }),
+            catchError((failure: unknown) => {
+              this.requesting.set(false);
+              this.error.set(researchErrorMessage(failure, fallback));
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
   }
 
   text(value: string): string {
@@ -142,4 +154,3 @@ export class StockAnalysisComponent {
     return state.pending.length ? concat(of(state), this.service.watchPending(this.subject())) : of(state);
   }
 }
-

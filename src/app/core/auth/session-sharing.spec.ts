@@ -67,7 +67,8 @@ describe('sharing the sign in with a new tab', () => {
     second.service.ensureSignedIn().subscribe((value) => (result = value));
     await vi.advanceTimersByTimeAsync(10);
 
-    first.http.expectOne('http://localhost:8083/api/v1/auth/refresh')
+    first.http
+      .expectOne('http://localhost:8083/api/v1/auth/refresh')
       .flush({ accessToken: 'renewed', refreshToken: 'r2', tokenType: 'Bearer', expiresInSeconds: 900, role: 'USER', accountId: 7 });
     await vi.advanceTimersByTimeAsync(10);
 
@@ -90,7 +91,12 @@ describe('sharing the sign in with a new tab', () => {
   it('asks again when the borrowed token runs out, and signs out when nobody answers', async () => {
     const bus = new Bus();
     const borrowed = tab(bus, 'second', {
-      accessToken: 'old', refreshToken: null, role: 'USER', accountId: 7, expiresAt: Date.now() + 1000, borrowed: true,
+      accessToken: 'old',
+      refreshToken: null,
+      role: 'USER',
+      accountId: 7,
+      expiresAt: Date.now() + 1000,
+      borrowed: true,
     });
     let result: boolean | null = null;
     borrowed.service.ensureSignedIn().subscribe((value) => (result = value));
@@ -105,7 +111,12 @@ describe('sharing the sign in with a new tab', () => {
   it('does not answer from a borrowed session, which could not renew its token', async () => {
     const bus = new Bus();
     tab(bus, 'borrowed', {
-      accessToken: 'b', refreshToken: null, role: 'USER', accountId: 7, expiresAt: Date.now() + 600_000, borrowed: true,
+      accessToken: 'b',
+      refreshToken: null,
+      role: 'USER',
+      accountId: 7,
+      expiresAt: Date.now() + 600_000,
+      borrowed: true,
     });
     const second = tab(bus, 'second');
     let result: boolean | null = null;

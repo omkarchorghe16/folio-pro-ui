@@ -22,10 +22,23 @@ import { UnusedEndpointsComponent } from './unused-endpoints.component';
 })
 export class AdminArchitecturePageComponent {
   readonly sections: { id: string; title: string; note: string; groups: TodoGroup[] }[] = [
-    { id: 'pending-web', title: 'Web app: pending work', note: 'From docs/long-term-todo.md. Nothing here is built yet.', groups: WEB_TODO },
-    { id: 'pending-ios', title: 'iOS app: pending work', note: 'From the iOS repository\'s docs/roadmap.md. The iOS app is not being worked on from here.', groups: IOS_TODO },
+    {
+      id: 'pending-web',
+      title: 'Web app: pending work',
+      note: 'From docs/long-term-todo.md. Nothing here is built yet.',
+      groups: WEB_TODO,
+    },
+    {
+      id: 'pending-ios',
+      title: 'iOS app: pending work',
+      note: "From the iOS repository's docs/roadmap.md. The iOS app is not being worked on from here.",
+      groups: IOS_TODO,
+    },
   ];
-  readonly columns: DataColumn[] = [{ key: 'item', label: 'Item' }, { key: 'detail', label: 'What it means or what to do' }];
+  readonly columns: DataColumn[] = [
+    { key: 'item', label: 'Item' },
+    { key: 'detail', label: 'What it means or what to do' },
+  ];
   readonly height = signal(900);
 
   private readonly frame = viewChild<ElementRef<HTMLIFrameElement>>('diagram');

@@ -7,9 +7,7 @@ export const DEFAULT_COLUMN_KEYS: WatchlistColumnKey[] = ['symbol', 'name', 'ass
 /** Sorts the saved columns by displayOrder and drops keys this UI no longer knows about. */
 export function columnKeysFromResponse(response: WatchlistColumnPreferencesResponse | null): WatchlistColumnKey[] {
   const columns = Array.isArray(response?.columns) ? response.columns : [];
-  return validColumnKeys([...columns]
-    .sort((first, second) => first.displayOrder - second.displayOrder)
-    .map((column) => column.columnKey));
+  return validColumnKeys([...columns].sort((first, second) => first.displayOrder - second.displayOrder).map((column) => column.columnKey));
 }
 
 /** Known keys only, each once, in the given order. */

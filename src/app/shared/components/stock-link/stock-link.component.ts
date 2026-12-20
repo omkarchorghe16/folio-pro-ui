@@ -13,16 +13,36 @@ import { watchlistSymbol } from '../add-to-watchlist/watchlist-symbol';
   imports: [NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
-    a:hover { color: var(--color-accent); text-decoration-style: solid; }
-    a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 2px; }
-    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    a {
+      color: inherit;
+      text-decoration: underline dotted;
+      text-underline-offset: 3px;
+    }
+    a:hover {
+      color: var(--color-accent);
+      text-decoration-style: solid;
+    }
+    a:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
   `,
   template: `
     <ng-template #text><ng-content /></ng-template>
     @if (target(); as link) {
       <a [routerLink]="link.path" target="_blank" rel="noopener" [title]="'Open the full analysis of ' + link.symbol + ' in a new tab'"
-        ><ng-container [ngTemplateOutlet]="text" /><span class="visually-hidden"> (full analysis of {{ link.symbol }}, opens in a new tab)</span></a>
+        ><ng-container [ngTemplateOutlet]="text" /><span class="visually-hidden">
+          (full analysis of {{ link.symbol }}, opens in a new tab)</span
+        ></a
+      >
     } @else {
       <ng-container [ngTemplateOutlet]="text" />
     }
@@ -34,7 +54,7 @@ export class StockLinkComponent {
   readonly symbol = input<string | null | undefined>(null);
 
   readonly target = computed(() => {
-    const market = (this.market() ?? '').toUpperCase() === 'INDIA' ? 'India' : (this.market() ? 'US' : null);
+    const market = (this.market() ?? '').toUpperCase() === 'INDIA' ? 'India' : this.market() ? 'US' : null;
     const symbol = market ? watchlistSymbol(market, this.symbol()) : null;
     return market && symbol ? { symbol, path: ['/stock', market.toLowerCase(), symbol] } : null;
   });

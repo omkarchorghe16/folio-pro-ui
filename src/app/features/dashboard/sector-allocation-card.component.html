@@ -2,14 +2,26 @@
   <header class="sector-header">
     <div>
       <span class="eyebrow">{{ market() }} · {{ currency() }}</span>
-      <h3 [id]="headingId()"><span class="visually-hidden">{{ market() }} sector allocation, </span>{{ allocation().slices.length ? money(allocation().total) : missing }}</h3>
+      <h3 [id]="headingId()">
+        <span class="visually-hidden">{{ market() }} sector allocation, </span
+        >{{ allocation().slices.length ? money(allocation().total) : missing }}
+      </h3>
       <p>{{ basis() === 'invested' ? 'total invested in stocks & ETFs' : 'current value of stocks & ETFs' }}</p>
     </div>
     @if (largest(); as top) {
       <dl class="facts">
-        <div><dt>Sectors</dt><dd>{{ allocation().slices.length }}</dd></div>
-        <div><dt>Holdings</dt><dd>{{ allocation().holdingCount }}</dd></div>
-        <div class="wide"><dt>Largest</dt><dd [title]="top.name">{{ top.name }}</dd></div>
+        <div>
+          <dt>Sectors</dt>
+          <dd>{{ allocation().slices.length }}</dd>
+        </div>
+        <div>
+          <dt>Holdings</dt>
+          <dd>{{ allocation().holdingCount }}</dd>
+        </div>
+        <div class="wide">
+          <dt>Largest</dt>
+          <dd [title]="top.name">{{ top.name }}</dd>
+        </div>
       </dl>
     }
   </header>
@@ -19,16 +31,22 @@
       @for (slice of shownSlices(); track slice.name) {
         <details>
           <summary>
-            <span class="sector-name">{{ slice.name }}<small>{{ symbols(slice.holdings) }}</small></span>
-            <span class="bar" aria-hidden="true"><span [style.width.%]="top.amount ? slice.amount / top.amount * 100 : 0"></span></span>
+            <span class="sector-name"
+              >{{ slice.name }}<small>{{ symbols(slice.holdings) }}</small></span
+            >
+            <span class="bar" aria-hidden="true"><span [style.width.%]="top.amount ? (slice.amount / top.amount) * 100 : 0"></span></span>
             <span class="amount">{{ money(slice.amount) }}</span>
             <strong class="share">{{ percent(slice.share) }}</strong>
             <span class="chevron" aria-hidden="true">›</span>
           </summary>
           <ul>
             @for (holding of slice.holdings; track holding.symbol) {
-              <li><span><strong>{{ holding.symbol }}</strong> {{ holding.name }}</span>
-                <span class="amount">{{ money(holding.amount) }}</span><span class="share">{{ percent(holding.share) }}</span></li>
+              <li>
+                <span
+                  ><strong>{{ holding.symbol }}</strong> {{ holding.name }}</span
+                >
+                <span class="amount">{{ money(holding.amount) }}</span><span class="share">{{ percent(holding.share) }}</span>
+              </li>
             }
           </ul>
         </details>
@@ -36,12 +54,15 @@
     </div>
     @if (allocation().slices.length > sectorsShown) {
       <button type="button" class="secondary-button more" [attr.aria-expanded]="showAll()" (click)="showAll.set(!showAll())">
-        {{ showAll() ? 'Show fewer' : 'Show all ' + allocation().slices.length + ' sectors' }}</button>
+        {{ showAll() ? 'Show fewer' : 'Show all ' + allocation().slices.length + ' sectors' }}
+      </button>
     }
   } @else {
     <p class="note">{{ emptyText() }}</p>
   }
   @if (allocation().leftOut.length) {
-    <p class="note">Not counted, no {{ basis() === 'invested' ? 'quantity' : 'quantity or price' }}: {{ allocation().leftOut.join(', ') }}</p>
+    <p class="note">
+      Not counted, no {{ basis() === 'invested' ? 'quantity' : 'quantity or price' }}: {{ allocation().leftOut.join(', ') }}
+    </p>
   }
 </section>

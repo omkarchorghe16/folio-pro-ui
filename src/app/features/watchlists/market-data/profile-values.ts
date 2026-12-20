@@ -70,9 +70,12 @@ export function formatMoney(value: string | number, currency: string): string {
     const digits = crores >= 1000 ? 0 : 2;
     return `${sign}₹${crores.toLocaleString(numberLocale(true), { minimumFractionDigits: digits, maximumFractionDigits: digits })} Cr`;
   }
-  const units: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+  const units: [number, string][] = [
+    [1e12, 'T'],
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'K'],
+  ];
   const unit = units.find(([threshold]) => absolute >= threshold);
-  return unit
-    ? `${sign}$${(absolute / unit[0]).toFixed(2)}${unit[1]}`
-    : `${sign}$${absolute.toFixed(2)}`;
+  return unit ? `${sign}$${(absolute / unit[0]).toFixed(2)}${unit[1]}` : `${sign}$${absolute.toFixed(2)}`;
 }

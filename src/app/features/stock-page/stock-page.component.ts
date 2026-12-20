@@ -81,30 +81,34 @@ export class StockPageComponent {
   });
 
   constructor() {
-    inject(WatchlistAdditionsService).added$.pipe(takeUntilDestroyed()).subscribe((addition) => this.showAddition(addition));
-    inject(ActivatedRoute).paramMap.pipe(
-      map((params) => ({
-        market: (params.get('market')?.toLowerCase() === 'india' ? 'India' : 'US') as WatchlistMarket,
-        symbol: (params.get('symbol') ?? '').trim().toUpperCase(),
-      })),
-      tap(() => {
-        this.data.set(null);
-        this.subject.set(null);
-      }),
-      switchMap(({ market, symbol }) => combineLatest([this.listing(market, symbol), this.marketRow(market, symbol)])),
-      takeUntilDestroyed(),
-    ).subscribe(([listing, row]) => {
-      this.data.set({ listing, row });
-      if (!this.subject() && !this.isUnknown() && !listing.isEtf) {
-        this.subject.set({
-          market: listing.market,
-          symbol: listing.symbol,
-          name: toPromptText(this.item()?.name),
-          sector: toPromptText(row?.sector?.value),
-          industry: toPromptText(row?.industry?.value),
-        });
-      }
-    });
+    inject(WatchlistAdditionsService)
+      .added$.pipe(takeUntilDestroyed())
+      .subscribe((addition) => this.showAddition(addition));
+    inject(ActivatedRoute)
+      .paramMap.pipe(
+        map((params) => ({
+          market: (params.get('market')?.toLowerCase() === 'india' ? 'India' : 'US') as WatchlistMarket,
+          symbol: (params.get('symbol') ?? '').trim().toUpperCase(),
+        })),
+        tap(() => {
+          this.data.set(null);
+          this.subject.set(null);
+        }),
+        switchMap(({ market, symbol }) => combineLatest([this.listing(market, symbol), this.marketRow(market, symbol)])),
+        takeUntilDestroyed(),
+      )
+      .subscribe(([listing, row]) => {
+        this.data.set({ listing, row });
+        if (!this.subject() && !this.isUnknown() && !listing.isEtf) {
+          this.subject.set({
+            market: listing.market,
+            symbol: listing.symbol,
+            name: toPromptText(this.item()?.name),
+            sector: toPromptText(row?.sector?.value),
+            industry: toPromptText(row?.industry?.value),
+          });
+        }
+      });
   }
 
   /** A save from the + of this page or of its analysis; only this stock changes the list shown. */
@@ -117,33 +121,34 @@ export class StockPageComponent {
   }
 
   private listing(market: WatchlistMarket, symbol: string): Observable<Listing> {
-    const symbols$: Observable<{ symbol: string; name: string | null; exchange?: string | null; type?: string }[]> = market === 'US'
-      ? this.usSymbols.search(symbol, 20) : this.nseSymbols.search(symbol, 20);
+    const symbols$: Observable<{ symbol: string; name: string | null; exchange?: string | null; type?: string }[]> =
+      market === 'US' ? this.usSymbols.search(symbol, 20) : this.nseSymbols.search(symbol, 20);
     return combineLatest([
       symbols$.pipe(catchError(() => of([]))),
       this.watchlists.getWatchlists(market).pipe(catchError(() => of<ApiWatchlist[] | null>(null))),
-    ]).pipe(map(([symbols, lists]) => {
-      const listed = symbols.find((item) => item.symbol.toUpperCase() === symbol);
-      const isSame = (saved: string) =>
-        (market === 'India' ? indiaApiSymbol(saved) : saved.trim().toUpperCase()) === symbol;
-      const holding = lists?.filter((list) => list.items.some((item) => isSame(item.symbol))) ?? null;
-      const savedName = holding?.[0]?.items.find((item) => isSame(item.symbol))?.name;
-      return {
-        market,
-        symbol,
-        name: savedName || companyName(listed?.name) || symbol,
-        exchange: listed?.exchange ?? null,
-        isListed: !!listed,
-        isEtf: listed?.type === 'ETF',
-        watchlists: holding?.map((list) => list.name) ?? null,
-      };
-    }));
+    ]).pipe(
+      map(([symbols, lists]) => {
+        const listed = symbols.find((item) => item.symbol.toUpperCase() === symbol);
+        const isSame = (saved: string) => (market === 'India' ? indiaApiSymbol(saved) : saved.trim().toUpperCase()) === symbol;
+        const holding = lists?.filter((list) => list.items.some((item) => isSame(item.symbol))) ?? null;
+        const savedName = holding?.[0]?.items.find((item) => isSame(item.symbol))?.name;
+        return {
+          market,
+          symbol,
+          name: savedName || companyName(listed?.name) || symbol,
+          exchange: listed?.exchange ?? null,
+          isListed: !!listed,
+          isEtf: listed?.type === 'ETF',
+          watchlists: holding?.map((list) => list.name) ?? null,
+        };
+      }),
+    );
   }
 
   /** The saved values at once, then newer ones while the backend refreshes them; null when they cannot be read. */
   private marketRow(market: WatchlistMarket, symbol: string): Observable<UsMarketRow | IndiaMarketRow | null> {
-    const response$: Observable<{ rows: (UsMarketRow | IndiaMarketRow)[] }> = market === 'US'
-      ? this.usMarket.watchMarketData([symbol], true) : this.indiaMarket.watchMarketData([symbol], true);
+    const response$: Observable<{ rows: (UsMarketRow | IndiaMarketRow)[] }> =
+      market === 'US' ? this.usMarket.watchMarketData([symbol], true) : this.indiaMarket.watchMarketData([symbol], true);
     return response$.pipe(
       map((response) => response.rows.find((row) => row.symbol === symbol) ?? null),
       catchError(() => of(null)),

@@ -46,7 +46,8 @@ export const API_DOCS: readonly ApiDocsLink[] = [
   },
   {
     service: 'folio-accounts-api',
-    description: 'Registration, sign in and tokens, profiles and preferences, page access by role, admin accounts, sign-in activity and website details.',
+    description:
+      'Registration, sign in and tokens, profiles and preferences, page access by role, admin accounts, sign-in activity and website details.',
     dev: { swaggerUiUrl: `${dev}/api-docs/accounts.html`, openApiUrl: `${dev}/accounts-docs/v3/api-docs` },
     local: local(8083),
   },

@@ -6,18 +6,29 @@ import { AMOUNT_COLUMNS, PERCENT_COLUMNS, WatchlistColumnKey } from './watchlist
 /** The value of one cell, used for showing and sorting. Every column without its own case is a market metric. */
 export function columnValue(item: WatchlistItem, key: WatchlistColumnKey): string | number {
   switch (key) {
-    case 'symbol': return item.symbol;
-    case 'name': return item.name;
-    case 'assetType': return item.assetType ?? '—';
-    case 'price': return item.price ?? '—';
-    case 'change': return item.change ?? '—';
-    case 'trend': return item.trend ?? '—';
+    case 'symbol':
+      return item.symbol;
+    case 'name':
+      return item.name;
+    case 'assetType':
+      return item.assetType ?? '—';
+    case 'price':
+      return item.price ?? '—';
+    case 'change':
+      return item.change ?? '—';
+    case 'trend':
+      return item.trend ?? '—';
     // Sorts by where the price sits between the low and the high.
-    case 'week52Range': return weekRange(item)?.percent ?? '—';
-    case 'sector': return item.sector ?? '—';
-    case 'score': return item.score ?? '—';
-    case 'volume': return item.volume ?? '—';
-    default: return item.metrics?.[key] ?? '—';
+    case 'week52Range':
+      return weekRange(item)?.percent ?? '—';
+    case 'sector':
+      return item.sector ?? '—';
+    case 'score':
+      return item.score ?? '—';
+    case 'volume':
+      return item.volume ?? '—';
+    default:
+      return item.metrics?.[key] ?? '—';
   }
 }
 

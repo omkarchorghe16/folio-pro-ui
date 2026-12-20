@@ -14,8 +14,9 @@ describe('companyRows', () => {
 describe('appDownloads', () => {
   it('lists only the stores that have a link', () => {
     expect(appDownloads(EMPTY_SITE_SETTINGS)).toEqual([]);
-    expect(appDownloads({ ...EMPTY_SITE_SETTINGS, iosUrl: 'https://apps.apple.com/app/x' }))
-      .toEqual([{ store: 'App Store', url: 'https://apps.apple.com/app/x' }]);
+    expect(appDownloads({ ...EMPTY_SITE_SETTINGS, iosUrl: 'https://apps.apple.com/app/x' })).toEqual([
+      { store: 'App Store', url: 'https://apps.apple.com/app/x' },
+    ]);
   });
 });
 

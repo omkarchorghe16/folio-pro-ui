@@ -25,20 +25,22 @@ interface ChartPoint {
       <svg class="growth-chart" viewBox="0 0 900 230" role="img" [attr.aria-label]="description()" preserveAspectRatio="none">
         <defs>
           <linearGradient [attr.id]="gradientId()" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stop-color="var(--color-primary)" stop-opacity=".28"/>
-            <stop offset="100%" stop-color="var(--color-primary)" stop-opacity="0"/>
+            <stop offset="0%" stop-color="var(--color-primary)" stop-opacity=".28" />
+            <stop offset="100%" stop-color="var(--color-primary)" stop-opacity="0" />
           </linearGradient>
         </defs>
-        <line x1="0" y1="42" x2="900" y2="42" class="chart-gridline"/>
-        <line x1="0" y1="98" x2="900" y2="98" class="chart-gridline"/>
-        <line x1="0" y1="154" x2="900" y2="154" class="chart-gridline"/>
+        <line x1="0" y1="42" x2="900" y2="42" class="chart-gridline" />
+        <line x1="0" y1="98" x2="900" y2="98" class="chart-gridline" />
+        <line x1="0" y1="154" x2="900" y2="154" class="chart-gridline" />
         @if (points().length > 1) {
-          <path [attr.d]="areaPath()" [attr.fill]="'url(#' + gradientId() + ')'"/>
-          <path class="chart-line" [attr.d]="linePath()"/>
+          <path [attr.d]="areaPath()" [attr.fill]="'url(#' + gradientId() + ')'" />
+          <path class="chart-line" [attr.d]="linePath()" />
         }
         @for (point of points(); track point.x) {
           <!-- A zero-length round-capped line stays a circle although the chart is stretched. -->
-          <path class="chart-point" [attr.d]="'M' + point.x + ' ' + point.y + 'h.01'"><title>{{ point.label }}</title></path>
+          <path class="chart-point" [attr.d]="'M' + point.x + ' ' + point.y + 'h.01'">
+            <title>{{ point.label }}</title>
+          </path>
         }
       </svg>
     </div>
@@ -59,9 +61,7 @@ export class PortfolioGrowthChartComponent {
 
   readonly months = computed(() => {
     const latest = this.history().at(-1)?.month;
-    return latest
-      ? Array.from({ length: MONTHS_SHOWN }, (_, index) => shiftMonth(latest, index - MONTHS_SHOWN + 1))
-      : [];
+    return latest ? Array.from({ length: MONTHS_SHOWN }, (_, index) => shiftMonth(latest, index - MONTHS_SHOWN + 1)) : [];
   });
 
   private readonly shownHistory = computed(() => this.history().filter((point) => this.months().includes(point.month)));
@@ -80,15 +80,25 @@ export class PortfolioGrowthChartComponent {
     }));
   });
 
-  readonly linePath = computed(() => `M${this.points().map((point) => `${point.x} ${point.y}`).join(' L')}`);
+  readonly linePath = computed(
+    () =>
+      `M${this.points()
+        .map((point) => `${point.x} ${point.y}`)
+        .join(' L')}`,
+  );
 
   readonly areaPath = computed(() => {
     const points = this.points();
     return `${this.linePath()} L${points.at(-1)?.x} ${BASELINE} L${points[0]?.x} ${BASELINE} Z`;
   });
 
-  readonly description = computed(() => `${this.market()} portfolio value by month. `
-    + this.shownHistory().map((point) => this.pointLabel(point)).join('; '));
+  readonly description = computed(
+    () =>
+      `${this.market()} portfolio value by month. ` +
+      this.shownHistory()
+        .map((point) => this.pointLabel(point))
+        .join('; '),
+  );
 
   monthLabel(month: string): string {
     return formatMonth(month).slice(0, 3);

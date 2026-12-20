@@ -86,7 +86,7 @@ export class FeatureFlagsService {
   /** The preferred market when the role may use it on the page, else the first it may use, else the preferred one. */
   pickMarket<M extends string>(key: string, preferred: M, all: readonly M[]): M {
     const allowed = all.filter((market) => this.allowsMarket(key, market));
-    return allowed.includes(preferred) ? preferred : allowed[0] ?? preferred;
+    return allowed.includes(preferred) ? preferred : (allowed[0] ?? preferred);
   }
 
   private marketOn(feature: Feature, market: FeatureMarket): boolean {

@@ -31,8 +31,7 @@ export const dateOfBirthValidator: ValidatorFn = (control: AbstractControl): Val
     return { badDate: true };
   }
   let age = today.getFullYear() - born.getFullYear();
-  const hadBirthday = today.getMonth() > born.getMonth()
-    || (today.getMonth() === born.getMonth() && today.getDate() >= born.getDate());
+  const hadBirthday = today.getMonth() > born.getMonth() || (today.getMonth() === born.getMonth() && today.getDate() >= born.getDate());
   age -= hadBirthday ? 0 : 1;
   if (age < MINIMUM_AGE) {
     return { underAge: true };

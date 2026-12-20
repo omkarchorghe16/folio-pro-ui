@@ -83,7 +83,11 @@ describe('FavoriteBarComponent', () => {
     chip('1').dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
     chip('1').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
 
-    expect(orders).toEqual([['2', '1', '3'], ['2', '3', '1'], ['1', '2', '3']]);
+    expect(orders).toEqual([
+      ['2', '1', '3'],
+      ['2', '3', '1'],
+      ['1', '2', '3'],
+    ]);
     expect(commits).toBe(3);
   });
 

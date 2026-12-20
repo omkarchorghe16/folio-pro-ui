@@ -1,12 +1,18 @@
 import { MfGroup } from '../../core/mutual-funds/mutual-fund.models';
 import { allCategoryKeys, crore, inSavedOrder, percent, rupees, trend, viewGroups } from './mf-view';
 
-const category = (key: string, group: string, name: string) =>
-  ({ key, group, name, helperText: null, fundCount: 1, aumCrore: null });
+const category = (key: string, group: string, name: string) => ({ key, group, name, helperText: null, fundCount: 1, aumCrore: null });
 
 const groups: MfGroup[] = [
-  { name: 'Equity', fundCount: 3, categories: [category('equity-flexi-cap', 'Equity', 'Flexi Cap'),
-    category('equity-large-cap', 'Equity', 'Large Cap'), category('equity-elss', 'Equity', 'ELSS')] },
+  {
+    name: 'Equity',
+    fundCount: 3,
+    categories: [
+      category('equity-flexi-cap', 'Equity', 'Flexi Cap'),
+      category('equity-large-cap', 'Equity', 'Large Cap'),
+      category('equity-elss', 'Equity', 'ELSS'),
+    ],
+  },
   { name: 'Debt', fundCount: 1, categories: [category('debt-liquid', 'Debt', 'Liquid')] },
 ];
 

@@ -41,8 +41,7 @@ export class CryptoComponent implements OnInit {
   readonly views = computed(() => viewGroups(this.store.allGroups(), this.store.coinById(), this.filter()));
   /** The favorite groups with their coins, for the list on top. A starred coin stays under its own group. */
   readonly favoriteViews = computed(() => this.views().filter((view) => view.group.favorite));
-  readonly selectedGroup = computed(() =>
-    this.store.allGroups().find((group) => group.id === this.selectedGroupId()) ?? null);
+  readonly selectedGroup = computed(() => this.store.allGroups().find((group) => group.id === this.selectedGroupId()) ?? null);
   readonly selectedCoin = computed(() => this.store.coinById().get(this.selectedCoinId() ?? -1) ?? null);
 
   readonly reorder = new RowReorder({
@@ -111,7 +110,8 @@ export class CryptoComponent implements OnInit {
   /** A group as a row the handle and the keys can move. */
   groupRow(group: CryptoGroup): ReorderableRow<number> {
     return {
-      key: `g${group.id}`, id: group.id,
+      key: `g${group.id}`,
+      id: group.id,
       ids: () => this.store.allGroups().map((other) => other.id),
       selector: (id) => `[data-group-head="${id}"]`,
       moveTo: (place) => this.store.moveGroup(group, place),
@@ -121,7 +121,8 @@ export class CryptoComponent implements OnInit {
 
   coinRow(group: CryptoGroup, coin: CryptoCoin): ReorderableRow<number> {
     return {
-      key: `c${group.id}-${coin.id}`, id: coin.id,
+      key: `c${group.id}-${coin.id}`,
+      id: coin.id,
       ids: () => this.store.groupNow(group.id)?.coinIds ?? [],
       selector: (id) => `[data-coin-row="${group.id}-${id}"]`,
       moveTo: (place) => this.store.moveCoin(group, coin, place),

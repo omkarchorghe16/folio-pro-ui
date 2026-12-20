@@ -18,7 +18,20 @@ export const displayFormats = {
 export type DateStyle = 'date' | 'dateTime' | 'time' | 'monthYear' | 'longDate';
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const LONG_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 const DAY_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MONTH_ONLY = /^(\d{4})-(\d{2})$/;
 
@@ -62,11 +75,18 @@ export function formatDate(value: string | number | Date | null | undefined, sty
     case 'monthYear':
       return format === 'ISO' ? `${moment.year}-${pad(moment.month)}` : `${short} ${moment.year}`;
     case 'longDate':
-      return format === 'ISO' ? isoDay(moment) : format === 'MDY'
-        ? `${LONG_MONTHS[moment.month - 1]} ${moment.day}, ${moment.year}` : `${moment.day} ${LONG_MONTHS[moment.month - 1]} ${moment.year}`;
+      return format === 'ISO'
+        ? isoDay(moment)
+        : format === 'MDY'
+          ? `${LONG_MONTHS[moment.month - 1]} ${moment.day}, ${moment.year}`
+          : `${moment.day} ${LONG_MONTHS[moment.month - 1]} ${moment.year}`;
     default: {
-      const day = format === 'ISO' ? isoDay(moment) : format === 'MDY'
-        ? `${short} ${moment.day}, ${moment.year}` : `${pad(moment.day)} ${short} ${moment.year}`;
+      const day =
+        format === 'ISO'
+          ? isoDay(moment)
+          : format === 'MDY'
+            ? `${short} ${moment.day}, ${moment.year}`
+            : `${pad(moment.day)} ${short} ${moment.year}`;
       if (style === 'date' || !time) {
         return day;
       }
@@ -98,7 +118,13 @@ function toMoment(value: string | number | Date | null | undefined, timeZone?: s
     return null;
   }
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+    timeZone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    hourCycle: 'h23',
   }).formatToParts(time);
   const part = (type: Intl.DateTimeFormatPartTypes): number => Number(parts.find((entry) => entry.type === type)?.value);
   return { year: part('year'), month: part('month'), day: part('day'), hour: part('hour') % 24, minute: part('minute') };

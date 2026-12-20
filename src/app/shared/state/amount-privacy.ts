@@ -19,5 +19,5 @@ export class AmountPrivacy {
 /** For components that are also used on pages without the hide button. */
 export function injectAmountMask(): (text: string) => string {
   const privacy = inject(AmountPrivacy, { optional: true });
-  return (text) => privacy ? privacy.mask(text) : text;
+  return (text) => (privacy ? privacy.mask(text) : text);
 }

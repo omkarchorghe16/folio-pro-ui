@@ -13,21 +13,22 @@ export class StockAnalysisService {
 
   /** The saved AI analyses of a stock, found by its ticker; never calls an AI provider. */
   getAnalyses(subject: StockSubject): Observable<StockAnalyses> {
-    return this.http.get<StockAnalyses>(analysisUrl(subject.market),
-      { params: new HttpParams().set('symbol', subject.symbol) });
+    return this.http.get<StockAnalyses>(analysisUrl(subject.market), { params: new HttpParams().set('symbol', subject.symbol) });
   }
 
   /** Uses the provider's quota. The answer arrives while the analysis is still being written. */
   requestAnalysis(subject: StockSubject, choice: AiProviderChoice): Observable<StockAnalyses> {
-    return this.http.post<StockAnalyses>(analysisUrl(subject.market),
+    return this.http.post<StockAnalyses>(
+      analysisUrl(subject.market),
       { symbol: subject.symbol, name: subject.name, sector: subject.sector, industry: subject.industry },
-      { params: new HttpParams().set('provider', choice) });
+      { params: new HttpParams().set('provider', choice) },
+    );
   }
 
   /** Emits newer states until no provider is writing. */
   watchPending(subject: StockSubject): Observable<StockAnalyses> {
     const check$ = timer(ANALYSIS_POLL_MILLISECONDS).pipe(switchMap(() => this.getAnalyses(subject)));
-    return check$.pipe(expand((next, index) => next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY));
+    return check$.pipe(expand((next, index) => (next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY)));
   }
 }
 

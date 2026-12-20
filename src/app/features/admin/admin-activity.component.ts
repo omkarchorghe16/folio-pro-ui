@@ -16,59 +16,137 @@ const PAGE_SIZE = 20;
   template: `
     <section aria-labelledby="group-activity">
       <h2 id="group-activity">Sign-in activity</h2>
-      <p class="research-note">Sign-ins, failures, sign-outs and password changes of every account. Passwords and emails are never kept here.</p>
+      <p class="research-note">
+        Sign-ins, failures, sign-outs and password changes of every account. Passwords and emails are never kept here.
+      </p>
       @if (error()) {
-        <p class="research-error" role="alert">{{ error() }} <button type="button" class="research-button" (click)="load()">Retry</button></p>
+        <p class="research-error" role="alert">
+          {{ error() }} <button type="button" class="research-button" (click)="load()">Retry</button>
+        </p>
       }
-      @if (message()) { <p class="research-note" role="status">{{ message() }}</p> }
+      @if (message()) {
+        <p class="research-note" role="status">{{ message() }}</p>
+      }
 
       <h3 class="group-title">Active sign-ins</h3>
       <table class="activity-table">
-        <caption class="visually-hidden">Active sign-ins</caption>
-        <thead><tr><th scope="col">Account</th><th scope="col">Device</th><th scope="col">Address</th><th scope="col">Last active</th><th scope="col">End</th></tr></thead>
+        <caption class="visually-hidden">
+          Active sign-ins
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Account</th>
+            <th scope="col">Device</th>
+            <th scope="col">Address</th>
+            <th scope="col">Last active</th>
+            <th scope="col">End</th>
+          </tr>
+        </thead>
         <tbody>
           @for (signIn of signIns(); track signIn.id) {
             <tr>
               <td>{{ signIn.accountId }}</td>
               <td>{{ deviceLabel(signIn.userAgent) }}</td>
               <td>{{ signIn.ipAddress ?? '—' }}</td>
-              <td>{{ signIn.lastActiveAt | appDate:'dateTime' }}</td>
-              <td><button type="button" class="research-button" (click)="end(signIn)"
-                [attr.aria-label]="'End the sign-in of account ' + signIn.accountId + ' on ' + deviceLabel(signIn.userAgent)">End</button></td>
+              <td>{{ signIn.lastActiveAt | appDate: 'dateTime' }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="research-button"
+                  (click)="end(signIn)"
+                  [attr.aria-label]="'End the sign-in of account ' + signIn.accountId + ' on ' + deviceLabel(signIn.userAgent)"
+                >
+                  End
+                </button>
+              </td>
             </tr>
-          } @empty { <tr><td colspan="5">—</td></tr> }
+          } @empty {
+            <tr>
+              <td colspan="5">—</td>
+            </tr>
+          }
         </tbody>
       </table>
 
       <h3 class="group-title">Activity</h3>
       <form class="filter" (submit)="filter($event, accountInput.value)">
-        <label>Account id <input #accountInput type="number" min="1" inputmode="numeric" placeholder="all accounts"></label>
+        <label>Account id <input #accountInput type="number" min="1" inputmode="numeric" placeholder="all accounts" /></label>
         <button type="submit" class="research-button">Show</button>
       </form>
       <table class="activity-table">
-        <caption class="visually-hidden">Sign-in activity</caption>
-        <thead><tr><th scope="col">When</th><th scope="col">Account</th><th scope="col">What</th><th scope="col">Device</th><th scope="col">Address</th></tr></thead>
+        <caption class="visually-hidden">
+          Sign-in activity
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Account</th>
+            <th scope="col">What</th>
+            <th scope="col">Device</th>
+            <th scope="col">Address</th>
+          </tr>
+        </thead>
         <tbody>
           @for (line of activity(); track line.id) {
             <tr>
-              <td>{{ line.occurredAt | appDate:'dateTime' }}</td>
+              <td>{{ line.occurredAt | appDate: 'dateTime' }}</td>
               <td>{{ line.accountId ?? '—' }}</td>
-              <td>{{ label(line) }}@if (line.detail) { · {{ line.detail }} }</td>
+              <td>
+                {{ label(line) }}
+                @if (line.detail) {
+                  · {{ line.detail }}
+                }
+              </td>
               <td>{{ deviceLabel(line.userAgent) }}</td>
               <td>{{ line.ipAddress ?? '—' }}</td>
             </tr>
-          } @empty { <tr><td colspan="5">—</td></tr> }
+          } @empty {
+            <tr>
+              <td colspan="5">—</td>
+            </tr>
+          }
         </tbody>
       </table>
-      @if (activity().length < total()) { <button type="button" class="research-button" (click)="showMore()">Show more</button> }
+      @if (activity().length < total()) {
+        <button type="button" class="research-button" (click)="showMore()">Show more</button>
+      }
     </section>
   `,
   styles: `
-    .activity-table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
-    .activity-table th, .activity-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--color-border-strong); }
-    .filter { display: flex; align-items: end; gap: 10px; margin-bottom: 8px; }
-    .filter input { height: 32px; margin-left: 6px; padding: 0 8px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-sunken); color: var(--color-text-strong); }
-    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .activity-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 16px;
+      font-size: 13px;
+    }
+    .activity-table th,
+    .activity-table td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--color-border-strong);
+    }
+    .filter {
+      display: flex;
+      align-items: end;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .filter input {
+      height: 32px;
+      margin-left: 6px;
+      padding: 0 8px;
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-sunken);
+      color: var(--color-text-strong);
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
   `,
 })
 export class AdminActivityComponent implements OnInit {

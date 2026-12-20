@@ -1,53 +1,195 @@
 /* Sector report: the menu that stays on top, and the printed or PDF version. */
-.print-only { display:none; }
-.sectors-page .section-menu { position:sticky; top:62px; z-index:4; display:block; margin-bottom:14px; }
-.sectors-page .analysis-grid [id^="section-"] { scroll-margin-top:122px; }
-@media(max-width:620px) {
-  .sectors-page .section-menu { top:102px; }
-  .sectors-page .analysis-grid [id^="section-"] { scroll-margin-top:162px; }
+.print-only {
+  display: none;
+}
+.sectors-page .section-menu {
+  position: sticky;
+  top: 62px;
+  z-index: 4;
+  display: block;
+  margin-bottom: 14px;
+}
+.sectors-page .analysis-grid [id^='section-'] {
+  scroll-margin-top: 122px;
+}
+@media (max-width: 620px) {
+  .sectors-page .section-menu {
+    top: 102px;
+  }
+  .sectors-page .analysis-grid [id^='section-'] {
+    scroll-margin-top: 162px;
+  }
 }
 /* On paper: only the report, dark text on white, one card under the other. */
 @media print {
-  @page { margin:12mm; }
+  @page {
+    margin: 12mm;
+  }
   /* The dark color scheme would print the page margins black. */
-  :root:has(.sectors-page) { color-scheme:light; }
-  html,body,app-shell:has(.sectors-page),app-shell:has(.sectors-page) .shell-layout { background:white !important; color:#16161a !important; }
+  :root:has(.sectors-page) {
+    color-scheme: light;
+  }
+  html,
+  body,
+  app-shell:has(.sectors-page),
+  app-shell:has(.sectors-page) .shell-layout {
+    background: white !important;
+    color: #16161a !important;
+  }
   app-shell:has(.sectors-page) {
-    .topbar,.tool-rail { display:none !important; }
-    .workspace { display:block !important; }
-    .main-panel { padding:0 !important; }
+    .topbar,
+    .tool-rail {
+      display: none !important;
+    }
+    .workspace {
+      display: block !important;
+    }
+    .main-panel {
+      padding: 0 !important;
+    }
   }
   .sectors-page {
-    --color-bg:white; --color-surface:white; --color-surface-raised:#f4f5f8; --color-text:#16161a; --color-text-muted:#51515c; --color-border:#cfd1d9;
-    padding:0 1px; color:var(--color-text);
-    * { print-color-adjust:exact; -webkit-print-color-adjust:exact; animation:none !important; transition:none !important; }
-    > .page-header,.sector-list,.detail-actions,.breadcrumb,.section-menu,app-sector-menu,[role="status"],.research-error { display:none !important; }
-    .print-only { display:block; margin:0 0 6px; color:var(--color-text-muted); font-size:.72rem; font-weight:600; text-transform:uppercase; }
-    .sectors-layout,.analysis-grid app-sector-analysis-view { display:block; }
-    .analysis-grid app-sector-analysis-view > *,.analysis-grid .research-card,.metric-tiles,.group-title { margin-bottom:10px; }
-    .research-card { border:1px solid var(--color-border); background:white; box-shadow:none; }
-    .research-card h3,.group-title { break-after:avoid; }
-    .research-card li,.metric-tiles div,.swot-grid > div,.column-grid > div,tr { break-inside:avoid; }
-    .item-grid li:hover,.metric-tiles div:hover { transform:none; }
-    .metric-tiles div { background:var(--color-surface-raised); }
-    .value-chain { flex-wrap:wrap; overflow:visible; }
-    .table-wrap { overflow:visible; }
-    .research-card th,.research-card td { padding:6px; border-color:var(--color-border); font-size:.66rem; }
-    .column-chart { overflow:visible !important; background:none !important; }
-    .column-chart li { min-width:0 !important; }
-    .row-track,.share-track,.mini-track { background:#e4e5ea !important; }
-    .meter i { background:#d7d8de; }
-    .level i:first-child,.level[data-level="MEDIUM"] i:nth-child(2),.level[data-level="HIGH"] i { background:currentColor; }
-    .players { color:#1d4f9c; }
-    .group-title,.group-title[data-group="competition"] { color:#3d3a8c; }
-    .swot-grid h4,.level,.effect,.outlook,.age-badge,.ticker-check { filter:brightness(.7); }
-    .ticker,.position,.rating,.industry-link { color:#16161a; }
-    app-donut-chart text { fill:#16161a; }
+    --color-bg: white;
+    --color-surface: white;
+    --color-surface-raised: #f4f5f8;
+    --color-text: #16161a;
+    --color-text-muted: #51515c;
+    --color-border: #cfd1d9;
+    padding: 0 1px;
+    color: var(--color-text);
+    * {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+      animation: none !important;
+      transition: none !important;
+    }
+    > .page-header,
+    .sector-list,
+    .detail-actions,
+    .breadcrumb,
+    .section-menu,
+    app-sector-menu,
+    [role='status'],
+    .research-error {
+      display: none !important;
+    }
+    .print-only {
+      display: block;
+      margin: 0 0 6px;
+      color: var(--color-text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .sectors-layout,
+    .analysis-grid app-sector-analysis-view {
+      display: block;
+    }
+    .analysis-grid app-sector-analysis-view > *,
+    .analysis-grid .research-card,
+    .metric-tiles,
+    .group-title {
+      margin-bottom: 10px;
+    }
+    .research-card {
+      border: 1px solid var(--color-border);
+      background: white;
+      box-shadow: none;
+    }
+    .research-card h3,
+    .group-title {
+      break-after: avoid;
+    }
+    .research-card li,
+    .metric-tiles div,
+    .swot-grid > div,
+    .column-grid > div,
+    tr {
+      break-inside: avoid;
+    }
+    .item-grid li:hover,
+    .metric-tiles div:hover {
+      transform: none;
+    }
+    .metric-tiles div {
+      background: var(--color-surface-raised);
+    }
+    .value-chain {
+      flex-wrap: wrap;
+      overflow: visible;
+    }
+    .table-wrap {
+      overflow: visible;
+    }
+    .research-card th,
+    .research-card td {
+      padding: 6px;
+      border-color: var(--color-border);
+      font-size: 0.66rem;
+    }
+    .column-chart {
+      overflow: visible !important;
+      background: none !important;
+    }
+    .column-chart li {
+      min-width: 0 !important;
+    }
+    .row-track,
+    .share-track,
+    .mini-track {
+      background: #e4e5ea !important;
+    }
+    .meter i {
+      background: #d7d8de;
+    }
+    .level i:first-child,
+    .level[data-level='MEDIUM'] i:nth-child(2),
+    .level[data-level='HIGH'] i {
+      background: currentColor;
+    }
+    .players {
+      color: #1d4f9c;
+    }
+    .group-title,
+    .group-title[data-group='competition'] {
+      color: #3d3a8c;
+    }
+    .swot-grid h4,
+    .level,
+    .effect,
+    .outlook,
+    .age-badge,
+    .ticker-check {
+      filter: brightness(0.7);
+    }
+    .ticker,
+    .position,
+    .rating,
+    .industry-link {
+      color: #16161a;
+    }
+    app-donut-chart text {
+      fill: #16161a;
+    }
   }
 }
 
 /* The place Listen is reading. */
-.sectors-page .is-being-read { outline:2px solid var(--color-accent); outline-offset:3px; border-radius:var(--radius-sm); }
-::highlight(narration-sentence) { background-color:#f2ca6338; }
-::highlight(narration-word) { background-color:#f2ca63; color:#16161a; text-decoration:underline; }
-@media print { .sectors-page .is-being-read { outline:0; } }
+.sectors-page .is-being-read {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+::highlight(narration-sentence) {
+  background-color: #f2ca6338;
+}
+::highlight(narration-word) {
+  background-color: #f2ca63;
+  color: #16161a;
+  text-decoration: underline;
+}
+@media print {
+  .sectors-page .is-being-read {
+    outline: 0;
+  }
+}

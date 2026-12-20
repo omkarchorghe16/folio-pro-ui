@@ -4,7 +4,7 @@ import { ApiWatchlist } from '../../core/watchlists/watchlists.service';
 /** The id of the "Favorites" entry of the dropdown, which gathers the favorite stocks of every list. */
 export const FAVORITES_LIST_ID = '__favorites__';
 
-const currencyOf = (market: WatchlistMarket): 'USD' | 'INR' => market === 'US' ? 'USD' : 'INR';
+const currencyOf = (market: WatchlistMarket): 'USD' | 'INR' => (market === 'US' ? 'USD' : 'INR');
 
 /** True for a list saved in the database (a list made only in this session has a made-up id). */
 export function isSavedListId(id: string): boolean {
@@ -29,15 +29,22 @@ export function favoriteSymbolsOf(watchlists: ApiWatchlist[]): Set<string> {
 }
 
 /** The "Favorites" entry: each favorite stock once, from whichever list holds it first. */
-export function favoritesGroup(market: WatchlistMarket, watchlists: WatchlistGroup[], favoriteSymbols: ReadonlySet<string>): WatchlistGroup {
+export function favoritesGroup(
+  market: WatchlistMarket,
+  watchlists: WatchlistGroup[],
+  favoriteSymbols: ReadonlySet<string>,
+): WatchlistGroup {
   return {
     id: FAVORITES_LIST_ID,
     name: 'Favorites',
     market,
     currency: currencyOf(market),
-    items: watchlists.flatMap((watchlist) => watchlist.items)
-      .filter((item, index, items) => favoriteSymbols.has(item.symbol)
-        && items.findIndex((candidate) => candidate.symbol === item.symbol) === index),
+    items: watchlists
+      .flatMap((watchlist) => watchlist.items)
+      .filter(
+        (item, index, items) =>
+          favoriteSymbols.has(item.symbol) && items.findIndex((candidate) => candidate.symbol === item.symbol) === index,
+      ),
   };
 }
 
@@ -58,28 +65,35 @@ export function sessionGroup(name: string, market: WatchlistMarket): WatchlistGr
 }
 
 export function withFavorite(lists: WatchlistGroup[], id: string, isFavorite: boolean): WatchlistGroup[] {
-  return lists.map((list) => list.id === id ? { ...list, isFavorite } : list);
+  return lists.map((list) => (list.id === id ? { ...list, isFavorite } : list));
 }
 
 export function withItemsAdded(lists: WatchlistGroup[], id: string, items: WatchlistItem[]): WatchlistGroup[] {
-  return lists.map((list) => list.id !== id ? list : { ...list, items: [...list.items, ...items] });
+  return lists.map((list) => (list.id !== id ? list : { ...list, items: [...list.items, ...items] }));
 }
 
 export function withoutItem(lists: WatchlistGroup[], id: string, symbol: string): WatchlistGroup[] {
-  return lists.map((list) => list.id !== id ? list : { ...list, items: list.items.filter((current) => current.symbol !== symbol) });
+  return lists.map((list) => (list.id !== id ? list : { ...list, items: list.items.filter((current) => current.symbol !== symbol) }));
 }
 
 /** Fills every list of the market that holds a returned symbol; `key` turns a list symbol into the service's spelling. */
 export function withMarketRows<Row extends { symbol: string }>(
-  lists: WatchlistGroup[], market: WatchlistMarket, rows: readonly Row[], key: (symbol: string) => string,
+  lists: WatchlistGroup[],
+  market: WatchlistMarket,
+  rows: readonly Row[],
+  key: (symbol: string) => string,
   apply: (item: WatchlistItem, row: Row) => WatchlistItem,
 ): WatchlistGroup[] {
   const bySymbol = new Map(rows.map((row) => [row.symbol, row]));
-  return lists.map((list) => list.market !== market ? list : {
-    ...list,
-    items: list.items.map((item) => {
-      const row = bySymbol.get(key(item.symbol));
-      return row ? apply(item, row) : item;
-    }),
-  });
+  return lists.map((list) =>
+    list.market !== market
+      ? list
+      : {
+          ...list,
+          items: list.items.map((item) => {
+            const row = bySymbol.get(key(item.symbol));
+            return row ? apply(item, row) : item;
+          }),
+        },
+  );
 }

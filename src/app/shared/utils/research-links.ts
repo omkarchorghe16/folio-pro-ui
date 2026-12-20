@@ -15,17 +15,23 @@ export interface ResearchSite {
 
 const ICONS = 'site-icons/';
 const TRADINGVIEW_INDIA: ResearchSite = {
-  name: 'TradingView', urlTemplate: 'https://in.tradingview.com/symbols/NSE-{symbol}/', icon: `${ICONS}tradingview.png`,
+  name: 'TradingView',
+  urlTemplate: 'https://in.tradingview.com/symbols/NSE-{symbol}/',
+  icon: `${ICONS}tradingview.png`,
 };
 const SCREENER: ResearchSite = {
-  name: 'Screener', urlTemplate: 'https://www.screener.in/company/{symbol}/consolidated/', icon: `${ICONS}screener.png`,
+  name: 'Screener',
+  urlTemplate: 'https://www.screener.in/company/{symbol}/consolidated/',
+  icon: `${ICONS}screener.png`,
 };
 const IMAGE_SEARCH: ResearchSite = {
-  name: 'Google image search', icon: `${ICONS}google.png`,
+  name: 'Google image search',
+  icon: `${ICONS}google.png`,
   urlTemplate: 'https://www.google.com/search?q={symbol}+{name}+business+products+services+images+photos',
 };
 const INDIA_RESEARCH_SITES: readonly ResearchSite[] = [
-  TRADINGVIEW_INDIA, SCREENER,
+  TRADINGVIEW_INDIA,
+  SCREENER,
   { name: 'Finology', urlTemplate: 'https://ticker.finology.in/company/{symbol}', icon: `${ICONS}finology.png` },
   IMAGE_SEARCH,
 ];
@@ -34,7 +40,8 @@ const INDIA_RESEARCH_SITES: readonly ResearchSite[] = [
  * before the image search.
  */
 const INDIA_ETF_RESEARCH_SITES: readonly ResearchSite[] = [
-  TRADINGVIEW_INDIA, SCREENER,
+  TRADINGVIEW_INDIA,
+  SCREENER,
   { name: 'ETF Screen', urlTemplate: 'https://etfscreen.in/etf/{symbol}', icon: `${ICONS}etf-screen.png` },
   { name: 'Zerodha', urlTemplate: 'https://zerodha.com/markets/etf/NSE/{symbol}', icon: `${ICONS}zerodha.png` },
   IMAGE_SEARCH,
@@ -43,13 +50,21 @@ const US_RESEARCH_SITES: readonly ResearchSite[] = [
   { name: 'Yahoo Finance', urlTemplate: 'https://finance.yahoo.com/quote/{symbol}/', icon: `${ICONS}yahoo-finance.png` },
   { name: 'TradingView', urlTemplate: 'https://www.tradingview.com/symbols/{symbol}/', icon: `${ICONS}tradingview.png` },
   { name: 'Finviz', urlTemplate: 'https://finviz.com/stock?t={symbol}&p=d', icon: `${ICONS}finviz.png` },
-  { name: 'Google Finance', urlTemplate: 'https://www.google.com/finance/beta/quote/{symbol}:{exchange}', icon: `${ICONS}google-finance.png` },
+  {
+    name: 'Google Finance',
+    urlTemplate: 'https://www.google.com/finance/beta/quote/{symbol}:{exchange}',
+    icon: `${ICONS}google-finance.png`,
+  },
   IMAGE_SEARCH,
 ];
 
 /** Google Finance's codes for the exchanges of the US symbol directory. */
 const GOOGLE_EXCHANGES: Readonly<Record<string, string>> = {
-  NASDAQ: 'NASDAQ', NYSE: 'NYSE', 'NYSE Arca': 'NYSEARCA', 'NYSE American': 'NYSEAMERICAN', 'Cboe BZX': 'BATS',
+  NASDAQ: 'NASDAQ',
+  NYSE: 'NYSE',
+  'NYSE Arca': 'NYSEARCA',
+  'NYSE American': 'NYSEAMERICAN',
+  'Cboe BZX': 'BATS',
 };
 
 /** Research links for a row. India ETFs get ETF Screen instead of Finology and a Zerodha link; everything else is unchanged. */
@@ -67,17 +82,17 @@ export function researchSites(market: WatchlistMarket, isEtf: boolean): readonly
  * exchange; NASDAQ is assumed when it is not known.
  */
 export function researchUrl(
-  market: WatchlistMarket, site: ResearchSite, item: { symbol: string; name?: string | null }, exchange?: string | null,
+  market: WatchlistMarket,
+  site: ResearchSite,
+  item: { symbol: string; name?: string | null },
+  exchange?: string | null,
 ): string {
-  const symbol = market === 'India'
-    ? indiaApiSymbol(item.symbol)
-    : item.symbol.trim().toUpperCase();
+  const symbol = market === 'India' ? indiaApiSymbol(item.symbol) : item.symbol.trim().toUpperCase();
   const name = item.name?.trim().replace(/\s+/g, ' ') ?? '';
-  const url = site.urlTemplate.replace('{symbol}', encodeURIComponent(symbol))
+  const url = site.urlTemplate
+    .replace('{symbol}', encodeURIComponent(symbol))
     .replace('{exchange}', GOOGLE_EXCHANGES[exchange ?? ''] ?? 'NASDAQ');
-  return name && name.toUpperCase() !== symbol
-    ? url.replace('{name}', encodeURIComponent(name))
-    : url.replace(/\+?\{name\}/, '');
+  return name && name.toUpperCase() !== symbol ? url.replace('{name}', encodeURIComponent(name)) : url.replace(/\+?\{name\}/, '');
 }
 
 /**

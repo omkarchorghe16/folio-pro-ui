@@ -15,7 +15,15 @@ import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 @Component({
   selector: 'app-sector-analysis-view',
   standalone: true,
-  imports: [StockLinkComponent, AddToWatchlistComponent, StockTableComponent, SectorChartsComponent, SectorCompetitionComponent, SectorOutlookComponent, TickerBadgeComponent],
+  imports: [
+    StockLinkComponent,
+    AddToWatchlistComponent,
+    StockTableComponent,
+    SectorChartsComponent,
+    SectorCompetitionComponent,
+    SectorOutlookComponent,
+    TickerBadgeComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sector-analysis-view.component.html',
 })
@@ -33,10 +41,12 @@ export class SectorAnalysisViewComponent {
     return this.industryNames().find((saved) => saved.toLowerCase() === wanted) ?? null;
   }
 
-  readonly pointLists = computed(() => [
-    { title: 'Growth drivers', tone: 'good', points: this.content().growthDrivers },
-    { title: 'Risks', tone: 'bad', points: this.content().risks },
-  ].filter((list) => list.points.length));
+  readonly pointLists = computed(() =>
+    [
+      { title: 'Growth drivers', tone: 'good', points: this.content().growthDrivers },
+      { title: 'Risks', tone: 'bad', points: this.content().risks },
+    ].filter((list) => list.points.length),
+  );
 
   readonly quadrants = computed(() => {
     const swot = this.content().swot;

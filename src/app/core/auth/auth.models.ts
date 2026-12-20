@@ -143,8 +143,14 @@ export interface SignIn {
 }
 
 export type ActivityEventName =
-  | 'LOGIN_SUCCESS' | 'LOGIN_FAILED' | 'LOGIN_BLOCKED' | 'LOGOUT' | 'SESSION_ENDED' | 'PASSWORD_CHANGED'
-  | 'PASSWORD_CHANGE_FAILED' | 'PROFILE_UPDATED';
+  | 'LOGIN_SUCCESS'
+  | 'LOGIN_FAILED'
+  | 'LOGIN_BLOCKED'
+  | 'LOGOUT'
+  | 'SESSION_ENDED'
+  | 'PASSWORD_CHANGED'
+  | 'PASSWORD_CHANGE_FAILED'
+  | 'PROFILE_UPDATED';
 
 export interface ActivityLine {
   id: number;

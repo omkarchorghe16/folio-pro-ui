@@ -44,8 +44,11 @@ export class ProfileEmailComponent {
       return '';
     }
     const key = Object.keys(control.errors)[0];
-    return ({ required: 'This is required', email: 'Enter a valid email address', maxlength: 'This is too long' } as Record<string, string>)[key]
-      ?? 'Check this value';
+    return (
+      ({ required: 'This is required', email: 'Enter a valid email address', maxlength: 'This is too long' } as Record<string, string>)[
+        key
+      ] ?? 'Check this value'
+    );
   }
 
   requestChange(): void {
@@ -63,14 +66,19 @@ export class ProfileEmailComponent {
         this.isSaving.set(false);
         this.submitted.set(false);
         this.form.reset();
-        this.message.set(`We sent a link to ${newEmail.trim()}. Open it within 24 hours to finish. Until then you keep using ${this.currentEmail()}.`);
+        this.message.set(
+          `We sent a link to ${newEmail.trim()}. Open it within 24 hours to finish. Until then you keep using ${this.currentEmail()}.`,
+        );
       },
       error: (failure: unknown) => {
         this.isSaving.set(false);
         const fields = fieldErrors(failure);
         this.serverErrors.set(fields);
-        this.error.set(Object.keys(fields).length ? 'The email was not changed. See the marked fields.'
-          : accountsErrorMessage(failure, 'The email was not changed.'));
+        this.error.set(
+          Object.keys(fields).length
+            ? 'The email was not changed. See the marked fields.'
+            : accountsErrorMessage(failure, 'The email was not changed.'),
+        );
       },
     });
   }

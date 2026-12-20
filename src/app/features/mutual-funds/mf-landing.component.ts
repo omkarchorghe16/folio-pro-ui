@@ -27,16 +27,19 @@ export class MfLandingComponent {
   readonly trend = trend;
 
   constructor() {
-    inject(MutualFundService).getTopFunds(10).pipe(takeUntilDestroyed()).subscribe({
-      next: (funds) => {
-        this.loading.set(false);
-        this.topFunds.set(funds);
-      },
-      error: (failure: unknown) => {
-        this.loading.set(false);
-        this.error.set(researchErrorMessage(failure, 'The top funds could not be loaded.'));
-      },
-    });
+    inject(MutualFundService)
+      .getTopFunds(10)
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (funds) => {
+          this.loading.set(false);
+          this.topFunds.set(funds);
+        },
+        error: (failure: unknown) => {
+          this.loading.set(false);
+          this.error.set(researchErrorMessage(failure, 'The top funds could not be loaded.'));
+        },
+      });
   }
 
   topAmcs(): MfAmc[] {

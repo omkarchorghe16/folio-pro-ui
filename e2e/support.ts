@@ -10,29 +10,67 @@ export interface Stub {
 
 /** The lists of the registration form, in the shape folio-accounts-api answers with. */
 export const REGISTRATION_OPTIONS = {
-  professions: [{ id: 1, name: 'Software engineer' }, { id: 2, name: 'Teacher or professor' }],
+  professions: [
+    { id: 1, name: 'Software engineer' },
+    { id: 2, name: 'Teacher or professor' },
+  ],
   countries: [
-    { code: 'US', name: 'United States', currencyCode: 'USD', states: [{ code: 'CA', name: 'California' }, { code: 'NY', name: 'New York' }] },
+    {
+      code: 'US',
+      name: 'United States',
+      currencyCode: 'USD',
+      states: [
+        { code: 'CA', name: 'California' },
+        { code: 'NY', name: 'New York' },
+      ],
+    },
     { code: 'GB', name: 'United Kingdom', currencyCode: 'GBP', states: [] },
   ],
   sectors: [
-    { id: 1, name: 'Technology', industries: [{ id: 11, name: 'Software' }, { id: 12, name: 'Semiconductors' }] },
+    {
+      id: 1,
+      name: 'Technology',
+      industries: [
+        { id: 11, name: 'Software' },
+        { id: 12, name: 'Semiconductors' },
+      ],
+    },
     { id: 2, name: 'Healthcare', industries: [{ id: 21, name: 'Biotechnology' }] },
   ],
 };
 
 /** A sign in answer of folio-accounts-api. */
 export const SIGN_IN_ANSWER = {
-  accessToken: 'test-access-token', refreshToken: 'test-refresh-token', tokenType: 'Bearer', expiresInSeconds: 900,
-  role: 'USER', accountId: 7,
+  accessToken: 'test-access-token',
+  refreshToken: 'test-refresh-token',
+  tokenType: 'Bearer',
+  expiresInSeconds: 900,
+  role: 'USER',
+  accountId: 7,
 };
 
 /** A saved account, as the profile page reads it. */
 export const PROFILE_ANSWER = {
-  id: 7, firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com', dateOfBirth: '1990-05-17', age: 36,
-  countryCode: 'US', countryName: 'United States', currencyCode: 'USD', stateCode: 'CA', stateName: 'California',
-  city: 'San Jose', address: null, profession: null, annualIncome: 120000, riskTolerance: 60, riskCapacity: null,
-  retirementTargetAmount: null, retirementTargetYear: null, currentYearTarget: null,
+  id: 7,
+  firstName: 'Asha',
+  lastName: 'Rao',
+  email: 'asha@example.com',
+  dateOfBirth: '1990-05-17',
+  age: 36,
+  countryCode: 'US',
+  countryName: 'United States',
+  currencyCode: 'USD',
+  stateCode: 'CA',
+  stateName: 'California',
+  city: 'San Jose',
+  address: null,
+  profession: null,
+  annualIncome: 120000,
+  riskTolerance: 60,
+  riskCapacity: null,
+  retirementTargetAmount: null,
+  retirementTargetYear: null,
+  currentYearTarget: null,
   investmentFocus: [{ industryId: 1, industryName: 'Software', sectorName: 'Technology' }],
   createdAt: '2026-12-18T00:00:00Z',
 };
@@ -49,30 +87,64 @@ export const SHAPED_ANSWERS: Stub[] = [
   { url: /\/api\/v1\/registration\/options$/, body: REGISTRATION_OPTIONS },
   { url: /\/api\/v1\/accounts\/me$/, body: PROFILE_ANSWER },
   { url: /\/api\/v1\/accounts\/me\/activity/, body: { activity: [], page: 0, size: 10, total: 0 } },
-  { url: /\/api\/v1\/accounts\/me\/preferences$/, body: { defaultMarket: 'US', hideAmounts: false, dateFormat: 'DMY', numberFormat: 'AUTO', compactTables: false, aiProvider: 'GEMINI', theme: 'DARK' } },
-  { url: /\/api\/v1\/site$/, body: { legalName: '', registration: '', phone: '', email: '', address: '', website: '', androidUrl: '', iosUrl: '' } },
+  {
+    url: /\/api\/v1\/accounts\/me\/preferences$/,
+    body: {
+      defaultMarket: 'US',
+      hideAmounts: false,
+      dateFormat: 'DMY',
+      numberFormat: 'AUTO',
+      compactTables: false,
+      aiProvider: 'GEMINI',
+      theme: 'DARK',
+    },
+  },
+  {
+    url: /\/api\/v1\/site$/,
+    body: { legalName: '', registration: '', phone: '', email: '', address: '', website: '', androidUrl: '', iosUrl: '' },
+  },
   { url: /\/api\/v1\/admin\/activity/, body: { activity: [], page: 0, size: 20, total: 0 } },
   { url: /\/api\/v1\/auth\/(login|admin\/login|refresh)$/, method: 'POST', body: SIGN_IN_ANSWER },
-  { url: /\/api\/v1\/registration$/, method: 'POST', status: 201, body: { id: 7, firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com' } },
+  {
+    url: /\/api\/v1\/registration$/,
+    method: 'POST',
+    status: 201,
+    body: { id: 7, firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com' },
+  },
 ];
 
 /**
  * Answers every backend call (any host) so nothing needs a running service. A flow passes `stubs` for the data it
  * clicks through; they win over SHAPED_ANSWERS, and anything else gets [] for a read and {} for a change.
  */
-export async function stubBackends(page: Page, stubs: Stub[] = [], options: { signedIn?: boolean; role?: 'USER' | 'ADMIN' } = {}): Promise<void> {
+export async function stubBackends(
+  page: Page,
+  stubs: Stub[] = [],
+  options: { signedIn?: boolean; role?: 'USER' | 'ADMIN' } = {},
+): Promise<void> {
   if (options.signedIn !== false) {
     // The screens need a signed-in person; this is the session the sign in page would have saved.
     const role = options.role ?? 'USER';
-    await page.addInitScript((signedInRole) => sessionStorage.setItem('folio-session', JSON.stringify({
-      accessToken: 'test-access-token', refreshToken: 'test-refresh-token', role: signedInRole, accountId: 7,
-      expiresAt: Date.now() + 3_600_000,
-    })), role);
+    await page.addInitScript(
+      (signedInRole) =>
+        sessionStorage.setItem(
+          'folio-session',
+          JSON.stringify({
+            accessToken: 'test-access-token',
+            refreshToken: 'test-refresh-token',
+            role: signedInRole,
+            accountId: 7,
+            expiresAt: Date.now() + 3_600_000,
+          }),
+        ),
+      role,
+    );
   }
   await page.route(/\/(api|v3|actuator)\//, (route) => {
     const request = route.request();
-    const found = [...stubs, ...SHAPED_ANSWERS].find((stub) =>
-      stub.url.test(request.url()) && (stub.method ? stub.method === request.method() : request.method() === 'GET'));
+    const found = [...stubs, ...SHAPED_ANSWERS].find(
+      (stub) => stub.url.test(request.url()) && (stub.method ? stub.method === request.method() : request.method() === 'GET'),
+    );
     return route.fulfill({
       status: found?.status ?? 200,
       contentType: 'application/json',

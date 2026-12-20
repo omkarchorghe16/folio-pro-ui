@@ -33,9 +33,15 @@ describe('MfFundTableComponent', () => {
   afterEach(() => vi.useRealTimers());
 
   it('loads the largest funds of the category first, in pages of 25', () => {
-    expect(lastQuery()).toEqual(expect.objectContaining({
-      category: 'equity-flexi-cap', sort: 'AUM', ascending: false, page: 0, size: 25,
-    }));
+    expect(lastQuery()).toEqual(
+      expect.objectContaining({
+        category: 'equity-flexi-cap',
+        sort: 'AUM',
+        ascending: false,
+        page: 0,
+        size: 25,
+      }),
+    );
     expect(table.textContent).toContain('Page 1 of 3');
   });
 

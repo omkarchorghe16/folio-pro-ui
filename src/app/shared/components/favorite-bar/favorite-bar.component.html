@@ -2,13 +2,20 @@
   <div class="favorite-strip" role="group" [attr.aria-label]="label()">
     <span class="favorite-label">Favorites</span>
     @for (favorite of favorites(); track favorite.id) {
-      <button type="button" class="favorite-chip" [attr.data-favorite-id]="favorite.id"
-        [class.selected]="selectedId() === favorite.id" [class.movable]="isMovable()"
-        [class.dragging]="draggingId === favorite.id" [attr.aria-pressed]="selectedId() === favorite.id"
+      <button
+        type="button"
+        class="favorite-chip"
+        [attr.data-favorite-id]="favorite.id"
+        [class.selected]="selectedId() === favorite.id"
+        [class.movable]="isMovable()"
+        [class.dragging]="draggingId === favorite.id"
+        [attr.aria-pressed]="selectedId() === favorite.id"
         [attr.title]="isMovable() ? 'Drag to change the order' : null"
         [attr.aria-keyshortcuts]="isMovable() ? 'ArrowLeft ArrowRight Home End' : null"
-        (pointerdown)="press($event, favorite.id)" (keydown)="moveWithKey($event, favorite.id)"
-        (click)="select(favorite.id)">
+        (pointerdown)="press($event, favorite.id)"
+        (keydown)="moveWithKey($event, favorite.id)"
+        (click)="select(favorite.id)"
+      >
         <span aria-hidden="true">★</span> {{ favorite.name }}
       </button>
     } @empty {

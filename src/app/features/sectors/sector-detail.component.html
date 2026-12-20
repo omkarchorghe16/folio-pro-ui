@@ -1,9 +1,12 @@
-<p class="print-only">Folio Pro {{ industry() ? sector().name + ' industry' : 'sector' }} report ·
-  {{ market() === 'INDIA' ? 'India' : 'US' }} market</p>
+<p class="print-only">
+  Folio Pro {{ industry() ? sector().name + ' industry' : 'sector' }} report · {{ market() === 'INDIA' ? 'India' : 'US' }} market
+</p>
 @if (industry()) {
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <button type="button" class="research-button" (click)="back.emit()">← Back</button>
-    <span>{{ sector().name }} › <strong aria-current="page">{{ subject().name }}</strong></span>
+    <span
+      >{{ sector().name }} › <strong aria-current="page">{{ subject().name }}</strong></span
+    >
   </nav>
 }
 <header class="detail-header">
@@ -16,8 +19,13 @@
     </div>
     <p>{{ subject().description }}</p>
     @if (shown(); as analysis) {
-      <p class="updated">{{ analysis.generatedAt ? 'Last updated ' + (analysis.generatedAt | appDate:'dateTime') + ' by ' + names[analysis.provider]
-          : names[analysis.provider] + ' is writing it now' }}</p>
+      <p class="updated">
+        {{
+          analysis.generatedAt
+            ? 'Last updated ' + (analysis.generatedAt | appDate: 'dateTime') + ' by ' + names[analysis.provider]
+            : names[analysis.provider] + ' is writing it now'
+        }}
+      </p>
     }
   </div>
   <div class="detail-actions">
@@ -26,49 +34,74 @@
     }
     <div role="group" aria-label="AI provider of the analysis">
       @for (provider of providers; track provider) {
-        <button type="button" class="research-button" [attr.aria-pressed]="provider === shownProvider()"
-          [disabled]="!state() || busy()" (click)="pick(provider)">{{ names[provider] }} analysis{{ isSaved(provider) ? ' ✓' : '' }}</button>
+        <button
+          type="button"
+          class="research-button"
+          [attr.aria-pressed]="provider === shownProvider()"
+          [disabled]="!state() || busy()"
+          (click)="pick(provider)"
+        >
+          {{ names[provider] }} analysis{{ isSaved(provider) ? ' ✓' : '' }}
+        </button>
       }
     </div>
     @if (shown(); as analysis) {
-      <button type="button" class="research-button" title="Choose Save as PDF in the print dialog"
-        (click)="downloadPdf(analysis)">⬇ Download PDF</button>
+      <button type="button" class="research-button" title="Choose Save as PDF in the print dialog" (click)="downloadPdf(analysis)">
+        ⬇ Download PDF
+      </button>
     }
-    <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">
-      ↻ Fetch new</button>
+    <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">↻ Fetch new</button>
   </div>
 </header>
-@if (!state() && !error()) { <app-ai-progress title="Loading the saved analysis…" /> }
+@if (!state() && !error()) {
+  <app-ai-progress title="Loading the saved analysis…" />
+}
 @if (requesting() && !isWriting()) {
-  <app-ai-progress [title]="'Asking ' + names[shownProvider()] + ' to write the analysis…'"
-    hint="The request is being sent. Please keep this page open." />
+  <app-ai-progress
+    [title]="'Asking ' + names[shownProvider()] + ' to write the analysis…'"
+    hint="The request is being sent. Please keep this page open."
+  />
 }
 @if (isWriting()) {
-  <app-ai-progress [title]="writingNames() + ' is writing the analysis…'"
-    hint="Gemini's answer appears below as it is written; Groq's appears when complete. You can open others meanwhile." />
+  <app-ai-progress
+    [title]="writingNames() + ' is writing the analysis…'"
+    hint="Gemini's answer appears below as it is written; Groq's appears when complete. You can open others meanwhile."
+  />
 }
 @for (failure of state()?.failures ?? []; track failure.provider) {
   <p class="research-error" role="alert">{{ failure.message }}.</p>
 }
 @if (error()) {
-  <p class="research-error" role="alert">{{ error() }}
-    <button type="button" class="research-button" (click)="load()">Check again</button></p>
+  <p class="research-error" role="alert">
+    {{ error() }} <button type="button" class="research-button" (click)="load()">Check again</button>
+  </p>
 }
 @if (shown(); as analysis) {
-  <p class="research-note">Model: {{ analysis.model }}. AI-generated from the model's training data, not live market data:
-    figures can be outdated or wrong. Not investment advice.</p>
+  <p class="research-note">
+    Model: {{ analysis.model }}. AI-generated from the model's training data, not live market data: figures can be outdated or wrong. Not
+    investment advice.
+  </p>
   @if (!isWriting() && (!analysis.content.competition || !analysis.content.stocks?.length || (!industry() && !analysis.content.outlook))) {
-    <p class="research-note">{{ analysis.provider === 'GROQ'
-      ? 'Groq analyses cover the main sections only; Gemini adds ' + extraSections() + '.'
-      : 'This analysis lacks the ' + extraSections() + ' sections. Fetch new to ask for them.' }}</p>
+    <p class="research-note">
+      {{
+        analysis.provider === 'GROQ'
+          ? 'Groq analyses cover the main sections only; Gemini adds ' + extraSections() + '.'
+          : 'This analysis lacks the ' + extraSections() + ' sections. Fetch new to ask for them.'
+      }}
+    </p>
   }
   <app-sector-menu class="section-menu" [sections]="sections()" />
   <div #report class="analysis-grid">
-    <app-sector-analysis-view [market]="market() === 'INDIA' ? 'India' : 'US'" [content]="analysis.content" [industryNames]="industryNames()"
+    <app-sector-analysis-view
+      [market]="market() === 'INDIA' ? 'India' : 'US'"
+      [content]="analysis.content"
+      [industryNames]="industryNames()"
       [tickerChecks]="analysis.tickerChecks ?? []"
-      (openIndustry)="openIndustry.emit($event)" />
+      (openIndustry)="openIndustry.emit($event)"
+    />
   </div>
 } @else if (state() && !isWriting()) {
-  <p class="research-note">No {{ names[shownProvider()] }} analysis is saved. Choose
-    {{ names[shownProvider()] }} analysis or Fetch new to ask for one.</p>
+  <p class="research-note">
+    No {{ names[shownProvider()] }} analysis is saved. Choose {{ names[shownProvider()] }} analysis or Fetch new to ask for one.
+  </p>
 }

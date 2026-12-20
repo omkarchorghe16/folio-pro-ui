@@ -57,7 +57,8 @@ export class SectorsService {
   /** Every sector name of the market, A to Z. */
   listSectorNames(market: WatchlistMarket): Observable<string[]> {
     const params = new HttpParams().set('market', market === 'India' ? 'INDIA' : 'US');
-    return this.http.get<SectorResponse[]>(this.sectorsUrl, { params })
+    return this.http
+      .get<SectorResponse[]>(this.sectorsUrl, { params })
       .pipe(map((sectors) => toSortedNames(sectors.map((sector) => sector.sectorName))));
   }
 
@@ -72,39 +73,50 @@ export class SectorsService {
    * FMP request a day.
    */
   findSectorsOfStock(market: WatchlistMarket, symbol: string, assetType: StockHoldingAssetType): Observable<StockSectors> {
-    return this.listListedSectors(market, symbol).pipe(switchMap((listed) => {
-      const usesIndustry = listed.length > 1;
-      if (assetType === 'ETF') {
-        return (listed.length || market === 'India' ? of(listed) : this.listGeneralEtfSector())
-          .pipe(map((names) => ({ names, profileMissing: false })));
-      }
-      if (market === 'India' && !usesIndustry) {
-        return of({ names: listed, profileMissing: false });
-      }
-      const profile$ = market === 'India' ? this.getTapetideProfile(symbol) : this.getFmpProfile(symbol);
-      return profile$.pipe(
-        timeout(PROFILE_TIMEOUT_MS),
-        // Without a profile our own sectors still give a default; with neither, the failure reaches the user.
-        catchError((error: unknown) => listed.length || isWithoutProfile(error) ? of(null) : throwError(() => error)),
-        map((profile) => {
-          const name = (usesIndustry ? profile?.industry : profile?.sector)?.trim();
-          return { names: [...new Set(name ? [name, ...listed] : listed)], profileMissing: !name };
-        }),
-      );
-    }));
+    return this.listListedSectors(market, symbol).pipe(
+      switchMap((listed) => {
+        const usesIndustry = listed.length > 1;
+        if (assetType === 'ETF') {
+          return (listed.length || market === 'India' ? of(listed) : this.listGeneralEtfSector()).pipe(
+            map((names) => ({ names, profileMissing: false })),
+          );
+        }
+        if (market === 'India' && !usesIndustry) {
+          return of({ names: listed, profileMissing: false });
+        }
+        const profile$ = market === 'India' ? this.getTapetideProfile(symbol) : this.getFmpProfile(symbol);
+        return profile$.pipe(
+          timeout(PROFILE_TIMEOUT_MS),
+          // Without a profile our own sectors still give a default; with neither, the failure reaches the user.
+          catchError((error: unknown) => (listed.length || isWithoutProfile(error) ? of(null) : throwError(() => error))),
+          map((profile) => {
+            const name = (usesIndustry ? profile?.industry : profile?.sector)?.trim();
+            return { names: [...new Set(name ? [name, ...listed] : listed)], profileMissing: !name };
+          }),
+        );
+      }),
+    );
   }
 
   /** In our own tables, the sector the stock was listed under first leading. */
   private listListedSectors(market: WatchlistMarket, symbol: string): Observable<string[]> {
     if (market === 'India') {
-      return this.listIndiaWatchlists().pipe(map((watchlists) => watchlists
-        .filter((watchlist) => watchlist.items.some((item) => toNseSymbol(item.symbol) === symbol))
-        .sort((first, second) => first.id - second.id)
-        .map((watchlist) => watchlist.name)));
+      return this.listIndiaWatchlists().pipe(
+        map((watchlists) =>
+          watchlists
+            .filter((watchlist) => watchlist.items.some((item) => toNseSymbol(item.symbol) === symbol))
+            .sort((first, second) => first.id - second.id)
+            .map((watchlist) => watchlist.name),
+        ),
+      );
     }
     return this.http.get<SectorStockResponse[]>(this.stocksUrl, { params: new HttpParams().set('ticker', symbol) }).pipe(
-      map((stocks) => [...stocks].sort((first, second) => first.id - second.id)
-        .map((stock) => stock.sectorName).filter((name) => name !== TOP_LIST)),
+      map((stocks) =>
+        [...stocks]
+          .sort((first, second) => first.id - second.id)
+          .map((stock) => stock.sectorName)
+          .filter((name) => name !== TOP_LIST),
+      ),
     );
   }
 
@@ -114,22 +126,20 @@ export class SectorsService {
   }
 
   private getFmpProfile(symbol: string): Observable<StockProfile | null> {
-    return this.fmpProfilesService.getProfiles([symbol]).pipe(
-      map((response) => Array.isArray(response) ? toStockProfile(response[0]) : null),
-    );
+    return this.fmpProfilesService
+      .getProfiles([symbol])
+      .pipe(map((response) => (Array.isArray(response) ? toStockProfile(response[0]) : null)));
   }
 
   /** Answers with the saved profile while Tapetide is paused; null when none is saved. */
   private getTapetideProfile(symbol: string): Observable<StockProfile | null> {
-    return this.tapetideProfileService.getProfile(symbol).pipe(
-      map((response) => toStockProfile(response?.payload?.data?.company)),
-    );
+    return this.tapetideProfileService.getProfile(symbol).pipe(map((response) => toStockProfile(response?.payload?.data?.company)));
   }
 
   private listIndiaWatchlists(): Observable<ApiWatchlist[]> {
-    return this.watchlistsService.getWatchlists('India').pipe(
-      map((watchlists) => watchlists.filter((watchlist) => watchlist.userId === currentUserId())),
-    );
+    return this.watchlistsService
+      .getWatchlists('India')
+      .pipe(map((watchlists) => watchlists.filter((watchlist) => watchlist.userId === currentUserId())));
   }
 }
 
@@ -157,5 +167,8 @@ function toSortedNames(names: readonly string[]): string[] {
 
 /** Watchlist symbols may carry an exchange suffix, e.g. RELIANCE.NS. */
 function toNseSymbol(symbol: string): string {
-  return symbol.trim().toUpperCase().replace(/\.(NS|BO)$/, '');
+  return symbol
+    .trim()
+    .toUpperCase()
+    .replace(/\.(NS|BO)$/, '');
 }

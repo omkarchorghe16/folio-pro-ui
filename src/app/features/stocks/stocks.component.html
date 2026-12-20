@@ -9,8 +9,14 @@
         @if (allowedMarkets().length > 1) {
           <div class="market-control" role="group" aria-label="Market">
             @for (option of allowedMarkets(); track option) {
-              <button type="button" [class.selected]="filters().market === option" [attr.aria-pressed]="filters().market === option"
-                (click)="setMarket(option)">{{ option === 'US' ? 'US' : 'India' }}</button>
+              <button
+                type="button"
+                [class.selected]="filters().market === option"
+                [attr.aria-pressed]="filters().market === option"
+                (click)="setMarket(option)"
+              >
+                {{ option === 'US' ? 'US' : 'India' }}
+              </button>
             }
           </div>
         }
@@ -24,14 +30,17 @@
             <span class="eyebrow">Screen</span>
             <h3 id="screen-filters">Filters</h3>
           </div>
-          <p class="research-note count">{{ chosenCount() ? chosenCount() + ' filter(s) chosen.' : 'No filters chosen: any listed company.' }}</p>
+          <p class="research-note count">
+            {{ chosenCount() ? chosenCount() + ' filter(s) chosen.' : 'No filters chosen: any listed company.' }}
+          </p>
         </div>
 
         <div class="filter-groups">
           <div class="filter-group" role="group" aria-labelledby="group-where">
             <h4 id="group-where">Where to look</h4>
             <div class="filter-grid">
-              <label>Sector
+              <label
+                >Sector
                 <select [value]="filters().sector" (change)="onChoice('sector', $event)">
                   <option value="">Any sector</option>
                   @for (sector of sectors(); track sector.id) {
@@ -39,7 +48,8 @@
                   }
                 </select>
               </label>
-              <label>Industry
+              <label
+                >Industry
                 <select [value]="filters().industry" [disabled]="!filters().sector" (change)="onChoice('industry', $event)">
                   <option value="">Any industry</option>
                   @for (industry of industries(); track industry.id) {
@@ -47,7 +57,8 @@
                   }
                 </select>
               </label>
-              <label>{{ sizeFilter.label }}
+              <label
+                >{{ sizeFilter.label }}
                 <select [value]="filters()[sizeFilter.key]" (change)="onChoice(sizeFilter.key, $event)">
                   <option value="">Any size</option>
                   @for (option of sizeFilter.options; track option) {
@@ -62,7 +73,8 @@
             <h4 id="group-fundamentals">Fundamental view</h4>
             <div class="filter-grid">
               @for (group of fundamentals; track group.key) {
-                <label>{{ group.label }}
+                <label
+                  >{{ group.label }}
                   <select [value]="filters()[group.key]" (change)="onChoice(group.key, $event)">
                     <option value="">Any</option>
                     @for (option of group.options; track option) {
@@ -74,20 +86,31 @@
             </div>
           </div>
         </div>
-        @if (catalogError()) { <p class="research-error" role="alert">{{ catalogError() }}</p> }
+        @if (catalogError()) {
+          <p class="research-error" role="alert">{{ catalogError() }}</p>
+        }
 
         <div class="ask-row">
-          <label class="idea">Anything else (optional)
-            <input type="search" [value]="filters().idea" [attr.maxlength]="ideaMaxLength"
-              placeholder="For example: cash rich, steady dividends, small debt" (change)="onChoice('idea', $event)" />
+          <label class="idea"
+            >Anything else (optional)
+            <input
+              type="search"
+              [value]="filters().idea"
+              [attr.maxlength]="ideaMaxLength"
+              placeholder="For example: cash rich, steady dividends, small debt"
+              (change)="onChoice('idea', $event)"
+            />
           </label>
           <div class="search-actions">
             <button type="submit" class="research-button primary" [disabled]="!!running()">Search with AI</button>
             @for (provider of providers; track provider) {
               <button type="button" class="research-button" [disabled]="!!running()" (click)="search(provider)">
-                Ask {{ names[provider] }} only</button>
+                Ask {{ names[provider] }} only
+              </button>
             }
-            <button type="button" class="research-button" [disabled]="!!running() || !chosenCount()" (click)="reset()">Clear filters</button>
+            <button type="button" class="research-button" [disabled]="!!running() || !chosenCount()" (click)="reset()">
+              Clear filters
+            </button>
           </div>
         </div>
         <p class="research-note">Each search uses the free quota of the AI service, so it runs only when you press a button.</p>
@@ -104,8 +127,9 @@
           <div role="group" aria-label="AI provider of the list">
             @for (provider of providers; track provider) {
               @if (hasResult(provider)) {
-                <button type="button" class="research-button" [attr.aria-pressed]="isPicked(provider)"
-                  (click)="picked.set(provider)">{{ names[provider] }}</button>
+                <button type="button" class="research-button" [attr.aria-pressed]="isPicked(provider)" (click)="picked.set(provider)">
+                  {{ names[provider] }}
+                </button>
               }
             }
           </div>
@@ -113,21 +137,30 @@
       </div>
 
       @if (running()) {
-        <app-ai-progress title="Asking the AI for stocks that fit…"
-          hint="This can take up to a minute. Please keep this page open." />
+        <app-ai-progress title="Asking the AI for stocks that fit…" hint="This can take up to a minute. Please keep this page open." />
       }
-      @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
+      @if (error()) {
+        <p class="research-error" role="alert">{{ error() }}</p>
+      }
 
       @if (result(); as shown) {
-        <p class="research-note">{{ names[shown.provider] }} ({{ shown.model }}) · {{ shown.generatedAt | appDate:'dateTime' }}.
-          AI estimates from training data, with no live prices or filings: check every figure before acting. Not investment advice.</p>
-        @if (shown.content.summary) { <p class="summary">{{ shown.content.summary }}</p> }
+        <p class="research-note">
+          {{ names[shown.provider] }} ({{ shown.model }}) · {{ shown.generatedAt | appDate: 'dateTime' }}. AI estimates from training data,
+          with no live prices or filings: check every figure before acting. Not investment advice.
+        </p>
+        @if (shown.content.summary) {
+          <p class="summary">{{ shown.content.summary }}</p>
+        }
         <app-screener-table [market]="shown.market" [rows]="shown.content.stocks" />
-        @if (shown.content.notes) { <p class="research-note">{{ shown.content.notes }}</p> }
+        @if (shown.content.notes) {
+          <p class="research-note">{{ shown.content.notes }}</p>
+        }
       } @else if (!running() && !loadingSaved()) {
         <p class="empty">No list yet for these filters. Choose filters and press <strong>Search with AI</strong>.</p>
       }
-      @if (loadingSaved() && !running()) { <app-ai-progress title="Looking for a saved list…" /> }
+      @if (loadingSaved() && !running()) {
+        <app-ai-progress title="Looking for a saved list…" />
+      }
     </section>
   </div>
 </app-shell>

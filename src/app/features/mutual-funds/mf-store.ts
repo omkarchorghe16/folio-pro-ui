@@ -2,9 +2,7 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, of } from 'rxjs';
 import { apiErrorMessage } from '../../core/http/api-error';
-import {
-  MfAmc, MfCategory, MfFundRow, MfGroups, MfPreferences,
-} from '../../core/mutual-funds/mutual-fund.models';
+import { MfAmc, MfCategory, MfFundRow, MfGroups, MfPreferences } from '../../core/mutual-funds/mutual-fund.models';
 import { MutualFundPreferencesService } from '../../core/mutual-funds/mutual-fund-preferences.service';
 import { MutualFundService } from '../../core/mutual-funds/mutual-fund.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
@@ -42,15 +40,14 @@ export class MfStore {
   /** Read out after a move. */
   readonly announcement = signal('');
 
-  readonly categoryByKey = computed(() => new Map((this.groups()?.groups ?? [])
-    .flatMap((group) => group.categories).map((category) => [category.key, category])));
-  readonly favoriteCategories = computed(() => this.preferences().favoriteCategories
-    .flatMap((key) => this.categoryByKey().get(key) ?? []));
+  readonly categoryByKey = computed(
+    () => new Map((this.groups()?.groups ?? []).flatMap((group) => group.categories).map((category) => [category.key, category])),
+  );
+  readonly favoriteCategories = computed(() => this.preferences().favoriteCategories.flatMap((key) => this.categoryByKey().get(key) ?? []));
   readonly favoriteFundSet = computed<ReadonlySet<string>>(() => new Set(this.preferences().favoriteFunds));
   private readonly favoriteCategorySet = computed<ReadonlySet<string>>(() => new Set(this.preferences().favoriteCategories));
   /** Every type and category in the user's order; rows are only moved while this is what the list shows. */
-  private readonly orderedViews = computed(() =>
-    viewGroups(this.groups()?.groups ?? [], this.preferences().categoryOrder, ''));
+  private readonly orderedViews = computed(() => viewGroups(this.groups()?.groups ?? [], this.preferences().categoryOrder, ''));
 
   private readonly catalogService = inject(MutualFundService);
   private readonly preferencesService = inject(MutualFundPreferencesService);
@@ -67,25 +64,31 @@ export class MfStore {
     this.loadedFunds.set({});
     this.categoryErrors.set({});
     forkJoin({
-      groups: this.catalogService.getGroups().pipe(catchError((error: unknown) => {
-        this.loadError.set(researchErrorMessage(error, 'The mutual fund categories could not be loaded.'));
-        return of(null);
-      })),
+      groups: this.catalogService.getGroups().pipe(
+        catchError((error: unknown) => {
+          this.loadError.set(researchErrorMessage(error, 'The mutual fund categories could not be loaded.'));
+          return of(null);
+        }),
+      ),
       amcs: this.catalogService.getAmcs().pipe(catchError(() => of<MfAmc[]>([]))),
-      preferences: this.preferencesService.getPreferences().pipe(catchError((error: unknown) => {
-        this.saveError.set(apiErrorMessage(error, 'Your favorites and order could not be loaded.'));
-        return of(EMPTY_PREFERENCES);
-      })),
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ groups, amcs, preferences }) => {
-      this.isLoading.set(false);
-      this.groups.set(groups);
-      this.amcs.set(amcs);
-      this.preferences.set(preferences);
-      this.loadFavoriteFunds();
-      for (const key of openCategories()) {
-        this.loadFunds(key);
-      }
-    });
+      preferences: this.preferencesService.getPreferences().pipe(
+        catchError((error: unknown) => {
+          this.saveError.set(apiErrorMessage(error, 'Your favorites and order could not be loaded.'));
+          return of(EMPTY_PREFERENCES);
+        }),
+      ),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ groups, amcs, preferences }) => {
+        this.isLoading.set(false);
+        this.groups.set(groups);
+        this.amcs.set(amcs);
+        this.preferences.set(preferences);
+        this.loadFavoriteFunds();
+        for (const key of openCategories()) {
+          this.loadFunds(key);
+        }
+      });
   }
 
   /** Loads a category's funds for the side list, once. */
@@ -93,23 +96,29 @@ export class MfStore {
     if (this.loadedFunds()[categoryKey]) {
       return;
     }
-    this.catalogService.findFunds({ category: categoryKey, sort: 'AUM', size: SIDE_LIST_SIZE })
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.catalogService
+      .findFunds({ category: categoryKey, sort: 'AUM', size: SIDE_LIST_SIZE })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
         next: (page) => this.loadedFunds.update((all) => ({ ...all, [categoryKey]: page.funds })),
-        error: (error: unknown) => this.categoryErrors.update((all) => ({
-          ...all, [categoryKey]: researchErrorMessage(error, 'The funds could not be loaded.'),
-        })),
+        error: (error: unknown) =>
+          this.categoryErrors.update((all) => ({
+            ...all,
+            [categoryKey]: researchErrorMessage(error, 'The funds could not be loaded.'),
+          })),
       });
   }
 
   fundsOf(categoryKey: string): MfFundRow[] {
-    return inSavedOrder(this.loadedFunds()[categoryKey] ?? [], (fund) => fund.schemeCode,
-      this.preferences().fundOrders[categoryKey]);
+    return inSavedOrder(this.loadedFunds()[categoryKey] ?? [], (fund) => fund.schemeCode, this.preferences().fundOrders[categoryKey]);
   }
 
   categoryKeysOf(groupName: string): string[] {
-    return this.orderedViews().find((view) => view.group.name === groupName)
-      ?.categories.map((category) => category.key) ?? [];
+    return (
+      this.orderedViews()
+        .find((view) => view.group.name === groupName)
+        ?.categories.map((category) => category.key) ?? []
+    );
   }
 
   isFavoriteFund(code: string): boolean {
@@ -151,13 +160,18 @@ export class MfStore {
   /** Moves a category within its type; the other types keep their order. */
   moveCategory(groupName: string, key: string, place: number): void {
     const moved = moveKey(this.categoryKeysOf(groupName), key, place);
-    const order = this.orderedViews().flatMap((view) => view.group.name === groupName
-      ? moved : view.categories.map((category) => category.key));
+    const order = this.orderedViews().flatMap((view) =>
+      view.group.name === groupName ? moved : view.categories.map((category) => category.key),
+    );
     this.preferences.update((prefs) => ({ ...prefs, categoryOrder: order }));
   }
 
   moveFund(categoryKey: string, code: string, place: number): void {
-    const moved = moveKey(this.fundsOf(categoryKey).map((fund) => fund.schemeCode), code, place);
+    const moved = moveKey(
+      this.fundsOf(categoryKey).map((fund) => fund.schemeCode),
+      code,
+      place,
+    );
     this.preferences.update((prefs) => ({ ...prefs, fundOrders: { ...prefs.fundOrders, [categoryKey]: moved } }));
   }
 
@@ -195,7 +209,9 @@ export class MfStore {
   }
 
   private reloadPreferences(): void {
-    this.preferencesService.getPreferences().pipe(takeUntilDestroyed(this.destroyRef))
+    this.preferencesService
+      .getPreferences()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (preferences) => this.preferences.set(preferences), error: () => undefined });
   }
 
@@ -206,23 +222,30 @@ export class MfStore {
       this.favoriteFunds.set([]);
       return;
     }
-    this.catalogService.findFunds({ codes, sort: 'NAME', ascending: true, size: codes.length })
+    this.catalogService
+      .findFunds({ codes, sort: 'NAME', ascending: true, size: codes.length })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (page) => this.favoriteFunds.set(page.funds), error: () => this.favoriteFunds.set([]) });
   }
 
   private markFund(code: string, favorite: boolean): void {
-    this.preferences.update((prefs) => ({ ...prefs, favoriteFunds: favorite
-      ? [...prefs.favoriteFunds.filter((other) => other !== code), code]
-      : prefs.favoriteFunds.filter((other) => other !== code) }));
+    this.preferences.update((prefs) => ({
+      ...prefs,
+      favoriteFunds: favorite
+        ? [...prefs.favoriteFunds.filter((other) => other !== code), code]
+        : prefs.favoriteFunds.filter((other) => other !== code),
+    }));
     if (!favorite) {
       this.favoriteFunds.update((rows) => rows.filter((row) => row.schemeCode !== code));
     }
   }
 
   private markCategory(key: string, favorite: boolean): void {
-    this.preferences.update((prefs) => ({ ...prefs, favoriteCategories: favorite
-      ? [...prefs.favoriteCategories.filter((other) => other !== key), key]
-      : prefs.favoriteCategories.filter((other) => other !== key) }));
+    this.preferences.update((prefs) => ({
+      ...prefs,
+      favoriteCategories: favorite
+        ? [...prefs.favoriteCategories.filter((other) => other !== key), key]
+        : prefs.favoriteCategories.filter((other) => other !== key),
+    }));
   }
 }

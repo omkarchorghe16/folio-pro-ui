@@ -1,9 +1,7 @@
 import { MarketSizePoint, SectorCost, SectorCountry, SectorIndustry, SectorSegment } from '../../core/sectors/sector-research.models';
 
 /** Passes the color-blindness and contrast checks on the dark panel in this order; keep the order. */
-const SEGMENT_COLORS = [
-  '#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767',
-];
+const SEGMENT_COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'];
 
 export interface ChartBar {
   label: string;
@@ -33,7 +31,8 @@ export function toMarketSizeBars(points: readonly MarketSizePoint[]): (ChartBar 
 
 /** Industries with a growth figure, fastest first; a shrinking one has a bar as long as its fall. */
 export function toGrowthBars(industries: readonly SectorIndustry[]): ChartBar[] {
-  const known = industries.filter((industry) => typeof industry.growthPercent === 'number')
+  const known = industries
+    .filter((industry) => typeof industry.growthPercent === 'number')
     .map((industry) => ({ label: industry.name, value: industry.growthPercent as number }))
     .sort((first, second) => second.value - first.value);
   const largest = Math.max(0, ...known.map((bar) => Math.abs(bar.value)));
@@ -42,7 +41,8 @@ export function toGrowthBars(industries: readonly SectorIndustry[]): ChartBar[] 
 
 /** Countries with a share, largest first; bar lengths are the shares themselves. */
 export function toCountryBars(countries: readonly SectorCountry[]): ChartBar[] {
-  return countries.filter((country) => typeof country.sharePercent === 'number')
+  return countries
+    .filter((country) => typeof country.sharePercent === 'number')
     .map((country) => ({ label: country.country, value: country.sharePercent as number, size: country.sharePercent as number }))
     .sort((first, second) => second.value - first.value);
 }

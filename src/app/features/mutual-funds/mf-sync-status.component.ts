@@ -19,15 +19,22 @@ const CHECK_WHILE_RUNNING_MILLISECONDS = 30_000;
   template: `
     @if (status(); as s) {
       @if (s.pausedUntil) {
-        <p class="research-error" role="alert"><strong>Groww limit reached.</strong> {{ s.message }}
-          Do not start another sync before {{ s.pausedUntil | appDate:'dateTime' }}.</p>
+        <p class="research-error" role="alert">
+          <strong>Groww limit reached.</strong> {{ s.message }} Do not start another sync before {{ s.pausedUntil | appDate: 'dateTime' }}.
+        </p>
       } @else if (s.running) {
-        <p class="research-note" role="status">Syncing mutual funds from Groww…
-          @if (s.lastRun; as run) { {{ run.fundsListed }} listed, {{ run.detailsFetched }} with details so far. }
-          The list below fills in as it goes.</p>
+        <p class="research-note" role="status">
+          Syncing mutual funds from Groww…
+          @if (s.lastRun; as run) {
+            {{ run.fundsListed }} listed, {{ run.detailsFetched }} with details so far.
+          }
+          The list below fills in as it goes.
+        </p>
       } @else if (!s.fundCount) {
-        <p class="research-note" role="status">No mutual funds are saved yet. {{ s.message }} Start the first sync from the
-          Admin page (Mutual fund sync); it takes about an hour.</p>
+        <p class="research-note" role="status">
+          No mutual funds are saved yet. {{ s.message }} Start the first sync from the Admin page (Mutual fund sync); it takes about an
+          hour.
+        </p>
       } @else if (failed()) {
         <p class="research-error" role="status">{{ s.message }}</p>
       }
@@ -44,17 +51,17 @@ export class MfSyncStatusComponent {
     const service = inject(MutualFundService);
     // A missing status only hides the line: the page's own loading errors say what is wrong.
     const check$ = service.getSyncStatus().pipe(catchError(() => EMPTY));
-    check$.pipe(
-      expand((status) => status.running
-        ? timer(CHECK_WHILE_RUNNING_MILLISECONDS).pipe(switchMap(() => check$))
-        : EMPTY),
-      takeUntilDestroyed(),
-    ).subscribe((status) => {
-      const wasRunning = this.status()?.running;
-      this.status.set(status);
-      if (wasRunning && !status.running) {
-        this.finished.emit();
-      }
-    });
+    check$
+      .pipe(
+        expand((status) => (status.running ? timer(CHECK_WHILE_RUNNING_MILLISECONDS).pipe(switchMap(() => check$)) : EMPTY)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((status) => {
+        const wasRunning = this.status()?.running;
+        this.status.set(status);
+        if (wasRunning && !status.running) {
+          this.finished.emit();
+        }
+      });
   }
 }

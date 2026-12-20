@@ -12,7 +12,9 @@ const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 const AGING_DAYS = 7;
 const OLD_DAYS = 30;
 const ADVICE: Readonly<Record<Freshness, string>> = {
-  fresh: 'Up to date', aging: 'Getting old', old: 'Fetch new recommended',
+  fresh: 'Up to date',
+  aging: 'Getting old',
+  old: 'Fetch new recommended',
 };
 
 /** The age of an analysis in whole days, weeks, months or years; null without a readable date. */

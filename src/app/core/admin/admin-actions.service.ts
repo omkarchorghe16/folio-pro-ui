@@ -21,15 +21,20 @@ export class AdminActionsService {
   run(action: AdminAction): Observable<AdminActionResult> {
     const started = performance.now();
     const finish = (ok: boolean, status: number, body: string): AdminActionResult => ({
-      ok, status, body, finishedAt: new Date(), durationMs: Math.round(performance.now() - started),
+      ok,
+      status,
+      body,
+      finishedAt: new Date(),
+      durationMs: Math.round(performance.now() - started),
     });
     return this.http.request(action.method, action.url, { observe: 'response', responseType: 'text' }).pipe(
       map((response: HttpResponse<string>) => finish(true, response.status, formatBody(response.body))),
       catchError((error: unknown) => {
         if (error instanceof HttpErrorResponse) {
-          const body = error.status === 0
-            ? `Could not reach ${action.service}. Is it running?`
-            : formatBody(typeof error.error === 'string' ? error.error : error.message);
+          const body =
+            error.status === 0
+              ? `Could not reach ${action.service}. Is it running?`
+              : formatBody(typeof error.error === 'string' ? error.error : error.message);
           return of(finish(false, error.status, body));
         }
         return of(finish(false, 0, String(error)));
@@ -44,8 +49,10 @@ function formatBody(body: string | null): string {
     return '(empty response)';
   }
   if (/^<!doctype html/i.test(text)) {
-    return 'Got the app\'s HTML instead of an API response: the dev server is not proxying this path. '
-      + 'Add it to proxy.conf.json and restart ng serve.';
+    return (
+      "Got the app's HTML instead of an API response: the dev server is not proxying this path. " +
+      'Add it to proxy.conf.json and restart ng serve.'
+    );
   }
   try {
     return JSON.stringify(JSON.parse(text), null, 2);

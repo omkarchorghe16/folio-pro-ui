@@ -37,6 +37,6 @@ export function usListings(symbols: readonly UsSymbol[]): { etfs: Set<string>; e
   });
   return {
     etfs: new Set(listed.filter((found) => found.type === 'ETF').map((found) => found.symbol)),
-    exchanges: new Map(listed.flatMap((found): [string, string][] => found.exchange ? [[found.symbol, found.exchange]] : [])),
+    exchanges: new Map(listed.flatMap((found): [string, string][] => (found.exchange ? [[found.symbol, found.exchange]] : []))),
   };
 }

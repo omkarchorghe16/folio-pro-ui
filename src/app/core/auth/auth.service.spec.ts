@@ -6,8 +6,12 @@ import { TokenResponse } from './auth.models';
 import { SESSION_CHANNEL } from './session-channel';
 
 const USER_TOKENS: TokenResponse = {
-  accessToken: 'access-1', refreshToken: 'refresh-1', tokenType: 'Bearer', expiresInSeconds: 900,
-  role: 'USER', accountId: 7,
+  accessToken: 'access-1',
+  refreshToken: 'refresh-1',
+  tokenType: 'Bearer',
+  expiresInSeconds: 900,
+  role: 'USER',
+  accountId: 7,
 };
 
 function createService(stored?: object): { service: AuthService; http: HttpTestingController } {
@@ -16,7 +20,9 @@ function createService(stored?: object): { service: AuthService; http: HttpTesti
     sessionStorage.setItem('folio-session', JSON.stringify(stored));
   }
   TestBed.resetTestingModule();
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: SESSION_CHANNEL, useValue: null }] });
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: SESSION_CHANNEL, useValue: null }],
+  });
   return { service: TestBed.inject(AuthService), http: TestBed.inject(HttpTestingController) };
 }
 
@@ -72,7 +78,11 @@ describe('AuthService', () => {
 
   it('lets a fresh token through without a call', () => {
     const { service, http } = createService({
-      accessToken: 'a', refreshToken: 'r', role: 'USER', accountId: 7, expiresAt: Date.now() + 600_000,
+      accessToken: 'a',
+      refreshToken: 'r',
+      role: 'USER',
+      accountId: 7,
+      expiresAt: Date.now() + 600_000,
     });
     let allowed: boolean | undefined;
     service.ensureSignedIn().subscribe((value) => (allowed = value));
@@ -82,7 +92,11 @@ describe('AuthService', () => {
 
   it('swaps a token that is about to end and keeps the new one', () => {
     const { service, http } = createService({
-      accessToken: 'old', refreshToken: 'r-old', role: 'USER', accountId: 7, expiresAt: Date.now() + 1_000,
+      accessToken: 'old',
+      refreshToken: 'r-old',
+      role: 'USER',
+      accountId: 7,
+      expiresAt: Date.now() + 1_000,
     });
     let allowed: boolean | undefined;
     service.ensureSignedIn().subscribe((value) => (allowed = value));
@@ -97,7 +111,11 @@ describe('AuthService', () => {
 
   it('signs out when the refresh is refused', () => {
     const { service, http } = createService({
-      accessToken: 'old', refreshToken: 'r-old', role: 'USER', accountId: 7, expiresAt: Date.now() - 1,
+      accessToken: 'old',
+      refreshToken: 'r-old',
+      role: 'USER',
+      accountId: 7,
+      expiresAt: Date.now() - 1,
     });
     let allowed: boolean | undefined;
     service.ensureSignedIn().subscribe((value) => (allowed = value));
@@ -109,7 +127,11 @@ describe('AuthService', () => {
 
   it('signs out an expired admin session, which has no refresh token', () => {
     const { service } = createService({
-      accessToken: 'a', refreshToken: null, role: 'ADMIN', accountId: null, expiresAt: Date.now() - 1,
+      accessToken: 'a',
+      refreshToken: null,
+      role: 'ADMIN',
+      accountId: null,
+      expiresAt: Date.now() - 1,
     });
     let allowed: boolean | undefined;
     service.ensureSignedIn().subscribe((value) => (allowed = value));
@@ -126,7 +148,11 @@ describe('AuthService', () => {
 
   it('signs out at once and tells the service to end the refresh token', () => {
     const { service, http } = createService({
-      accessToken: 'a', refreshToken: 'r', role: 'USER', accountId: 7, expiresAt: Date.now() + 600_000,
+      accessToken: 'a',
+      refreshToken: 'r',
+      role: 'USER',
+      accountId: 7,
+      expiresAt: Date.now() + 600_000,
     });
     service.logout();
     expect(service.isSignedIn()).toBe(false);
@@ -137,7 +163,11 @@ describe('AuthService', () => {
 
   it('drops the session without a call when the service ended it', () => {
     const { service, http } = createService({
-      accessToken: 'a', refreshToken: 'r', role: 'USER', accountId: 7, expiresAt: Date.now() + 600_000,
+      accessToken: 'a',
+      refreshToken: 'r',
+      role: 'USER',
+      accountId: 7,
+      expiresAt: Date.now() + 600_000,
     });
     service.expire();
     expect(service.isSignedIn()).toBe(false);
@@ -147,7 +177,11 @@ describe('AuthService', () => {
 
   it('shares one renewal between calls made together, since a refresh token works once', () => {
     const { service, http } = createService({
-      accessToken: 'a', refreshToken: 'r', role: 'USER', accountId: 7, expiresAt: Date.now() + 1000,
+      accessToken: 'a',
+      refreshToken: 'r',
+      role: 'USER',
+      accountId: 7,
+      expiresAt: Date.now() + 1000,
     });
     const results: boolean[] = [];
     service.ensureSignedIn().subscribe((value) => results.push(value));

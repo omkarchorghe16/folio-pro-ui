@@ -11,14 +11,38 @@ import { StocksComponent } from './stocks.component';
 
 function result(provider: 'GEMINI' | 'GROQ' = 'GEMINI'): ScreenerResult {
   return {
-    market: 'US', provider, model: 'test-model', generatedAt: '2026-12-10T10:00:00Z',
+    market: 'US',
+    provider,
+    model: 'test-model',
+    generatedAt: '2026-12-10T10:00:00Z',
     content: {
-      summary: 'Large software companies.', notes: 'Figures are estimates.',
+      summary: 'Large software companies.',
+      notes: 'Figures are estimates.',
       stocks: [
-        { symbol: 'MSFT', name: 'Microsoft', sector: 'Technology', industry: 'Software', marketCap: '3.1T', peRatio: 33.5,
-          roePercent: 35, debtToEquity: 0.4, dividendYield: 0.8, reason: 'High returns.' },
-        { symbol: 'ADBE', name: 'Adobe', sector: 'Technology', industry: 'Software', marketCap: '200B', peRatio: null,
-          roePercent: null, debtToEquity: null, dividendYield: null, reason: '' },
+        {
+          symbol: 'MSFT',
+          name: 'Microsoft',
+          sector: 'Technology',
+          industry: 'Software',
+          marketCap: '3.1T',
+          peRatio: 33.5,
+          roePercent: 35,
+          debtToEquity: 0.4,
+          dividendYield: 0.8,
+          reason: 'High returns.',
+        },
+        {
+          symbol: 'ADBE',
+          name: 'Adobe',
+          sector: 'Technology',
+          industry: 'Software',
+          marketCap: '200B',
+          peRatio: null,
+          roePercent: null,
+          debtToEquity: null,
+          dividendYield: null,
+          reason: '',
+        },
       ],
     },
   };
@@ -35,9 +59,13 @@ describe('StocksComponent', () => {
   async function render(): Promise<void> {
     TestBed.configureTestingModule({
       imports: [StocksComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
         { provide: ScreenerService, useValue: { getSaved, screen } },
-        { provide: SectorResearchService, useValue: { listSectors, listIndustries } }],
+        { provide: SectorResearchService, useValue: { listSectors, listIndustries } },
+      ],
     });
     fixture = TestBed.createComponent(StocksComponent);
     page = fixture.nativeElement as HTMLElement;
@@ -53,8 +81,7 @@ describe('StocksComponent', () => {
 
   const text = () => page.textContent!.replace(/\s+/g, ' ');
   const select = (label: string): HTMLSelectElement =>
-    [...page.querySelectorAll('label')].find((item) => item.textContent!.trim().startsWith(label))!
-      .querySelector('select')!;
+    [...page.querySelectorAll('label')].find((item) => item.textContent!.trim().startsWith(label))!.querySelector('select')!;
   const choose = async (label: string, value: string): Promise<void> => {
     const control = select(label);
     control.value = value;
@@ -138,8 +165,11 @@ describe('StocksComponent', () => {
 
     expect(screen).toHaveBeenCalledWith(expect.objectContaining({ market: 'US', peRatio: 'Under 25', roe: 'Above 15%' }), 'GROQ');
     expect(text()).toContain('Asking the AI for stocks that fit');
-    expect([...page.querySelectorAll<HTMLButtonElement>('button')].filter((button) => button.textContent!.includes('AI')).every(
-      (button) => button.disabled)).toBe(true);
+    expect(
+      [...page.querySelectorAll<HTMLButtonElement>('button')]
+        .filter((button) => button.textContent!.includes('AI'))
+        .every((button) => button.disabled),
+    ).toBe(true);
 
     answer.next(result('GROQ'));
     fixture.detectChanges();
@@ -158,15 +188,23 @@ describe('StocksComponent', () => {
   });
 
   it('shows the reason when the AI cannot answer, and lets the user try again', async () => {
-    screen.mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 429, error: { detail: 'Gemini reached its free limit; try again in 4 minutes.' },
-    })));
+    screen.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 429,
+            error: { detail: 'Gemini reached its free limit; try again in 4 minutes.' },
+          }),
+      ),
+    );
     await render();
 
     click('Search with AI');
 
     expect(page.querySelector('[role="alert"]')!.textContent).toContain('Gemini reached its free limit');
-    expect([...page.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent!.includes('Search with AI'))!.disabled).toBe(false);
+    expect(
+      [...page.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent!.includes('Search with AI'))!.disabled,
+    ).toBe(false);
   });
 
   it('switching the market clears the sector and reloads the sector list', async () => {

@@ -11,12 +11,24 @@ let nextId = 0;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="research-dialog" [class.wide]="size() === 'wide'" [attr.aria-labelledby]="titleId" (cancel)="onCancel($event)" (click)="onBackdrop($event)">
+    <dialog
+      #dialog
+      class="research-dialog"
+      [class.wide]="size() === 'wide'"
+      [attr.aria-labelledby]="titleId"
+      (cancel)="onCancel($event)"
+      (click)="onBackdrop($event)"
+    >
       <h2 [id]="titleId">{{ heading() }}</h2>
       <ng-content />
     </dialog>
   `,
-  styles: `dialog.wide { width: min(900px, 94vw); max-height: 92vh; }`,
+  styles: `
+    dialog.wide {
+      width: min(900px, 94vw);
+      max-height: 92vh;
+    }
+  `,
 })
 export class DialogComponent implements AfterViewInit {
   readonly heading = input.required<string>();

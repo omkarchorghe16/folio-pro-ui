@@ -24,10 +24,13 @@ export function startPointerDrag<T = number>(drag: PointerDrag<T>): (keep: boole
   drag.event.preventDefault();
   let ended = false;
   const move = (moved: PointerEvent) => {
-    const above = drag.ids().filter((id) => id !== drag.id).filter((id) => {
-      const box = drag.rowOf(id)?.getBoundingClientRect();
-      return !!box && box.top + box.height / 2 < moved.clientY;
-    }).length;
+    const above = drag
+      .ids()
+      .filter((id) => id !== drag.id)
+      .filter((id) => {
+        const box = drag.rowOf(id)?.getBoundingClientRect();
+        return !!box && box.top + box.height / 2 < moved.clientY;
+      }).length;
     if (above !== drag.ids().indexOf(drag.id)) {
       drag.moveTo(above);
     }

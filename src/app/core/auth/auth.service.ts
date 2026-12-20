@@ -110,7 +110,10 @@ export class AuthService {
     }
     const channel = this.channel;
     this.borrowing ??= defer(() => {
-      const answered = this.offered.pipe(take(1), map(() => true));
+      const answered = this.offered.pipe(
+        take(1),
+        map(() => true),
+      );
       const silent = timer(BORROW_WAIT_MILLISECONDS).pipe(map(() => false));
       queueMicrotask(() => channel.post({ type: 'request' }));
       return race(answered, silent);
@@ -158,7 +161,10 @@ export class AuthService {
     const refreshToken = this.current()?.refreshToken;
     this.clear();
     if (refreshToken) {
-      this.http.post<void>(accountsUrl('/api/v1/auth/logout'), { refreshToken }).pipe(catchError(() => of(null))).subscribe();
+      this.http
+        .post<void>(accountsUrl('/api/v1/auth/logout'), { refreshToken })
+        .pipe(catchError(() => of(null)))
+        .subscribe();
     }
   }
 
@@ -189,8 +195,11 @@ export class AuthService {
 function readStoredSession(): AuthSession | null {
   try {
     const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<AuthSession> | null;
-    const isValid = !!stored && typeof stored.accessToken === 'string' && typeof stored.expiresAt === 'number'
-      && (stored.role === 'USER' || stored.role === 'ADMIN');
+    const isValid =
+      !!stored &&
+      typeof stored.accessToken === 'string' &&
+      typeof stored.expiresAt === 'number' &&
+      (stored.role === 'USER' || stored.role === 'ADMIN');
     return isValid ? (stored as AuthSession) : null;
   } catch {
     return null;

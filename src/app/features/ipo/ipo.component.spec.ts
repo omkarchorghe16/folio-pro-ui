@@ -27,9 +27,13 @@ describe('IpoComponent', () => {
   function render(): HTMLElement {
     TestBed.configureTestingModule({
       imports: [IpoComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
         { provide: IpoService, useValue: { listUsIpos, getUsDetail, listIndiaIpos, getIndiaDetail, getAnalyses } },
-        { provide: IpoPreferencesService, useValue: { listFavoriteIds, setFavorite, getOrder, saveOrder } }],
+        { provide: IpoPreferencesService, useValue: { listFavoriteIds, setFavorite, getOrder, saveOrder } },
+      ],
     });
     fixture = TestBed.createComponent(IpoComponent);
     fixture.detectChanges();
@@ -49,19 +53,50 @@ describe('IpoComponent', () => {
     getOrder.mockReset().mockReturnValue(of([]));
     saveOrder.mockReset().mockReturnValue(of(undefined));
     getAnalyses.mockReset().mockReturnValue(of({ market: 'US', id: 'a', analyses: [], pending: [], failures: [], providers: [] }));
-    listUsIpos.mockReset().mockReturnValue(of([
-      ipo({ id: 'FBLLU', symbol: 'FBLLU', name: 'Football Manager SPAC', priceLow: 10, priceHigh: 10, offerSize: 115_000_000 }),
-      ipo({ id: 'racv', symbol: 'RACV', name: 'Research Alliance Corp V', status: 'priced', date: '2026-12-02', priceLow: 10, priceHigh: 10 }),
-    ]));
+    listUsIpos.mockReset().mockReturnValue(
+      of([
+        ipo({ id: 'FBLLU', symbol: 'FBLLU', name: 'Football Manager SPAC', priceLow: 10, priceHigh: 10, offerSize: 115_000_000 }),
+        ipo({
+          id: 'racv',
+          symbol: 'RACV',
+          name: 'Research Alliance Corp V',
+          status: 'priced',
+          date: '2026-12-02',
+          priceLow: 10,
+          priceHigh: 10,
+        }),
+      ]),
+    );
     getUsDetail.mockReset().mockReturnValue(of({ symbol: 'RACV', currentPrice: 10.37, name: 'Research Alliance' }));
-    listIndiaIpos.mockReset().mockImplementation((status: string) => of(status === 'open'
-      ? [ipo({ market: 'India', id: 'gujarat', symbol: 'GUJVICTORY', name: 'Gujarat Victory Forging', status: 'open',
-        currency: 'INR', issueType: 'regular', priceLow: 142, priceHigh: 152, offerSize: 2_810_000_000 })] : []));
-    getIndiaDetail.mockReset().mockReturnValue(of({
-      listing: ipo({ market: 'India', id: 'gujarat', name: 'Gujarat Victory Forging', status: 'open', currency: 'INR' }),
-      lotSize: 98, cutOffPrice: 152, rhpUrl: 'https://example.test/rhp.html',
-      timeline: { applicationStartDate: '2026-12-07', allotmentDate: '2099-12-11' },
-    } satisfies IndiaIpoDetail));
+    listIndiaIpos.mockReset().mockImplementation((status: string) =>
+      of(
+        status === 'open'
+          ? [
+              ipo({
+                market: 'India',
+                id: 'gujarat',
+                symbol: 'GUJVICTORY',
+                name: 'Gujarat Victory Forging',
+                status: 'open',
+                currency: 'INR',
+                issueType: 'regular',
+                priceLow: 142,
+                priceHigh: 152,
+                offerSize: 2_810_000_000,
+              }),
+            ]
+          : [],
+      ),
+    );
+    getIndiaDetail.mockReset().mockReturnValue(
+      of({
+        listing: ipo({ market: 'India', id: 'gujarat', name: 'Gujarat Victory Forging', status: 'open', currency: 'INR' }),
+        lotSize: 98,
+        cutOffPrice: 152,
+        rhpUrl: 'https://example.test/rhp.html',
+        timeline: { applicationStartDate: '2026-12-07', allotmentDate: '2099-12-11' },
+      } satisfies IndiaIpoDetail),
+    );
   });
 
   it('lists the US calendar by status with counts and opens the first status that has IPOs', () => {
@@ -100,8 +135,7 @@ describe('IpoComponent', () => {
   });
 
   it('says which part failed and still shows the rest', () => {
-    listIndiaIpos.mockImplementation((status: string) => status === 'closed'
-      ? throwError(() => ({ status: 429 })) : of([]));
+    listIndiaIpos.mockImplementation((status: string) => (status === 'closed' ? throwError(() => ({ status: 429 })) : of([])));
 
     const page = render();
     click(page, '.research-button', 'India');
@@ -116,16 +150,20 @@ describe('IpoComponent', () => {
   });
 
   describe('favorites and order', () => {
-    const three = () => listUsIpos.mockReturnValue(of([
-      ipo({ id: 'a', symbol: 'A', name: 'Alpha Corp', date: '2099-12-01' }),
-      ipo({ id: 'b', symbol: 'B', name: 'Beta Corp', date: '2099-12-02' }),
-      ipo({ id: 'c', symbol: 'C', name: 'Gamma Corp', date: '2099-12-03' }),
-      ipo({ id: 'd', symbol: 'D', name: 'Delta Corp', status: 'priced', date: '2026-12-02' }),
-    ]));
+    const three = () =>
+      listUsIpos.mockReturnValue(
+        of([
+          ipo({ id: 'a', symbol: 'A', name: 'Alpha Corp', date: '2099-12-01' }),
+          ipo({ id: 'b', symbol: 'B', name: 'Beta Corp', date: '2099-12-02' }),
+          ipo({ id: 'c', symbol: 'C', name: 'Gamma Corp', date: '2099-12-03' }),
+          ipo({ id: 'd', symbol: 'D', name: 'Delta Corp', status: 'priced', date: '2026-12-02' }),
+        ]),
+      );
     const names = (page: HTMLElement) => [...page.querySelectorAll('.ipo-pick .sector-name')].map((n) => n.textContent!.trim());
     const key = (page: HTMLElement, id: string, name: string): void => {
-      page.querySelector(`[data-move-id="${id}"]`)!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+      page
+        .querySelector(`[data-move-id="${id}"]`)!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
       fixture.detectChanges();
     };
 

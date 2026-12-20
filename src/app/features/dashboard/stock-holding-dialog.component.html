@@ -1,5 +1,11 @@
-<dialog #dialog class="dashboard-dialog narrow" aria-labelledby="holding-dialog-title" (cancel)="requestClose($event)"
-  (keydown.escape)="requestClose($event)" (close)="onNativeClose()">
+<dialog
+  #dialog
+  class="dashboard-dialog narrow"
+  aria-labelledby="holding-dialog-title"
+  (cancel)="requestClose($event)"
+  (keydown.escape)="requestClose($event)"
+  (close)="onNativeClose()"
+>
   <header class="dialog-header">
     <div>
       <span class="eyebrow">{{ market() }} · {{ currency() }}</span>
@@ -10,24 +16,53 @@
   <form class="holding-form" (submit)="save($event)" novalidate>
     @if (choice(); as chosen) {
       <p class="chosen">
-        <span><strong>{{ chosen.symbol }}</strong> {{ chosen.name }} · {{ chosen.assetType === 'ETF' ? 'ETF' : 'Stock' }}</span>
-        @if (!holding()) { <button type="button" class="secondary-button" (click)="clearChoice()">Change</button> }
+        <span
+          ><strong>{{ chosen.symbol }}</strong> {{ chosen.name }} · {{ chosen.assetType === 'ETF' ? 'ETF' : 'Stock' }}</span
+        >
+        @if (!holding()) {
+          <button type="button" class="secondary-button" (click)="clearChoice()">Change</button>
+        }
       </p>
     } @else {
       <div class="symbol-search">
-        <label>Ticker symbol or company name
-          <input #searchInput type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="symbol-options"
-            [attr.aria-expanded]="isListOpen()" [attr.aria-activedescendant]="isListOpen() && activeIndex() >= 0 ? 'symbol-option-' + activeIndex() : null"
-            [value]="searchText()" (input)="updateSearch($event)" (keydown)="onSearchKey($event)"
-            (focus)="listClosed.set(false)" (blur)="listClosed.set(true)"
-            [placeholder]="market() === 'India' ? 'e.g. RELIANCE or Tata' : 'e.g. AAPL or Apple'">
+        <label
+          >Ticker symbol or company name
+          <input
+            #searchInput
+            type="text"
+            autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="symbol-options"
+            [attr.aria-expanded]="isListOpen()"
+            [attr.aria-activedescendant]="isListOpen() && activeIndex() >= 0 ? 'symbol-option-' + activeIndex() : null"
+            [value]="searchText()"
+            (input)="updateSearch($event)"
+            (keydown)="onSearchKey($event)"
+            (focus)="listClosed.set(false)"
+            (blur)="listClosed.set(true)"
+            [placeholder]="market() === 'India' ? 'e.g. RELIANCE or Tata' : 'e.g. AAPL or Apple'"
+          />
         </label>
         <!-- mousedown is prevented so that the input keeps the focus until the click picks an option. -->
-        <div class="symbol-options" id="symbol-options" role="listbox" aria-label="Matching symbols" [hidden]="!isListOpen()"
-          (mousedown)="$event.preventDefault()">
+        <div
+          class="symbol-options"
+          id="symbol-options"
+          role="listbox"
+          aria-label="Matching symbols"
+          [hidden]="!isListOpen()"
+          (mousedown)="$event.preventDefault()"
+        >
           @for (suggestion of suggestions(); track suggestion.symbol; let index = $index) {
-            <div class="symbol-option" role="option" [id]="'symbol-option-' + index" [class.active]="index === activeIndex()"
-              [attr.aria-selected]="index === activeIndex()" (mouseenter)="activeIndex.set(index)" (click)="choose(suggestion)">
+            <div
+              class="symbol-option"
+              role="option"
+              [id]="'symbol-option-' + index"
+              [class.active]="index === activeIndex()"
+              [attr.aria-selected]="index === activeIndex()"
+              (mouseenter)="activeIndex.set(index)"
+              (click)="choose(suggestion)"
+            >
               <strong>{{ suggestion.symbol }}</strong>
               <small>{{ suggestion.name }} · {{ suggestion.assetType === 'ETF' ? 'ETF' : 'Stock' }}</small>
             </div>
@@ -36,33 +71,47 @@
         <p class="dialog-note" role="status">{{ searchStatus() }}</p>
       </div>
     }
-    <label>Sector
+    <label
+      >Sector
       <select (change)="pickSector($event)">
         <option value="" [selected]="!sector()">No sector</option>
         @if (suggestedSectors().length) {
           <optgroup [label]="'Suggested for ' + choice()?.symbol">
-            @for (name of suggestedSectors(); track name) { <option [value]="name" [selected]="name === sector()">{{ name }}</option> }
+            @for (name of suggestedSectors(); track name) {
+              <option [value]="name" [selected]="name === sector()">{{ name }}</option>
+            }
           </optgroup>
         }
         <optgroup label="All sectors">
-          @for (name of otherSectors(); track name) { <option [value]="name" [selected]="name === sector()">{{ name }}</option> }
+          @for (name of otherSectors(); track name) {
+            <option [value]="name" [selected]="name === sector()">{{ name }}</option>
+          }
         </optgroup>
       </select>
     </label>
     <p class="dialog-note sector-note" role="status">{{ sectorLookup() }}</p>
     @if (sectorError()) {
-      <p class="dialog-error" role="status">{{ sectorError() }}
-        <button type="button" class="secondary-button" (click)="loadSectors()">Try again</button></p>
+      <p class="dialog-error" role="status">
+        {{ sectorError() }} <button type="button" class="secondary-button" (click)="loadSectors()">Try again</button>
+      </p>
     }
-    <label>Quantity (optional)
-      <input type="text" inputmode="decimal" autocomplete="off" [value]="quantity()" (input)="quantity.set(textOf($event))">
+    <label
+      >Quantity (optional)
+      <input type="text" inputmode="decimal" autocomplete="off" [value]="quantity()" (input)="quantity.set(textOf($event))" />
     </label>
-    <label>Average buy price per share ({{ currency() }})
-      <span class="money-field"><span aria-hidden="true">{{ symbol() }}</span>
-      <input type="text" inputmode="decimal" autocomplete="off" [value]="averageCost()" (input)="averageCost.set(textOf($event))"></span>
+    <label
+      >Average buy price per share ({{ currency() }})
+      <span class="money-field"
+        ><span aria-hidden="true">{{ symbol() }}</span>
+        <input type="text" inputmode="decimal" autocomplete="off" [value]="averageCost()" (input)="averageCost.set(textOf($event))"
+      /></span>
     </label>
-    <p class="dialog-hint">For several purchases, enter the total quantity and the average price. Without a quantity, value and profit are shown as —.</p>
-    @if (error()) { <p class="dialog-error" role="alert">{{ error() }}</p> }
+    <p class="dialog-hint">
+      For several purchases, enter the total quantity and the average price. Without a quantity, value and profit are shown as —.
+    </p>
+    @if (error()) {
+      <p class="dialog-error" role="alert">{{ error() }}</p>
+    }
     <footer class="dialog-actions">
       <button type="button" class="secondary-button" (click)="requestClose()">Cancel</button>
       <button type="submit" class="primary-button" [disabled]="saving() || lookingUpSector()">{{ saving() ? 'Saving…' : 'Save' }}</button>

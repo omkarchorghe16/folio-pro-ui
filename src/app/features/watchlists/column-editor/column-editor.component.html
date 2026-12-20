@@ -13,32 +13,16 @@
         <span class="eyebrow">Table preferences</span>
         <h2 id="columns-title">Edit columns</h2>
       </div>
-      <button
-        type="button"
-        class="modal-close"
-        aria-label="Close column editor"
-        (click)="cancelled.emit()"
-      >
-        ×
-      </button>
+      <button type="button" class="modal-close" aria-label="Close column editor" (click)="cancelled.emit()">×</button>
     </header>
-    <p class="modal-description">
-      Select the columns to show in your watchlist. Changes are applied after
-      saving.
-    </p>
-    <button type="button" class="tool-button" (click)="selectProfileColumns()">
-      Select all profile fields
-    </button>
+    <p class="modal-description">Select the columns to show in your watchlist. Changes are applied after saving.</p>
+    <button type="button" class="tool-button" (click)="selectProfileColumns()">Select all profile fields</button>
     <div class="columns-editor">
       @for (group of columnGroups; track group) {
         <strong class="column-group-title">{{ group }}</strong>
         @for (column of columnsForGroup(group); track column) {
           <label class="column-option">
-            <input
-              type="checkbox"
-              [checked]="isDraftColumnVisible(column.key)"
-              (change)="toggleDraftColumn(column.key, $event)"
-            />
+            <input type="checkbox" [checked]="isDraftColumnVisible(column.key)" (change)="toggleDraftColumn(column.key, $event)" />
             {{ column.label }}
           </label>
         }
@@ -48,27 +32,15 @@
       <div class="column-order">
         <strong class="column-group-title">Selected column order</strong>
         <p id="column-order-help" class="column-order-help">
-          Drag a row by its handle, or focus the handle and press the up or down
-          arrow key (Home or End for the ends).
+          Drag a row by its handle, or focus the handle and press the up or down arrow key (Home or End for the ends).
         </p>
         @for (key of draftColumnKeys; track key; let index = $index) {
-          <div
-            class="column-order-row"
-            [attr.data-column-key]="key"
-            [class.dragging]="key === draggingColumnKey"
-          >
+          <div class="column-order-row" [attr.data-column-key]="key" [class.dragging]="key === draggingColumnKey">
             <button
               type="button"
               class="column-drag-handle"
               [attr.data-move-key]="key"
-              [attr.aria-label]="
-                'Move ' +
-                columnLabel(key) +
-                ', position ' +
-                (index + 1) +
-                ' of ' +
-                draftColumnKeys.length
-              "
+              [attr.aria-label]="'Move ' + columnLabel(key) + ', position ' + (index + 1) + ' of ' + draftColumnKeys.length"
               aria-describedby="column-order-help"
               (pointerdown)="startColumnDrag($event, key)"
               (keydown)="moveColumnWithKey($event, key)"
@@ -84,16 +56,9 @@
       <p class="modal-error" role="status">{{ message }}</p>
     }
     <footer class="modal-actions">
-      <button type="button" class="tool-button" (click)="cancelled.emit()">
-        Cancel
-      </button>
-      <button
-        type="button"
-        class="save-button"
-        [disabled]="saving"
-        (click)="submit()"
-      >
-        {{ saving ? "Saving…" : "Save columns" }}
+      <button type="button" class="tool-button" (click)="cancelled.emit()">Cancel</button>
+      <button type="button" class="save-button" [disabled]="saving" (click)="submit()">
+        {{ saving ? 'Saving…' : 'Save columns' }}
       </button>
     </footer>
   </section>

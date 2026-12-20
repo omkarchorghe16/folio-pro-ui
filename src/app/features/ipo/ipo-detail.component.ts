@@ -6,8 +6,17 @@ import { IpoService } from '../../core/ipo/ipo.service';
 import { websiteUrl } from '../../shared/utils/research-links';
 import { IpoAnalysisComponent } from './ipo-analysis.component';
 import {
-  changeFrom, describeTiming, formatDay, formatOfferSize, formatPercent, formatPrice, formatPriceRange, issuePrice,
-  ipoErrorMessage, minimumInvestment, parseDay,
+  changeFrom,
+  describeTiming,
+  formatDay,
+  formatOfferSize,
+  formatPercent,
+  formatPrice,
+  formatPriceRange,
+  issuePrice,
+  ipoErrorMessage,
+  minimumInvestment,
+  parseDay,
 } from './ipo-view';
 import { numberLocale } from '../../core/preferences/display-format';
 
@@ -49,8 +58,14 @@ export class IpoDetailComponent {
 
   readonly subtitle = computed(() => {
     const ipo = this.listing();
-    return [ipo.symbol, ipo.exchange ?? this.indiaDetail()?.listingExchange, ipo.industry ?? this.usDetail()?.industry,
-      ipo.market === 'US' ? 'US' : 'India'].filter(Boolean).join(' · ');
+    return [
+      ipo.symbol,
+      ipo.exchange ?? this.indiaDetail()?.listingExchange,
+      ipo.industry ?? this.usDetail()?.industry,
+      ipo.market === 'US' ? 'US' : 'India',
+    ]
+      .filter(Boolean)
+      .join(' · ');
   });
 
   readonly timing = computed(() => describeTiming(this.listing(), new Date()));
@@ -66,8 +81,11 @@ export class IpoDetailComponent {
       const quote = this.usDetail();
       const change = changeFrom(ipo.priceHigh, quote?.currentPrice);
       if (quote?.currentPrice !== undefined) {
-        tiles.push({ label: 'Trading now', value: formatPrice(quote.currentPrice, 'USD'),
-          note: change === null ? undefined : `${formatPercent(change)} from the offer price` });
+        tiles.push({
+          label: 'Trading now',
+          value: formatPrice(quote.currentPrice, 'USD'),
+          note: change === null ? undefined : `${formatPercent(change)} from the offer price`,
+        });
       }
       return tiles;
     }
@@ -76,18 +94,27 @@ export class IpoDetailComponent {
     if (detail) {
       const lot = detail.lotSize ?? detail.minimumQuantity;
       const minimum = minimumInvestment(detail);
-      tiles.push({ label: 'Lot size', value: lot === undefined ? '—' : `${lot} shares`,
-        note: minimum === null ? undefined : `${formatPrice(minimum, 'INR')} minimum` });
+      tiles.push({
+        label: 'Lot size',
+        value: lot === undefined ? '—' : `${lot} shares`,
+        note: minimum === null ? undefined : `${formatPrice(minimum, 'INR')} minimum`,
+      });
       const issue = issuePrice(detail);
       if (detail.listingPrice !== undefined) {
         const gain = changeFrom(issue, detail.listingPrice);
-        tiles.push({ label: 'Listing price', value: formatPrice(detail.listingPrice, 'INR'),
-          note: gain === null ? undefined : `${formatPercent(gain)} on listing day` });
+        tiles.push({
+          label: 'Listing price',
+          value: formatPrice(detail.listingPrice, 'INR'),
+          note: gain === null ? undefined : `${formatPercent(gain)} on listing day`,
+        });
       }
       if (detail.currentPrice !== undefined) {
         const now = changeFrom(issue, detail.currentPrice);
-        tiles.push({ label: 'Trading now', value: formatPrice(detail.currentPrice, 'INR'),
-          note: now === null ? undefined : `${formatPercent(now)} from the issue price` });
+        tiles.push({
+          label: 'Trading now',
+          value: formatPrice(detail.currentPrice, 'INR'),
+          note: now === null ? undefined : `${formatPercent(now)} from the issue price`,
+        });
       }
     }
     return tiles;
@@ -100,9 +127,12 @@ export class IpoDetailComponent {
     }
     const today = new Date();
     const dates: [string, string | undefined][] = [
-      ['Pre-apply opens', timeline.preApplyStartDate], ['Bidding opens', timeline.applicationStartDate],
-      ['Bidding closes', timeline.applicationEndDate], ['Allotment', timeline.allotmentDate],
-      ['Refunds start', timeline.refundInitiationDate], ['Listing', timeline.listingDate],
+      ['Pre-apply opens', timeline.preApplyStartDate],
+      ['Bidding opens', timeline.applicationStartDate],
+      ['Bidding closes', timeline.applicationEndDate],
+      ['Allotment', timeline.allotmentDate],
+      ['Refunds start', timeline.refundInitiationDate],
+      ['Listing', timeline.listingDate],
     ];
     return dates.flatMap(([label, day]) => {
       const date = parseDay(day);
@@ -117,10 +147,14 @@ export class IpoDetailComponent {
     }
     const site = websiteUrl(profile.website);
     const facts = [
-      { label: 'Name', value: profile.name }, { label: 'Industry', value: profile.industry },
-      { label: 'Country', value: profile.country }, { label: 'First traded', value: profile.ipoDate ? formatDay(profile.ipoDate) : undefined },
-      { label: 'Market cap', value: profile.marketCapitalization === undefined ? undefined
-        : formatOfferSize(profile.marketCapitalization * 1_000_000, 'USD') },
+      { label: 'Name', value: profile.name },
+      { label: 'Industry', value: profile.industry },
+      { label: 'Country', value: profile.country },
+      { label: 'First traded', value: profile.ipoDate ? formatDay(profile.ipoDate) : undefined },
+      {
+        label: 'Market cap',
+        value: profile.marketCapitalization === undefined ? undefined : formatOfferSize(profile.marketCapitalization * 1_000_000, 'USD'),
+      },
       { label: 'Website', value: site ?? undefined },
     ].filter((fact): fact is { label: string; value: string } => !!fact.value);
     return { logo: websiteUrl(profile.logo), facts };
@@ -135,8 +169,13 @@ export class IpoDetailComponent {
       { label: 'Face value', value: detail.faceValue === undefined ? undefined : formatPrice(detail.faceValue, 'INR') },
       { label: 'Cut-off price', value: detail.cutOffPrice === undefined ? undefined : formatPrice(detail.cutOffPrice, 'INR') },
       { label: 'Listing on', value: detail.listingExchange?.replace(/,/g, ', ') },
-      { label: 'Bidding hours', value: detail.dailyStartTime && detail.dailyEndTime
-        ? `${detail.dailyStartTime.slice(0, 5)} – ${detail.dailyEndTime.slice(0, 5)}` : undefined },
+      {
+        label: 'Bidding hours',
+        value:
+          detail.dailyStartTime && detail.dailyEndTime
+            ? `${detail.dailyStartTime.slice(0, 5)} – ${detail.dailyEndTime.slice(0, 5)}`
+            : undefined,
+      },
       { label: 'ISIN', value: this.listing().isin },
     ].filter((fact): fact is { label: string; value: string } => !!fact.value);
   });
@@ -161,15 +200,22 @@ export class IpoDetailComponent {
   });
 
   constructor() {
-    toObservable(this.listing).pipe(
-      tap(() => {
-        this.usDetail.set(null);
-        this.indiaDetail.set(null);
-        this.error.set('');
-      }),
-      switchMap((ipo) => this.retry$.pipe(startWith(undefined), switchMap(() => this.load(ipo)))),
-      takeUntilDestroyed(),
-    ).subscribe();
+    toObservable(this.listing)
+      .pipe(
+        tap(() => {
+          this.usDetail.set(null);
+          this.indiaDetail.set(null);
+          this.error.set('');
+        }),
+        switchMap((ipo) =>
+          this.retry$.pipe(
+            startWith(undefined),
+            switchMap(() => this.load(ipo)),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
   }
 
   retry(): void {
@@ -184,9 +230,10 @@ export class IpoDetailComponent {
     }
     this.isLoading.set(true);
     this.error.set('');
-    const request: Observable<unknown> = ipo.market === 'US'
-      ? this.ipoService.getUsDetail(ipo.symbol as string).pipe(tap((detail) => this.usDetail.set(detail)))
-      : this.ipoService.getIndiaDetail(ipo.id).pipe(tap((detail) => this.indiaDetail.set(detail)));
+    const request: Observable<unknown> =
+      ipo.market === 'US'
+        ? this.ipoService.getUsDetail(ipo.symbol as string).pipe(tap((detail) => this.usDetail.set(detail)))
+        : this.ipoService.getIndiaDetail(ipo.id).pipe(tap((detail) => this.indiaDetail.set(detail)));
     return request.pipe(
       catchError((failure: unknown) => {
         this.error.set(ipoErrorMessage(failure, 'The details could not be loaded.'));

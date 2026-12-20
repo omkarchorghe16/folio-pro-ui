@@ -23,18 +23,31 @@ import { currentUserId } from '../../core/auth/current-user';
         </div>
         <button type="button" class="dialog-close" aria-label="Close portfolio breakdown" (click)="dialog.close()">×</button>
       </header>
-      <app-asset-breakdown-table [market]="summary().country" [assets]="summary().assets" [showShare]="true"
-        [editable]="true" [deletable]="true" [deleting]="deleting()" (edit)="edit.emit($event)" (remove)="remove($event)"
-        [sources]="sources()" (sourceChange)="sourceChange.emit($event)"
-        [totalValue]="summary().totals?.currentValue ?? null" [label]="summary().country + ' portfolio breakdown table'"></app-asset-breakdown-table>
-      @if (!summary().assets.length) { <p class="dialog-note">No entries yet.</p> }
+      <app-asset-breakdown-table
+        [market]="summary().country"
+        [assets]="summary().assets"
+        [showShare]="true"
+        [editable]="true"
+        [deletable]="true"
+        [deleting]="deleting()"
+        (edit)="edit.emit($event)"
+        (remove)="remove($event)"
+        [sources]="sources()"
+        (sourceChange)="sourceChange.emit($event)"
+        [totalValue]="summary().totals?.currentValue ?? null"
+        [label]="summary().country + ' portfolio breakdown table'"
+      ></app-asset-breakdown-table>
+      @if (!summary().assets.length) {
+        <p class="dialog-note">No entries yet.</p>
+      }
       <p class="dialog-note" role="status">{{ notice() }}</p>
-      @if (error()) { <p class="dialog-error" role="alert">{{ error() }}</p> }
+      @if (error()) {
+        <p class="dialog-error" role="alert">{{ error() }}</p>
+      }
       @if (summary().totals; as totals) {
         <p class="dialog-totals">
-          Invested <strong>{{ money(totals.investedAmount) }}</strong> ·
-          Value <strong>{{ money(totals.currentValue) }}</strong> ·
-          Profit <strong [class]="gain(totals.profit)">{{ signedMoney(totals.profit) }}</strong>
+          Invested <strong>{{ money(totals.investedAmount) }}</strong> · Value <strong>{{ money(totals.currentValue) }}</strong> · Profit
+          <strong [class]="gain(totals.profit)">{{ signedMoney(totals.profit) }}</strong>
         </p>
       }
       <footer class="dialog-actions">
@@ -74,28 +87,29 @@ export class PortfolioViewDialogComponent implements AfterViewInit {
     this.deleting.set(true);
     this.notice.set('');
     this.error.set('');
-    this.portfolioEntriesService
-      .deleteType(currentUserId(), this.summary().country, currentMonth(), target.code)
-      .subscribe({
-        next: () => {
-          this.deleting.set(false);
-          this.notice.set(`Deleted ${target.name}.`);
-          this.changed.emit();
-        },
-        error: (error: unknown) => {
-          this.deleting.set(false);
-          this.error.set(apiErrorMessage(error, `${target.name} could not be deleted.`));
-        },
-      });
+    this.portfolioEntriesService.deleteType(currentUserId(), this.summary().country, currentMonth(), target.code).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        this.notice.set(`Deleted ${target.name}.`);
+        this.changed.emit();
+      },
+      error: (error: unknown) => {
+        this.deleting.set(false);
+        this.error.set(apiErrorMessage(error, `${target.name} could not be deleted.`));
+      },
+    });
   }
 
   private confirmText(target: DeleteTarget): string {
     const subs = target.subCount ? ` and its ${target.subCount} sub asset ${target.subCount === 1 ? 'type' : 'types'}` : '';
     const isLast = this.summary().assets.length === 1 && this.summary().assets[0].subAssets.length < 2;
-    return `Delete ${target.name}${subs} from the ${this.summary().country} portfolio? The current amounts are removed. `
-      + 'You can bring the type back in Edit with "Show hidden types", but not its amounts.'
-      + (isLast || this.summary().assets.every((asset) => asset.assetType === target.code)
-        ? ' It is the last entry: if earlier amounts are saved, the dashboard shows those instead.' : '');
+    return (
+      `Delete ${target.name}${subs} from the ${this.summary().country} portfolio? The current amounts are removed. ` +
+      'You can bring the type back in Edit with "Show hidden types", but not its amounts.' +
+      (isLast || this.summary().assets.every((asset) => asset.assetType === target.code)
+        ? ' It is the last entry: if earlier amounts are saved, the dashboard shows those instead.'
+        : '')
+    );
   }
 
   money(value: number): string {

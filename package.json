@@ -16,8 +16,9 @@
     "e2e:a11y": "playwright test accessibility",
     "lint": "eslint \"src/**/*.{ts,html}\" --max-warnings 40",
     "lint:styles": "stylelint \"src/**/*.scss\"",
-    "format": "prettier --write",
-    "lint:all": "npm run lint && npm run lint:styles && npm run tokens:check"
+    "format": "prettier --write \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\" \"*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\" \"e2e/**/*.ts\" \"*.ts\"",
+    "lint:all": "npm run lint && npm run lint:styles && npm run format:check && npm run tokens:check"
   },
   "private": true,
   "dependencies": {

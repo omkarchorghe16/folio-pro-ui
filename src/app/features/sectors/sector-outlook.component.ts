@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SectorOutlook } from '../../core/sectors/sector-research.models';
-import {
-  BUCKET_NAMES, CYCLE_NAMES, DIRECTION_NAMES, LEVELS, LEVEL_NAMES, NATURE_NAMES, STAGES, STAGE_NAMES,
-} from './sector-labels';
+import { BUCKET_NAMES, CYCLE_NAMES, DIRECTION_NAMES, LEVELS, LEVEL_NAMES, NATURE_NAMES, STAGES, STAGE_NAMES } from './sector-labels';
 
 /** Life cycle, demand, regulation, opportunities, risk map and the closing assessment. Styles: src/styles. */
 @Component({
@@ -22,12 +20,18 @@ export class SectorOutlookComponent {
   readonly directionNames = DIRECTION_NAMES;
   readonly levelNames = LEVEL_NAMES;
 
-  readonly buckets = computed(() => Object.entries(BUCKET_NAMES).map(([bucket, name]) => ({
-    name, items: this.data().opportunities.filter((item) => item.bucket === bucket),
-  })));
+  readonly buckets = computed(() =>
+    Object.entries(BUCKET_NAMES).map(([bucket, name]) => ({
+      name,
+      items: this.data().opportunities.filter((item) => item.bucket === bucket),
+    })),
+  );
 
   /** High first. */
-  readonly riskColumns = computed(() => [...LEVELS].reverse().map((level) => ({
-    level, risks: this.data().riskMap.filter((risk) => risk.level === level),
-  })));
+  readonly riskColumns = computed(() =>
+    [...LEVELS].reverse().map((level) => ({
+      level,
+      risks: this.data().riskMap.filter((risk) => risk.level === level),
+    })),
+  );
 }

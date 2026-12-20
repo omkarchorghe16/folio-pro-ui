@@ -21,8 +21,9 @@ describe('authGuard', () => {
       ],
     });
     let result: boolean | UrlTree = false;
-    const answer = TestBed.runInInjectionContext(() =>
-      authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Observable<boolean | UrlTree>;
+    const answer = TestBed.runInInjectionContext(() => authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Observable<
+      boolean | UrlTree
+    >;
     answer.subscribe((value) => (result = value));
     return result;
   }
@@ -48,8 +49,11 @@ describe('adminGuard', () => {
       providers: [{ provide: AuthService, useValue: { ensureSignedIn: () => of(isSignedIn), isAdmin: () => isAdmin } }],
     });
     let result: boolean | UrlTree = false as boolean | UrlTree;
-    (TestBed.runInInjectionContext(() => adminGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Observable<boolean | UrlTree>)
-      .subscribe((value) => (result = value));
+    (
+      TestBed.runInInjectionContext(() => adminGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Observable<
+        boolean | UrlTree
+      >
+    ).subscribe((value) => (result = value));
     return typeof result === 'boolean' ? true : TestBed.inject(Router).serializeUrl(result);
   }
 

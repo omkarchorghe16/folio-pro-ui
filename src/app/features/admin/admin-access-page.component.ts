@@ -16,7 +16,10 @@ import { AdminAccessComponent } from './admin-access.component';
         <div class="page-header">
           <div>
             <h1>Page access by role</h1>
-            <p>Give admins everything and users only the pages you choose. The choice is saved in the database and applies to everyone of the role.</p>
+            <p>
+              Give admins everything and users only the pages you choose. The choice is saved in the database and applies to everyone of the
+              role.
+            </p>
           </div>
         </div>
         <app-admin-access />

@@ -19,13 +19,14 @@ export class MutualFundAnalysisService {
 
   /** Uses the provider's quota. The answer arrives while the analysis is still being written. */
   requestAnalysis(kind: MfSubjectKind, key: string, choice: AiProviderChoice): Observable<MfAnalyses> {
-    return this.http.post<MfAnalyses>(ANALYSIS_URL, null,
-      { params: new HttpParams().set('kind', kind).set('key', key).set('provider', choice) });
+    return this.http.post<MfAnalyses>(ANALYSIS_URL, null, {
+      params: new HttpParams().set('kind', kind).set('key', key).set('provider', choice),
+    });
   }
 
   /** Emits newer states until no provider is writing. */
   watchPending(kind: MfSubjectKind, key: string): Observable<MfAnalyses> {
     const check$ = timer(ANALYSIS_POLL_MILLISECONDS).pipe(switchMap(() => this.getAnalyses(kind, key)));
-    return check$.pipe(expand((next, index) => next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY));
+    return check$.pipe(expand((next, index) => (next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY)));
   }
 }

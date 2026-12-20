@@ -12,13 +12,16 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog [heading]="'Delete ' + sector().name + '?'" [dismissible]="!deleting()" (closed)="closed.emit()">
-      <p>Are you sure you want to delete this {{ market() === 'INDIA' ? 'India' : 'US' }} sector? Its industries and all
-        saved analyses go with it, for every user. This cannot be undone.</p>
+      <p>
+        Are you sure you want to delete this {{ market() === 'INDIA' ? 'India' : 'US' }} sector? Its industries and all saved analyses go
+        with it, for every user. This cannot be undone.
+      </p>
       <app-error-banner [message]="error()" />
       <footer>
         <button type="button" class="research-button" (click)="requestClose()">No, keep it</button>
         <button type="button" class="research-button primary" [disabled]="deleting()" (click)="confirm()">
-          {{ deleting() ? 'Deleting…' : 'Yes, delete' }}</button>
+          {{ deleting() ? 'Deleting…' : 'Yes, delete' }}
+        </button>
       </footer>
     </app-dialog>
   `,

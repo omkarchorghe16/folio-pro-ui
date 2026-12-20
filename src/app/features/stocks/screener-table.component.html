@@ -17,14 +17,29 @@
       <tbody>
         @for (stock of rows(); track stock.symbol) {
           <tr>
-            <td class="symbol-cell"><span class="symbol"><app-stock-link [market]="watchlistMarket()" [symbol]="stock.symbol">{{ stock.symbol }}</app-stock-link></span><app-add-to-watchlist [market]="watchlistMarket()" [symbol]="stock.symbol" [name]="stock.name" /></td>
-            <td>@if (stock.name) { <app-stock-link [market]="watchlistMarket()" [symbol]="stock.symbol">{{ stock.name }}</app-stock-link> } @else { — }</td>
-            <td>{{ stock.sector || '—' }}@if (stock.industry) { <br /><small>{{ stock.industry }}</small> }</td>
+            <td class="symbol-cell">
+              <span class="symbol"
+                ><app-stock-link [market]="watchlistMarket()" [symbol]="stock.symbol">{{ stock.symbol }}</app-stock-link></span
+              ><app-add-to-watchlist [market]="watchlistMarket()" [symbol]="stock.symbol" [name]="stock.name" />
+            </td>
+            <td>
+              @if (stock.name) {
+                <app-stock-link [market]="watchlistMarket()" [symbol]="stock.symbol">{{ stock.name }}</app-stock-link>
+              } @else {
+                —
+              }
+            </td>
+            <td>
+              {{ stock.sector || '—' }}
+              @if (stock.industry) {
+                <br /><small>{{ stock.industry }}</small>
+              }
+            </td>
             <td>{{ stock.marketCap || '—' }}</td>
-            <td>{{ stock.peRatio === null ? '—' : (stock.peRatio | number:'1.0-1') }}</td>
-            <td>{{ stock.roePercent === null ? '—' : (stock.roePercent | number:'1.0-1') + '%' }}</td>
-            <td>{{ stock.debtToEquity === null ? '—' : (stock.debtToEquity | number:'1.0-2') }}</td>
-            <td>{{ stock.dividendYield === null ? '—' : (stock.dividendYield | number:'1.0-2') + '%' }}</td>
+            <td>{{ stock.peRatio === null ? '—' : (stock.peRatio | number: '1.0-1') }}</td>
+            <td>{{ stock.roePercent === null ? '—' : (stock.roePercent | number: '1.0-1') + '%' }}</td>
+            <td>{{ stock.debtToEquity === null ? '—' : (stock.debtToEquity | number: '1.0-2') }}</td>
+            <td>{{ stock.dividendYield === null ? '—' : (stock.dividendYield | number: '1.0-2') + '%' }}</td>
             <td>{{ stock.reason || '—' }}</td>
           </tr>
         }

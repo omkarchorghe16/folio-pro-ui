@@ -6,18 +6,35 @@ import { StockAnalysisService } from '../../../core/watchlists/stock-analysis.se
 import { StockAnalysisComponent } from './stock-analysis.component';
 
 const content: StockAnalysisContent = {
-  summary: 'Apple sells iPhones and services.', business: 'Phones, Macs and services.',
-  keyFacts: [{ label: 'P/E', value: '30', note: 'FY2025' }], segments: [{ name: 'iPhone', percent: null }],
-  performance: null, strengths: ['Brand'], weaknesses: [], drivers: [],
-  risks: [{ title: 'China', level: 'HIGH', detail: null }], peers: [], valuation: null, outlook: 'Steady.',
-  verdict: null, notes: 'Estimates only.',
+  summary: 'Apple sells iPhones and services.',
+  business: 'Phones, Macs and services.',
+  keyFacts: [{ label: 'P/E', value: '30', note: 'FY2025' }],
+  segments: [{ name: 'iPhone', percent: null }],
+  performance: null,
+  strengths: ['Brand'],
+  weaknesses: [],
+  drivers: [],
+  risks: [{ title: 'China', level: 'HIGH', detail: null }],
+  peers: [],
+  valuation: null,
+  outlook: 'Steady.',
+  verdict: null,
+  notes: 'Estimates only.',
 };
 const subject: StockSubject = { market: 'US', symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology', industry: null };
 
 function state(extra: Partial<StockAnalyses> = {}): StockAnalyses {
   return {
-    market: 'US', symbol: 'AAPL', analyses: [], pending: [], failures: [],
-    providers: [{ provider: 'GEMINI', configured: true }, { provider: 'GROQ', configured: true }], ...extra,
+    market: 'US',
+    symbol: 'AAPL',
+    analyses: [],
+    pending: [],
+    failures: [],
+    providers: [
+      { provider: 'GEMINI', configured: true },
+      { provider: 'GROQ', configured: true },
+    ],
+    ...extra,
   };
 }
 
@@ -65,28 +82,37 @@ describe('StockAnalysisComponent', () => {
   });
 
   it('shows the fundamentals and marks the size of each peer, small and mid-sized ones highlighted', () => {
-    getAnalyses.mockReturnValue(of(state({
-      analyses: [{
-        provider: 'GEMINI', model: 'm', generatedAt: '2026-12-01T10:00:00Z',
-        content: {
-          ...content,
-          fundamentals: {
-            asOf: 'FY2025', assessment: 'Profitable and cash rich.',
-            groups: [{ name: 'Profitability', rating: 'STRONG', metrics: [{ label: 'ROE', value: '150%', note: 'peers 20%' }] }],
-          },
-          peers: [
-            { name: 'Small Co', symbol: 'SMC', scale: 'SMALL', marketCap: '$1.2B', comparison: 'Faster growth.' },
-            { name: 'Big Co', symbol: 'BIG', scale: 'LARGE', marketCap: '$300B', comparison: null },
-            { name: 'Old Peer', symbol: null, comparison: null },
+    getAnalyses.mockReturnValue(
+      of(
+        state({
+          analyses: [
+            {
+              provider: 'GEMINI',
+              model: 'm',
+              generatedAt: '2026-12-01T10:00:00Z',
+              content: {
+                ...content,
+                fundamentals: {
+                  asOf: 'FY2025',
+                  assessment: 'Profitable and cash rich.',
+                  groups: [{ name: 'Profitability', rating: 'STRONG', metrics: [{ label: 'ROE', value: '150%', note: 'peers 20%' }] }],
+                },
+                peers: [
+                  { name: 'Small Co', symbol: 'SMC', scale: 'SMALL', marketCap: '$1.2B', comparison: 'Faster growth.' },
+                  { name: 'Big Co', symbol: 'BIG', scale: 'LARGE', marketCap: '$300B', comparison: null },
+                  { name: 'Old Peer', symbol: null, comparison: null },
+                ],
+              },
+            },
           ],
-        },
-      }],
-    })));
+        }),
+      ),
+    );
     const page = render();
 
     expect(text(page)).toContain('Fundamentals: the numbers');
     expect(text(page)).toContain('Profitability');
-    expect(text(page)).toContain('ROE150% · peers 20%');
+    expect(text(page)).toMatch(/ROE\s*150%\s*·\s*peers 20%/);
     expect(text(page)).toContain('Small and mid-sized companies first');
     expect(text(page)).toContain('Small · $1.2B');
     expect(text(page)).toContain('Large · $300B');
@@ -95,7 +121,9 @@ describe('StockAnalysisComponent', () => {
   });
 
   it('shows an analysis saved before fundamentals existed without that section', () => {
-    getAnalyses.mockReturnValue(of(state({ analyses: [{ provider: 'GEMINI', model: 'm', generatedAt: '2026-12-01T10:00:00Z', content }] })));
+    getAnalyses.mockReturnValue(
+      of(state({ analyses: [{ provider: 'GEMINI', model: 'm', generatedAt: '2026-12-01T10:00:00Z', content }] })),
+    );
     const page = render();
 
     expect(text(page)).not.toContain('Fundamentals: the numbers');

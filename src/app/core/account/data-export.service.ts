@@ -41,10 +41,22 @@ export class DataExportService {
     const userId = currentUserId();
     const unavailable: string[] = [];
     const part = <T>(name: string, source: Observable<T>): Observable<T | null> =>
-      source.pipe(catchError(() => { unavailable.push(name); return of(null); }));
-    const byMarket = <T>(name: string, read: (market: WatchlistMarket) => Observable<T>): Observable<Partial<Record<WatchlistMarket, T | null>>> =>
+      source.pipe(
+        catchError(() => {
+          unavailable.push(name);
+          return of(null);
+        }),
+      );
+    const byMarket = <T>(
+      name: string,
+      read: (market: WatchlistMarket) => Observable<T>,
+    ): Observable<Partial<Record<WatchlistMarket, T | null>>> =>
       forkJoin(MARKETS.map((market) => part(`${name} (${market})`, read(market)))).pipe(
-        map((results) => Object.fromEntries(MARKETS.map((market, index) => [market, results[index]])) as Partial<Record<WatchlistMarket, T | null>>));
+        map(
+          (results) =>
+            Object.fromEntries(MARKETS.map((market, index) => [market, results[index]])) as Partial<Record<WatchlistMarket, T | null>>,
+        ),
+      );
 
     return forkJoin({
       profile: part('profile', this.profile.getProfile()),

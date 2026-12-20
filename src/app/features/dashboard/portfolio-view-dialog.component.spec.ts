@@ -7,12 +7,21 @@ import { PortfolioViewDialogComponent } from './portfolio-view-dialog.component'
 
 function summary(extra: Partial<PortfolioEntriesSummary> = {}): PortfolioEntriesSummary {
   return {
-    userId: 1, country: 'US', currency: 'USD', history: [],
+    userId: 1,
+    country: 'US',
+    currency: 'USD',
+    history: [],
     totals: { investedAmount: 1000, currentValue: 1250, profit: 250 } as PortfolioEntriesSummary['totals'],
     assets: [
       { assetType: 'STOCKS', name: 'Stocks', subAssets: [], investedAmount: 700, currentValue: 900, profit: 200 },
-      { assetType: 'BONDS', name: 'Bonds', subAssets: [{ subAssetType: 'SUB_A', name: 'Treasury', investedAmount: 300, currentValue: 350, profit: 50 }],
-        investedAmount: 300, currentValue: 350, profit: 50 },
+      {
+        assetType: 'BONDS',
+        name: 'Bonds',
+        subAssets: [{ subAssetType: 'SUB_A', name: 'Treasury', investedAmount: 300, currentValue: 350, profit: 50 }],
+        investedAmount: 300,
+        currentValue: 350,
+        profit: 50,
+      },
     ],
     ...extra,
   };

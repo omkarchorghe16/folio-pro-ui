@@ -17,8 +17,17 @@ import { AllocationBasis, HoldingsState } from './sector-allocation-calculations
           <h2 id="sector-allocation-heading">Stocks &amp; ETFs portfolio by sector</h2>
         </div>
         <div class="basis" role="group" aria-label="Amounts to show">
-          <button type="button" class="secondary-button" [attr.aria-pressed]="basis() === 'invested'" (click)="basis.set('invested')">Invested</button>
-          <button type="button" class="secondary-button" [attr.aria-pressed]="basis() === 'currentValue'" (click)="basis.set('currentValue')">Current value</button>
+          <button type="button" class="secondary-button" [attr.aria-pressed]="basis() === 'invested'" (click)="basis.set('invested')">
+            Invested
+          </button>
+          <button
+            type="button"
+            class="secondary-button"
+            [attr.aria-pressed]="basis() === 'currentValue'"
+            (click)="basis.set('currentValue')"
+          >
+            Current value
+          </button>
         </div>
       </div>
       <div class="cards">

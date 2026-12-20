@@ -1,19 +1,110 @@
-:host { display:contents; }
-.column-chart { display:flex; align-items:stretch; gap:8px; height:240px; margin:0; padding:0; overflow-x:auto; list-style:none; background:repeating-linear-gradient(to top,transparent 0 47px,var(--c-ffffff0d) 47px 48px); font-variant-numeric:tabular-nums; }
-.column-chart li { display:flex; flex:1; flex-direction:column; align-items:center; gap:5px; min-width:46px; }
-.column-value { font-size:.74rem; font-weight:600; white-space:nowrap; }
-.column-label { color:var(--color-text-muted); font-size:.72rem; white-space:nowrap; }
-.column-track { display:flex; flex:1; align-items:flex-end; width:100%; max-width:46px; }
-.column-bar { width:100%; min-height:2px; border-radius:4px 4px 0 0; background:linear-gradient(var(--c-5aa0f2),var(--c-2a6fc4)); transform-origin:bottom; animation:rise .6s ease-out; }
-li:hover .column-bar { filter:brightness(1.2); }
-.forecast .column-bar { background:repeating-linear-gradient(45deg,var(--c-3987e5) 0 4px,var(--c-3987e533) 4px 8px); border:1px solid var(--c-3987e5); }
-.chart-note { margin:8px 0 0; color:var(--color-text-muted); font-size:.72rem; }
-.row-chart { display:grid; gap:10px; margin:0; padding:0; list-style:none; font-size:.8rem; font-variant-numeric:tabular-nums; }
-.row-chart li { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 52px; align-items:center; gap:10px; }
-.row-chart strong { text-align:right; }
-.row-track { height:10px; border-radius:var(--radius-pill); background:var(--c-ffffff0d); }
-.row-bar { display:block; height:100%; border-radius:var(--radius-pill); background:var(--c-3987e5); transform-origin:left; animation:grow .6s ease-out; }
-.falling .row-bar { background:var(--c-e66767); }
-@keyframes rise { from { transform:scaleY(0); } }
-@keyframes grow { from { transform:scaleX(0); } }
-@media(prefers-reduced-motion:reduce) { .column-bar,.row-bar { animation:none; } }
+:host {
+  display: contents;
+}
+.column-chart {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  background: repeating-linear-gradient(to top, transparent 0 47px, var(--c-ffffff0d) 47px 48px);
+  font-variant-numeric: tabular-nums;
+}
+.column-chart li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 46px;
+}
+.column-value {
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.column-label {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.column-track {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 46px;
+}
+.column-bar {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(var(--c-5aa0f2), var(--c-2a6fc4));
+  transform-origin: bottom;
+  animation: rise 0.6s ease-out;
+}
+li:hover .column-bar {
+  filter: brightness(1.2);
+}
+.forecast .column-bar {
+  background: repeating-linear-gradient(45deg, var(--c-3987e5) 0 4px, var(--c-3987e533) 4px 8px);
+  border: 1px solid var(--c-3987e5);
+}
+.chart-note {
+  margin: 8px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+}
+.row-chart {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.row-chart li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 10px;
+}
+.row-chart strong {
+  text-align: right;
+}
+.row-track {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--c-ffffff0d);
+}
+.row-bar {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--c-3987e5);
+  transform-origin: left;
+  animation: grow 0.6s ease-out;
+}
+.falling .row-bar {
+  background: var(--c-e66767);
+}
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .column-bar,
+  .row-bar {
+    animation: none;
+  }
+}

@@ -6,10 +6,7 @@
         <p>Your US and India portfolios, each in its own currency.</p>
       </div>
       <div class="page-tools">
-        <span class="data-note"
-          >Stocks and ETFs from your holdings · other amounts as you entered
-          them</span
-        >
+        <span class="data-note">Stocks and ETFs from your holdings · other amounts as you entered them</span>
         <app-privacy-toggle></app-privacy-toggle>
       </div>
     </div>
@@ -19,16 +16,9 @@
         <div class="section-heading">
           <div>
             <span class="eyebrow">{{ country.currency }}</span>
-            <h2 [id]="'summary-' + country.market">
-              {{ country.market }} portfolio summary
-            </h2>
+            <h2 [id]="'summary-' + country.market">{{ country.market }} portfolio summary</h2>
           </div>
-          <ng-container
-            *ngTemplateOutlet="
-              editButton;
-              context: { $implicit: country.market, label: 'summary' }
-            "
-          ></ng-container>
+          <ng-container *ngTemplateOutlet="editButton; context: { $implicit: country.market, label: 'summary' }"></ng-container>
         </div>
         @if (country.metrics.length) {
           <div class="metric-grid">
@@ -45,45 +35,27 @@
           </div>
         }
         @if (country.sourceText) {
-          <p class="state-note">
-            {{ country.sourceText }}. Change this with View below.
-          </p>
+          <p class="state-note">{{ country.sourceText }}. Change this with View below.</p>
         }
         @for (note of country.notes; track note) {
           <p class="state-note">{{ note }}</p>
         }
         @if (country.saved) {
-          <p class="state-note text-success" role="status">
-            Saved {{ country.market }} changes.
-          </p>
+          <p class="state-note text-success" role="status">Saved {{ country.market }} changes.</p>
         }
         @if (country.loading && !country.summary) {
-          <p class="state-note" role="status">
-            Loading {{ country.market }} portfolio…
-          </p>
+          <p class="state-note" role="status">Loading {{ country.market }} portfolio…</p>
         }
         @if (country.error) {
           <p class="dialog-error" role="alert">
             {{ country.error }}
-            <button
-              type="button"
-              class="secondary-button"
-              (click)="loadCountry(country.market)"
-            >
-              Try again
-            </button>
+            <button type="button" class="secondary-button" (click)="loadCountry(country.market)">Try again</button>
           </p>
         }
         @if (isEmpty(country)) {
           <p class="state-note">
             No {{ country.market }} entries yet.
-            <button
-              type="button"
-              class="primary-button"
-              (click)="openEntryDialog(country.market)"
-            >
-              Add entries
-            </button>
+            <button type="button" class="primary-button" (click)="openEntryDialog(country.market)">Add entries</button>
           </p>
         }
       </section>
@@ -102,25 +74,13 @@
           <section class="card country-card">
             <div class="country-header">
               <div>
-                <span class="eyebrow"
-                  >{{ country.market }} · {{ country.currency }}</span
-                >
+                <span class="eyebrow">{{ country.market }} · {{ country.currency }}</span>
                 <h3>
-                  {{
-                    money(
-                      country.summary?.totals?.currentValue,
-                      country.currency
-                    )
-                  }}
+                  {{ money(country.summary?.totals?.currentValue, country.currency) }}
                 </h3>
               </div>
               <div class="panel-side">
-                <ng-container
-                  *ngTemplateOutlet="
-                    editButton;
-                    context: { $implicit: country.market, label: 'allocation' }
-                  "
-                ></ng-container>
+                <ng-container *ngTemplateOutlet="editButton; context: { $implicit: country.market, label: 'allocation' }"></ng-container>
                 @if (country.summary?.assets?.length) {
                   <button
                     type="button"
@@ -134,10 +94,7 @@
               </div>
             </div>
             <div class="allocation-list">
-              @for (
-                asset of country.summary?.assets;
-                track trackAsset($index, asset)
-              ) {
+              @for (asset of country.summary?.assets; track trackAsset($index, asset)) {
                 <div class="allocation-row">
                   <span class="allocation-name">{{ asset.name }}</span>
                   <div
@@ -164,12 +121,7 @@
   </div>
 
   <ng-template #editButton let-market let-label="label">
-    <button
-      type="button"
-      class="edit-button"
-      [attr.aria-label]="'Edit ' + market + ' ' + label"
-      (click)="openEntryDialog(market)"
-    >
+    <button type="button" class="edit-button" [attr.aria-label]="'Edit ' + market + ' ' + label" (click)="openEntryDialog(market)">
       Edit
     </button>
   </ng-template>

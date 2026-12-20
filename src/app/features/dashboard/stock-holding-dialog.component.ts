@@ -1,9 +1,33 @@
 import {
-  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, OnInit, computed, inject, input, output,
-  signal, viewChild,
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, finalize, map, of, switchMap, tap, timeout } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  Subscription,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  finalize,
+  map,
+  of,
+  switchMap,
+  tap,
+  timeout,
+} from 'rxjs';
 import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { StockHolding, StockHoldingAssetType } from '../../core/portfolio/stock-holdings.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
@@ -174,10 +198,13 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
 
   loadSectors(): void {
     this.sectorError.set('');
-    this.sectorsService.listSectorNames(this.market()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (names) => this.sectorNames.set(names),
-      error: () => this.sectorError.set('Sectors could not be loaded. Check that the market data service (port 8082) is running.'),
-    });
+    this.sectorsService
+      .listSectorNames(this.market())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (names) => this.sectorNames.set(names),
+        error: () => this.sectorError.set('Sectors could not be loaded. Check that the market data service (port 8082) is running.'),
+      });
   }
 
   save(event: Event): void {
@@ -232,10 +259,8 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
     const holding = this.holding();
     const sector = this.sector() || null;
     return holding
-      ? this.stockHoldingsService.updateHoldingPosition(
-        currentUserId(), this.market(), holding.id, { quantity, averageCost, sector })
-      : this.stockHoldingsService.createHolding(
-        currentUserId(), this.market(), { ...choice, quantity, averageCost, sector });
+      ? this.stockHoldingsService.updateHoldingPosition(currentUserId(), this.market(), holding.id, { quantity, averageCost, sector })
+      : this.stockHoldingsService.createHolding(currentUserId(), this.market(), { ...choice, quantity, averageCost, sector });
   }
 
   private moveTo(index: number): void {
@@ -248,37 +273,51 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
     this.suggestionSubscription?.unsubscribe();
     this.lookingUpSector.set(true);
     this.sectorLookup.set('Looking up the sector…');
-    this.suggestionSubscription = this.sectorsService.findSectorsOfStock(this.market(), symbol, assetType).pipe(
-      timeout(SECTOR_LOOKUP_TIMEOUT_MS),
-      finalize(() => this.lookingUpSector.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: ({ names, profileMissing }) => {
-        this.sectorLookup.set(!names.length ? `No sector is saved for ${symbol}. Pick one from the list.`
-          : profileMissing ? `The ${this.market() === 'India' ? 'Tapetide' : 'FMP'} profile of ${symbol} is not available; filled in from your own sector list.` : '');
-        this.suggestedSectors.set(names);
-        if (names.length && !this.sectorPicked) {
-          this.sector.set(names[0]);
-        }
-      },
-      error: () => this.sectorLookup.set(`The sector of ${symbol} could not be looked up. Pick one from the list.`),
-    });
+    this.suggestionSubscription = this.sectorsService
+      .findSectorsOfStock(this.market(), symbol, assetType)
+      .pipe(
+        timeout(SECTOR_LOOKUP_TIMEOUT_MS),
+        finalize(() => this.lookingUpSector.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ names, profileMissing }) => {
+          this.sectorLookup.set(
+            !names.length
+              ? `No sector is saved for ${symbol}. Pick one from the list.`
+              : profileMissing
+                ? `The ${this.market() === 'India' ? 'Tapetide' : 'FMP'} profile of ${symbol} is not available; filled in from your own sector list.`
+                : '',
+          );
+          this.suggestedSectors.set(names);
+          if (names.length && !this.sectorPicked) {
+            this.sector.set(names[0]);
+          }
+        },
+        error: () => this.sectorLookup.set(`The sector of ${symbol} could not be looked up. Pick one from the list.`),
+      });
   }
 
   private watchSearch(): void {
-    this.search$.pipe(
-      debounceTime(SEARCH_DEBOUNCE_MS),
-      distinctUntilChanged(),
-      tap((query) => this.searchStatus.set(query ? 'Searching…' : '')),
-      switchMap((query) => !query ? of({ choices: [] as SymbolChoice[], status: '' }) : this.findSymbols(query).pipe(
-        map((choices) => ({ choices, status: choices.length ? '' : `No symbols match “${query}”.` })),
-        catchError(() => of({ choices: [] as SymbolChoice[], status: 'Symbol search is not available right now.' })),
-      )),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(({ choices, status }) => {
-      this.suggestions.set(choices);
-      this.searchStatus.set(status);
-    });
+    this.search$
+      .pipe(
+        debounceTime(SEARCH_DEBOUNCE_MS),
+        distinctUntilChanged(),
+        tap((query) => this.searchStatus.set(query ? 'Searching…' : '')),
+        switchMap((query) =>
+          !query
+            ? of({ choices: [] as SymbolChoice[], status: '' })
+            : this.findSymbols(query).pipe(
+                map((choices) => ({ choices, status: choices.length ? '' : `No symbols match “${query}”.` })),
+                catchError(() => of({ choices: [] as SymbolChoice[], status: 'Symbol search is not available right now.' })),
+              ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ choices, status }) => {
+        this.suggestions.set(choices);
+        this.searchStatus.set(status);
+      });
   }
 
   private findSymbols(query: string): Observable<SymbolChoice[]> {
@@ -286,13 +325,17 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
       this.market() === 'India'
         ? this.nseSymbolsService.search(query, SUGGESTION_LIMIT)
         : this.usSymbolsService.search(query, SUGGESTION_LIMIT);
-    return symbols$.pipe(map((symbols) => symbols
-      .filter((symbol) => this.market() === 'India' || PRICEABLE_US_SYMBOL.test(symbol.symbol))
-      .map((symbol) => ({
-        symbol: symbol.symbol,
-        name: (symbol.name ?? symbol.symbol).slice(0, 160),
-        assetType: symbol.type === 'ETF' ? 'ETF' : 'STOCK',
-      }))));
+    return symbols$.pipe(
+      map((symbols) =>
+        symbols
+          .filter((symbol) => this.market() === 'India' || PRICEABLE_US_SYMBOL.test(symbol.symbol))
+          .map((symbol) => ({
+            symbol: symbol.symbol,
+            name: (symbol.name ?? symbol.symbol).slice(0, 160),
+            assetType: symbol.type === 'ETF' ? 'ETF' : 'STOCK',
+          })),
+      ),
+    );
   }
 }
 

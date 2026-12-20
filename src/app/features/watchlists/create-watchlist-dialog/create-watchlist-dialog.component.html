@@ -12,18 +12,9 @@
         <span class="eyebrow">{{ market }} watchlists</span>
         <h2 id="create-watchlist-title">Create watchlist</h2>
       </div>
-      <button
-        type="button"
-        class="modal-close"
-        aria-label="Close create watchlist dialog"
-        (click)="closed.emit()"
-      >
-        ×
-      </button>
+      <button type="button" class="modal-close" aria-label="Close create watchlist dialog" (click)="closed.emit()">×</button>
     </header>
-    <p class="modal-description">
-      Create a named list for this market. You can add stocks after saving.
-    </p>
+    <p class="modal-description">Create a named list for this market. You can add stocks after saving.</p>
     <form class="stock-entry" (submit)="submit()">
       <label for="new-watchlist-name">Watchlist name</label>
       <input
@@ -40,12 +31,8 @@
       <p class="modal-error" role="status">{{ message }}</p>
     }
     <footer class="modal-actions">
-      <button type="button" class="tool-button" (click)="closed.emit()">
-        Cancel
-      </button>
-      <button type="button" class="save-button" (click)="submit()">
-        Save watchlist
-      </button>
+      <button type="button" class="tool-button" (click)="closed.emit()">Cancel</button>
+      <button type="button" class="save-button" (click)="submit()">Save watchlist</button>
     </footer>
   </section>
 </div>

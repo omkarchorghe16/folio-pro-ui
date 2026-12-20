@@ -45,9 +45,15 @@ describe('ProfileSecurityComponent', () => {
   });
 
   it('marks the current password when the service says it is wrong', () => {
-    setUp(throwError(() => new HttpErrorResponse({
-      status: 400, error: { details: { currentPassword: 'The current password is not correct' } },
-    })));
+    setUp(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { details: { currentPassword: 'The current password is not correct' } },
+          }),
+      ),
+    );
     fill('wrong-pass1', 'new-pass2', 'new-pass2');
     component.changePassword();
     expect(component.errorOf('currentPassword')).toBe('The current password is not correct');

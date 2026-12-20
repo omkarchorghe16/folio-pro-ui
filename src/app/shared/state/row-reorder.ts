@@ -51,7 +51,10 @@ export class RowReorder<Snapshot> {
     const before = this.options.snapshot();
     this.draggingKey.set(row.key);
     this.endDrag = startPointerDrag<Id>({
-      event, id: row.id, ids: row.ids, moveTo: row.moveTo,
+      event,
+      id: row.id,
+      ids: row.ids,
+      moveTo: row.moveTo,
       rowOf: (id) => this.host.nativeElement.querySelector(row.selector(id)),
       scrollBox: () => this.host.nativeElement.querySelector<HTMLElement>('.sector-list'),
       done: (keep) => {

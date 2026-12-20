@@ -10,22 +10,39 @@ const LISTING: IpoListing = { market: 'India', id: 'acme-ipo', name: 'Acme Pumps
 
 function analysis(provider: 'GEMINI' | 'GROQ', extra: Partial<IpoAnalysis['content']> = {}): IpoAnalysis {
   return {
-    provider, model: `${provider.toLowerCase()}-model`, generatedAt: new Date().toISOString(),
+    provider,
+    model: `${provider.toLowerCase()}-model`,
+    generatedAt: new Date().toISOString(),
     content: {
-      summary: 'A maker of pumps.', businessModel: 'Sells pumps to farms.', highlights: [{ label: 'Revenue', value: 'INR 120 crore', note: null }],
-      useOfProceeds: [{ purpose: 'Repay debt', sharePercent: 40, detail: null }], strengths: [{ title: 'Brand', detail: null }],
+      summary: 'A maker of pumps.',
+      businessModel: 'Sells pumps to farms.',
+      highlights: [{ label: 'Revenue', value: 'INR 120 crore', note: null }],
+      useOfProceeds: [{ purpose: 'Repay debt', sharePercent: 40, detail: null }],
+      strengths: [{ title: 'Brand', detail: null }],
       risks: [{ title: 'Few customers', level: 'HIGH', detail: 'Top 3 are 70% of sales' }],
       peers: [{ name: 'Kirloskar', symbol: 'KIRLOSENG', comparison: 'Trades at 25x earnings' }],
-      valuation: { assessment: 'EXPENSIVE', reasoning: 'Above peers' }, redFlags: ['Promoter selling'], checklist: ['Read the RHP'],
-      verdict: { riskLevel: 'VERY_HIGH', suitedFor: 'Experienced investors', reasoning: 'Small issuer' }, notes: null, ...extra,
+      valuation: { assessment: 'EXPENSIVE', reasoning: 'Above peers' },
+      redFlags: ['Promoter selling'],
+      checklist: ['Read the RHP'],
+      verdict: { riskLevel: 'VERY_HIGH', suitedFor: 'Experienced investors', reasoning: 'Small issuer' },
+      notes: null,
+      ...extra,
     },
   };
 }
 
 function state(overrides: Partial<IpoAnalyses> = {}): IpoAnalyses {
   return {
-    market: 'INDIA', id: 'acme-ipo', analyses: [], pending: [], failures: [],
-    providers: [{ provider: 'GEMINI', configured: true }, { provider: 'GROQ', configured: true }], ...overrides,
+    market: 'INDIA',
+    id: 'acme-ipo',
+    analyses: [],
+    pending: [],
+    failures: [],
+    providers: [
+      { provider: 'GEMINI', configured: true },
+      { provider: 'GROQ', configured: true },
+    ],
+    ...overrides,
   };
 }
 
@@ -96,7 +113,9 @@ describe('IpoAnalysisComponent', () => {
   });
 
   it('names a provider limit the service reports', () => {
-    requestAnalysis.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 429, error: { detail: 'Gemini reached its free limit.' } })));
+    requestAnalysis.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 429, error: { detail: 'Gemini reached its free limit.' } })),
+    );
     const page = render();
 
     click(page, 'Analyse with Gemini');
@@ -105,9 +124,14 @@ describe('IpoAnalysisComponent', () => {
   });
 
   it('shows why the last request gave nothing and keeps the saved analysis', () => {
-    getAnalyses.mockReturnValue(of(state({
-      analyses: [analysis('GEMINI')], failures: [{ provider: 'GROQ', message: 'Groq is busy' }],
-    })));
+    getAnalyses.mockReturnValue(
+      of(
+        state({
+          analyses: [analysis('GEMINI')],
+          failures: [{ provider: 'GROQ', message: 'Groq is busy' }],
+        }),
+      ),
+    );
 
     const page = render();
 

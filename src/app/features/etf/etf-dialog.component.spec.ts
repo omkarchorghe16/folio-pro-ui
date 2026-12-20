@@ -51,8 +51,15 @@ describe('EtfDialogComponent', () => {
   });
 
   it('shows why adding failed and stays open', () => {
-    addGroup.mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 409, error: { message: 'There is already a group called Gold.' } })));
+    addGroup.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'There is already a group called Gold.' },
+          }),
+      ),
+    );
     type('name', 'Gold');
 
     submit();

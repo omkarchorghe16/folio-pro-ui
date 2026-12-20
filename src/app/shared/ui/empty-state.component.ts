@@ -8,14 +8,30 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <div class="empty" role="status">
       <strong>{{ title() }}</strong>
-      @if (hint()) { <p>{{ hint() }}</p> }
+      @if (hint()) {
+        <p>{{ hint() }}</p>
+      }
       <ng-content />
     </div>
   `,
   styles: `
-    .empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); color: var(--color-text-muted); text-align: center; font-size: var(--text-sm); }
-    strong { color: var(--color-text); font-size: var(--text-md); }
-    p { margin: 0; max-width: 46ch; }
+    .empty {
+      display: grid;
+      justify-items: center;
+      gap: var(--space-2);
+      padding: var(--space-6) var(--space-4);
+      color: var(--color-text-muted);
+      text-align: center;
+      font-size: var(--text-sm);
+    }
+    strong {
+      color: var(--color-text);
+      font-size: var(--text-md);
+    }
+    p {
+      margin: 0;
+      max-width: 46ch;
+    }
   `,
 })
 export class EmptyStateComponent {

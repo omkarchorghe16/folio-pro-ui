@@ -8,7 +8,10 @@ import { crore, percent, trend } from './mf-view';
 
 const PAGE_SIZE = 25;
 
-interface Column { key: MfSortKey; label: string }
+interface Column {
+  key: MfSortKey;
+  label: string;
+}
 
 /**
  * Funds of a category (or of all categories), with search, sort, a fund house filter and pages. Read from
@@ -32,8 +35,12 @@ export class MfFundTableComponent {
   readonly favorite = output<MfFundRow>();
 
   readonly columns: Column[] = [
-    { key: 'AUM', label: 'Fund size' }, { key: 'RETURN_1Y', label: '1Y return' }, { key: 'RETURN_3Y', label: '3Y return' },
-    { key: 'RETURN_5Y', label: '5Y return' }, { key: 'EXPENSE_RATIO', label: 'Expense ratio' }, { key: 'NAME', label: 'Name' },
+    { key: 'AUM', label: 'Fund size' },
+    { key: 'RETURN_1Y', label: '1Y return' },
+    { key: 'RETURN_3Y', label: '3Y return' },
+    { key: 'RETURN_5Y', label: '5Y return' },
+    { key: 'EXPENSE_RATIO', label: 'Expense ratio' },
+    { key: 'NAME', label: 'Name' },
   ];
   readonly query = signal('');
   readonly amc = signal<string | null>(null);
@@ -64,27 +71,46 @@ export class MfFundTableComponent {
       });
     });
     const query$ = toObservable(this.query).pipe(debounceTime(250), distinctUntilChanged());
-    combineLatest([toObservable(this.categoryKey), query$, toObservable(this.amc), toObservable(this.sort),
-      toObservable(this.ascending), toObservable(this.pageIndex), toObservable(this.reloads)]).pipe(
-      debounceTime(0),
-      tap(() => {
-        this.loading.set(true);
-        this.error.set('');
-      }),
-      switchMap(([category, q, amc, sort, ascending, page]) => this.service.findFunds({
-        category, q, amc, sort, ascending, page, size: PAGE_SIZE,
-      }).pipe(
-        map((result): MfFundPage | null => result),
-        catchError((failure: unknown) => {
-          this.error.set(researchErrorMessage(failure, 'The funds could not be loaded.'));
-          return of(null);
+    combineLatest([
+      toObservable(this.categoryKey),
+      query$,
+      toObservable(this.amc),
+      toObservable(this.sort),
+      toObservable(this.ascending),
+      toObservable(this.pageIndex),
+      toObservable(this.reloads),
+    ])
+      .pipe(
+        debounceTime(0),
+        tap(() => {
+          this.loading.set(true);
+          this.error.set('');
         }),
-      )),
-      takeUntilDestroyed(),
-    ).subscribe((result) => {
-      this.loading.set(false);
-      this.page.set(result);
-    });
+        switchMap(([category, q, amc, sort, ascending, page]) =>
+          this.service
+            .findFunds({
+              category,
+              q,
+              amc,
+              sort,
+              ascending,
+              page,
+              size: PAGE_SIZE,
+            })
+            .pipe(
+              map((result): MfFundPage | null => result),
+              catchError((failure: unknown) => {
+                this.error.set(researchErrorMessage(failure, 'The funds could not be loaded.'));
+                return of(null);
+              }),
+            ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        this.loading.set(false);
+        this.page.set(result);
+      });
   }
 
   setQuery(event: Event): void {

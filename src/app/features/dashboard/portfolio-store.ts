@@ -39,7 +39,12 @@ interface Loaded {
 }
 
 const INITIAL: Loaded = {
-  loading: true, error: '', saved: false, summary: null, manualTypes: new Set(), sourcesFailed: false,
+  loading: true,
+  error: '',
+  saved: false,
+  summary: null,
+  manualTypes: new Set(),
+  sourcesFailed: false,
 };
 
 /** The typed amounts and value choices of both countries, for one page. Provide it on the page component. */
@@ -59,25 +64,35 @@ export class PortfolioStore {
         map((types) => ({ types, failed: false })),
         catchError(() => of({ types: [] as string[], failed: true })),
       ),
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ summary, manual }) => this.update(market, {
-        loading: false, summary, manualTypes: new Set(manual.types), sourcesFailed: manual.failed,
-      }),
-      error: (error: unknown) => this.update(market, {
-        loading: false, error: apiErrorMessage(error, `The ${market} portfolio could not be loaded.`),
-      }),
-    });
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ summary, manual }) =>
+          this.update(market, {
+            loading: false,
+            summary,
+            manualTypes: new Set(manual.types),
+            sourcesFailed: manual.failed,
+          }),
+        error: (error: unknown) =>
+          this.update(market, {
+            loading: false,
+            error: apiErrorMessage(error, `The ${market} portfolio could not be loaded.`),
+          }),
+      });
   }
 
   setManual(market: WatchlistMarket, assetType: string, manual: boolean): void {
     this.update(market, { error: '' });
-    this.valueSourcesService.setManual(currentUserId(), market, assetType, manual)
+    this.valueSourcesService
+      .setManual(currentUserId(), market, assetType, manual)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (types) => this.update(market, { manualTypes: new Set(types), sourcesFailed: false }),
-        error: (error: unknown) => this.update(market, {
-          error: apiErrorMessage(error, 'Your choice of amount could not be saved.'),
-        }),
+        error: (error: unknown) =>
+          this.update(market, {
+            error: apiErrorMessage(error, 'Your choice of amount could not be saved.'),
+          }),
       });
   }
 
@@ -91,8 +106,8 @@ export class PortfolioStore {
   view(market: WatchlistMarket, holdings: HoldingsState | undefined): CountryPortfolio {
     const { loading, error, saved, summary, manualTypes, sourcesFailed } = this.loaded()[market];
     const base = { market, currency: currencyOf(market), error, saved };
-    const pending = !holdings || (holdings.loading && !holdings.rows.length)
-      || (!!holdings.pricing && holdings.rows.every((row) => row.price === null));
+    const pending =
+      !holdings || (holdings.loading && !holdings.rows.length) || (!!holdings.pricing && holdings.rows.every((row) => row.price === null));
     if (!summary || pending) {
       return { ...base, loading: loading || (!!summary && pending), summary: null, sources: {}, notes: [] };
     }

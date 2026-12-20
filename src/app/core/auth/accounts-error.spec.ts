@@ -1,8 +1,7 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { accountsErrorMessage, fieldErrors } from './accounts-error';
 
-const failure = (status: number, error: unknown = null, headers = new HttpHeaders()) =>
-  new HttpErrorResponse({ status, error, headers });
+const failure = (status: number, error: unknown = null, headers = new HttpHeaders()) => new HttpErrorResponse({ status, error, headers });
 
 describe('accounts errors', () => {
   it('reads the field messages of a 400 and a 409 only', () => {
@@ -14,8 +13,9 @@ describe('accounts errors', () => {
   });
 
   it('shows the service message for a refused request', () => {
-    expect(accountsErrorMessage(failure(401, { message: 'Email or password is not correct' }), 'Sign in failed.'))
-      .toBe('Email or password is not correct');
+    expect(accountsErrorMessage(failure(401, { message: 'Email or password is not correct' }), 'Sign in failed.')).toBe(
+      'Email or password is not correct',
+    );
   });
 
   it('falls back for a server failure or an unknown error', () => {

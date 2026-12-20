@@ -7,8 +7,7 @@ import { marketRoutes } from './core/features/market-routes';
 import { StocksComponent } from './features/stocks/stocks.component';
 
 /** Loaded on demand to keep the initial bundle within its budget. */
-const loadWatchlists = () =>
-  import('./features/watchlists/watchlists.component').then((module) => module.WatchlistsComponent);
+const loadWatchlists = () => import('./features/watchlists/watchlists.component').then((module) => module.WatchlistsComponent);
 
 const loadLegal = () => import('./features/about/legal-page.component').then((module) => module.LegalPageComponent);
 
@@ -22,11 +21,27 @@ export const routes: Routes = [
     title: 'Create account',
   },
   // Pages opened from an emailed link, or to ask for one: open to everyone.
-  { path: 'forgot-password', loadComponent: () => import('./features/recovery/forgot-password.component').then((module) => module.ForgotPasswordComponent), title: 'Forgot password' },
-  { path: 'reset-password', loadComponent: () => import('./features/recovery/reset-password.component').then((module) => module.ResetPasswordComponent), title: 'Choose a new password' },
-  { path: 'confirm-email', loadComponent: () => import('./features/recovery/confirm-email.component').then((module) => module.ConfirmEmailComponent), title: 'Confirm your new email' },
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./features/recovery/forgot-password.component').then((module) => module.ForgotPasswordComponent),
+    title: 'Forgot password',
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./features/recovery/reset-password.component').then((module) => module.ResetPasswordComponent),
+    title: 'Choose a new password',
+  },
+  {
+    path: 'confirm-email',
+    loadComponent: () => import('./features/recovery/confirm-email.component').then((module) => module.ConfirmEmailComponent),
+    title: 'Confirm your new email',
+  },
   // About and legal pages are open to everyone, signed in or not.
-  { path: 'about', loadComponent: () => import('./features/about/about.component').then((module) => module.AboutComponent), title: 'About' },
+  {
+    path: 'about',
+    loadComponent: () => import('./features/about/about.component').then((module) => module.AboutComponent),
+    title: 'About',
+  },
   { path: 'disclaimer', loadComponent: loadLegal, data: { legal: 'disclaimer' }, title: 'Disclaimer' },
   { path: 'privacy', loadComponent: loadLegal, data: { legal: 'privacy' }, title: 'Privacy policy' },
   { path: 'terms', loadComponent: loadLegal, data: { legal: 'terms' }, title: 'Terms of use' },
@@ -76,27 +91,42 @@ export const routes: Routes = [
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'mutual-funds',
         canActivate: [featureGuard('mutual-funds')],
-        loadComponent: () =>
-          import('./features/mutual-funds/mutual-funds.component').then((module) => module.MutualFundsComponent),
+        loadComponent: () => import('./features/mutual-funds/mutual-funds.component').then((module) => module.MutualFundsComponent),
         title: 'Mutual Funds',
       },
       {
         // The bare address opens the watchlist last used in this session (US until one was chosen).
         path: 'watchlists',
         pathMatch: 'full',
-        canActivate: [() => inject(Router).createUrlTree([rememberedMarket('watchlists') === 'INDIA' ? '/watchlists/india' : '/watchlists/us'])],
+        canActivate: [
+          () => inject(Router).createUrlTree([rememberedMarket('watchlists') === 'INDIA' ? '/watchlists/india' : '/watchlists/us']),
+        ],
         children: [],
       },
-      { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist', canActivate: [featureGuard('watchlist-us')] },
-      { path: 'watchlists/india', loadComponent: loadWatchlists, data: { market: 'India' }, title: 'India Watchlist', canActivate: [featureGuard('watchlist-india')] },
-      // /sectors/us and /sectors/india (the bare address opens the side last used). Loaded on demand to keep the initial bundle within its budget.
-      ...marketRoutes('sectors', 'sectors', 'Sectors', () => import('./features/sectors/sectors.component').then((module) => module.SectorsComponent)),
       {
-      // Loaded on demand to keep the initial bundle within its budget (it brings Angular Forms).
-      path: 'profile',
-      loadComponent: () => import('./features/profile/profile.component').then((module) => module.ProfileComponent),
-      title: 'Profile',
-    },
+        path: 'watchlists/us',
+        loadComponent: loadWatchlists,
+        data: { market: 'US' },
+        title: 'US Watchlist',
+        canActivate: [featureGuard('watchlist-us')],
+      },
+      {
+        path: 'watchlists/india',
+        loadComponent: loadWatchlists,
+        data: { market: 'India' },
+        title: 'India Watchlist',
+        canActivate: [featureGuard('watchlist-india')],
+      },
+      // /sectors/us and /sectors/india (the bare address opens the side last used). Loaded on demand to keep the initial bundle within its budget.
+      ...marketRoutes('sectors', 'sectors', 'Sectors', () =>
+        import('./features/sectors/sectors.component').then((module) => module.SectorsComponent),
+      ),
+      {
+        // Loaded on demand to keep the initial bundle within its budget (it brings Angular Forms).
+        path: 'profile',
+        loadComponent: () => import('./features/profile/profile.component').then((module) => module.ProfileComponent),
+        title: 'Profile',
+      },
       {
         // Loaded on demand to keep the initial bundle within its budget (it brings Angular Forms).
         path: 'settings',
@@ -136,7 +166,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin/architecture',
-        loadComponent: () => import('./features/admin/admin-architecture-page.component').then((module) => module.AdminArchitecturePageComponent),
+        loadComponent: () =>
+          import('./features/admin/admin-architecture-page.component').then((module) => module.AdminArchitecturePageComponent),
         title: 'Architecture',
         canActivate: [adminGuard],
       },

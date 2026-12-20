@@ -29,8 +29,14 @@ function etfMarketOf(market: RouteMarket | null): EtfMarket | null {
  */
 @Injectable()
 export class EtfCatalogStore {
-  readonly market = signal<EtfMarket>(inject(FeatureFlagsService).pickMarket('etfs',
-    etfMarketOf(routeMarket(inject(ActivatedRoute))) ?? lastMarket<EtfMarket>('etfs', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'), ['US', 'India']));
+  readonly market = signal<EtfMarket>(
+    inject(FeatureFlagsService).pickMarket(
+      'etfs',
+      etfMarketOf(routeMarket(inject(ActivatedRoute))) ??
+        lastMarket<EtfMarket>('etfs', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'),
+      ['US', 'India'],
+    ),
+  );
   readonly catalog = signal<EtfCatalog | null>(null);
   readonly isLoading = signal(true);
   readonly loadError = signal('');
@@ -47,22 +53,29 @@ export class EtfCatalogStore {
   private readonly queueSave = createSaveQueue<EtfSave>((save, failure) => this.settle(save, failure));
 
   constructor() {
-    this.load$.pipe(
-      // A newer market replaces a catalog that is still loading.
-      switchMap((market) => this.etfCatalogService.getCatalog(market).pipe(
-        map((catalog) => ({ catalog, failure: '' })),
-        catchError((error: unknown) => of({
-          catalog: null, failure: apiErrorMessage(error, 'The ETFs could not be loaded.'),
-        })),
-      )),
-      takeUntilDestroyed(inject(DestroyRef)),
-    ).subscribe(({ catalog, failure }) => {
-      this.isLoading.set(false);
-      this.loadError.set(failure);
-      if (catalog) {
-        this.catalog.set(catalog);
-      }
-    });
+    this.load$
+      .pipe(
+        // A newer market replaces a catalog that is still loading.
+        switchMap((market) =>
+          this.etfCatalogService.getCatalog(market).pipe(
+            map((catalog) => ({ catalog, failure: '' })),
+            catchError((error: unknown) =>
+              of({
+                catalog: null,
+                failure: apiErrorMessage(error, 'The ETFs could not be loaded.'),
+              }),
+            ),
+          ),
+        ),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe(({ catalog, failure }) => {
+        this.isLoading.set(false);
+        this.loadError.set(failure);
+        if (catalog) {
+          this.catalog.set(catalog);
+        }
+      });
   }
 
   load(): void {
@@ -124,18 +137,21 @@ export class EtfCatalogStore {
       }
       const types = catalog.categories.filter((other) => other.kind === 'TYPE');
       const byId = new Map(types.map((other) => [other.id, other]));
-      const reordered = reorder(types.map((other) => other.id))
-        .map((id, index) => ({ ...byId.get(id)!, sortOrder: index + 1 }));
+      const reordered = reorder(types.map((other) => other.id)).map((id, index) => ({ ...byId.get(id)!, sortOrder: index + 1 }));
       return { ...catalog, categories: [...reordered, ...catalog.categories.filter((other) => other.kind !== 'TYPE')] };
     });
   }
 
   moveEtf(group: EtfGroup, etf: Etf, place: number): void {
-    this.catalog.update((catalog) => catalog && ({
-      ...catalog,
-      categories: catalog.categories.map((other) =>
-        other.id === group.id ? { ...other, etfIds: moveKey(other.etfIds, etf.id, place) } : other),
-    }));
+    this.catalog.update(
+      (catalog) =>
+        catalog && {
+          ...catalog,
+          categories: catalog.categories.map((other) =>
+            other.id === group.id ? { ...other, etfIds: moveKey(other.etfIds, etf.id, place) } : other,
+          ),
+        },
+    );
   }
 
   saveGroupOrder(group: EtfGroup): void {
@@ -148,7 +164,11 @@ export class EtfCatalogStore {
     this.saveError.set('');
     this.queueSave({
       market: this.market(),
-      request: this.etfCatalogService.saveGroupOrder(this.market(), 'TYPE', this.allGroups().map((type) => type.id)),
+      request: this.etfCatalogService.saveGroupOrder(
+        this.market(),
+        'TYPE',
+        this.allGroups().map((type) => type.id),
+      ),
       failure: 'The order of the ETF types could not be saved.',
     });
   }
@@ -180,14 +200,22 @@ export class EtfCatalogStore {
   }
 
   private markGroupFavorite(groupId: number, favorite: boolean): void {
-    this.catalog.update((catalog) => catalog && ({
-      ...catalog, categories: catalog.categories.map((group) => (group.id === groupId ? { ...group, favorite } : group)),
-    }));
+    this.catalog.update(
+      (catalog) =>
+        catalog && {
+          ...catalog,
+          categories: catalog.categories.map((group) => (group.id === groupId ? { ...group, favorite } : group)),
+        },
+    );
   }
 
   private markFavorite(etfId: number, favorite: boolean): void {
-    this.catalog.update((catalog) => catalog && ({
-      ...catalog, etfs: catalog.etfs.map((etf) => (etf.id === etfId ? { ...etf, favorite } : etf)),
-    }));
+    this.catalog.update(
+      (catalog) =>
+        catalog && {
+          ...catalog,
+          etfs: catalog.etfs.map((etf) => (etf.id === etfId ? { ...etf, favorite } : etf)),
+        },
+    );
   }
 }

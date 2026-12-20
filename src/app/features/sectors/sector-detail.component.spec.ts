@@ -11,19 +11,38 @@ const URL = '/api/research/sectors/7/analyses';
 const READ = `${URL}?market=US`;
 
 const analysis: SectorAnalysis = {
-  provider: 'GEMINI', model: 'test-model', generatedAt: '2026-11-29T10:00:00Z',
+  provider: 'GEMINI',
+  model: 'test-model',
+  generatedAt: '2026-11-29T10:00:00Z',
   content: {
-    summary: 'Banks lend money.', businessModel: null, keyMetrics: [], marketSize: { unit: null, points: [] },
-    segments: [], industries: [], valueChain: [], companies: [], growthDrivers: [], risks: [],
-    swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] }, developments: [], competition: null,
+    summary: 'Banks lend money.',
+    businessModel: null,
+    keyMetrics: [],
+    marketSize: { unit: null, points: [] },
+    segments: [],
+    industries: [],
+    valueChain: [],
+    companies: [],
+    growthDrivers: [],
+    risks: [],
+    swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] },
+    developments: [],
+    competition: null,
     outlook: null,
   },
 };
 
 function state(changes: Partial<SectorAnalyses> = {}): SectorAnalyses {
   return {
-    sectorId: 7, sectorName: 'Banking', description: null, market: 'US', analyses: [], pending: [], failures: [],
-    providers: [], ...changes,
+    sectorId: 7,
+    sectorName: 'Banking',
+    description: null,
+    market: 'US',
+    analyses: [],
+    pending: [],
+    failures: [],
+    providers: [],
+    ...changes,
   };
 }
 
@@ -87,7 +106,8 @@ describe('SectorDetailComponent', () => {
 
     click('Fetch new');
 
-    http.expectOne(`${URL}?market=US&provider=GEMINI`)
+    http
+      .expectOne(`${URL}?market=US&provider=GEMINI`)
       .flush({ detail: 'Gemini analysis was just fetched; wait a moment.' }, { status: 429, statusText: 'Too Many Requests' });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('wait a moment');
@@ -98,18 +118,40 @@ describe('SectorDetailComponent', () => {
     const content = {
       ...analysis.content,
       competition: {
-        countries: [], resourceControl: [], globalComparison: null, concentration: null, competitors: [],
+        countries: [],
+        resourceControl: [],
+        globalComparison: null,
+        concentration: null,
+        competitors: [],
         fiveForces: [{ force: 'RIVALRY' as const, rating: 'HIGH' as const, reason: 'Price wars' }],
-        profitability: [], costStructure: [], pricingPower: null,
+        profitability: [],
+        costStructure: [],
+        pricingPower: null,
       },
       outlook: {
-        lifeCycle: null, demandDrivers: [], regulation: [], regulators: [], opportunities: [], cyclePosition: null,
-        riskMap: [{ risk: 'Interest rates', level: 'HIGH' as const, detail: null }], verdict: null,
+        lifeCycle: null,
+        demandDrivers: [],
+        regulation: [],
+        regulators: [],
+        opportunities: [],
+        cyclePosition: null,
+        riskMap: [{ risk: 'Interest rates', level: 'HIGH' as const, detail: null }],
+        verdict: null,
       },
-      stocks: [{
-        name: 'Big Bank', symbol: 'BIG', capSize: 'LARGE' as const, sector: 'Banks', weightPercent: 12, marketCap: '$500B',
-        peRatio: '11', returnOnEquity: '14%', revenueGrowth: '6%', dividendYield: '2%',
-      }],
+      stocks: [
+        {
+          name: 'Big Bank',
+          symbol: 'BIG',
+          capSize: 'LARGE' as const,
+          sector: 'Banks',
+          weightPercent: 12,
+          marketCap: '$500B',
+          peRatio: '11',
+          returnOnEquity: '14%',
+          revenueGrowth: '6%',
+          dividendYield: '2%',
+        },
+      ],
     };
     http.expectOne(READ).flush(state({ analyses: [{ ...analysis, content }] }));
     fixture.detectChanges();
@@ -147,8 +189,12 @@ describe('SectorDetailComponent', () => {
   });
 
   it('opens an industry card only when the sector has an industry of that name', () => {
-    const industries = ['Foundries', 'Unlisted'].map((name) =>
-      ({ name, description: null, growthPercent: null, outlook: 'NEUTRAL' as const }));
+    const industries = ['Foundries', 'Unlisted'].map((name) => ({
+      name,
+      description: null,
+      growthPercent: null,
+      outlook: 'NEUTRAL' as const,
+    }));
     fixture.componentRef.setInput('industryNames', ['Foundries']);
     const opened: string[] = [];
     fixture.componentInstance.openIndustry.subscribe((name) => opened.push(name));
@@ -163,19 +209,23 @@ describe('SectorDetailComponent', () => {
 
   it('warns about a ticker that belongs to another company', () => {
     const companies = [
-      { name: 'SkyWater', symbol: 'SKYW', role: null }, { name: 'GlobalFoundries', symbol: 'GFS', role: null },
+      { name: 'SkyWater', symbol: 'SKYW', role: null },
+      { name: 'GlobalFoundries', symbol: 'GFS', role: null },
     ];
     const tickerChecks = [
       { name: 'SkyWater', symbol: 'SKYW', status: 'OTHER_COMPANY' as const, listedName: 'SkyWest, Inc.' },
       { name: 'GlobalFoundries', symbol: 'GFS', status: 'MATCH' as const, listedName: 'GlobalFoundries Inc.' },
     ];
-    http.expectOne(READ).flush(state({
-      analyses: [{ ...analysis, content: { ...analysis.content, companies }, tickerChecks }],
-    }));
+    http.expectOne(READ).flush(
+      state({
+        analyses: [{ ...analysis, content: { ...analysis.content, companies }, tickerChecks }],
+      }),
+    );
     fixture.detectChanges();
 
-    const badges = Array.from(fixture.nativeElement.querySelectorAll('.ticker-check'),
-      (badge) => (badge as Element).textContent!.replace(/\s+/g, ' ').trim());
+    const badges = Array.from(fixture.nativeElement.querySelectorAll('.ticker-check'), (badge) =>
+      (badge as Element).textContent!.replace(/\s+/g, ' ').trim(),
+    );
     expect(badges).toEqual(['⚠Listed as SkyWest, Inc.', '✓Matches the symbol list']);
   });
 

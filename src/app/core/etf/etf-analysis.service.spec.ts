@@ -11,7 +11,12 @@ describe('EtfAnalysisService', () => {
   let http: HttpTestingController;
 
   const state = (pending: ('GEMINI' | 'GROQ')[] = []): EtfAnalyses => ({
-    market: 'INDIA', symbol: 'NIFTYBEES', analyses: [], pending, failures: [], providers: [],
+    market: 'INDIA',
+    symbol: 'NIFTYBEES',
+    analyses: [],
+    pending,
+    failures: [],
+    providers: [],
   });
 
   beforeEach(() => {

@@ -59,8 +59,16 @@ export interface EtfImportResult {
 
 export type EtfLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
-export interface EtfMetric { label: string; value: string; note: string | null }
-export interface EtfShare { name: string; sharePercent: number | null; note: string | null }
+export interface EtfMetric {
+  label: string;
+  value: string;
+  note: string | null;
+}
+export interface EtfShare {
+  name: string;
+  sharePercent: number | null;
+  note: string | null;
+}
 
 /**
  * An AI analysis of one ETF type. Every figure is an estimate from the model's training data. The sections from
@@ -98,7 +106,14 @@ export interface EtfTypeAnalysisContent {
   comparisons: { name: string; comparison: string | null }[];
   portfolioRole: string | null;
   risks: { title: string; level: EtfLevel; detail: string | null }[];
-  etfs: { name: string | null; symbol: string | null; issuer: string | null; expenseRatio: string | null; aum: string | null; note: string | null }[];
+  etfs: {
+    name: string | null;
+    symbol: string | null;
+    issuer: string | null;
+    expenseRatio: string | null;
+    aum: string | null;
+    note: string | null;
+  }[];
   bestEtfs: { name: string | null; symbol: string | null; reason: string | null }[];
   worstEtfs: { name: string | null; symbol: string | null; reason: string | null }[];
   fundAlternatives: { name: string; provider: string | null; note: string | null }[];

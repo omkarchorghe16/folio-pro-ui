@@ -4,11 +4,7 @@ import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
-import {
-  Currency,
-  PortfolioAssetSummary,
-  PortfolioEntriesSummary,
-} from '../../core/portfolio/portfolio-entries.models';
+import { Currency, PortfolioAssetSummary, PortfolioEntriesSummary } from '../../core/portfolio/portfolio-entries.models';
 import { MetricCardModel, WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { MetricCardComponent } from '../../shared/components/metric-card/metric-card.component';
 import { PrivacyToggleComponent } from '../../shared/components/privacy-toggle/privacy-toggle.component';
@@ -39,7 +35,11 @@ interface EntryDialogTarget {
   selector: 'app-dashboard',
   standalone: true,
   imports: [
-    CommonModule, ShellComponent, MetricCardComponent, PortfolioEntryDialogComponent, PortfolioViewDialogComponent,
+    CommonModule,
+    ShellComponent,
+    MetricCardComponent,
+    PortfolioEntryDialogComponent,
+    PortfolioViewDialogComponent,
     PrivacyToggleComponent,
   ],
   providers: [AmountPrivacy, PortfolioStore],
@@ -63,10 +63,12 @@ export class DashboardComponent implements OnInit {
   /** The countries the person's role may use on this page. */
   private readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('dashboard', market)));
 
-  readonly countries = computed<CountryView[]>(() => this.shownMarkets().map((market) => {
-    const country = this.store.view(market, this.holdings()[market]);
-    return { ...country, metrics: this.toMetrics(country), sourceText: sourceText(country) };
-  }));
+  readonly countries = computed<CountryView[]>(() =>
+    this.shownMarkets().map((market) => {
+      const country = this.store.view(market, this.holdings()[market]);
+      return { ...country, metrics: this.toMetrics(country), sourceText: sourceText(country) };
+    }),
+  );
 
   ngOnInit(): void {
     this.shownMarkets().forEach((market) => this.loadCountry(market));
@@ -75,7 +77,8 @@ export class DashboardComponent implements OnInit {
   loadCountry(market: WatchlistMarket): void {
     this.store.load(market);
     this.holdingRequests[market]?.unsubscribe();
-    this.holdingRequests[market] = this.holdingStates.watch(market)
+    this.holdingRequests[market] = this.holdingStates
+      .watch(market)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((state) => this.holdings.update((all) => ({ ...all, [market]: state })));
   }
@@ -120,9 +123,7 @@ export class DashboardComponent implements OnInit {
   }
 
   allocation(asset: PortfolioAssetSummary): string {
-    return asset.allocationPercent === null || asset.allocationPercent === undefined
-      ? MISSING
-      : `${asset.allocationPercent.toFixed(1)}%`;
+    return asset.allocationPercent === null || asset.allocationPercent === undefined ? MISSING : `${asset.allocationPercent.toFixed(1)}%`;
   }
 
   trackMarket(_index: number, country: CountryView): string {
@@ -140,9 +141,30 @@ export class DashboardComponent implements OnInit {
     }
     const profitTone = this.tone(totals.profit);
     return [
-      { title: 'Net worth', value: this.money(totals.currentValue, currency), currency, change: '', tone: 'neutral', valueTone: profitTone },
-      { title: 'Total invested', value: this.money(totals.investedAmount, currency), currency, change: '', tone: 'neutral', valueTone: 'neutral' },
-      { title: 'Total profit', value: this.privacy.mask(formatSignedMoney(totals.profit, currency)), currency, change: formatSignedPercent(totals.profitPercent), tone: profitTone, valueTone: profitTone },
+      {
+        title: 'Net worth',
+        value: this.money(totals.currentValue, currency),
+        currency,
+        change: '',
+        tone: 'neutral',
+        valueTone: profitTone,
+      },
+      {
+        title: 'Total invested',
+        value: this.money(totals.investedAmount, currency),
+        currency,
+        change: '',
+        tone: 'neutral',
+        valueTone: 'neutral',
+      },
+      {
+        title: 'Total profit',
+        value: this.privacy.mask(formatSignedMoney(totals.profit, currency)),
+        currency,
+        change: formatSignedPercent(totals.profitPercent),
+        tone: profitTone,
+        valueTone: profitTone,
+      },
     ];
   }
 

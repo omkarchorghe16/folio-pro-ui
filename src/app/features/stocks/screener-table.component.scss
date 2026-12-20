@@ -1,6 +1,20 @@
-.empty { color: var(--color-text-muted); }
-small { color: var(--color-text-muted); }
+.empty {
+  color: var(--color-text-muted);
+}
+small {
+  color: var(--color-text-muted);
+}
 /* First row (the headings) in a light tint of the page's blue, so the list reads as part of the screener. */
-thead th { background: var(--color-primary-a14); color: var(--color-link); border-bottom: 1px solid var(--color-primary-a33); }
-tbody tr:hover td { background: var(--c-4b8cff0f); }
-.symbol { font-weight: 700; color: var(--color-link); letter-spacing: .02em; }
+thead th {
+  background: var(--color-primary-a14);
+  color: var(--color-link);
+  border-bottom: 1px solid var(--color-primary-a33);
+}
+tbody tr:hover td {
+  background: var(--c-4b8cff0f);
+}
+.symbol {
+  font-weight: 700;
+  color: var(--color-link);
+  letter-spacing: 0.02em;
+}

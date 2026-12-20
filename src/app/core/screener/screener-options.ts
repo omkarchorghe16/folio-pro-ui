@@ -6,7 +6,8 @@ export interface ScreenerOptionGroup {
 }
 
 export const SIZE_FILTER: ScreenerOptionGroup = {
-  key: 'marketCap', label: 'Market cap',
+  key: 'marketCap',
+  label: 'Market cap',
   options: ['Large cap', 'Mid cap', 'Small cap', 'Micro cap'],
 };
 
@@ -15,7 +16,8 @@ export const FUNDAMENTAL_FILTERS: readonly ScreenerOptionGroup[] = [
   { key: 'peRatio', label: 'P/E ratio', options: ['Under 10', 'Under 15', 'Under 25', '25 to 40', 'Above 40'] },
   { key: 'roe', label: 'ROE', options: ['Above 10%', 'Above 15%', 'Above 20%', 'Above 25%'] },
   {
-    key: 'debtToEquity', label: 'Debt ratio (debt to equity)',
+    key: 'debtToEquity',
+    label: 'Debt ratio (debt to equity)',
     options: ['Under 0.1 (almost debt free)', 'Under 0.5', 'Under 1', 'Under 2'],
   },
   { key: 'dividendYield', label: 'Dividend yield', options: ['Any dividend', 'Above 1%', 'Above 2%', 'Above 4%'] },

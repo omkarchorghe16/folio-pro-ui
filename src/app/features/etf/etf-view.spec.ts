@@ -3,22 +3,36 @@ import { moveKey, placeForKey } from '../../shared/utils/list-order';
 import { matchesEtf, viewGroups } from './etf-view';
 
 const etf = (id: number, symbol: string, name: string): Etf => ({ id, symbol, name, favorite: false });
-const group = (id: number, name: string, etfIds: number[]): EtfGroup =>
-  ({ id, kind: 'TYPE', name, sortOrder: id, etfIds, favorite: false });
+const group = (id: number, name: string, etfIds: number[]): EtfGroup => ({
+  id,
+  kind: 'TYPE',
+  name,
+  sortOrder: id,
+  etfIds,
+  favorite: false,
+});
 
 describe('etf-view', () => {
-  const etfs = new Map([etf(1, 'NIFTYBEES', 'Nippon Nifty 50'), etf(2, 'GOLDBEES', 'Nippon Gold'), etf(3, 'BANKBEES', 'Nippon Bank')]
-    .map((item) => [item.id, item]));
+  const etfs = new Map(
+    [etf(1, 'NIFTYBEES', 'Nippon Nifty 50'), etf(2, 'GOLDBEES', 'Nippon Gold'), etf(3, 'BANKBEES', 'Nippon Bank')].map((item) => [
+      item.id,
+      item,
+    ]),
+  );
   const groups = [group(10, 'Large cap', [1, 3]), group(11, 'Commodity', [2]), group(12, 'Hybrid', [])];
 
   it('lists every group with all its ETFs when nothing is typed', () => {
-    expect(viewGroups(groups, etfs, ' ').map((view) => [view.group.name, view.etfs.map((item) => item.id)]))
-      .toEqual([['Large cap', [1, 3]], ['Commodity', [2]], ['Hybrid', []]]);
+    expect(viewGroups(groups, etfs, ' ').map((view) => [view.group.name, view.etfs.map((item) => item.id)])).toEqual([
+      ['Large cap', [1, 3]],
+      ['Commodity', [2]],
+      ['Hybrid', []],
+    ]);
   });
 
   it('keeps only the ETFs that match, in groups that have one', () => {
-    expect(viewGroups(groups, etfs, 'bank').map((view) => [view.group.name, view.etfs.map((item) => item.id)]))
-      .toEqual([['Large cap', [3]]]);
+    expect(viewGroups(groups, etfs, 'bank').map((view) => [view.group.name, view.etfs.map((item) => item.id)])).toEqual([
+      ['Large cap', [3]],
+    ]);
     expect(matchesEtf(etf(9, 'SPY', 'SPDR S&P 500'), 'spdr')).toBe(true);
     expect(matchesEtf({ id: 9, symbol: 'SPY', favorite: false }, 'x')).toBe(false);
   });

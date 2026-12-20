@@ -6,14 +6,38 @@ import { EtfTypeAnalysisService } from '../../core/etf/etf-type-analysis.service
 import { EtfTypeAnalysisComponent, toSegments } from './etf-type-analysis.component';
 
 const content: EtfTypeAnalysisContent = {
-  summary: 'Gold ETFs hold bullion.', usedFor: ['Hedge'], boundaries: null,
+  summary: 'Gold ETFs hold bullion.',
+  usedFor: ['Hedge'],
+  boundaries: null,
   categoryStats: [{ label: 'ETFs', value: '12', note: null }],
-  composition: [{ name: 'Physical gold', sharePercent: 95, note: null }, { name: 'Cash', sharePercent: null, note: null }],
-  topHoldings: [], howItWorks: [], structure: null, indices: [], countries: [], developments: [], calendarYears: [],
-  lifeCycle: null, drivers: [], issuers: [], performance: null, costs: null, tax: null, valuation: null,
-  comparisons: [], portfolioRole: null, risks: [{ title: 'Price swings', level: 'HIGH', detail: null }],
+  composition: [
+    { name: 'Physical gold', sharePercent: 95, note: null },
+    { name: 'Cash', sharePercent: null, note: null },
+  ],
+  topHoldings: [],
+  howItWorks: [],
+  structure: null,
+  indices: [],
+  countries: [],
+  developments: [],
+  calendarYears: [],
+  lifeCycle: null,
+  drivers: [],
+  issuers: [],
+  performance: null,
+  costs: null,
+  tax: null,
+  valuation: null,
+  comparisons: [],
+  portfolioRole: null,
+  risks: [{ title: 'Price swings', level: 'HIGH', detail: null }],
   etfs: [{ name: 'Gold BeES', symbol: 'GOLDBEES', issuer: null, expenseRatio: '0.8%', aum: null, note: null }],
-  bestEtfs: [], worstEtfs: [], fundAlternatives: [], verdict: null, sources: [], notes: 'Estimates only.',
+  bestEtfs: [],
+  worstEtfs: [],
+  fundAlternatives: [],
+  verdict: null,
+  sources: [],
+  notes: 'Estimates only.',
 };
 
 function saved(provider: 'GEMINI' | 'GROQ', extra: Partial<EtfTypeAnalysisContent> = {}): EtfTypeAnalysis {
@@ -22,8 +46,16 @@ function saved(provider: 'GEMINI' | 'GROQ', extra: Partial<EtfTypeAnalysisConten
 
 function state(extra: Partial<EtfTypeAnalyses> = {}): EtfTypeAnalyses {
   return {
-    market: 'US', name: 'Gold', analyses: [], pending: [], failures: [],
-    providers: [{ provider: 'GEMINI', configured: true }, { provider: 'GROQ', configured: true }], ...extra,
+    market: 'US',
+    name: 'Gold',
+    analyses: [],
+    pending: [],
+    failures: [],
+    providers: [
+      { provider: 'GEMINI', configured: true },
+      { provider: 'GROQ', configured: true },
+    ],
+    ...extra,
   };
 }
 
@@ -79,10 +111,18 @@ describe('EtfTypeAnalysisComponent', () => {
   });
 
   it('shows the sections of a full analysis', () => {
-    getAnalyses.mockReturnValue(of(state({ analyses: [saved('GEMINI', {
-      lifeCycle: { stage: 'MATURE', nature: 'HEDGE', reasoning: 'Old asset' },
-      costs: { expenseRatio: '0.4%', tracking: null, liquidity: null, hiddenCosts: [] },
-    })] })));
+    getAnalyses.mockReturnValue(
+      of(
+        state({
+          analyses: [
+            saved('GEMINI', {
+              lifeCycle: { stage: 'MATURE', nature: 'HEDGE', reasoning: 'Old asset' },
+              costs: { expenseRatio: '0.4%', tracking: null, liquidity: null, hiddenCosts: [] },
+            }),
+          ],
+        }),
+      ),
+    );
 
     const page = render();
 

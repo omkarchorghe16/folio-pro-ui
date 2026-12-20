@@ -1,6 +1,4 @@
-import {
-  ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject, input, output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject, input, output } from '@angular/core';
 import { moveKey } from '../../../shared/utils/list-order';
 import { EndDrag, followPointerDrag } from '../../../shared/utils/pointer-drag';
 
@@ -81,7 +79,7 @@ export class FavoriteBarComponent<Id extends string | number> implements OnDestr
           this.orderCommit.emit();
         }
         // The click of this release comes first; later clicks and key presses count again.
-        setTimeout(() => this.dragged = false);
+        setTimeout(() => (this.dragged = false));
       },
     );
   }
@@ -91,7 +89,12 @@ export class FavoriteBarComponent<Id extends string | number> implements OnDestr
     const ids = this.ids();
     const place = ids.indexOf(id);
     const target = {
-      ArrowLeft: place - 1, ArrowUp: place - 1, ArrowRight: place + 1, ArrowDown: place + 1, Home: 0, End: ids.length - 1,
+      ArrowLeft: place - 1,
+      ArrowUp: place - 1,
+      ArrowRight: place + 1,
+      ArrowDown: place + 1,
+      Home: 0,
+      End: ids.length - 1,
     }[event.key];
     if (target === undefined || !this.isMovable() || this.endDrag) {
       return;

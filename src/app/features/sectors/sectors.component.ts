@@ -1,5 +1,14 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -28,8 +37,14 @@ import { PreferencesService, marketOf } from '../../core/preferences/preferences
 @Component({
   selector: 'app-sectors',
   standalone: true,
-  imports: [ShellComponent, FavoriteBarComponent, AddSectorDialogComponent, DeleteSectorDialogComponent, DeleteButtonComponent,
-    SectorDetailComponent],
+  imports: [
+    ShellComponent,
+    FavoriteBarComponent,
+    AddSectorDialogComponent,
+    DeleteSectorDialogComponent,
+    DeleteButtonComponent,
+    SectorDetailComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sectors.component.html',
 })
@@ -41,8 +56,14 @@ export class SectorsComponent implements OnInit {
    * The market is the address (`/sectors/us`, `/sectors/india`): another market is another page. Without one in the route
    * the page starts on the market last used here, else the Settings default.
    */
-  readonly market = signal<ResearchMarket>(routeMarket(inject(ActivatedRoute)) ?? this.features.pickMarket('sectors',
-    lastMarket<ResearchMarket>('sectors', marketOf(inject(PreferencesService).preferences(), 'INDIA'), 'INDIA'), ['US', 'INDIA']));
+  readonly market = signal<ResearchMarket>(
+    routeMarket(inject(ActivatedRoute)) ??
+      this.features.pickMarket(
+        'sectors',
+        lastMarket<ResearchMarket>('sectors', marketOf(inject(PreferencesService).preferences(), 'INDIA'), 'INDIA'),
+        ['US', 'INDIA'],
+      ),
+  );
   readonly sectors = signal<ResearchSector[]>([]);
   readonly selected = signal<ResearchSector | null>(null);
   /** The industries of the selected sector. */
@@ -101,30 +122,39 @@ export class SectorsComponent implements OnInit {
 
   ngOnInit(): void {
     rememberMarket('sectors', this.market());
-    this.load$.pipe(
-      // A newer market replaces a list that is still loading.
-      switchMap((market) => this.sectorResearchService.listSectors(market).pipe(
-        catchError((error: unknown) => {
-          this.error.set(researchErrorMessage(error, 'The sectors could not be loaded.'));
-          return of<ResearchSector[]>([]);
-        }),
-      )),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((sectors) => {
-      this.sectors.set(sectors);
-      this.isLoading.set(false);
-    });
-    this.industries$.pipe(
-      // Picking another sector replaces a list that is still loading.
-      switchMap((wanted) => !wanted ? of(null) : this.sectorResearchService
-        .listIndustries(wanted.sectorId, wanted.market).pipe(
-          catchError((error: unknown) => {
-            this.industriesError.set(researchErrorMessage(error, 'The industries could not be loaded.'));
-            return of(null);
-          }),
-        )),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((industries) => this.industries.set(industries ?? []));
+    this.load$
+      .pipe(
+        // A newer market replaces a list that is still loading.
+        switchMap((market) =>
+          this.sectorResearchService.listSectors(market).pipe(
+            catchError((error: unknown) => {
+              this.error.set(researchErrorMessage(error, 'The sectors could not be loaded.'));
+              return of<ResearchSector[]>([]);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((sectors) => {
+        this.sectors.set(sectors);
+        this.isLoading.set(false);
+      });
+    this.industries$
+      .pipe(
+        // Picking another sector replaces a list that is still loading.
+        switchMap((wanted) =>
+          !wanted
+            ? of(null)
+            : this.sectorResearchService.listIndustries(wanted.sectorId, wanted.market).pipe(
+                catchError((error: unknown) => {
+                  this.industriesError.set(researchErrorMessage(error, 'The industries could not be loaded.'));
+                  return of(null);
+                }),
+              ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((industries) => this.industries.set(industries ?? []));
     this.loadSectors();
     this.list.load();
   }
@@ -158,8 +188,9 @@ export class SectorsComponent implements OnInit {
     }
     this.filter.set('');
     this.select(sector);
-    afterNextRender(() => this.host.nativeElement.querySelector(`[data-row-id="${id}"]`)
-      ?.scrollIntoView?.({ block: 'nearest' }), { injector: this.injector });
+    afterNextRender(() => this.host.nativeElement.querySelector(`[data-row-id="${id}"]`)?.scrollIntoView?.({ block: 'nearest' }), {
+      injector: this.injector,
+    });
   }
 
   loadIndustries(): void {
@@ -179,8 +210,7 @@ export class SectorsComponent implements OnInit {
   /** Adds the new industry to the list without opening it, so no AI call is made yet. */
   showAddedIndustry(industry: ResearchIndustry): void {
     this.isAddingIndustry.set(false);
-    this.industries.update((industries) =>
-      [...industries, industry].sort((first, second) => first.name.localeCompare(second.name)));
+    this.industries.update((industries) => [...industries, industry].sort((first, second) => first.name.localeCompare(second.name)));
   }
 
   loadSectors(): void {

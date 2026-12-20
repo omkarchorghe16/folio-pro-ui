@@ -33,14 +33,22 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
           </section>
           <section class="card panel-block">
             <h3>Who we are</h3>
-            @for (paragraph of info.about; track paragraph) { <p>{{ paragraph }}</p> }
-            <p><a routerLink="/disclaimer">Disclaimer</a> · <a routerLink="/privacy">Privacy policy</a> · <a routerLink="/terms">Terms of use</a></p>
+            @for (paragraph of info.about; track paragraph) {
+              <p>{{ paragraph }}</p>
+            }
+            <p>
+              <a routerLink="/disclaimer">Disclaimer</a> · <a routerLink="/privacy">Privacy policy</a> ·
+              <a routerLink="/terms">Terms of use</a>
+            </p>
           </section>
           @if (rows().length > 0) {
             <section class="card panel-block">
               <h3>Contact</h3>
               <dl class="company">
-                @for (row of rows(); track row.label) { <dt>{{ row.label }}</dt><dd>{{ row.value }}</dd> }
+                @for (row of rows(); track row.label) {
+                  <dt>{{ row.label }}</dt>
+                  <dd>{{ row.value }}</dd>
+                }
               </dl>
             </section>
           }
@@ -51,7 +59,9 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
                 @for (app of downloads(); track app.store) {
                   <figure>
                     <app-qr-code [value]="app.url" [label]="'QR code for ' + app.store" />
-                    <figcaption><a [href]="app.url" target="_blank" rel="noopener noreferrer">{{ app.store }}</a></figcaption>
+                    <figcaption>
+                      <a [href]="app.url" target="_blank" rel="noopener noreferrer">{{ app.store }}</a>
+                    </figcaption>
                   </figure>
                 }
               </div>
@@ -63,16 +73,53 @@ import { QrCodeComponent } from '../../shared/components/qr-code/qr-code.compone
   `,
   styles: [
     `
-      .panel-block { padding: 22px; color: var(--color-text-muted); }
-      .panel-block h3 { margin: 0 0 12px; color: var(--color-text); }
-      .wide { grid-column: 1 / -1; }
-      .what { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-      @media (max-width: 800px) { .what { grid-template-columns: 1fr; } }
-      .company { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
-      .company dt { color: var(--c-a6a6af); }
-      .company dd { margin: 0; color: var(--color-text); overflow-wrap: anywhere; }
-      .downloads { display: flex; flex-wrap: wrap; gap: 24px; }
-      figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+      .panel-block {
+        padding: 22px;
+        color: var(--color-text-muted);
+      }
+      .panel-block h3 {
+        margin: 0 0 12px;
+        color: var(--color-text);
+      }
+      .wide {
+        grid-column: 1 / -1;
+      }
+      .what {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        gap: 28px;
+        align-items: start;
+      }
+      @media (max-width: 800px) {
+        .what {
+          grid-template-columns: 1fr;
+        }
+      }
+      .company {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 8px 16px;
+        margin: 0;
+      }
+      .company dt {
+        color: var(--c-a6a6af);
+      }
+      .company dd {
+        margin: 0;
+        color: var(--color-text);
+        overflow-wrap: anywhere;
+      }
+      .downloads {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+      }
+      figure {
+        margin: 0;
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+      }
     `,
   ],
 })

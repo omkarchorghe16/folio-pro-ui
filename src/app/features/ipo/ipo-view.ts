@@ -62,22 +62,41 @@ export function describeTiming(ipo: IpoListing, today: Date): string {
   const end = daysFromToday(ipo.endDate, today);
   switch (ipo.status) {
     case 'expected':
-      return start === null ? 'Date to be announced'
-        : start > 0 ? `Pricing expected ${inDays(start)}`
-          : start === 0 ? 'Pricing expected today' : `Pricing was expected ${daysAgo(-start)}; not priced yet`;
+      return start === null
+        ? 'Date to be announced'
+        : start > 0
+          ? `Pricing expected ${inDays(start)}`
+          : start === 0
+            ? 'Pricing expected today'
+            : `Pricing was expected ${daysAgo(-start)}; not priced yet`;
     case 'priced':
       return start === null ? 'Priced' : start > 0 ? `Prices ${inDays(start)}` : start === 0 ? 'Priced today' : `Priced ${daysAgo(-start)}`;
-    case 'filed': return 'Filed with the SEC';
-    case 'withdrawn': return 'Withdrawn';
+    case 'filed':
+      return 'Filed with the SEC';
+    case 'withdrawn':
+      return 'Withdrawn';
     case 'upcoming':
-      return start === null ? 'Dates to be announced'
-        : start > 0 ? `Bidding opens ${inDays(start)}` : start === 0 ? 'Bidding opens today' : 'Bidding should have opened';
+      return start === null
+        ? 'Dates to be announced'
+        : start > 0
+          ? `Bidding opens ${inDays(start)}`
+          : start === 0
+            ? 'Bidding opens today'
+            : 'Bidding should have opened';
     case 'open':
-      return end === null ? 'Bidding is open'
-        : end > 0 ? `Bidding closes ${inDays(end)}` : end === 0 ? 'Bidding closes today' : 'Bidding is open';
-    case 'closed': return end === null ? 'Bidding closed' : `Bidding closed ${daysAgo(-end)}`;
-    case 'listed': return 'Listed';
-    default: return ipo.status;
+      return end === null
+        ? 'Bidding is open'
+        : end > 0
+          ? `Bidding closes ${inDays(end)}`
+          : end === 0
+            ? 'Bidding closes today'
+            : 'Bidding is open';
+    case 'closed':
+      return end === null ? 'Bidding closed' : `Bidding closed ${daysAgo(-end)}`;
+    case 'listed':
+      return 'Listed';
+    default:
+      return ipo.status;
   }
 }
 
@@ -114,7 +133,10 @@ export function formatPrice(value: number | undefined, currency: IpoCurrency): s
     return '—';
   }
   return new Intl.NumberFormat(numberLocale(currency === 'INR'), {
-    style: 'currency', currency, minimumFractionDigits: currency === 'USD' ? 2 : 0, maximumFractionDigits: 2,
+    style: 'currency',
+    currency,
+    minimumFractionDigits: currency === 'USD' ? 2 : 0,
+    maximumFractionDigits: 2,
   }).format(value);
 }
 
@@ -140,7 +162,11 @@ export function formatOfferSize(amount: number | undefined, currency: IpoCurrenc
     return `₹${crore.toLocaleString(numberLocale(true), { maximumFractionDigits: crore < 100 ? 1 : 0 })} Cr`;
   }
   return new Intl.NumberFormat(numberLocale(false), {
-    style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 2,
+    style: 'currency',
+    currency: 'USD',
+    notation: 'compact',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 

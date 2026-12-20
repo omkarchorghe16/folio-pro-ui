@@ -2,11 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import {
-  PortfolioEntriesSummary,
-  PortfolioMonth,
-  PortfolioMonthRequest,
-} from './portfolio-entries.models';
+import { PortfolioEntriesSummary, PortfolioMonth, PortfolioMonthRequest } from './portfolio-entries.models';
 import { WatchlistMarket } from './wealth.models';
 
 /** Monthly portfolio entries in folio-portfolio-api (portfolio_entries_usa / portfolio_entries_india). */
@@ -26,9 +22,7 @@ export class PortfolioEntriesService {
   }
 
   /** Saves new and renamed asset types and replaces the month: types left out of `entries` lose their amounts. */
-  saveMonth(
-    userId: number, market: WatchlistMarket, month: string, request: PortfolioMonthRequest,
-  ): Observable<PortfolioMonth> {
+  saveMonth(userId: number, market: WatchlistMarket, month: string, request: PortfolioMonthRequest): Observable<PortfolioMonth> {
     return this.http.put<PortfolioMonth>(`${this.url(userId, market)}/months/${month}`, request);
   }
 
@@ -38,12 +32,13 @@ export class PortfolioEntriesService {
    */
   deleteType(userId: number, market: WatchlistMarket, month: string, code: string): Observable<PortfolioMonth> {
     return this.getMonth(userId, market, month).pipe(
-      switchMap((current) => this.saveMonth(userId, market, month, {
-        entries: current.entries.filter((entry) => entry.assetType !== code && entry.subAssetType !== code),
-        assetTypes: current.assetTypes.filter((type) => type.assetType === code).map((type) => ({ ...type, hidden: true })),
-        subAssetTypes: current.subAssetTypes.filter((type) => type.subAssetType === code)
-          .map((type) => ({ ...type, hidden: true })),
-      })),
+      switchMap((current) =>
+        this.saveMonth(userId, market, month, {
+          entries: current.entries.filter((entry) => entry.assetType !== code && entry.subAssetType !== code),
+          assetTypes: current.assetTypes.filter((type) => type.assetType === code).map((type) => ({ ...type, hidden: true })),
+          subAssetTypes: current.subAssetTypes.filter((type) => type.subAssetType === code).map((type) => ({ ...type, hidden: true })),
+        }),
+      ),
     );
   }
 

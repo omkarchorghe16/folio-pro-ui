@@ -11,8 +11,15 @@ import { watchlistSymbol } from './watchlist-symbol';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (ticker(); as ticker) {
-      <button type="button" class="secondary-button icon-only compact" title="Add to a watchlist"
-        [attr.aria-label]="'Add ' + ticker + ' to a watchlist'" (click)="open.set(true)">+</button>
+      <button
+        type="button"
+        class="secondary-button icon-only compact"
+        title="Add to a watchlist"
+        [attr.aria-label]="'Add ' + ticker + ' to a watchlist'"
+        (click)="open.set(true)"
+      >
+        +
+      </button>
       @if (open()) {
         <!-- The popup is loaded on first click, which keeps it out of the first download. -->
         @defer (on immediate) {

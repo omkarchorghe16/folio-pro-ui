@@ -13,9 +13,15 @@ import { researchSites, researchUrl } from '../../utils/research-links';
   styleUrl: './research-links.component.scss',
   template: `
     @for (link of links(); track link.name) {
-      <a class="site-icon-link" [href]="link.url" target="_blank" rel="noopener noreferrer" [title]="link.name"
-        [attr.aria-label]="'Open ' + symbol() + ' on ' + link.name + ' in a new tab'"><img [src]="link.icon" alt=""
-          width="18" height="18"></a>
+      <a
+        class="site-icon-link"
+        [href]="link.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        [title]="link.name"
+        [attr.aria-label]="'Open ' + symbol() + ' on ' + link.name + ' in a new tab'"
+        ><img [src]="link.icon" alt="" width="18" height="18"
+      /></a>
     }
   `,
 })
@@ -27,9 +33,11 @@ export class ResearchLinksComponent {
   /** The US listing exchange as the symbol directory names it, when known. */
   readonly exchange = input<string | null>(null);
 
-  readonly links = computed(() => researchSites(this.market(), this.isEtf()).map((site) => ({
-    name: site.name,
-    icon: site.icon,
-    url: researchUrl(this.market(), site, { symbol: this.symbol(), name: this.name() }, this.exchange()),
-  })));
+  readonly links = computed(() =>
+    researchSites(this.market(), this.isEtf()).map((site) => ({
+      name: site.name,
+      icon: site.icon,
+      url: researchUrl(this.market(), site, { symbol: this.symbol(), name: this.name() }, this.exchange()),
+    })),
+  );
 }

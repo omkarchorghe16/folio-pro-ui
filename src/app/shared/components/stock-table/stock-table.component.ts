@@ -6,7 +6,9 @@ import { StockRow } from '../../../core/sectors/sector-research.models';
 import { AddToWatchlistComponent } from '../add-to-watchlist/add-to-watchlist.component';
 
 const SIZES: readonly { key: StockRow['capSize']; name: string }[] = [
-  { key: 'LARGE', name: 'Large cap' }, { key: 'MID', name: 'Mid cap' }, { key: 'SMALL', name: 'Small cap' },
+  { key: 'LARGE', name: 'Large cap' },
+  { key: 'MID', name: 'Mid cap' },
+  { key: 'SMALL', name: 'Small cap' },
   { key: '', name: 'Size not known' },
 ];
 
@@ -31,10 +33,13 @@ export class StockTableComponent {
   /** The heading of the column saying what the company does. */
   readonly groupHeading = input('Sector');
 
-  readonly groups = computed(() => SIZES.map(({ key, name }) => {
-    const rows = this.rows().filter((row) => (row.capSize || '') === key)
-      .sort((first, second) => (second.weightPercent ?? -1) - (first.weightPercent ?? -1));
-    const weights = rows.map((row) => row.weightPercent).filter((weight): weight is number => weight !== null);
-    return { name, rows, weight: weights.length ? weights.reduce((sum, weight) => sum + weight, 0) : null };
-  }).filter((group) => group.rows.length));
+  readonly groups = computed(() =>
+    SIZES.map(({ key, name }) => {
+      const rows = this.rows()
+        .filter((row) => (row.capSize || '') === key)
+        .sort((first, second) => (second.weightPercent ?? -1) - (first.weightPercent ?? -1));
+      const weights = rows.map((row) => row.weightPercent).filter((weight): weight is number => weight !== null);
+      return { name, rows, weight: weights.length ? weights.reduce((sum, weight) => sum + weight, 0) : null };
+    }).filter((group) => group.rows.length),
+  );
 }

@@ -42,8 +42,11 @@ describe('authInterceptor', () => {
     const removal = controller.expectOne('/api/research/sectors/3?market=US');
     expect(removal.request.headers.get('Authorization')).toBe('Bearer abc');
     removal.flush(null);
-    for (const [method, url] of [['GET', '/api/research/sectors?market=US'], ['POST', '/api/research/sectors/3/analyses?market=US'],
-      ['GET', '/api/research/sectors/3/industries?market=US']] as const) {
+    for (const [method, url] of [
+      ['GET', '/api/research/sectors?market=US'],
+      ['POST', '/api/research/sectors/3/analyses?market=US'],
+      ['GET', '/api/research/sectors/3/industries?market=US'],
+    ] as const) {
       http.request(method, url, { body: method === 'POST' ? {} : undefined }).subscribe();
       const request = controller.expectOne((candidate) => candidate.url === url);
       expect(request.request.headers.has('Authorization')).toBe(false);
@@ -53,8 +56,10 @@ describe('authInterceptor', () => {
 
   it('adds the token to the calls of the accounts service and of the data service', () => {
     for (const url of [
-      'http://localhost:8083/api/v1/accounts/me', 'http://localhost:8083/api/v1/admin/professions',
-      'http://localhost:8081/api/v1/watchlists', 'http://localhost:8081/api/v1/users/7/stock-holdings/us',
+      'http://localhost:8083/api/v1/accounts/me',
+      'http://localhost:8083/api/v1/admin/professions',
+      'http://localhost:8081/api/v1/watchlists',
+      'http://localhost:8081/api/v1/users/7/stock-holdings/us',
     ]) {
       http.get(url).subscribe();
       const request = controller.expectOne(url);
@@ -64,7 +69,10 @@ describe('authInterceptor', () => {
   });
 
   it('swaps a token that is near its end before the call', () => {
-    ensureSignedIn.mockImplementation(() => { token = 'renewed'; return of(true); });
+    ensureSignedIn.mockImplementation(() => {
+      token = 'renewed';
+      return of(true);
+    });
     http.get('http://localhost:8081/api/v1/watchlists').subscribe();
     const request = controller.expectOne('http://localhost:8081/api/v1/watchlists');
     expect(request.request.headers.get('Authorization')).toBe('Bearer renewed');
@@ -75,9 +83,7 @@ describe('authInterceptor', () => {
     http.post('http://localhost:8083/api/v1/auth/login', {}).subscribe();
     http.get('http://localhost:8083/api/v1/registration/options').subscribe();
     http.get('/api/market/us').subscribe();
-    for (const url of [
-      'http://localhost:8083/api/v1/auth/login', 'http://localhost:8083/api/v1/registration/options', '/api/market/us',
-    ]) {
+    for (const url of ['http://localhost:8083/api/v1/auth/login', 'http://localhost:8083/api/v1/registration/options', '/api/market/us']) {
       const request = controller.expectOne(url);
       expect(request.request.headers.has('Authorization')).toBe(false);
       request.flush({});

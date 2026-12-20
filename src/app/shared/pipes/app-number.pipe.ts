@@ -15,7 +15,9 @@ export class AppNumberPipe implements PipeTransform {
     const [integer, fraction = '0-3'] = digits.split('.');
     const [min, max] = fraction.split('-').map(Number);
     return new Intl.NumberFormat(numberLocale(indian), {
-      minimumIntegerDigits: Number(integer) || 1, minimumFractionDigits: min, maximumFractionDigits: max ?? min,
+      minimumIntegerDigits: Number(integer) || 1,
+      minimumFractionDigits: min,
+      maximumFractionDigits: max ?? min,
     }).format(value);
   }
 }

@@ -14,13 +14,29 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
   template: `
     <section aria-labelledby="group-admins">
       <h2 id="group-admins">Admin accounts</h2>
-      <p class="research-note">Who can sign in to this page. A new admin gets an email with a link to choose their own password. A password you set here needs 8 to 72 characters with a letter and a digit.</p>
+      <p class="research-note">
+        Who can sign in to this page. A new admin gets an email with a link to choose their own password. A password you set here needs 8 to
+        72 characters with a letter and a digit.
+      </p>
       @if (error()) {
-        <p class="research-error" role="alert">{{ error() }} <button type="button" class="research-button" (click)="load()">Retry</button></p>
+        <p class="research-error" role="alert">
+          {{ error() }} <button type="button" class="research-button" (click)="load()">Retry</button>
+        </p>
       }
       <table class="admins-table">
-        <caption class="visually-hidden">Admin accounts</caption>
-        <thead><tr><th scope="col">Username</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Created</th><th scope="col">Password</th><th scope="col">Invitation</th></tr></thead>
+        <caption class="visually-hidden">
+          Admin accounts
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Username</th>
+            <th scope="col">Name</th>
+            <th scope="col">Email</th>
+            <th scope="col">Created</th>
+            <th scope="col">Password</th>
+            <th scope="col">Invitation</th>
+          </tr>
+        </thead>
         <tbody>
           @for (admin of admins(); track admin.id) {
             <tr>
@@ -29,18 +45,30 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
               <td>{{ admin.email }}</td>
               <td>{{ admin.createdAt | appDate }}</td>
               <td>
-                <input #reset type="password" autocomplete="new-password" [attr.aria-label]="'New password for ' + admin.username">
+                <input #reset type="password" autocomplete="new-password" [attr.aria-label]="'New password for ' + admin.username" />
                 <button type="button" class="research-button" (click)="resetPassword(admin, reset)">Set</button>
               </td>
-              <td><button type="button" class="research-button" [attr.aria-label]="'Send the invitation to ' + admin.username + ' again'"
-                (click)="resendInvite(admin)">Send again</button></td>
+              <td>
+                <button
+                  type="button"
+                  class="research-button"
+                  [attr.aria-label]="'Send the invitation to ' + admin.username + ' again'"
+                  (click)="resendInvite(admin)"
+                >
+                  Send again
+                </button>
+              </td>
             </tr>
           } @empty {
-            <tr><td colspan="6">{{ isLoading() ? 'Loading…' : '—' }}</td></tr>
+            <tr>
+              <td colspan="6">{{ isLoading() ? 'Loading…' : '—' }}</td>
+            </tr>
           }
         </tbody>
       </table>
-      @if (message()) { <p class="research-note" role="status">{{ message() }}</p> }
+      @if (message()) {
+        <p class="research-note" role="status">{{ message() }}</p>
+      }
 
       <button type="button" class="research-button primary add-admin-button" (click)="dialogOpen.set(true)">Add an admin</button>
       @if (dialogOpen()) {
@@ -49,11 +77,37 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
     </section>
   `,
   styles: `
-    .admins-table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
-    .admins-table th, .admins-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--color-border-strong); }
-    .admins-table input { height: 32px; margin: 0 6px 0 0; padding: 0 8px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-sunken); color: var(--color-text-strong); }
-    .add-admin-button { margin-bottom: 24px; }
-    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .admins-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 16px;
+      font-size: 13px;
+    }
+    .admins-table th,
+    .admins-table td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--color-border-strong);
+    }
+    .admins-table input {
+      height: 32px;
+      margin: 0 6px 0 0;
+      padding: 0 8px;
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-sunken);
+      color: var(--color-text-strong);
+    }
+    .add-admin-button {
+      margin-bottom: 24px;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
   `,
 })
 export class AdminAccountsComponent implements OnInit {
@@ -87,7 +141,9 @@ export class AdminAccountsComponent implements OnInit {
   onAdded(created: AdminAccount): void {
     this.admins.update((admins) => [...admins, created]);
     this.dialogOpen.set(false);
-    this.message.set(`Added ${created.username}. An email with their username and a link to choose a password was sent to ${created.email}.`);
+    this.message.set(
+      `Added ${created.username}. An email with their username and a link to choose a password was sent to ${created.email}.`,
+    );
   }
 
   resendInvite(admin: AdminAccount): void {
@@ -107,7 +163,9 @@ export class AdminAccountsComponent implements OnInit {
       },
       error: (failure: unknown) => {
         const detail = Object.values(fieldErrors(failure))[0];
-        this.message.set(detail ? `The password was not changed: ${detail}.` : accountsErrorMessage(failure, 'The password was not changed.'));
+        this.message.set(
+          detail ? `The password was not changed: ${detail}.` : accountsErrorMessage(failure, 'The password was not changed.'),
+        );
       },
     });
   }

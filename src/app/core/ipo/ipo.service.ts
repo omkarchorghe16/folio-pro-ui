@@ -43,9 +43,9 @@ export class IpoService {
 
   /** Emits newer states until no provider is writing. */
   watchPending(state: IpoAnalyses): Observable<IpoAnalyses> {
-    const listing = { market: state.market === 'US' ? 'US' as const : 'India' as const, id: state.id };
+    const listing = { market: state.market === 'US' ? ('US' as const) : ('India' as const), id: state.id };
     const check$ = timer(ANALYSIS_POLL_MILLISECONDS).pipe(switchMap(() => this.getAnalyses(listing)));
-    return check$.pipe(expand((next, index) => next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY));
+    return check$.pipe(expand((next, index) => (next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY)));
   }
 }
 

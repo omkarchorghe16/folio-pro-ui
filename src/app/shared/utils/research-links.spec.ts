@@ -12,8 +12,9 @@ describe('research links', () => {
     const etf = researchSites('India', true);
 
     expect(etf.map((site) => site.name)).toEqual(['TradingView', 'Screener', 'ETF Screen', 'Zerodha', 'Google image search']);
-    expect(researchUrl('India', etf[3], { symbol: 'INTERNET.NS', name: 'Internet ETF' }))
-      .toBe('https://zerodha.com/markets/etf/NSE/INTERNET');
+    expect(researchUrl('India', etf[3], { symbol: 'INTERNET.NS', name: 'Internet ETF' })).toBe(
+      'https://zerodha.com/markets/etf/NSE/INTERNET',
+    );
     expect(researchSites('India', false).map((site) => site.name)).not.toContain('Zerodha');
     expect(researchSites('US', false).map((site) => site.name)).not.toContain('Zerodha');
   });
@@ -30,8 +31,7 @@ describe('research links', () => {
     const site = { name: 'X', urlTemplate: 'https://example.test/{symbol}?q=a+{name}+b', icon: 'site-icons/x.png' };
 
     expect(researchUrl('India', site, { symbol: 'M&M.NS', name: 'M&M' })).toBe('https://example.test/M%26M?q=a+b');
-    expect(researchUrl('US', site, { symbol: 'nvda', name: 'NVIDIA  Corp' }))
-      .toBe('https://example.test/NVDA?q=a+NVIDIA%20Corp+b');
+    expect(researchUrl('US', site, { symbol: 'nvda', name: 'NVIDIA  Corp' })).toBe('https://example.test/NVDA?q=a+NVIDIA%20Corp+b');
   });
 
   it('builds US links without guessing the exchange where the site can find it', () => {

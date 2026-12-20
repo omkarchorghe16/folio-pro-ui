@@ -15,10 +15,13 @@ test.describe('flows', () => {
     const nav = page.getByRole('navigation', { name: 'Main navigation' });
 
     for (const [menu, link, path] of [
-      ['Sectors', 'US Sectors', /\/sectors\/us$/], ['Sectors', 'India Sectors', /\/sectors\/india$/],
-      ['ETFs', 'US ETFs', /\/etfs\/us$/], ['ETFs', 'India ETFs', /\/etfs\/india$/],
+      ['Sectors', 'US Sectors', /\/sectors\/us$/],
+      ['Sectors', 'India Sectors', /\/sectors\/india$/],
+      ['ETFs', 'US ETFs', /\/etfs\/us$/],
+      ['ETFs', 'India ETFs', /\/etfs\/india$/],
       [null, 'Mutual Funds', /\/mutual-funds$/],
-      ['Watchlists', 'US Watchlist', /\/watchlists\/us$/], ['Watchlists', 'India Watchlist', /\/watchlists\/india$/],
+      ['Watchlists', 'US Watchlist', /\/watchlists\/us$/],
+      ['Watchlists', 'India Watchlist', /\/watchlists\/india$/],
       [null, 'Dashboard', /\/dashboard$/],
     ] as const) {
       if (menu) {
@@ -41,10 +44,13 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
-  test('searching a ticker and picking it opens that stock\'s page', async ({ page }) => {
+  test("searching a ticker and picking it opens that stock's page", async ({ page }) => {
     const errors = collectScriptErrors(page);
     await stubBackends(page, [
-      { url: /\/api\/us\/nasdaq\/symbols\?.*query=aapl/i, body: [{ symbol: 'AAPL', name: 'Apple Inc. - Common Stock', type: 'EQUITY', exchange: 'NASDAQ' }] },
+      {
+        url: /\/api\/us\/nasdaq\/symbols\?.*query=aapl/i,
+        body: [{ symbol: 'AAPL', name: 'Apple Inc. - Common Stock', type: 'EQUITY', exchange: 'NASDAQ' }],
+      },
     ]);
     await page.goto('/dashboard');
 
@@ -63,16 +69,24 @@ test.describe('flows', () => {
     const errors = collectScriptErrors(page);
     const usLists: Stub = {
       url: /\/api\/v1\/watchlists\?.*market=US/,
-      body: [{
-        id: 1, name: 'Tech leaders', market: 'US', currency: 'USD', userId: 1, isFavorite: true,
-        items: [
-          { id: 11, symbol: 'AAPL', name: 'Apple Inc.', isFavorite: false },
-          { id: 12, symbol: 'MSFT', name: 'Microsoft Corporation', isFavorite: false },
-        ],
-      }],
+      body: [
+        {
+          id: 1,
+          name: 'Tech leaders',
+          market: 'US',
+          currency: 'USD',
+          userId: 1,
+          isFavorite: true,
+          items: [
+            { id: 11, symbol: 'AAPL', name: 'Apple Inc.', isFavorite: false },
+            { id: 12, symbol: 'MSFT', name: 'Microsoft Corporation', isFavorite: false },
+          ],
+        },
+      ],
     };
     const usPrices: Stub = {
-      url: /\/api\/market\/us$/, method: 'POST',
+      url: /\/api\/market\/us$/,
+      method: 'POST',
       body: { rows: [{ symbol: 'AAPL', price: { value: 190.5, source: 'FMP', asOf: null } }], refreshing: [] },
     };
     await stubBackends(page, [usLists, usPrices]);
@@ -83,7 +97,10 @@ test.describe('flows', () => {
     await expect(page.getByText('MSFT').first()).toBeVisible();
     await expect(page.getByRole('row', { name: /AAPL/ })).toContainText('190.5');
 
-    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /Watchlists/ }).click();
+    await page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('button', { name: /Watchlists/ })
+      .click();
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'India Watchlist' }).click();
     await expect(page).toHaveURL(/\/watchlists\/india$/);
     await expect(page.getByText('AAPL')).toHaveCount(0);
@@ -95,17 +112,30 @@ test.describe('flows', () => {
     const errors = collectScriptErrors(page);
     const summary = (key: string, title: string) => ({ key, title, description: title, saved: false, updatedAt: null });
     const detail = {
-      ...summary('etf-analysis', 'ETF analysis prompt'), content: 'Analyse {{symbol}}', fileStatus: 'IN_SYNC',
-      fileName: 'etf-analysis-prompt.txt', placeholders: ['{{symbol}}'], groqCharacterLimit: 2500,
+      ...summary('etf-analysis', 'ETF analysis prompt'),
+      content: 'Analyse {{symbol}}',
+      fileStatus: 'IN_SYNC',
+      fileName: 'etf-analysis-prompt.txt',
+      placeholders: ['{{symbol}}'],
+      groqCharacterLimit: 2500,
     };
-    await stubBackends(page, [
-      { url: /\/api\/prompts$/, body: [
-        summary('stock-analysis', 'Stock analysis prompt'), summary('etf-analysis', 'ETF analysis prompt'),
-        summary('mf-fund-analysis', 'Mutual fund analysis prompt'), summary('crypto-analysis', 'Crypto analysis prompt'),
-      ] },
-      { url: /\/api\/prompts\/etf-analysis$/, body: detail },
-      { url: /\/api\/prompts\/etf-analysis$/, method: 'PUT', body: { ...detail, saved: true, content: 'Study {{symbol}}' } },
-    ], { role: 'ADMIN' });
+    await stubBackends(
+      page,
+      [
+        {
+          url: /\/api\/prompts$/,
+          body: [
+            summary('stock-analysis', 'Stock analysis prompt'),
+            summary('etf-analysis', 'ETF analysis prompt'),
+            summary('mf-fund-analysis', 'Mutual fund analysis prompt'),
+            summary('crypto-analysis', 'Crypto analysis prompt'),
+          ],
+        },
+        { url: /\/api\/prompts\/etf-analysis$/, body: detail },
+        { url: /\/api\/prompts\/etf-analysis$/, method: 'PUT', body: { ...detail, saved: true, content: 'Study {{symbol}}' } },
+      ],
+      { role: 'ADMIN' },
+    );
     await page.goto('/admin');
 
     // The prompts are grouped by asset type.
@@ -129,17 +159,38 @@ test.describe('flows', () => {
   test('Dashboard and Portfolio value stocks from holdings, and the eye button hides the amounts', async ({ page }) => {
     const errors = collectScriptErrors(page);
     await stubBackends(page, [
-      { url: /\/portfolio-entries\/US\/summary/, body: {
-        userId: 1, country: 'US', currency: 'USD', history: [],
-        totals: { investedAmount: 900, currentValue: 800, profit: -100 },
-        assets: [{ assetType: 'STOCKS', name: 'Stocks', investedAmount: 900, currentValue: 800, profit: -100, subAssets: [] }],
-      } },
-      { url: /\/stock-holdings\/US$/, body: [{
-        id: 1, userId: 1, country: 'US', currency: 'USD', symbol: 'AAPL', name: 'Apple Inc.', assetType: 'STOCK',
-        quantity: 10, averageCost: 100,
-      }] },
-      { url: /\/api\/market\/us$/, method: 'POST',
-        body: { rows: [{ symbol: 'AAPL', price: { value: 150, source: 'FMP', asOf: null } }], refreshing: [] } },
+      {
+        url: /\/portfolio-entries\/US\/summary/,
+        body: {
+          userId: 1,
+          country: 'US',
+          currency: 'USD',
+          history: [],
+          totals: { investedAmount: 900, currentValue: 800, profit: -100 },
+          assets: [{ assetType: 'STOCKS', name: 'Stocks', investedAmount: 900, currentValue: 800, profit: -100, subAssets: [] }],
+        },
+      },
+      {
+        url: /\/stock-holdings\/US$/,
+        body: [
+          {
+            id: 1,
+            userId: 1,
+            country: 'US',
+            currency: 'USD',
+            symbol: 'AAPL',
+            name: 'Apple Inc.',
+            assetType: 'STOCK',
+            quantity: 10,
+            averageCost: 100,
+          },
+        ],
+      },
+      {
+        url: /\/api\/market\/us$/,
+        method: 'POST',
+        body: { rows: [{ symbol: 'AAPL', price: { value: 150, source: 'FMP', asOf: null } }], refreshing: [] },
+      },
     ]);
 
     for (const route of ['/dashboard', '/portfolio']) {
@@ -159,7 +210,10 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a stock link opened in a new tab keeps the person signed in (the tab takes the session from the first one)', async ({ page, context }) => {
+  test('a stock link opened in a new tab keeps the person signed in (the tab takes the session from the first one)', async ({
+    page,
+    context,
+  }) => {
     await stubBackends(page);
     await page.goto('/dashboard');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -181,12 +235,22 @@ test.describe('flows', () => {
     await expect(lonely).toHaveURL(/\/login$/);
   });
 
-  test('the + on a stock\'s page adds it to the picked watchlist', async ({ page }) => {
+  test("the + on a stock's page adds it to the picked watchlist", async ({ page }) => {
     const errors = collectScriptErrors(page);
     await stubBackends(page, [
-      { url: /\/api\/us\/nasdaq\/symbols\?.*query=aapl/i, body: [{ symbol: 'AAPL', name: 'Apple Inc. - Common Stock', type: 'EQUITY', exchange: 'NASDAQ' }] },
-      { url: /\/api\/v1\/watchlists\?.*market=US/, body: [{ id: 1, name: 'Ideas', market: 'US', currency: 'USD', userId: 1, isFavorite: false, items: [] }] },
-      { url: /\/api\/v1\/watchlists\/us\/1\/items/, method: 'POST', body: [{ id: 9, symbol: 'AAPL', name: 'Apple Inc.', isFavorite: false }] },
+      {
+        url: /\/api\/us\/nasdaq\/symbols\?.*query=aapl/i,
+        body: [{ symbol: 'AAPL', name: 'Apple Inc. - Common Stock', type: 'EQUITY', exchange: 'NASDAQ' }],
+      },
+      {
+        url: /\/api\/v1\/watchlists\?.*market=US/,
+        body: [{ id: 1, name: 'Ideas', market: 'US', currency: 'USD', userId: 1, isFavorite: false, items: [] }],
+      },
+      {
+        url: /\/api\/v1\/watchlists\/us\/1\/items/,
+        method: 'POST',
+        body: [{ id: 9, symbol: 'AAPL', name: 'Apple Inc.', isFavorite: false }],
+      },
     ]);
     await page.goto('/stock/us/AAPL');
 
@@ -228,12 +292,20 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a wrong password shows the service\'s message and stays on the page', async ({ page }) => {
+  test("a wrong password shows the service's message and stays on the page", async ({ page }) => {
     const errors = collectScriptErrors(page);
-    await stubBackends(page, [{
-      url: /\/api\/v1\/auth\/login$/, method: 'POST', status: 401,
-      body: { status: 401, message: 'Email or password is not correct', details: {} },
-    }], { signedIn: false });
+    await stubBackends(
+      page,
+      [
+        {
+          url: /\/api\/v1\/auth\/login$/,
+          method: 'POST',
+          status: 401,
+          body: { status: 401, message: 'Email or password is not correct', details: {} },
+        },
+      ],
+      { signedIn: false },
+    );
     await page.goto('/login');
 
     await page.getByLabel('Email').fill('asha@example.com');
@@ -249,10 +321,14 @@ test.describe('flows', () => {
   test('forgot password: the link is asked for, and the emailed link sets a new password', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const sent: unknown[] = [];
-    await stubBackends(page, [
-      { url: /\/api\/v1\/auth\/forgot-password$/, method: 'POST', status: 202, body: null },
-      { url: /\/api\/v1\/auth\/reset-password$/, method: 'POST', status: 204, body: null },
-    ], { signedIn: false });
+    await stubBackends(
+      page,
+      [
+        { url: /\/api\/v1\/auth\/forgot-password$/, method: 'POST', status: 202, body: null },
+        { url: /\/api\/v1\/auth\/reset-password$/, method: 'POST', status: 204, body: null },
+      ],
+      { signedIn: false },
+    );
     await page.route(/\/api\/v1\/auth\/(forgot|reset)-password$/, (route) => {
       sent.push(route.request().postDataJSON());
       return route.fallback();
@@ -276,9 +352,9 @@ test.describe('flows', () => {
 
   test('confirming a new email from the emailed link', async ({ page }) => {
     const errors = collectScriptErrors(page);
-    await stubBackends(page, [
-      { url: /\/api\/v1\/auth\/confirm-email$/, method: 'POST', body: { email: 'new@example.com' } },
-    ], { signedIn: false });
+    await stubBackends(page, [{ url: /\/api\/v1\/auth\/confirm-email$/, method: 'POST', body: { email: 'new@example.com' } }], {
+      signedIn: false,
+    });
     await page.goto('/confirm-email?token=abc123');
     await expect(page.getByRole('status')).toContainText('new@example.com');
     expect(errors).toEqual([]);
@@ -320,18 +396,36 @@ test.describe('flows', () => {
     await expect(page.getByRole('heading', { name: 'You are registered' })).toBeVisible();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
-      firstName: 'Asha', email: 'asha@example.com', countryCode: 'US', stateCode: 'CA', industryIds: [11, 21],
-      professionId: null, riskTolerance: null, annualIncome: null,
+      firstName: 'Asha',
+      email: 'asha@example.com',
+      countryCode: 'US',
+      stateCode: 'CA',
+      industryIds: [11, 21],
+      professionId: null,
+      riskTolerance: null,
+      annualIncome: null,
     });
     expect(errors).toEqual([]);
   });
 
   test('registering with an email that is taken marks the email field', async ({ page }) => {
     const errors = collectScriptErrors(page);
-    await stubBackends(page, [{
-      url: /\/api\/v1\/registration$/, method: 'POST', status: 409,
-      body: { status: 409, message: 'An account with this email already exists', details: { email: 'An account with this email already exists' } },
-    }], { signedIn: false });
+    await stubBackends(
+      page,
+      [
+        {
+          url: /\/api\/v1\/registration$/,
+          method: 'POST',
+          status: 409,
+          body: {
+            status: 409,
+            message: 'An account with this email already exists',
+            details: { email: 'An account with this email already exists' },
+          },
+        },
+      ],
+      { signedIn: false },
+    );
     await page.goto('/register');
     await page.getByLabel('First name').fill('Asha');
     await page.getByLabel('Last name').fill('Rao');
@@ -350,7 +444,15 @@ test.describe('flows', () => {
 
   test('Admin page: only the admin opens it, and the admin adds another admin', async ({ page }) => {
     const errors = collectScriptErrors(page);
-    const admin = { id: 1, username: 'admin', firstName: 'Admin', lastName: 'Account', email: 'admin@folio-pro.local', status: 'ACTIVE', createdAt: '2026-12-18T00:00:00Z' };
+    const admin = {
+      id: 1,
+      username: 'admin',
+      firstName: 'Admin',
+      lastName: 'Account',
+      email: 'admin@folio-pro.local',
+      status: 'ACTIVE',
+      createdAt: '2026-12-18T00:00:00Z',
+    };
     const added = { ...admin, id: 2, username: 'ops.one', firstName: 'Ops', lastName: 'One', email: 'ops@example.com' };
     const sent: unknown[] = [];
 
@@ -366,10 +468,14 @@ test.describe('flows', () => {
     await expect(rail.getByRole('link', { name: /Screener/ })).toHaveAttribute('href', '/stocks');
 
     // The admin sees the page and the list, and adding one posts the form.
-    await stubBackends(page, [
-      { url: /\/api\/v1\/admin\/admins$/, body: [admin] },
-      { url: /\/api\/v1\/admin\/admins$/, method: 'POST', status: 201, body: added },
-    ], { role: 'ADMIN' });
+    await stubBackends(
+      page,
+      [
+        { url: /\/api\/v1\/admin\/admins$/, body: [admin] },
+        { url: /\/api\/v1\/admin\/admins$/, method: 'POST', status: 201, body: added },
+      ],
+      { role: 'ADMIN' },
+    );
     await page.route(/\/api\/v1\/admin\/admins$/, (route) => {
       if (route.request().method() === 'POST') {
         sent.push(route.request().postDataJSON());
@@ -409,12 +515,32 @@ test.describe('flows', () => {
     const errors = collectScriptErrors(page);
     const saved: unknown[] = [];
     await stubBackends(page, [
-      { url: /\/api\/v1\/accounts\/features$/, body: [
-        { key: 'dashboard', label: 'Dashboard', isEnabled: true }, { key: 'sectors', label: 'Sectors', isEnabled: true }] },
-      { url: /\/api\/v1\/accounts\/me\/preferences$/, method: 'PUT', body: { startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true, dateFormat: 'ISO', numberFormat: 'INDIAN', compactTables: true, aiProvider: 'GROQ', theme: 'LIGHT' } },
+      {
+        url: /\/api\/v1\/accounts\/features$/,
+        body: [
+          { key: 'dashboard', label: 'Dashboard', isEnabled: true },
+          { key: 'sectors', label: 'Sectors', isEnabled: true },
+        ],
+      },
+      {
+        url: /\/api\/v1\/accounts\/me\/preferences$/,
+        method: 'PUT',
+        body: {
+          startPage: 'sectors',
+          defaultMarket: 'INDIA',
+          hideAmounts: true,
+          dateFormat: 'ISO',
+          numberFormat: 'INDIAN',
+          compactTables: true,
+          aiProvider: 'GROQ',
+          theme: 'LIGHT',
+        },
+      },
     ]);
     await page.route(/\/api\/v1\/accounts\/me\/preferences$/, (route) => {
-      if (route.request().method() === 'PUT') { saved.push(route.request().postDataJSON()); }
+      if (route.request().method() === 'PUT') {
+        saved.push(route.request().postDataJSON());
+      }
       return route.fallback();
     });
     await page.goto('/settings');
@@ -427,10 +553,18 @@ test.describe('flows', () => {
     await page.getByLabel(/Hide money amounts/).check();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Saved.');
-    expect(saved).toEqual([{
-      startPage: null, defaultMarket: 'INDIA', hideAmounts: true, dateFormat: 'ISO', numberFormat: 'INDIAN', compactTables: true,
-      aiProvider: 'GROQ', theme: 'LIGHT',
-    }]);
+    expect(saved).toEqual([
+      {
+        startPage: null,
+        defaultMarket: 'INDIA',
+        hideAmounts: true,
+        dateFormat: 'ISO',
+        numberFormat: 'INDIAN',
+        compactTables: true,
+        aiProvider: 'GROQ',
+        theme: 'LIGHT',
+      },
+    ]);
     await expect(page.locator('body')).toHaveClass(/compact-tables/);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.waitForLoadState('networkidle');
@@ -440,7 +574,15 @@ test.describe('flows', () => {
   test('Theme: the top bar button switches between dark and light, saves it, and the next visit starts in it', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const saved: Array<{ theme: string }> = [];
-    const answer = (theme: string) => ({ defaultMarket: 'US', hideAmounts: false, dateFormat: 'DMY', numberFormat: 'AUTO', compactTables: false, aiProvider: 'GEMINI', theme });
+    const answer = (theme: string) => ({
+      defaultMarket: 'US',
+      hideAmounts: false,
+      dateFormat: 'DMY',
+      numberFormat: 'AUTO',
+      compactTables: false,
+      aiProvider: 'GEMINI',
+      theme,
+    });
     await stubBackends(page, []);
     // Like the real service: a save is remembered and answered by the next load.
     await page.route(/\/api\/v1\/accounts\/me\/preferences$/, (route) => {
@@ -462,7 +604,9 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Profile page: shows the account, shows the first letter in the top bar, saves an edit, changes the password; no list of sign-ins', async ({ page }) => {
+  test('Profile page: shows the account, shows the first letter in the top bar, saves an edit, changes the password; no list of sign-ins', async ({
+    page,
+  }) => {
     const errors = collectScriptErrors(page);
     const saved: unknown[] = [];
     const passwords: unknown[] = [];
@@ -472,8 +616,12 @@ test.describe('flows', () => {
     ]);
     await page.route(/\/api\/v1\/accounts\/me(\/password)?$/, (route) => {
       const request = route.request();
-      if (request.method() === 'PUT') { saved.push(request.postDataJSON()); }
-      if (request.method() === 'POST') { passwords.push(request.postDataJSON()); }
+      if (request.method() === 'PUT') {
+        saved.push(request.postDataJSON());
+      }
+      if (request.method() === 'POST') {
+        passwords.push(request.postDataJSON());
+      }
       return route.fallback();
     });
     await page.goto('/profile');
@@ -571,7 +719,10 @@ test.describe('flows', () => {
     await page.goto('/dashboard');
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Dashboard', exact: true }).click();
     await page.evaluate(() => history.pushState({}, '', '/dashboard'));
-    await page.getByRole('complementary', { name: 'Tracking tools' }).getByRole('link', { name: /Sectors/ }).click();
+    await page
+      .getByRole('complementary', { name: 'Tracking tools' })
+      .getByRole('link', { name: /Sectors/ })
+      .click();
     await expect(page).toHaveURL(/\/sectors\/india$/);
   });
 
@@ -590,19 +741,28 @@ test.describe('flows', () => {
   });
 
   test('the admin chooses page access per role, and the side menu has Admin, Logs, then Sign out', async ({ page }) => {
-    const features = [{ key: 'ipo', label: 'IPO', isEnabled: true }, { key: 'crypto', label: 'Crypto', isEnabled: true }];
+    const features = [
+      { key: 'ipo', label: 'IPO', isEnabled: true },
+      { key: 'crypto', label: 'Crypto', isEnabled: true },
+    ];
     const matrix = (user: boolean) => [
       { key: 'ipo', label: 'IPO', access: { ADMIN: true, USER: true } },
       { key: 'crypto', label: 'Crypto', access: { ADMIN: true, USER: user } },
     ];
     const sent: unknown[] = [];
-    await stubBackends(page, [
-      { url: /\/api\/v1\/accounts\/features$/, body: features },
-      { url: /\/api\/v1\/admin\/features$/, body: matrix(true) },
-      { url: /\/api\/v1\/admin\/features$/, method: 'PUT', body: matrix(false) },
-    ], { role: 'ADMIN' });
+    await stubBackends(
+      page,
+      [
+        { url: /\/api\/v1\/accounts\/features$/, body: features },
+        { url: /\/api\/v1\/admin\/features$/, body: matrix(true) },
+        { url: /\/api\/v1\/admin\/features$/, method: 'PUT', body: matrix(false) },
+      ],
+      { role: 'ADMIN' },
+    );
     await page.route(/\/api\/v1\/admin\/features$/, (route) => {
-      if (route.request().method() !== 'PUT') { return route.fallback(); }
+      if (route.request().method() !== 'PUT') {
+        return route.fallback();
+      }
       sent.push(route.request().postDataJSON());
       return route.fallback();
     });

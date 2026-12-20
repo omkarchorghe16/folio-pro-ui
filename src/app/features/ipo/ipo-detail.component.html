@@ -3,7 +3,9 @@
     <div class="title-line">
       <h2>{{ listing().name }}</h2>
       <span class="ipo-status" [attr.data-status]="listing().status">{{ listing().status }}</span>
-      @if (listing().issueType === 'sme') { <span class="ipo-status" data-status="sme">SME</span> }
+      @if (listing().issueType === 'sme') {
+        <span class="ipo-status" data-status="sme">SME</span>
+      }
     </div>
     <p>{{ subtitle() }}</p>
     <p class="ipo-timing">{{ timing() }}</p>
@@ -12,17 +14,27 @@
 
 <dl class="metric-tiles">
   @for (tile of tiles(); track tile.label) {
-    <div><dt>{{ tile.label }}</dt><dd>{{ tile.value }}
-      @if (tile.note) { <span class="tile-note">{{ tile.note }}</span> }</dd></div>
+    <div>
+      <dt>{{ tile.label }}</dt>
+      <dd>
+        {{ tile.value }}
+        @if (tile.note) {
+          <span class="tile-note">{{ tile.note }}</span>
+        }
+      </dd>
+    </div>
   }
 </dl>
 
 <div role="status">
-  @if (isLoading()) { <p class="research-note">Loading details…</p> }
+  @if (isLoading()) {
+    <p class="research-note">Loading details…</p>
+  }
 </div>
 @if (error()) {
-  <p class="research-error" role="alert">{{ error() }}
-    <button type="button" class="research-button" (click)="retry()">Try again</button></p>
+  <p class="research-error" role="alert">
+    {{ error() }} <button type="button" class="research-button" (click)="retry()">Try again</button>
+  </p>
 }
 
 <div class="ipo-cards">
@@ -31,7 +43,9 @@
       <h3>Timeline</h3>
       <ol class="ipo-timeline">
         @for (step of steps(); track step.label) {
-          <li [class.done]="step.done"><span>{{ step.label }}</span><strong>{{ step.day }}</strong></li>
+          <li [class.done]="step.done">
+            <span>{{ step.label }}</span><strong>{{ step.day }}</strong>
+          </li>
         }
       </ol>
     </section>
@@ -40,11 +54,14 @@
     <section class="card research-card">
       <h3>Company</h3>
       @if (profile.logo) {
-        <img class="ipo-logo" [src]="profile.logo" alt="" width="48" height="48" referrerpolicy="no-referrer">
+        <img class="ipo-logo" [src]="profile.logo" alt="" width="48" height="48" referrerpolicy="no-referrer" />
       }
       <dl class="ipo-facts">
         @for (fact of profile.facts; track fact.label) {
-          <div><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
+          <div>
+            <dt>{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
         }
       </dl>
     </section>
@@ -54,14 +71,23 @@
       <h3>Offer</h3>
       <dl class="ipo-facts">
         @for (fact of offerFacts(); track fact.label) {
-          <div><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
+          <div>
+            <dt>{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
         }
       </dl>
       @if (detail.registrar?.name) {
         <h4>Registrar</h4>
-        <p>{{ detail.registrar.name }}
-          @if (registrarSite(); as site) { · <a [href]="site" target="_blank" rel="noopener noreferrer">website</a> }
-          @if (detail.registrar.contactNumber) { · {{ detail.registrar.contactNumber }} }</p>
+        <p>
+          {{ detail.registrar.name }}
+          @if (registrarSite(); as site) {
+            · <a [href]="site" target="_blank" rel="noopener noreferrer">website</a>
+          }
+          @if (detail.registrar.contactNumber) {
+            · {{ detail.registrar.contactNumber }}
+          }
+        </p>
       }
     </section>
   }
@@ -69,11 +95,15 @@
     <h3>Research</h3>
     <ul class="ipo-links">
       @for (link of links(); track link.label) {
-        <li><a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }} ↗</a></li>
+        <li>
+          <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }} ↗</a>
+        </li>
       }
     </ul>
-    <p class="research-note">Figures come from {{ listing().market === 'US' ? 'Finnhub' : 'Upstox' }} and can lag the
-      exchange. For information only, not investment advice.</p>
+    <p class="research-note">
+      Figures come from {{ listing().market === 'US' ? 'Finnhub' : 'Upstox' }} and can lag the exchange. For information only, not
+      investment advice.
+    </p>
   </section>
 </div>
 <app-ipo-analysis [listing]="listing()" />

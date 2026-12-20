@@ -14,8 +14,11 @@ describe('StockPageComponent', () => {
   const getAnalyses = vi.fn();
   const requestAnalysis = vi.fn();
   const row = {
-    symbol: 'NVDA', price: { value: 120, source: 'Finnhub' }, sector: { value: 'Technology', source: 'FMP' },
-    week52Low: { value: 80, source: 'FMP' }, week52High: { value: 160, source: 'FMP' },
+    symbol: 'NVDA',
+    price: { value: 120, source: 'Finnhub' },
+    sector: { value: 'Technology', source: 'FMP' },
+    week52Low: { value: 80, source: 'FMP' },
+    week52High: { value: 160, source: 'FMP' },
     peRatio: { value: 41, source: 'FMP' },
   };
 
@@ -26,13 +29,19 @@ describe('StockPageComponent', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ market: 'us', symbol })) } },
-        { provide: UsSymbolsService, useValue: { search: () => of(listed
-          ? [{ symbol: 'NVDA', name: 'NVIDIA Corporation - Common Stock', type, exchange: 'NASDAQ' }] : []) } },
+        {
+          provide: UsSymbolsService,
+          useValue: {
+            search: () => of(listed ? [{ symbol: 'NVDA', name: 'NVIDIA Corporation - Common Stock', type, exchange: 'NASDAQ' }] : []),
+          },
+        },
         { provide: NseSymbolsService, useValue: {} },
         { provide: UsMarketService, useValue: { watchMarketData: () => of({ rows: listed ? [row] : [], refreshing: [] }) } },
         { provide: IndiaMarketService, useValue: {} },
-        { provide: WatchlistsService, useValue: { getWatchlists: () => of(listed
-          ? [{ name: 'Chips', items: [{ symbol: 'NVDA', name: 'NVIDIA' }] }] : []) } },
+        {
+          provide: WatchlistsService,
+          useValue: { getWatchlists: () => of(listed ? [{ name: 'Chips', items: [{ symbol: 'NVDA', name: 'NVIDIA' }] }] : []) },
+        },
         { provide: StockAnalysisService, useValue: { getAnalyses, requestAnalysis } },
         { provide: EtfAnalysisService, useValue: { getAnalyses: getEtfAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } },
       ],
@@ -43,16 +52,38 @@ describe('StockPageComponent', () => {
   }
 
   beforeEach(() => {
-    getAnalyses.mockReset().mockReturnValue(of({
-      market: 'US', symbol: 'NVDA', pending: [], failures: [], providers: [],
-      analyses: [{
-        provider: 'GEMINI', model: 'm', generatedAt: '2026-12-01T10:00:00Z',
-        content: {
-          summary: 'Designs chips.', business: null, keyFacts: [], segments: [], performance: null, strengths: [],
-          weaknesses: [], drivers: [], risks: [], peers: [], valuation: null, outlook: null, verdict: null, notes: null,
-        },
-      }],
-    }));
+    getAnalyses.mockReset().mockReturnValue(
+      of({
+        market: 'US',
+        symbol: 'NVDA',
+        pending: [],
+        failures: [],
+        providers: [],
+        analyses: [
+          {
+            provider: 'GEMINI',
+            model: 'm',
+            generatedAt: '2026-12-01T10:00:00Z',
+            content: {
+              summary: 'Designs chips.',
+              business: null,
+              keyFacts: [],
+              segments: [],
+              performance: null,
+              strengths: [],
+              weaknesses: [],
+              drivers: [],
+              risks: [],
+              peers: [],
+              valuation: null,
+              outlook: null,
+              verdict: null,
+              notes: null,
+            },
+          },
+        ],
+      }),
+    );
     requestAnalysis.mockReset();
   });
 
@@ -76,9 +107,16 @@ describe('StockPageComponent', () => {
   });
 
   it('shows the ETF analysis, asked for at once when none is saved, for a symbol that the list names an ETF', () => {
-    getEtfAnalyses.mockReset().mockReturnValue(of({
-      market: 'US', symbol: 'NVDA', pending: [], failures: [], providers: [], analyses: [],
-    }));
+    getEtfAnalyses.mockReset().mockReturnValue(
+      of({
+        market: 'US',
+        symbol: 'NVDA',
+        pending: [],
+        failures: [],
+        providers: [],
+        analyses: [],
+      }),
+    );
     const page = render('NVDA', true, 'ETF');
 
     expect(page.textContent).toContain('US ETF');

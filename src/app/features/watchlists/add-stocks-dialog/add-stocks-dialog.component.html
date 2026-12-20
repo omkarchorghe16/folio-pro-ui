@@ -12,18 +12,9 @@
         <span class="eyebrow">{{ watchlist.name }}</span>
         <h2 id="add-stocks-title">Add stocks</h2>
       </div>
-      <button
-        type="button"
-        class="modal-close"
-        aria-label="Close add stocks dialog"
-        (click)="closed.emit()"
-      >
-        ×
-      </button>
+      <button type="button" class="modal-close" aria-label="Close add stocks dialog" (click)="closed.emit()">×</button>
     </header>
-    <p class="modal-description">
-      Search by company name or ticker, then add multiple stocks before saving.
-    </p>
+    <p class="modal-description">Search by company name or ticker, then add multiple stocks before saving.</p>
     <form class="stock-entry" (submit)="addStockFromInput($event)">
       <label for="stock-search">Stock name or ticker symbol</label>
       <div class="stock-entry-row">
@@ -32,11 +23,7 @@
           name="stockSearch"
           type="text"
           autocomplete="off"
-          [placeholder]="
-            market === 'India'
-              ? 'e.g. Reliance or RELIANCE'
-              : 'e.g. Apple or AAPL'
-          "
+          [placeholder]="market === 'India' ? 'e.g. Reliance or RELIANCE' : 'e.g. Apple or AAPL'"
           [value]="stockSearchText"
           (input)="updateStockSearch($event)"
         />
@@ -44,9 +31,7 @@
       </div>
     </form>
     @if (isSearchingSymbols) {
-      <p class="suggestion-status" role="status">
-        Searching {{ symbolListLabel }} symbols…
-      </p>
+      <p class="suggestion-status" role="status">Searching {{ symbolListLabel }} symbols…</p>
     }
     @if (symbolSearchMessage && !isSearchingSymbols) {
       <p class="modal-error" role="status">{{ symbolSearchMessage }}</p>
@@ -58,24 +43,21 @@
       symbolSearchedQuery === stockSearchText.trim() &&
       !stockSuggestions.length
     ) {
-      <p class="suggestion-status" role="status">
-        No {{ symbolListLabel }} symbols match “{{ symbolSearchedQuery }}”.
-      </p>
+      <p class="suggestion-status" role="status">No {{ symbolListLabel }} symbols match “{{ symbolSearchedQuery }}”.</p>
     }
     @if (stockSuggestions.length) {
       <div class="stock-suggestions">
-        <span class="suggestion-label"
-          >Matching {{ symbolListLabel }} symbols</span
-        >
+        <span class="suggestion-label">Matching {{ symbolListLabel }} symbols</span>
         @for (suggestion of stockSuggestions; track suggestion) {
-          <button
-            type="button"
-            class="suggestion-item"
-            (click)="stageStock(suggestion)"
-          >
+          <button type="button" class="suggestion-item" (click)="stageStock(suggestion)">
             <span>
               <strong>{{ suggestion.symbol }}</strong>
-              <small>{{ suggestion.name }}@if (suggestion.assetType === 'ETF') { · ETF }</small>
+              <small
+                >{{ suggestion.name }}
+                @if (suggestion.assetType === 'ETF') {
+                  · ETF
+                }
+              </small>
             </span>
             <span class="suggestion-add">＋ Add</span>
           </button>
@@ -83,12 +65,10 @@
       </div>
     }
     <p class="sample-warning">
-      Saved to <strong>{{ watchlist.name }}</strong>. Market data loads after
-      saving.
+      Saved to <strong>{{ watchlist.name }}</strong>. Market data loads after saving.
     </p>
     <div class="staged-heading">
-      <strong>Stocks to add</strong
-      ><span>{{ stagedStocks.length }} selected</span>
+      <strong>Stocks to add</strong><span>{{ stagedStocks.length }} selected</span>
     </div>
     @if (stagedStocks.length) {
       <div class="staged-list">
@@ -98,12 +78,7 @@
               ><strong>{{ stock.symbol }}</strong
               ><small>{{ stock.name }}</small></span
             >
-            <button
-              type="button"
-              class="remove-staged"
-              [attr.aria-label]="'Remove ' + stock.symbol"
-              (click)="removeStagedStock(index)"
-            >
+            <button type="button" class="remove-staged" [attr.aria-label]="'Remove ' + stock.symbol" (click)="removeStagedStock(index)">
               Remove
             </button>
           </div>
@@ -116,24 +91,14 @@
       <p class="modal-error" role="status">{{ message }}</p>
     }
     <footer class="modal-actions">
-      <button type="button" class="tool-button" (click)="closed.emit()">
-        Cancel
-      </button>
-      <button
-        type="button"
-        class="save-button"
-        [disabled]="saving"
-        (click)="saveStaged()"
-      >
+      <button type="button" class="tool-button" (click)="closed.emit()">Cancel</button>
+      <button type="button" class="save-button" [disabled]="saving" (click)="saveStaged()">
         {{
           saving
-            ? "Saving…"
+            ? 'Saving…'
             : stagedStocks.length
-              ? "Save " +
-                stagedStocks.length +
-                " " +
-                (stagedStocks.length === 1 ? "stock" : "stocks")
-              : "Save"
+              ? 'Save ' + stagedStocks.length + ' ' + (stagedStocks.length === 1 ? 'stock' : 'stocks')
+              : 'Save'
         }}
       </button>
     </footer>

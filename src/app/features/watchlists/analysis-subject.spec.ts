@@ -7,7 +7,12 @@ describe('analysisSubject', () => {
   });
 
   it('carries the sector and industry of the row', () => {
-    const subject = analysisSubject('US', { symbol: 'aapl', name: 'Apple Inc.', sector: 'Technology', profileData: { industry: 'Hardware' } });
+    const subject = analysisSubject('US', {
+      symbol: 'aapl',
+      name: 'Apple Inc.',
+      sector: 'Technology',
+      profileData: { industry: 'Hardware' },
+    });
     expect(subject).toMatchObject({ market: 'US', symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology', industry: 'Hardware' });
   });
 });

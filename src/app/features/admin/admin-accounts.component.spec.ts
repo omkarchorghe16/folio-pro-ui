@@ -6,7 +6,12 @@ import { AdminAccount } from '../../core/auth/auth.models';
 import { AdminAccountsComponent } from './admin-accounts.component';
 
 const ADMIN: AdminAccount = {
-  id: 1, username: 'admin', firstName: 'Admin', lastName: 'Account', email: 'admin@folio-pro.local', status: 'ACTIVE',
+  id: 1,
+  username: 'admin',
+  firstName: 'Admin',
+  lastName: 'Account',
+  email: 'admin@folio-pro.local',
+  status: 'ACTIVE',
   createdAt: '2026-12-18T00:00:00Z',
 };
 
@@ -17,7 +22,10 @@ describe('AdminAccountsComponent', () => {
 
   beforeEach(() => {
     service = { getAdmins: vi.fn().mockReturnValue(of([ADMIN])), resendInvite: vi.fn(), changePassword: vi.fn() };
-    TestBed.configureTestingModule({ imports: [AdminAccountsComponent], providers: [{ provide: AdminAccountsService, useValue: service }] });
+    TestBed.configureTestingModule({
+      imports: [AdminAccountsComponent],
+      providers: [{ provide: AdminAccountsService, useValue: service }],
+    });
     fixture = TestBed.createComponent(AdminAccountsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -74,9 +82,15 @@ describe('AdminAccountsComponent', () => {
   });
 
   it('says why a password was not changed', () => {
-    service.changePassword.mockReturnValue(throwError(() => new HttpErrorResponse({
-      status: 400, error: { details: { newPassword: 'Use 8 to 72 characters' } },
-    })));
+    service.changePassword.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { details: { newPassword: 'Use 8 to 72 characters' } },
+          }),
+      ),
+    );
     component.resetPassword(ADMIN, document.createElement('input'));
     expect(component.message()).toContain('Use 8 to 72 characters');
   });

@@ -24,7 +24,10 @@ import { downloadTextFile } from '../../shared/utils/download-file';
         <div class="page-header">
           <div>
             <h1>Settings</h1>
-            <p>Choose what Folio Pro shows first and how it formats numbers. You always start on the Dashboard (Admin for an admin). Saved with your account, so it follows you to every device.</p>
+            <p>
+              Choose what Folio Pro shows first and how it formats numbers. You always start on the Dashboard (Admin for an admin). Saved
+              with your account, so it follows you to every device.
+            </p>
           </div>
         </div>
 
@@ -35,7 +38,12 @@ import { downloadTextFile } from '../../shared/utils/download-file';
               <h3>Start and defaults</h3>
             </div>
             <label for="default-market">Market to show first on Sectors, IPO and ETFs</label>
-            <select id="default-market" name="defaultMarket" [ngModel]="draft().defaultMarket" (ngModelChange)="change({ defaultMarket: $event })">
+            <select
+              id="default-market"
+              name="defaultMarket"
+              [ngModel]="draft().defaultMarket"
+              (ngModelChange)="change({ defaultMarket: $event })"
+            >
               <option value="US">US</option>
               <option value="INDIA">India</option>
             </select>
@@ -54,7 +62,12 @@ import { downloadTextFile } from '../../shared/utils/download-file';
             </select>
 
             <label for="number-format">Number format</label>
-            <select id="number-format" name="numberFormat" [ngModel]="draft().numberFormat" (ngModelChange)="change({ numberFormat: $event })">
+            <select
+              id="number-format"
+              name="numberFormat"
+              [ngModel]="draft().numberFormat"
+              (ngModelChange)="change({ numberFormat: $event })"
+            >
               <option value="AUTO">Automatic: 12,34,567 for rupees, 1,234,567 for dollars</option>
               <option value="INTERNATIONAL">Always 1,234,567</option>
               <option value="INDIAN">Always 12,34,567</option>
@@ -65,22 +78,42 @@ import { downloadTextFile } from '../../shared/utils/download-file';
               <option value="GEMINI">Gemini (falls back to Groq if it gives nothing)</option>
               <option value="GROQ">Groq</option>
             </select>
-            <p class="hint">Saved analyses are never replaced: this only decides which one is shown first and which provider writes a new one.</p>
+            <p class="hint">
+              Saved analyses are never replaced: this only decides which one is shown first and which provider writes a new one.
+            </p>
 
             <label class="check" for="compact-tables">
-              <input id="compact-tables" name="compactTables" type="checkbox" [ngModel]="draft().compactTables" (ngModelChange)="change({ compactTables: $event })">
+              <input
+                id="compact-tables"
+                name="compactTables"
+                type="checkbox"
+                [ngModel]="draft().compactTables"
+                (ngModelChange)="change({ compactTables: $event })"
+              />
               Compact tables (tighter rows and smaller text)
             </label>
 
             <label class="check" for="hide-amounts">
-              <input id="hide-amounts" name="hideAmounts" type="checkbox" [ngModel]="draft().hideAmounts" (ngModelChange)="change({ hideAmounts: $event })">
+              <input
+                id="hide-amounts"
+                name="hideAmounts"
+                type="checkbox"
+                [ngModel]="draft().hideAmounts"
+                (ngModelChange)="change({ hideAmounts: $event })"
+              />
               Hide money amounts on the Dashboard and Portfolio when they open
             </label>
             <p class="hint">The eye button on those pages still shows or hides amounts at any time.</p>
 
-            @if (error()) { <p class="research-error" role="alert">{{ error() }}</p> }
-            @if (saved()) { <p class="saved" role="status">Saved.</p> }
-            <div><button class="primary-button" type="submit" [disabled]="busy() || !changed()">{{ busy() ? 'Saving…' : 'Save' }}</button></div>
+            @if (error()) {
+              <p class="research-error" role="alert">{{ error() }}</p>
+            }
+            @if (saved()) {
+              <p class="saved" role="status">Saved.</p>
+            }
+            <div>
+              <button class="primary-button" type="submit" [disabled]="busy() || !changed()">{{ busy() ? 'Saving…' : 'Save' }}</button>
+            </div>
           </form>
 
           <section class="card panel-block">
@@ -100,11 +133,21 @@ import { downloadTextFile } from '../../shared/utils/download-file';
               <span class="eyebrow">Your data</span>
               <h3>Download my data</h3>
             </div>
-            <p class="hint">A JSON file with your profile, settings, portfolio entries, stock holdings, watchlists and crypto list.
-              It is built in your browser from your own account, and nothing is sent anywhere.</p>
-            @if (exportError()) { <p class="research-error" role="alert">{{ exportError() }}</p> }
-            @if (exportNote()) { <p class="hint" role="status">{{ exportNote() }}</p> }
-            <div><button class="secondary-button" type="button" [disabled]="exporting()" (click)="download()">{{ exporting() ? 'Preparing…' : 'Download my data' }}</button></div>
+            <p class="hint">
+              A JSON file with your profile, settings, portfolio entries, stock holdings, watchlists and crypto list. It is built in your
+              browser from your own account, and nothing is sent anywhere.
+            </p>
+            @if (exportError()) {
+              <p class="research-error" role="alert">{{ exportError() }}</p>
+            }
+            @if (exportNote()) {
+              <p class="hint" role="status">{{ exportNote() }}</p>
+            }
+            <div>
+              <button class="secondary-button" type="button" [disabled]="exporting()" (click)="download()">
+                {{ exporting() ? 'Preparing…' : 'Download my data' }}
+              </button>
+            </div>
           </section>
 
           <section class="card panel-block">
@@ -114,7 +157,10 @@ import { downloadTextFile } from '../../shared/utils/download-file';
             </div>
             <ul class="setting-list">
               <li><a routerLink="/about">About and contact</a></li>
-              <li><a routerLink="/disclaimer">Disclaimer</a>, <a routerLink="/privacy">Privacy policy</a> and <a routerLink="/terms">Terms of use</a></li>
+              <li>
+                <a routerLink="/disclaimer">Disclaimer</a>, <a routerLink="/privacy">Privacy policy</a> and
+                <a routerLink="/terms">Terms of use</a>
+              </li>
             </ul>
           </section>
         </div>
@@ -123,20 +169,80 @@ import { downloadTextFile } from '../../shared/utils/download-file';
   `,
   styles: [
     `
-      .panel-block { padding: 22px; display: grid; gap: 10px; align-content: start; min-width: 0; }
-      .prefs { grid-column: span 2; }
-      @media (max-width: 700px) { .prefs { grid-column: auto; } }
-      .panel-header { margin-bottom: 8px; }
-      .panel-header h3 { margin: 8px 0 0; font-size: 1.3rem; }
-      label { color: var(--color-text-muted); font-size: .8rem; }
-      select { width: 100%; min-width: 0; font: inherit; padding: 9px 10px; border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--c-17171a); color: var(--color-text); }
-      select:focus-visible, input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-      .check { display: flex; gap: 10px; align-items: center; margin-top: 8px; color: var(--color-text); font-size: .9rem; }
-      .check input { width: 18px; height: 18px; accent-color: var(--color-primary); }
-      .hint { margin: 0; color: var(--color-text-muted); font-size: .75rem; }
-      .saved { margin: 0; color: var(--color-positive-text); }
-      .setting-list { margin: 0; padding-left: 18px; display: grid; gap: 10px; color: var(--color-text-muted); }
-      .setting-list a { color: var(--color-link); text-decoration: underline; }
+      .panel-block {
+        padding: 22px;
+        display: grid;
+        gap: 10px;
+        align-content: start;
+        min-width: 0;
+      }
+      .prefs {
+        grid-column: span 2;
+      }
+      @media (max-width: 700px) {
+        .prefs {
+          grid-column: auto;
+        }
+      }
+      .panel-header {
+        margin-bottom: 8px;
+      }
+      .panel-header h3 {
+        margin: 8px 0 0;
+        font-size: 1.3rem;
+      }
+      label {
+        color: var(--color-text-muted);
+        font-size: 0.8rem;
+      }
+      select {
+        width: 100%;
+        min-width: 0;
+        font: inherit;
+        padding: 9px 10px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border);
+        background: var(--c-17171a);
+        color: var(--color-text);
+      }
+      select:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+      }
+      .check {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 8px;
+        color: var(--color-text);
+        font-size: 0.9rem;
+      }
+      .check input {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--color-primary);
+      }
+      .hint {
+        margin: 0;
+        color: var(--color-text-muted);
+        font-size: 0.75rem;
+      }
+      .saved {
+        margin: 0;
+        color: var(--color-positive-text);
+      }
+      .setting-list {
+        margin: 0;
+        padding-left: 18px;
+        display: grid;
+        gap: 10px;
+        color: var(--color-text-muted);
+      }
+      .setting-list a {
+        color: var(--color-link);
+        text-decoration: underline;
+      }
     `,
   ],
 })
@@ -152,7 +258,6 @@ export class SettingsComponent implements OnInit {
   protected readonly exporting = signal(false);
   protected readonly exportError = signal('');
   protected readonly exportNote = signal('');
-
 
   protected readonly changed = computed(() => {
     const now = this.service.preferences();
@@ -173,8 +278,9 @@ export class SettingsComponent implements OnInit {
         const day = new Date().toISOString().slice(0, 10);
         downloadTextFile(`folio-pro-my-data-${day}.json`, JSON.stringify(data, null, 2));
         this.exporting.set(false);
-        this.exportNote.set(data.unavailable.length
-          ? `Downloaded, without: ${data.unavailable.join(', ')} (could not be read just now).` : 'Downloaded.');
+        this.exportNote.set(
+          data.unavailable.length ? `Downloaded, without: ${data.unavailable.join(', ')} (could not be read just now).` : 'Downloaded.',
+        );
       },
       error: () => {
         this.exporting.set(false);

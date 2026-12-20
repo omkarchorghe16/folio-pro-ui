@@ -13,8 +13,11 @@ export function sortValue(raw: string | number | null | undefined): SortValue {
 }
 
 /** Rows ordered by one column; rows keep their order when equal. */
-export function sortRows(items: readonly WatchlistItem[], cell: (item: WatchlistItem) => string | number,
-                         sortDirection: SortDirection): WatchlistItem[] {
+export function sortRows(
+  items: readonly WatchlistItem[],
+  cell: (item: WatchlistItem) => string | number,
+  sortDirection: SortDirection,
+): WatchlistItem[] {
   const direction = sortDirection === 'asc' ? 1 : -1;
   return items
     .map((item, index) => ({ item, index, value: sortValue(cell(item)) }))
@@ -23,9 +26,10 @@ export function sortRows(items: readonly WatchlistItem[], cell: (item: Watchlist
       if (first.value === null || second.value === null) {
         return first.value === second.value ? first.index - second.index : first.value === null ? 1 : -1;
       }
-      const result = typeof first.value === 'number' && typeof second.value === 'number'
-        ? first.value - second.value
-        : String(first.value).localeCompare(String(second.value), undefined, { numeric: true, sensitivity: 'base' });
+      const result =
+        typeof first.value === 'number' && typeof second.value === 'number'
+          ? first.value - second.value
+          : String(first.value).localeCompare(String(second.value), undefined, { numeric: true, sensitivity: 'base' });
       return result * direction || first.index - second.index;
     })
     .map(({ item }) => item);

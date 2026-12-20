@@ -8,8 +8,13 @@ const SUMMARY: PromptSummary = { key: 'etf-analysis', title: 'ETF analysis', des
 
 function detail(extra: Partial<PromptDetail> = {}): PromptDetail {
   return {
-    ...SUMMARY, content: 'Analyse {{subject}}', fileStatus: 'DIFFERENT', fileName: 'etf-analysis-prompt.txt',
-    placeholders: ['{{subject}}', '{{date}}'], groqCharacterLimit: 2500, ...extra,
+    ...SUMMARY,
+    content: 'Analyse {{subject}}',
+    fileStatus: 'DIFFERENT',
+    fileName: 'etf-analysis-prompt.txt',
+    placeholders: ['{{subject}}', '{{date}}'],
+    groqCharacterLimit: 2500,
+    ...extra,
   };
 }
 

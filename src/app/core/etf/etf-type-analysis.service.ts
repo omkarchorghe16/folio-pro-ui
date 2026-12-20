@@ -20,14 +20,13 @@ export class EtfTypeAnalysisService {
    * while the analysis is still being written.
    */
   requestAnalysis(market: EtfMarket, name: string, symbols: string[], choice: AiProviderChoice): Observable<EtfTypeAnalyses> {
-    return this.http.post<EtfTypeAnalyses>(analysisUrl(market), { name, symbols },
-      { params: new HttpParams().set('provider', choice) });
+    return this.http.post<EtfTypeAnalyses>(analysisUrl(market), { name, symbols }, { params: new HttpParams().set('provider', choice) });
   }
 
   /** Emits newer states until no provider is writing. */
   watchPending(market: EtfMarket, name: string): Observable<EtfTypeAnalyses> {
     const check$ = timer(ANALYSIS_POLL_MILLISECONDS).pipe(switchMap(() => this.getAnalyses(market, name)));
-    return check$.pipe(expand((next, index) => next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY));
+    return check$.pipe(expand((next, index) => (next.pending.length && index < ANALYSIS_POLL_LIMIT ? check$ : EMPTY)));
   }
 }
 

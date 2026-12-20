@@ -1,9 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import {
-  MfAmc, MfFundDetail, MfFundPage, MfFundQuery, MfFundRow, MfGroups, MfSyncStatus,
-} from './mutual-fund.models';
+import { MfAmc, MfFundDetail, MfFundPage, MfFundQuery, MfFundRow, MfGroups, MfSyncStatus } from './mutual-fund.models';
 
 const URL = '/api/mutual-funds';
 

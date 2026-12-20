@@ -1,17 +1,40 @@
 <section class="card panel-block" aria-labelledby="email-heading">
   <h2 id="email-heading">Email</h2>
-  <p class="note">You sign in with {{ currentEmail() }}. To change it, enter the new address and your password. We send a link to the new address, and the change happens when you open it.</p>
+  <p class="note">
+    You sign in with {{ currentEmail() }}. To change it, enter the new address and your password. We send a link to the new address, and the
+    change happens when you open it.
+  </p>
   <form [formGroup]="form" (ngSubmit)="requestChange()" novalidate>
-    <label>New email
-      <input type="email" formControlName="newEmail" autocomplete="email" autocapitalize="none" spellcheck="false" [attr.aria-invalid]="errorOf('newEmail') ? 'true' : null">
+    <label
+      >New email
+      <input
+        type="email"
+        formControlName="newEmail"
+        autocomplete="email"
+        autocapitalize="none"
+        spellcheck="false"
+        [attr.aria-invalid]="errorOf('newEmail') ? 'true' : null"
+      />
       <span class="field-error" role="alert">{{ errorOf('newEmail') }}</span>
     </label>
-    <label>Your password
-      <input type="password" formControlName="password" autocomplete="current-password" [attr.aria-invalid]="errorOf('password') ? 'true' : null">
+    <label
+      >Your password
+      <input
+        type="password"
+        formControlName="password"
+        autocomplete="current-password"
+        [attr.aria-invalid]="errorOf('password') ? 'true' : null"
+      />
       <span class="field-error" role="alert">{{ errorOf('password') }}</span>
     </label>
-    @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
-    @if (message()) { <p class="saved" role="status">{{ message() }}</p> }
-    <button type="submit" class="primary-button" [disabled]="isSaving()">{{ isSaving() ? 'Sending…' : 'Send the confirmation link' }}</button>
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+    @if (message()) {
+      <p class="saved" role="status">{{ message() }}</p>
+    }
+    <button type="submit" class="primary-button" [disabled]="isSaving()">
+      {{ isSaving() ? 'Sending…' : 'Send the confirmation link' }}
+    </button>
   </form>
 </section>

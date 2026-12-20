@@ -35,10 +35,24 @@ describe('CryptoComponent', () => {
   function render(): void {
     TestBed.configureTestingModule({
       imports: [CryptoComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
-        { provide: CryptoCatalogService, useValue: {
-          getCatalog, saveGroupOrder, saveCoinOrder, setCoinFavorite, setGroupFavorite, addGroup: vi.fn(), addCoin: vi.fn() } },
-        { provide: CryptoAnalysisService, useValue: { getAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: CryptoCatalogService,
+          useValue: {
+            getCatalog,
+            saveGroupOrder,
+            saveCoinOrder,
+            setCoinFavorite,
+            setGroupFavorite,
+            addGroup: vi.fn(),
+            addCoin: vi.fn(),
+          },
+        },
+        { provide: CryptoAnalysisService, useValue: { getAnalyses, requestAnalysis: vi.fn(), watchPending: vi.fn() } },
+      ],
     });
     fixture = TestBed.createComponent(CryptoComponent);
     fixture.detectChanges();
@@ -51,7 +65,8 @@ describe('CryptoComponent', () => {
     fixture.detectChanges();
   };
   const heads = () => [...page.querySelectorAll('.etf-group-head .sector-name')].map((n) => n.textContent!.replace(/[▾▸]/, '').trim());
-  const symbols = () => [...page.querySelectorAll('.industry-list:not(.favorite-list) .sector-pick .sector-name')].map((n) => n.textContent!.trim());
+  const symbols = () =>
+    [...page.querySelectorAll('.industry-list:not(.favorite-list) .sector-pick .sector-name')].map((n) => n.textContent!.trim());
 
   beforeEach(() => {
     getCatalog.mockReset().mockImplementation(() => of(catalog()));
@@ -59,9 +74,17 @@ describe('CryptoComponent', () => {
     saveCoinOrder.mockReset().mockReturnValue(of(undefined));
     setCoinFavorite.mockReset().mockReturnValue(of(undefined));
     setGroupFavorite.mockReset().mockReturnValue(of(undefined));
-    getAnalyses.mockReset().mockReturnValue(of({
-      kind: 'COIN', name: 'x', symbol: null, analyses: [], pending: [], failures: [], providers: [],
-    }));
+    getAnalyses.mockReset().mockReturnValue(
+      of({
+        kind: 'COIN',
+        name: 'x',
+        symbol: null,
+        analyses: [],
+        pending: [],
+        failures: [],
+        providers: [],
+      }),
+    );
   });
 
   it('lists the groups with favorite groups on top, and offers Add group and Add coin but no import or export', () => {
@@ -120,8 +143,9 @@ describe('CryptoComponent', () => {
   it('saves a group moved with the keyboard', () => {
     render();
 
-    page.querySelector('[data-move-group="1"]')!.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    page
+      .querySelector('[data-move-group="1"]')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
     fixture.detectChanges();
 
     expect(heads()).toEqual(['DeFi', 'Layer 1']);

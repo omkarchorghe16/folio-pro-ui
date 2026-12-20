@@ -78,7 +78,10 @@ export interface MfAmc {
   fundCount: number;
 }
 
-export interface MfShare { name: string; percent: number }
+export interface MfShare {
+  name: string;
+  percent: number;
+}
 
 export interface MfFundDetail {
   schemeCode: string;
@@ -89,11 +92,21 @@ export interface MfFundDetail {
   planType: string | null;
   schemeType: string | null;
   amc: {
-    code: string; name: string; aumCrore: number | null; rank: number | null; launchDate: string | null;
-    website: string | null; description: string | null; fundCount: number;
+    code: string;
+    name: string;
+    aumCrore: number | null;
+    rank: number | null;
+    launchDate: string | null;
+    website: string | null;
+    description: string | null;
+    fundCount: number;
   };
   category: {
-    key: string; group: string; name: string; helperText: string | null; description: string | null;
+    key: string;
+    group: string;
+    name: string;
+    helperText: string | null;
+    description: string | null;
     taxImpact: string | null;
   };
   nav: number | null;
@@ -115,24 +128,53 @@ export interface MfFundDetail {
   availableForInvestment: boolean;
   closed: boolean;
   returns: {
-    return1d: number | null; return1w: number | null; return1m: number | null; return3m: number | null;
-    return6m: number | null; return1y: number | null; return3y: number | null; return5y: number | null;
-    return10y: number | null; sinceLaunch: number | null;
-    categoryReturn1y: number | null; categoryReturn3y: number | null; categoryReturn5y: number | null;
-    sharpeRatio: number | null; sortinoRatio: number | null; alpha: number | null; beta: number | null;
+    return1d: number | null;
+    return1w: number | null;
+    return1m: number | null;
+    return3m: number | null;
+    return6m: number | null;
+    return1y: number | null;
+    return3y: number | null;
+    return5y: number | null;
+    return10y: number | null;
+    sinceLaunch: number | null;
+    categoryReturn1y: number | null;
+    categoryReturn3y: number | null;
+    categoryReturn5y: number | null;
+    sharpeRatio: number | null;
+    sortinoRatio: number | null;
+    alpha: number | null;
+    beta: number | null;
     standardDeviation: number | null;
-    rank1y: number | null; rank3y: number | null; rank5y: number | null;
-    rankCount1y: number | null; rankCount3y: number | null; rankCount5y: number | null;
+    rank1y: number | null;
+    rank3y: number | null;
+    rank5y: number | null;
+    rankCount1y: number | null;
+    rankCount3y: number | null;
+    rankCount5y: number | null;
   };
   managers: { name: string; education: string | null; experience: string | null; since: string | null }[];
   plans: {
-    planType: string | null; schemeType: string | null; schemeCode: string; nav: number | null; navDate: string | null;
-    expenseRatio: number | null; return1y: number | null; return3y: number | null; return5y: number | null;
-    sinceLaunch: number | null; availableForInvestment: boolean;
+    planType: string | null;
+    schemeType: string | null;
+    schemeCode: string;
+    nav: number | null;
+    navDate: string | null;
+    expenseRatio: number | null;
+    return1y: number | null;
+    return3y: number | null;
+    return5y: number | null;
+    sinceLaunch: number | null;
+    availableForInvestment: boolean;
   }[];
   holdings: {
-    companyName: string; sectorName: string | null; instrumentName: string | null; assetClass: string;
-    rating: string | null; weightPercent: number | null; marketValueCrore: number | null;
+    companyName: string;
+    sectorName: string | null;
+    instrumentName: string | null;
+    assetClass: string;
+    rating: string | null;
+    weightPercent: number | null;
+    marketValueCrore: number | null;
   }[];
   sectorAllocation: MfShare[];
   assetAllocation: MfShare[];
@@ -151,8 +193,15 @@ export interface MfSyncStatus {
   fundCount: number;
   fundsWithDetails: number;
   lastRun: {
-    id: number; status: MfSyncState; withDetails: boolean; forced: boolean; startedAt: string;
-    finishedAt: string | null; fundsListed: number; detailsFetched: number; detailsSkipped: number;
+    id: number;
+    status: MfSyncState;
+    withDetails: boolean;
+    forced: boolean;
+    startedAt: string;
+    finishedAt: string | null;
+    fundsListed: number;
+    detailsFetched: number;
+    detailsSkipped: number;
     detailsFailed: number;
   } | null;
 }
@@ -173,8 +222,16 @@ export interface MfPreferences {
 export type MfSubjectKind = 'CATEGORY' | 'FUND';
 export type MfLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
-export interface MfMetric { label: string; value: string; note: string | null }
-export interface MfFundNote { name: string; amc: string | null; note: string | null }
+export interface MfMetric {
+  label: string;
+  value: string;
+  note: string | null;
+}
+export interface MfFundNote {
+  name: string;
+  amc: string | null;
+  note: string | null;
+}
 
 /** An AI analysis. Figures it gives itself are estimates; the facts in its prompt came from the catalog. */
 export interface MfAnalysisContent {

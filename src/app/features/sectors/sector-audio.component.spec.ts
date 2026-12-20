@@ -28,12 +28,15 @@ describe('SectorAudioComponent', () => {
     vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
     highlights.clear();
     vi.stubGlobal('CSS', { highlights });
-    vi.stubGlobal('Highlight', class {
-      readonly ranges: Range[];
-      constructor(...ranges: Range[]) {
-        this.ranges = ranges;
-      }
-    });
+    vi.stubGlobal(
+      'Highlight',
+      class {
+        readonly ranges: Range[];
+        constructor(...ranges: Range[]) {
+          this.ranges = ranges;
+        }
+      },
+    );
     report = document.createElement('div');
     report.innerHTML = '<h3>Overview</h3><p>Banks lend money</p>';
     document.body.append(report);
@@ -115,7 +118,10 @@ describe('SectorAudioComponent', () => {
   });
 
   function highlightedWord(): string | undefined {
-    return highlights.get(WORD_HIGHLIGHT)?.ranges.map((range) => range.toString()).join('');
+    return highlights
+      .get(WORD_HIGHLIGHT)
+      ?.ranges.map((range) => range.toString())
+      .join('');
   }
 
   it('marks the paragraph being read and highlights each word the voice reports', () => {

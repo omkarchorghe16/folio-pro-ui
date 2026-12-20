@@ -25,15 +25,16 @@ describe('EtfResearchLinksComponent', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('links a US ETF with its listing exchange', async () => {
-    search.mockReturnValue(of([
-      { symbol: 'SPYG', name: 'Growth', type: 'ETF', exchange: 'NASDAQ' },
-      { symbol: 'SPY', name: 'S&P 500', type: 'ETF', exchange: 'NYSE Arca' },
-    ]));
+    search.mockReturnValue(
+      of([
+        { symbol: 'SPYG', name: 'Growth', type: 'ETF', exchange: 'NASDAQ' },
+        { symbol: 'SPY', name: 'S&P 500', type: 'ETF', exchange: 'NYSE Arca' },
+      ]),
+    );
 
     const links = await render('US', 'SPY');
 
-    expect(links.map((link) => link.title))
-      .toEqual(['Yahoo Finance', 'TradingView', 'Finviz', 'Google Finance', 'Google image search']);
+    expect(links.map((link) => link.title)).toEqual(['Yahoo Finance', 'TradingView', 'Finviz', 'Google Finance', 'Google image search']);
     expect(hrefs(links)).toContain('https://www.tradingview.com/symbols/SPY/');
     expect(hrefs(links)).toContain('https://www.google.com/finance/beta/quote/SPY:NYSEARCA');
   });
@@ -47,8 +48,7 @@ describe('EtfResearchLinksComponent', () => {
   it('offers the India ETF sites without a lookup', async () => {
     const links = await render('India', 'NIFTYBEES.NS');
 
-    expect(links.map((link) => link.title))
-      .toEqual(['TradingView', 'Screener', 'ETF Screen', 'Zerodha', 'Google image search']);
+    expect(links.map((link) => link.title)).toEqual(['TradingView', 'Screener', 'ETF Screen', 'Zerodha', 'Google image search']);
     expect(hrefs(links)).toContain('https://zerodha.com/markets/etf/NSE/NIFTYBEES');
     expect(search).not.toHaveBeenCalled();
   });

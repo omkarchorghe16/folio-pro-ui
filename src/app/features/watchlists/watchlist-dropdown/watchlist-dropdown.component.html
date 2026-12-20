@@ -11,11 +11,7 @@
       (click)="toggle()"
       (keydown)="openByTyping($event)"
     >
-      <span>{{ selectedName }}</span><span
-        class="dropdown-chevron"
-        aria-hidden="true"
-        >⌄</span
-      >
+      <span>{{ selectedName }}</span><span class="dropdown-chevron" aria-hidden="true">⌄</span>
     </button>
     @if (open) {
       <div class="watchlist-menu">
@@ -31,23 +27,12 @@
           (input)="filter = watchlistFilterInput.value"
           (keydown.enter)="selectFirstFilteredWatchlist()"
         />
-        <div
-          id="watchlist-options"
-          role="listbox"
-          aria-labelledby="watchlist-select-label"
-        >
+        <div id="watchlist-options" role="listbox" aria-labelledby="watchlist-select-label">
           @if (loading) {
             <p class="watchlist-loading" role="status">Loading watchlists…</p>
           }
-          @if (
-            !loading &&
-            filter.trim() &&
-            !filteredWatchlists.length &&
-            !showFavoritesOption
-          ) {
-            <p class="watchlist-loading" role="status">
-              No watchlist matches "{{ filter.trim() }}".
-            </p>
+          @if (!loading && filter.trim() && !filteredWatchlists.length && !showFavoritesOption) {
+            <p class="watchlist-loading" role="status">No watchlist matches "{{ filter.trim() }}".</p>
           }
           @if (showFavoritesOption) {
             <button
@@ -58,16 +43,10 @@
               [attr.aria-selected]="selectedId === favoritesListId"
               (click)="selected.emit(favoritesListId)"
             >
-              <span class="option-name"
-                ><span class="favorite-star" aria-hidden="true">★</span>
-                Favorites</span
-              >
+              <span class="option-name"><span class="favorite-star" aria-hidden="true">★</span> Favorites</span>
             </button>
           }
-          @for (
-            watchlist of filteredWatchlists;
-            track trackWatchlist($index, watchlist)
-          ) {
+          @for (watchlist of filteredWatchlists; track trackWatchlist($index, watchlist)) {
             <div
               class="watchlist-option-row"
               [attr.data-watchlist-id]="watchlist.id"
@@ -79,11 +58,7 @@
                 [attr.data-move-id]="watchlist.id"
                 [disabled]="!canReorderWatchlists"
                 aria-keyshortcuts="ArrowUp ArrowDown Home End"
-                [attr.title]="
-                  canReorderWatchlists
-                    ? 'Drag to change the order'
-                    : 'Clear the search to change the order'
-                "
+                [attr.title]="canReorderWatchlists ? 'Drag to change the order' : 'Clear the search to change the order'"
                 [attr.aria-label]="'Move ' + watchlist.name"
                 (pointerdown)="startWatchlistDrag($event, watchlist.id)"
                 (keydown)="moveWatchlistWithKey($event, watchlist.id)"
@@ -113,9 +88,7 @@
                 class="dropdown-favorite-button"
                 [class.is-favorite]="isFavoriteWatchlist(watchlist)"
                 [attr.aria-pressed]="isFavoriteWatchlist(watchlist)"
-                [attr.aria-disabled]="
-                  isFavoriteUpdating(watchlist) ? 'true' : null
-                "
+                [attr.aria-disabled]="isFavoriteUpdating(watchlist) ? 'true' : null"
                 [attr.aria-label]="
                   isFavoriteWatchlist(watchlist)
                     ? 'Remove ' + watchlist.name + ' from favorites'
@@ -123,7 +96,7 @@
                 "
                 (click)="favoriteToggled.emit(watchlist)"
               >
-                {{ isFavoriteWatchlist(watchlist) ? "★" : "☆" }}
+                {{ isFavoriteWatchlist(watchlist) ? '★' : '☆' }}
               </button>
             </div>
           }
@@ -135,9 +108,7 @@
             [disabled]="loading"
             (click)="add.emit()"
           >
-            <span class="option-name"
-              ><span aria-hidden="true">＋</span> Add watchlist</span
-            >
+            <span class="option-name"><span aria-hidden="true">＋</span> Add watchlist</span>
           </button>
         </div>
       </div>

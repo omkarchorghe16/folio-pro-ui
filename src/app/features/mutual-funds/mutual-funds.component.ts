@@ -14,10 +14,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 /** What the main area shows. */
 type MainView =
-  | { kind: 'landing' }
-  | { kind: 'category'; key: string }
-  | { kind: 'amc'; code: string; name: string }
-  | { kind: 'fund'; code: string };
+  { kind: 'landing' } | { kind: 'category'; key: string } | { kind: 'amc'; code: string; name: string } | { kind: 'fund'; code: string };
 
 /**
  * Mutual Funds page (India): every fund Groww lists, grouped by type (Equity, Debt, Hybrid…) and category, with the
@@ -29,7 +26,12 @@ type MainView =
   selector: 'app-mutual-funds',
   standalone: true,
   imports: [
-    AppDatePipe, ShellComponent, MfAnalysisComponent, MfFundDetailComponent, MfFundTableComponent, MfLandingComponent,
+    AppDatePipe,
+    ShellComponent,
+    MfAnalysisComponent,
+    MfFundDetailComponent,
+    MfFundTableComponent,
+    MfLandingComponent,
     MfSyncStatusComponent,
   ],
   providers: [MfStore],
@@ -48,11 +50,10 @@ export class MutualFundsComponent implements OnInit {
 
   readonly isFiltering = computed(() => !!this.filter().trim());
   readonly canReorder = computed(() => !!this.store.groups() && !this.isFiltering() && !this.store.isLoading());
-  readonly views = computed(() =>
-    viewGroups(this.store.groups()?.groups ?? [], this.store.preferences().categoryOrder, this.filter()));
+  readonly views = computed(() => viewGroups(this.store.groups()?.groups ?? [], this.store.preferences().categoryOrder, this.filter()));
   readonly currentCategory = computed(() => {
     const view = this.view();
-    return view.kind === 'category' ? this.store.categoryByKey().get(view.key) ?? null : null;
+    return view.kind === 'category' ? (this.store.categoryByKey().get(view.key) ?? null) : null;
   });
   readonly currentAmc = computed(() => {
     const view = this.view();
@@ -137,7 +138,8 @@ export class MutualFundsComponent implements OnInit {
   categoryRow(groupView: GroupView, category: MfCategory): ReorderableRow<string> {
     const group = groupView.group.name;
     return {
-      key: `c:${category.key}`, id: category.key,
+      key: `c:${category.key}`,
+      id: category.key,
       ids: () => this.store.categoryKeysOf(group),
       selector: (key) => `[data-category-row="${key}"]`,
       moveTo: (place) => this.store.moveCategory(group, category.key, place),
@@ -147,7 +149,8 @@ export class MutualFundsComponent implements OnInit {
 
   fundRow(category: MfCategory, fund: MfFundRow): ReorderableRow<string> {
     return {
-      key: `f:${fund.schemeCode}`, id: fund.schemeCode,
+      key: `f:${fund.schemeCode}`,
+      id: fund.schemeCode,
       ids: () => this.store.fundsOf(category.key).map((other) => other.schemeCode),
       selector: (code) => `[data-fund-row="${code}"]`,
       moveTo: (place) => this.store.moveFund(category.key, fund.schemeCode, place),

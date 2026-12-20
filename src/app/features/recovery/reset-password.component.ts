@@ -24,16 +24,28 @@ import { RecoveryService } from '../../core/auth/recovery.service';
       } @else {
         <p class="lead">8 to 72 characters, with a letter and a digit.</p>
         <form (submit)="save($event, password.value, confirm.value)" novalidate>
-          <label for="new-password">New password
-            <input #password id="new-password" name="newPassword" type="password" autocomplete="new-password"
-              [attr.aria-invalid]="fieldError() ? 'true' : null">
+          <label for="new-password"
+            >New password
+            <input
+              #password
+              id="new-password"
+              name="newPassword"
+              type="password"
+              autocomplete="new-password"
+              [attr.aria-invalid]="fieldError() ? 'true' : null"
+            />
             <span class="field-error" role="alert">{{ fieldError() }}</span>
           </label>
-          <label for="confirm-password">Confirm new password
-            <input #confirm id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password">
+          <label for="confirm-password"
+            >Confirm new password
+            <input #confirm id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" />
           </label>
-          @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
-          @if (linkProblem()) { <p class="back"><a routerLink="/forgot-password">Ask for a new link</a></p> }
+          @if (error()) {
+            <p class="form-error" role="alert">{{ error() }}</p>
+          }
+          @if (linkProblem()) {
+            <p class="back"><a routerLink="/forgot-password">Ask for a new link</a></p>
+          }
           <button class="primary-button" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Saving…' : 'Change password' }}</button>
         </form>
       }
