@@ -200,7 +200,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'Flyway baseline for folio-market-feed-svc',
         detail:
-          'It uses ddl-auto: update and no Flyway, so the schema can drift. Write a baseline migration from the live schema, then set validate. Needs a backup first.',
+          'Not started: the owner decided on 2026-12-20 to do this later. It uses ddl-auto: update and no Flyway, so the schema can drift. Write a baseline migration from the live schema, then set validate. Needs a dump of the live dev database and the owner go-ahead first; PostgresSchemaIntegrationTest in that repository is the place to prove the baseline on a throwaway PostgreSQL before it goes near live data.',
       },
       {
         item: 'Caffeine caching (all three APIs)',
@@ -223,7 +223,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'Testcontainers',
         detail:
-          'Postgres Testcontainers tests next to the H2 ones, so migrations and queries run on the real engine; SpotBugs and ArchUnit after that.',
+          'Done in all three APIs: PostgresMigrationIntegrationTest (portfolio and accounts: real Flyway migrations on PostgreSQL 16, Hibernate validates, and in portfolio the H2 test-schema.sql must match the migrations) and PostgresSchemaIntegrationTest (market feed: Hibernate creates every table, nulls first queries run). Tagged postgres: skipped when Docker is not running, and -DexcludedGroups=postgres (or the excludedGroups property in pom.xml) leaves it out if the pipeline gets too slow. Left: SpotBugs and ArchUnit.',
       },
       {
         item: 'Pagination (explained, to decide)',
