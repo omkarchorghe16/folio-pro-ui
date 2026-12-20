@@ -1,17 +1,26 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, Subject, catchError, defer, finalize, map, of, race, shareReplay, take, tap, timer } from 'rxjs';
 import { accountsUrl } from './accounts-url';
 import { forgetMarkets } from '../../shared/state/market-memory';
 import { AuthSession, TokenResponse } from './auth.models';
+import { SESSION_CHANNEL, SessionMessage } from './session-channel';
 
 const STORAGE_KEY = 'folio-session';
 /** A token this close to its end is renewed before it is used. */
 const RENEW_MARGIN_MILLISECONDS = 30_000;
+/** How long a tab with no session waits for another tab to hand one over. */
+const BORROW_WAIT_MILLISECONDS = 600;
 
 /**
  * Who is signed in. The session is kept in sessionStorage, so a reload keeps it and closing the tab ends it. Signing in
  * with an address that has no "@" is the placeholder admin sign in.
+ *
+ * sessionStorage belongs to one tab, so a link opened in a new tab (a company name in an AI answer) starts signed out.
+ * That tab asks the other tabs of the app over a same-origin `BroadcastChannel` and a signed-in tab answers with a live
+ * access token. The refresh token never leaves the tab that signed in (it works once, so two tabs sharing it would sign
+ * each other out); the new tab asks again when its access token runs out, and signs out when nobody answers. Nothing is
+ * written to localStorage.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -19,9 +28,16 @@ export class AuthService {
   private readonly current = signal<AuthSession | null>(readStoredSession());
 
   private renewal: Observable<boolean> | null = null;
+  private borrowing: Observable<boolean> | null = null;
+  private readonly channel = inject(SESSION_CHANNEL);
+  private readonly offered = new Subject<void>();
   readonly session = this.current.asReadonly();
   readonly isSignedIn = computed(() => this.current() !== null);
   readonly isAdmin = computed(() => this.current()?.role === 'ADMIN');
+
+  constructor() {
+    this.channel?.listen((message) => this.hear(message));
+  }
 
   /** The access token to send, or null when nobody is signed in. */
   accessToken(): string | null {
@@ -43,10 +59,13 @@ export class AuthService {
   ensureSignedIn(): Observable<boolean> {
     const session = this.current();
     if (!session) {
-      return of(false);
+      return this.borrow();
     }
     if (session.expiresAt - Date.now() > RENEW_MARGIN_MILLISECONDS) {
       return of(true);
+    }
+    if (session.borrowed) {
+      return this.borrow();
     }
     if (!session.refreshToken) {
       this.clear();
@@ -76,6 +95,66 @@ export class AuthService {
 
   /** Ends the sign in here at once and tells the service to end the refresh token (a failure is not shown). */
   logout(): void {
+    this.channel?.post({ type: 'signout' });
+    this.endHere();
+  }
+
+  /**
+   * Asks the other tabs for a session and waits a moment. True when one answered (the token is then in use here), false
+   * when none did: the person is signed out here too.
+   */
+  private borrow(): Observable<boolean> {
+    if (!this.channel) {
+      this.clear();
+      return of(false);
+    }
+    const channel = this.channel;
+    this.borrowing ??= defer(() => {
+      const answered = this.offered.pipe(take(1), map(() => true));
+      const silent = timer(BORROW_WAIT_MILLISECONDS).pipe(map(() => false));
+      queueMicrotask(() => channel.post({ type: 'request' }));
+      return race(answered, silent);
+    }).pipe(
+      tap((found) => {
+        if (!found) {
+          this.clear();
+        }
+      }),
+      finalize(() => (this.borrowing = null)),
+      shareReplay(1),
+    );
+    return this.borrowing;
+  }
+
+  private hear(message: SessionMessage): void {
+    if (message.type === 'signout') {
+      this.endHere();
+      return;
+    }
+    if (message.type === 'session') {
+      // A tab that signed in itself keeps its own session; only one with none, or a borrowed one, takes the answer.
+      if (!this.current() || this.current()?.borrowed) {
+        const { accessToken, role, accountId, expiresAt } = message.session;
+        this.store({ accessToken, refreshToken: null, role, accountId, expiresAt, borrowed: true });
+        this.offered.next();
+      }
+      return;
+    }
+    // Only a tab that signed in itself answers: it can renew the token, so what it hands over is live.
+    const own = this.current();
+    if (own && !own.borrowed) {
+      this.ensureSignedIn().subscribe((isSignedIn) => {
+        const session = this.current();
+        if (isSignedIn && session && !session.borrowed) {
+          const { accessToken, role, accountId, expiresAt } = session;
+          this.channel?.post({ type: 'session', session: { accessToken, role, accountId, expiresAt } });
+        }
+      });
+    }
+  }
+
+  /** Signs out here: the refresh token this tab holds is ended at the service too. */
+  private endHere(): void {
     const refreshToken = this.current()?.refreshToken;
     this.clear();
     if (refreshToken) {
@@ -91,9 +170,13 @@ export class AuthService {
       accountId: tokens.accountId,
       expiresAt: Date.now() + tokens.expiresInSeconds * 1000,
     };
+    this.store(session);
+    return session;
+  }
+
+  private store(session: AuthSession): void {
     this.current.set(session);
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    return session;
   }
 
   private clear(): void {

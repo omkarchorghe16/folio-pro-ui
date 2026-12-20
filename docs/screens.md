@@ -135,6 +135,9 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   Each sector has an arrow (▸/▾) that opens or folds its industries, and admins also get a delete icon: after a
   "Are you sure you want to delete?" popup, `DELETE /api/research/sectors/{id}?market=` removes the sector, its industries
   and their saved analyses for every user (a removed built-in sector stays removed after a restart). Sectors cannot be renamed.
+- **Links opened in a new tab** (a company or ticker in an AI answer) stay signed in: the new tab asks the open tabs for
+  the session over a same-origin `BroadcastChannel` and gets an access token, never the refresh token. With no other tab
+  open (for example a pasted link in a fresh browser) it goes to the sign-in page. Signing out in one tab signs out all.
 - **Market memory.** Sectors, IPO, ETFs, Stock screener and the watchlists remember the US or India you last used on
   each page for the browser session (`shared/state/market-memory.ts`, `sessionStorage`, cleared at sign out), so a reload
   or a return to the page opens that market. The Settings default market only applies the first time in a session.

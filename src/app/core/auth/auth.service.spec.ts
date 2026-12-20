@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from './auth.service';
 import { TokenResponse } from './auth.models';
+import { SESSION_CHANNEL } from './session-channel';
 
 const USER_TOKENS: TokenResponse = {
   accessToken: 'access-1', refreshToken: 'refresh-1', tokenType: 'Bearer', expiresInSeconds: 900,
@@ -15,7 +16,7 @@ function createService(stored?: object): { service: AuthService; http: HttpTesti
     sessionStorage.setItem('folio-session', JSON.stringify(stored));
   }
   TestBed.resetTestingModule();
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: SESSION_CHANNEL, useValue: null }] });
   return { service: TestBed.inject(AuthService), http: TestBed.inject(HttpTestingController) };
 }
 

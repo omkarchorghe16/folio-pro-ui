@@ -156,6 +156,28 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a stock link opened in a new tab keeps the person signed in (the tab takes the session from the first one)', async ({ page, context }) => {
+    await stubBackends(page);
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    // A new tab starts with an empty sessionStorage, as a link with target="_blank" does.
+    const other = await context.newPage();
+    await stubBackends(other, [], { signedIn: false });
+    await other.goto('/stock/us/AAPL');
+
+    await expect(other).toHaveURL(/\/stock\/us\/AAPL$/);
+    await expect(other.getByRole('heading', { level: 1 })).toContainText('AAPL');
+    expect(await other.evaluate(() => JSON.parse(sessionStorage.getItem('folio-session') ?? '{}').refreshToken ?? null)).toBeNull();
+  });
+
+  test('a new tab with no signed-in tab open goes to the sign-in page', async ({ context }) => {
+    const lonely = await context.newPage();
+    await stubBackends(lonely, [], { signedIn: false });
+    await lonely.goto('/stock/us/AAPL');
+    await expect(lonely).toHaveURL(/\/login$/);
+  });
+
   test('the + on a stock\'s page adds it to the picked watchlist', async ({ page }) => {
     const errors = collectScriptErrors(page);
     await stubBackends(page, [

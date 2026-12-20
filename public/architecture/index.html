@@ -184,7 +184,8 @@
       </tbody>
     </table>
   </div>
-  <p class="muted">The browser keeps only: the session (<code>sessionStorage</code>) and the last theme (<code>localStorage</code>).</p>
+  <p class="muted">The browser keeps only: the session (<code>sessionStorage</code>, one per tab) and the last theme (<code>localStorage</code>).</p>
+  <p class="muted"><strong>New tab from a link</strong> (a company or ticker in an AI answer): the tab has no <code>sessionStorage</code>, so it asks the other tabs of the app over a same-origin <code>BroadcastChannel</code> named <code>folio-session</code> (<code>core/auth/session-channel.ts</code>). A tab that signed in itself renews its token if needed and answers with the access token only; the refresh token never leaves it, because it works once. The new tab asks again when that token runs out, and goes to the sign-in page when no tab answers (about 0.6 s). Signing out in one tab signs out all.</p>
 </section>
 
 <section id="deploy">

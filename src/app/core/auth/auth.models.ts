@@ -18,6 +18,8 @@ export interface AuthSession {
   role: AuthRole;
   accountId: number | null;
   expiresAt: number;
+  /** True for a session a new tab took from a signed-in tab: it has no refresh token and asks that tab again when it runs out. */
+  borrowed?: boolean;
 }
 
 export interface NamedOption {
