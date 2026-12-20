@@ -187,6 +187,83 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Circuit state per provider (1 = open: calls fail at once)",
+      "description": "A provider's circuit opens when about half of its last 10 calls failed (network error, timeout or HTTP 5xx; a 429 or 4xx never counts). While open, calls fail at once for 30 seconds instead of waiting for their timeout, then two test calls decide. A line at 1 means the provider is down or failing; the pages serve saved data meanwhile.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "max by (name) (resilience4j_circuitbreaker_state{app=\"folio-market-feed-svc\",name=~\"$provider\",state=\"open\"})",
+          "legendFormat": "{{name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Calls refused by an open circuit and retries per minute",
+      "description": "Refused: a call that was not sent because the provider's circuit is open. Retries: a GET that was sent again after a failed connection or HTTP 502, 503 or 504.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (name) (rate(resilience4j_circuitbreaker_not_permitted_calls_total{app=\"folio-market-feed-svc\",name=~\"$provider\"}[$__rate_interval])) * 60",
+          "legendFormat": "refused {{name}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (host) (rate(provider_call_retries_total{app=\"folio-market-feed-svc\",host=~\"$provider\"}[$__rate_interval])) * 60",
+          "legendFormat": "retries {{host}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
     }
   ],
   "templating": {

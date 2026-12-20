@@ -215,7 +215,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'Resilience4j on provider calls',
         detail:
-          'Timeout, retry with jitter, circuit breaker and bulkhead on Finnhub, FMP, Tapetide, Upstox, Gemini and Groq, replacing the pause code each provider has by hand.',
+          'Done in folio-market-feed-svc, the only API with quota-limited providers: one circuit breaker per provider host (a failing provider is refused at once for 30 seconds instead of each call waiting for its timeout), one jittered retry of a GET after a failed connection or HTTP 502, 503 or 504 (never a 429 or a read timeout, so no quota is spent twice), and the Finnhub limiter as a Resilience4j RateLimiter; panels on the providers dashboard. Left on purpose: the quota pauses (Tapetide, Gemini, Groq, FMP, Groww never retries a 429) because a person sees their reason and end time, the durable daily counts, and the serialized fetches. Left to do: a bulkhead (a cap of parallel calls per provider) if load ever needs it, and a decision whether the AI clients should get a circuit breaker with a fallback.',
       },
       {
         item: 'Rate limiting',

@@ -5,7 +5,7 @@ The Kubernetes setup has Grafana on http://localhost:3000 (sign-in as for the [l
 | Dashboard | It answers |
 |---|---|
 | [Overview](http://localhost:3000/d/folio-overview) | Are the APIs up, how much traffic, what fails, what is slow, how often the in-memory caches answer (hit ratio) |
-| [Data and AI providers](http://localhost:3000/d/folio-providers) | Calls, failures, 429s and latency per provider host; 24-hour counts for quotas |
+| [Data and AI providers](http://localhost:3000/d/folio-providers) | Calls, failures, 429s and latency per provider host; 24-hour counts for quotas; which providers' circuits are open (calls fail at once) and how many calls were refused or retried |
 | [Resources](http://localhost:3000/d/folio-resources) | Memory, CPU, database pool, garbage collection, restarts |
 | [Accounts](http://localhost:3000/d/folio-accounts) | Sign-ins, failures, registrations, password changes and the sign-in activity events of folio-accounts-api |
 | [Logs](http://localhost:3000/d/folio-logs) | What happened in one request |
