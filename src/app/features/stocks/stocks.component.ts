@@ -13,6 +13,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { ScreenerTableComponent } from './screener-table.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
 
 type TextFilter = Exclude<keyof ScreenerFilters, 'market'>;
 
@@ -67,7 +68,7 @@ export class StocksComponent {
   readonly allowedMarkets = computed(() => this.features.enabledMarkets('stocks'));
 
   constructor() {
-    const first = this.features.pickMarket<ResearchMarket>('stocks', 'US', ['US', 'INDIA']);
+    const first = this.features.pickMarket<ResearchMarket>('stocks', lastMarket<ResearchMarket>('stocks', 'US', 'INDIA'), ['US', 'INDIA']);
     this.filters.set({ ...NO_FILTERS, market: first });
     this.loadSectors(first);
     // Saved lists follow the filters after a short pause; this never calls an AI provider.
@@ -100,6 +101,7 @@ export class StocksComponent {
     if (market === this.filters().market) {
       return;
     }
+    rememberMarket('stocks', market);
     this.update({ market, sector: '', industry: '' });
     this.industries.set([]);
     this.loadSectors(market);

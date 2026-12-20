@@ -14,6 +14,7 @@ and delete it from here. Update this file in the same commit that finishes or ad
 | Two-factor sign-in | A second step at sign in (authenticator app or one-time code). | A project of its own in folio-accounts-api and the sign in page. Biggest security addition. |
 | Email check at registration | Confirm that a new account owns its address, with the same emailed links as the password reset. | folio-accounts-api has the link machinery (V11); the registration flow does not use it yet. |
 | Email on a new sign-in; limit sessions per account | A safety net for stolen passwords. (A notice already goes out after a password reset and after an email change.) | folio-accounts-api. |
+| iOS app architecture diagram | A separate diagram of the iOS app's flow (its sign in, tokens, calls and anonymous mode), next to the web one, linked from the Admin page. | The iOS flow differs from the web app's (`ALLOW_ANONYMOUS` is kept for it). Not started on purpose; do it when the iOS app work begins (roadmap in the `folio-pro-ios` repository). Also add it to `public/architecture/` and the "Architecture diagram and API coverage" rule. |
 | Disable an admin | Switch an admin off without deleting the account. | folio-accounts-api and the Admin accounts page. |
 
 ## Decided, not yet visible

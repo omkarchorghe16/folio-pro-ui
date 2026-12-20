@@ -45,14 +45,15 @@ describe('FeatureFlagsService and featureGuard', () => {
     expect(service.features()).toBeNull();
   });
 
-  it('loads the access matrix and saves one cell of it', () => {
+  it('loads the access matrix and saves only the switches that changed, in one call', () => {
     const matrix = [{ key: 'crypto', label: 'Crypto', access: { ADMIN: true, USER: false } }];
     service.loadAccess().subscribe((value) => expect(value).toEqual(matrix));
     http.expectOne('http://localhost:8083/api/v1/admin/features').flush(matrix);
-    service.setAccess('crypto', 'USER', true).subscribe();
-    const request = http.expectOne('http://localhost:8083/api/v1/admin/features/crypto/roles/USER');
+    service.saveAccess([{ key: 'crypto', role: 'USER', isEnabled: true }, { key: 'ipo', role: 'USER', indiaEnabled: false }]).subscribe();
+    const request = http.expectOne('http://localhost:8083/api/v1/admin/features');
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ isEnabled: true });
+    expect(request.request.body).toEqual({ changes: [
+      { key: 'crypto', role: 'USER', isEnabled: true }, { key: 'ipo', role: 'USER', indiaEnabled: false }] });
     request.flush(matrix);
   });
 
@@ -84,14 +85,6 @@ describe('FeatureFlagsService and featureGuard', () => {
     expect(service.allowsMarket('ipo', 'India')).toBe(true);
     expect(service.allowsMarket('ipo', 'US')).toBe(false);
     expect(service.pickMarket('etfs', 'US', ['US', 'India'])).toBe('US');
-  });
-
-  it('saves one market cell of the matrix', () => {
-    service.setMarketAccess('ipo', 'USER', 'US', false).subscribe();
-    const request = http.expectOne('http://localhost:8083/api/v1/admin/features/ipo/roles/USER/markets/US');
-    expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ isEnabled: false });
-    request.flush([]);
   });
 
   it('lets a visit through when the page is on, and otherwise sends it to the dashboard, or Profile', () => {

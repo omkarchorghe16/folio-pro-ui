@@ -1,8 +1,9 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { rememberedMarket } from './shared/state/market-memory';
 import { adminGuard, authGuard } from './core/auth/auth.guard';
 import { featureGuard } from './core/features/feature.guard';
 import { StocksComponent } from './features/stocks/stocks.component';
-import { AdminComponent } from './features/admin/admin.component';
 
 /** Loaded on demand to keep the initial bundle within its budget. */
 const loadWatchlists = () =>
@@ -83,7 +84,13 @@ export const routes: Routes = [
           import('./features/mutual-funds/mutual-funds.component').then((module) => module.MutualFundsComponent),
         title: 'Mutual Funds',
       },
-      { path: 'watchlists', redirectTo: 'watchlists/us', pathMatch: 'full' },
+      {
+        // The bare address opens the watchlist last used in this session (US until one was chosen).
+        path: 'watchlists',
+        pathMatch: 'full',
+        canActivate: [() => inject(Router).createUrlTree([rememberedMarket('watchlists') === 'INDIA' ? '/watchlists/india' : '/watchlists/us'])],
+        children: [],
+      },
       { path: 'watchlists/us', loadComponent: loadWatchlists, data: { market: 'US' }, title: 'US Watchlist', canActivate: [featureGuard('watchlist-us')] },
       { path: 'watchlists/india', loadComponent: loadWatchlists, data: { market: 'India' }, title: 'India Watchlist', canActivate: [featureGuard('watchlist-india')] },
       {
@@ -105,7 +112,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/settings/settings.component').then((module) => module.SettingsComponent),
         title: 'Settings',
       },
-      { path: 'admin', component: AdminComponent, title: 'Admin', canActivate: [adminGuard] },
+      {
+        // Loaded on demand to keep the initial bundle within its budget.
+        path: 'admin',
+        loadComponent: () => import('./features/admin/admin.component').then((module) => module.AdminComponent),
+        title: 'Admin',
+        canActivate: [adminGuard],
+      },
       {
         path: 'admin/admins',
         loadComponent: () => import('./features/admin/admin-admins-page.component').then((module) => module.AdminAdminsPageComponent),

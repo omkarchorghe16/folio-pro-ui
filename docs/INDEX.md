@@ -16,6 +16,7 @@ Open the one file that answers your question; do not read the whole README.
 | What rules must code follow? | `.github/instructions/*.instructions.md` and `.github/skills/*/SKILL.md` |
 | What is known to be missing? | `README.md` (Known gaps) |
 | What does the product say about itself (sign in page, About, store listings), and what may it claim? | `docs/brand-and-content.md` |
+| How do the web app, the three backends, tokens, retries, jobs and databases fit together (diagrams)? | `public/architecture/index.html` (Admin page, **Architecture diagram**) |
 | What is still to do on the web app (features, decisions, security, quality)? | `docs/long-term-todo.md` |
 
 ## Keeping them current
@@ -31,6 +32,8 @@ commit:
 | Commands, URLs, ports | `README.md` Quick start, `docs/running-and-deploy.md` |
 | Metric, dashboard or scrape target | `docs/monitoring.md`, `k8s/logging/` |
 | Design decision | `docs/architecture.md` decision log |
+| Any feature, flow, token rule, retry, job, database or deploy change | `public/architecture/index.html` (and set its "Last reviewed" date) |
+| Any backend endpoint added, removed, or called or no longer called by the web app | `src/app/core/admin/api-coverage.ts` |
 
 `npm run docs:check` (also run by the pipeline) fails when a route or service is missing from `docs/code-map.md`, when a
 docs link is broken, and, on a pull request, when a route or service changed without `docs/code-map.md`.

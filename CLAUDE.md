@@ -16,6 +16,12 @@ Before any code change, use the `angular-coding-standards` skill
   accessibility rules.
 - `.github/skills/*/SKILL.md`: workflows for components, HTTP services and testing.
 
+### Diagrams and coverage lists move with every feature
+
+Every feature or change updates `public/architecture/index.html` (the Admin page's **Architecture diagram**) and, for the
+backends' endpoint list, `src/app/core/admin/api-coverage.ts`, in the same commit. Details: "Architecture diagram and API coverage" in
+`.github/instructions/project.instructions.md`.
+
 ### Where to change a rule
 
 - Rules for this app only: edit `project.instructions.md` or `copilot-instructions.md` here.

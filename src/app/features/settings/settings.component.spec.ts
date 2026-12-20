@@ -6,7 +6,7 @@ import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { SettingsComponent } from './settings.component';
 
 describe('SettingsComponent', () => {
-  it('offers only the pages the person may open, and saves a change', async () => {
+  it('has no start page choice, and saves a change', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     TestBed.inject(FeatureFlagsService).features.set([
       { key: 'dashboard', label: 'Dashboard', isEnabled: true },
@@ -23,8 +23,7 @@ describe('SettingsComponent', () => {
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    const options = [...root.querySelectorAll('#start-page option')].map((option) => option.textContent!.trim());
-    expect(options).toEqual(['Dashboard (default)', 'Dashboard', 'Sectors']);
+    expect(root.querySelector('#start-page')).toBeNull();
     const save = root.querySelector('button[type=submit]') as HTMLButtonElement;
     expect(save.disabled).toBe(true);
 

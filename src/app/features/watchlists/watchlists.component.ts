@@ -48,6 +48,7 @@ import { WatchlistDropdownComponent } from './watchlist-dropdown/watchlist-dropd
 import { saveStocksErrorMessage } from '../../core/watchlists/save-stocks-error';
 import { WatchlistTableComponent } from './watchlist-table/watchlist-table.component';
 import { currentUserId } from '../../core/auth/current-user';
+import { rememberMarket } from '../../shared/state/market-memory';
 
 /** Default table order whenever a watchlist is opened: market capitalization, highest first. */
 const DEFAULT_SORT_COLUMN: WatchlistColumnKey = 'marketCap';
@@ -136,6 +137,7 @@ export class WatchlistsComponent implements OnDestroy {
     this.additionsSubscription = additions.added$.subscribe((addition) => this.showAddition(addition));
     // Each route (/watchlists/us, /watchlists/india) fixes the market for its page.
     this.selectedMarket = route.snapshot.data['market'] === 'India' ? 'India' : 'US';
+    rememberMarket('watchlists', this.selectedMarket);
     this.loadWatchlists(this.selectedMarket);
     if (this.selectedMarket === 'India') {
       this.loadIndiaEtfSymbols();

@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { ResearchSector } from '../../core/sectors/sector-research.models';
 import { SectorsComponent } from './sectors.component';
@@ -29,6 +29,8 @@ describe('SectorsComponent', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    sessionStorage.clear();
+    HTMLDialogElement.prototype.showModal = vi.fn();
     signInAs('ADMIN');
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -280,6 +282,102 @@ describe('SectorsComponent', () => {
     expect(chip('Banking').getAttribute('aria-pressed')).toBe('false');
   });
 
+  function openBanking(): void {
+    press('.sector-pick', 'Banking');
+    http.expectOne('/api/research/sectors/2/analyses?market=US').flush(emptyState(null));
+    http.expectOne(INDUSTRIES).flush([industry]);
+    fixture.detectChanges();
+  }
+
+  it('folds the industries of the open sector away with its arrow, and opens them again', () => {
+    loadFavorites([]);
+    fixture.detectChanges();
+    const toggle = () => fixture.nativeElement.querySelector('[data-toggle-id="2"]') as HTMLButtonElement;
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+
+    toggle().click();
+    fixture.detectChanges();
+    http.expectOne('/api/research/sectors/2/analyses?market=US').flush(emptyState(null));
+    http.expectOne(INDUSTRIES).flush([industry]);
+    fixture.detectChanges();
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.industry-list')).not.toBeNull();
+
+    toggle().click();
+    fixture.detectChanges();
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(toggle().getAttribute('aria-label')).toBe('Expand Banking');
+    expect(fixture.nativeElement.querySelector('.industry-list')).toBeNull();
+    expect(fixture.componentInstance.selected()?.id).toBe(2);
+
+    toggle().click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.industry-list')).not.toBeNull();
+  });
+
+  it('asks before deleting a sector, and deletes nothing when the answer is no', () => {
+    loadFavorites([]);
+
+    press('[aria-label="Delete Banking"]', '');
+    const dialog = fixture.nativeElement.querySelector('app-delete-sector-dialog') as HTMLElement;
+    expect(dialog.textContent).toContain('Are you sure you want to delete');
+    press('app-delete-sector-dialog .research-button', 'No, keep it');
+
+    expect(fixture.nativeElement.querySelector('app-delete-sector-dialog')).toBeNull();
+    http.expectNone((request) => request.method === 'DELETE');
+    expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
+  });
+
+  it('deletes the sector after a yes, closes its report and remembers the market', () => {
+    loadFavorites([]);
+    openBanking();
+
+    press('[aria-label="Delete Banking"]', '');
+    press('app-delete-sector-dialog .primary', 'Yes, delete');
+    http.expectOne({ method: 'DELETE', url: '/api/research/sectors/2?market=US' }).flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    expect(names()).toEqual(['Aviation', 'Chemicals']);
+    expect(fixture.componentInstance.selected()).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-delete-sector-dialog')).toBeNull();
+    expect(sessionStorage.getItem('folio-market:sectors')).toBe('US');
+  });
+
+  it('keeps the sector and says why when the delete is refused', () => {
+    loadFavorites([]);
+
+    press('[aria-label="Delete Chemicals"]', '');
+    press('app-delete-sector-dialog .primary', 'Yes, delete');
+    http.expectOne({ method: 'DELETE', url: '/api/research/sectors/3?market=US' })
+      .flush({ detail: 'Only an admin can add or remove a sector.' }, { status: 403, statusText: 'Forbidden' });
+    fixture.detectChanges();
+
+    expect(names()).toContain('Chemicals');
+    expect(fixture.nativeElement.querySelector('app-delete-sector-dialog [role="alert"]').textContent)
+      .toContain('Only an admin');
+  });
+
+  it('adds a sector to the shown market, lists it and remembers the market for the next load', () => {
+    loadFavorites([]);
+
+    fixture.componentInstance.showAdded({ id: 7, name: 'Space', description: null, builtIn: false, savedProviders: [] });
+    fixture.componentInstance.filter.set('');
+    fixture.detectChanges();
+
+    expect(names()).toContain('Space');
+    expect(sessionStorage.getItem('folio-market:sectors')).toBe('US');
+  });
+
+  it('starts on the market last used, not the Settings default, and remembers a change', () => {
+    sessionStorage.setItem('folio-market:sectors', 'INDIA');
+    const second = TestBed.createComponent(SectorsComponent);
+    expect(second.componentInstance.market()).toBe('INDIA');
+    second.detectChanges();
+    second.componentInstance.showMarket('US');
+    expect(sessionStorage.getItem('folio-market:sectors')).toBe('US');
+    http.match(() => true);
+  });
+
   it('saves the order of the favorites changed on top, leaving the other sectors where they are', () => {
     loadFavorites([1, 3]);
     fixture.detectChanges();
@@ -313,6 +411,8 @@ describe('SectorsComponent for a normal user', () => {
   it('has no Add sector button or Add industry button, and keeps favorites and drag handles', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('[aria-label="Add sector"]')).toBeNull();
+    expect(page.querySelector('[aria-label^="Delete "]')).toBeNull();
+    expect(page.querySelector('.sector-toggle')).not.toBeNull();
     expect(page.querySelector('.filter-row input')).not.toBeNull();
     expect(page.querySelector('.favorite-star')).not.toBeNull();
     expect(page.querySelector('.drag-handle')).not.toBeNull();

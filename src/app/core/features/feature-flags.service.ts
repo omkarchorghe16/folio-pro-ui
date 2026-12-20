@@ -34,6 +34,15 @@ export interface FeatureAccess {
   marketAccess?: Partial<Record<FeatureMarket, Record<AccessRole, boolean>>>;
 }
 
+/** One page and role with the switches the admin changed; a missing switch is left as it is. */
+export interface AccessChange {
+  key: string;
+  role: AccessRole;
+  isEnabled?: boolean;
+  usEnabled?: boolean;
+  indiaEnabled?: boolean;
+}
+
 /** How long a loaded list is trusted before a page load asks again. */
 const FRESH_MS = 30_000;
 
@@ -105,16 +114,13 @@ export class FeatureFlagsService {
     return this.http.get<FeatureAccess[]>(accountsUrl('/api/v1/admin/features'));
   }
 
-  /** Admin only: lets a role open a page or not, for everyone of that role. Answers the whole matrix. */
-  setAccess(key: string, role: AccessRole, isEnabled: boolean): Observable<FeatureAccess[]> {
-    return this.http.put<FeatureAccess[]>(
-      accountsUrl(`/api/v1/admin/features/${encodeURIComponent(key)}/roles/${role}`), { isEnabled });
-  }
-
-  /** Admin only: lets a role use one market on a page or not. Answers the whole matrix. */
-  setMarketAccess(key: string, role: AccessRole, market: FeatureMarket, isEnabled: boolean): Observable<FeatureAccess[]> {
-    return this.http.put<FeatureAccess[]>(
-      accountsUrl(`/api/v1/admin/features/${encodeURIComponent(key)}/roles/${role}/markets/${market}`), { isEnabled });
+  /**
+   * Admin only: saves several switches at once (the Submit button of the access page). Each change names a page and a role and
+   * only the switches that changed; every other switch keeps its value, and all changes are saved together or none are.
+   * Answers the whole matrix.
+   */
+  saveAccess(changes: AccessChange[]): Observable<FeatureAccess[]> {
+    return this.http.put<FeatureAccess[]>(accountsUrl('/api/v1/admin/features'), { changes });
   }
 
   /** Forgets the list, for example at sign out. */

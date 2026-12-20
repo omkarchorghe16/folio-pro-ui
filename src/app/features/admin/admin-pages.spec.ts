@@ -8,6 +8,7 @@ import { AdminAccessPageComponent } from './admin-access-page.component';
 import { AdminAdminsPageComponent } from './admin-admins-page.component';
 import { AdminSitePageComponent } from './admin-site-page.component';
 import { AdminLogsPageComponent } from './admin-logs-page.component';
+import { API_COVERAGE, unusedEndpoints } from '../../core/admin/api-coverage';
 import { AdminComponent } from './admin.component';
 
 describe('Admin sub pages', () => {
@@ -59,10 +60,27 @@ describe('Admin sub pages', () => {
   it('the Admin page links to the sub pages instead of holding them', () => {
     const page = render(AdminComponent);
     const hrefs = [...page.querySelectorAll('a.page-link')].map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/admin/admins', '/admin/activity', '/admin/logs', '/admin/access', '/admin/site']);
+    expect(hrefs).toEqual(['/admin/admins', '/admin/activity', '/admin/logs', '/admin/access', '/admin/site', '/architecture/index.html']);
     expect(page.querySelector('section[aria-labelledby="group-logs"]')).toBeNull();
     expect(page.querySelector('app-admin-access')).toBeNull();
     expect(page.querySelector('form.add-admin')).toBeNull();
     expect(page.querySelector('app-admin-activity')).toBeNull();
+  });
+
+  it('opens the architecture diagram in a new tab and lists the endpoints of each backend no screen calls', () => {
+    const page = render(AdminComponent);
+    const diagram = page.querySelector('a[href="/architecture/index.html"]') as HTMLAnchorElement;
+    expect(diagram.target).toBe('_blank');
+    expect(diagram.rel).toContain('noopener');
+    const rows = [...page.querySelectorAll('.unused-endpoints tbody tr')].map((row) => row.textContent);
+    expect(rows.length).toBe(API_COVERAGE.reduce((sum, entry) => sum + unusedEndpoints(entry.endpoints).length, 0));
+    expect(rows.some((row) => row!.includes('/api/v1/admin/professions'))).toBe(true);
+    expect(rows.some((row) => row!.includes('/api/v1/portfolios'))).toBe(true);
+    expect(rows.some((row) => row!.includes('/api/india/upstox/quotes'))).toBe(true);
+    const swagger = [...page.querySelectorAll<HTMLAnchorElement>('a.swagger-button')].map((link) => [link.textContent!.trim(), link.getAttribute('href')]);
+    expect(swagger.filter(([name]) => name === 'Dev Swagger').length).toBe(3);
+    expect(swagger.filter(([name]) => name === 'Local Swagger').map(([, href]) => href)).toEqual([
+      'http://localhost:8081/swagger-ui.html', 'http://localhost:8082/swagger-ui.html', 'http://localhost:8083/swagger-ui.html']);
+    expect(swagger.find(([name]) => name === 'Dev Swagger')![1]).toBe('http://localhost:8090/swagger-ui.html');
   });
 });

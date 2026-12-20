@@ -22,7 +22,8 @@ configuration named in the table. A new machine needs the [one-time setup](docs/
 | Redeploy logs and dashboards | `bash scripts/deploy-local-logging.sh` | After changing `k8s/logging/` or `.env`; the pipeline does not deploy it |
 | Check what is running | `kubectl get pods -n dev` | Every pod should show `1/1 Running` |
 | Portfolio API Swagger | http://localhost:8090/swagger-ui.html | |
-| Market feed Swagger | `kubectl port-forward -n dev service/folio-market-feed-svc 8082:80` | Then open http://localhost:8082/swagger-ui.html |
+| Market feed Swagger | http://localhost:8090/api-docs/market-feed.html | With `ng serve`: http://localhost:8082/swagger-ui.html |
+| Accounts API Swagger | http://localhost:8090/api-docs/accounts.html | With `ng serve`: http://localhost:8083/swagger-ui.html |
 | Start with Docker Compose | `bash scripts/folio-pro.sh start docker` | App on http://localhost:8080. IntelliJ: **Start All (Docker Compose)** |
 | Stop Docker Compose | `bash scripts/folio-pro.sh stop docker` | IntelliJ: **Stop All (Docker Compose)** |
 | Start only the database | `npm run db:start` | PostgreSQL `folio_pro` on `localhost:5432`. IntelliJ: **Start Local Database** |

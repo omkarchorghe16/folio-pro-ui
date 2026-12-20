@@ -5,80 +5,100 @@ import { FeatureAccess, FeatureFlagsService } from '../../core/features/feature-
 import { AdminAccessComponent } from './admin-access.component';
 
 const MATRIX: FeatureAccess[] = [
-  { key: 'ipo', label: 'IPO', access: { ADMIN: true, USER: true } },
+  {
+    key: 'ipo', label: 'IPO', access: { ADMIN: true, USER: true }, markets: ['US', 'INDIA'],
+    marketAccess: { US: { ADMIN: true, USER: false }, INDIA: { ADMIN: true, USER: true } },
+  },
   { key: 'crypto', label: 'Crypto', access: { ADMIN: true, USER: false } },
+  { key: 'mutual-funds', label: 'Mutual Funds', access: { ADMIN: true, USER: true }, markets: ['INDIA'], marketAccess: { INDIA: { ADMIN: true, USER: true } } },
 ];
 
 describe('AdminAccessComponent', () => {
   let fixture: ComponentFixture<AdminAccessComponent>;
-  let service: { loadAccess: ReturnType<typeof vi.fn>; setAccess: ReturnType<typeof vi.fn>; setMarketAccess?: ReturnType<typeof vi.fn>; load: ReturnType<typeof vi.fn> };
+  let service: { loadAccess: ReturnType<typeof vi.fn>; saveAccess: ReturnType<typeof vi.fn>; load: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    service = { loadAccess: vi.fn().mockReturnValue(of(MATRIX)), setAccess: vi.fn(), load: vi.fn().mockReturnValue(of(undefined)) };
+    service = { loadAccess: vi.fn().mockReturnValue(of(MATRIX)), saveAccess: vi.fn(), load: vi.fn().mockReturnValue(of(undefined)) };
     TestBed.configureTestingModule({ imports: [AdminAccessComponent], providers: [{ provide: FeatureFlagsService, useValue: service }] });
     fixture = TestBed.createComponent(AdminAccessComponent);
     fixture.detectChanges();
   });
 
-  const boxes = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input[role="switch"]')];
+  const root = () => fixture.nativeElement as HTMLElement;
+  const box = (label: string) => root().querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+  const tick = (label: string) => { box(label).click(); fixture.detectChanges(); };
+  const button = (name: string) => [...root().querySelectorAll('button')].find((b) => b.textContent!.trim() === name)!;
 
-  it('shows a switch for each page and role', () => {
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Admins');
-    expect(boxes().map((box) => box.checked)).toEqual([true, true, true, false]);
-    expect(boxes()[3].getAttribute('aria-label')).toBe('Crypto for Users');
+  it('shows one row per page with the page, US and India switches of each role on the same line', () => {
+    expect(root().querySelectorAll('tbody tr').length).toBe(3);
+    const ipo = root().querySelectorAll('tbody tr')[0];
+    expect(ipo.querySelectorAll('input').length).toBe(6);
+    // Crypto has no markets: only its two page switches, the other cells are dashes.
+    const crypto = root().querySelectorAll('tbody tr')[1];
+    expect(crypto.querySelectorAll('input').length).toBe(2);
+    expect(crypto.querySelectorAll('.none').length).toBe(4);
+    expect(box('IPO US for Users').checked).toBe(false);
+    expect(box('Crypto for Users').checked).toBe(false);
+    expect(root().querySelector('input[aria-label="Mutual Funds US for Users"]')).toBeNull();
   });
 
-  it('saves one cell and shows the matrix the server answers', () => {
-    service.setAccess.mockReturnValue(of([MATRIX[0], { ...MATRIX[1], access: { ADMIN: true, USER: true } }]));
-    boxes()[3].click();
+  it('sends nothing when a box is ticked; Submit sends only the switches that changed, in one call', () => {
+    tick('Crypto for Users');
+    tick('IPO India for Users');
+    expect(service.saveAccess).not.toHaveBeenCalled();
+    expect(root().querySelector('[role=status]')!.textContent).toContain('2 unsaved changes');
+    expect(fixture.componentInstance.changes()).toEqual([
+      { key: 'ipo', role: 'USER', indiaEnabled: false },
+      { key: 'crypto', role: 'USER', isEnabled: true },
+    ]);
+
+    service.saveAccess.mockReturnValue(of([
+      { ...MATRIX[0], marketAccess: { US: { ADMIN: true, USER: false }, INDIA: { ADMIN: true, USER: false } } },
+      { ...MATRIX[1], access: { ADMIN: true, USER: true } }, MATRIX[2]]));
+    (button('Submit') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(service.setAccess).toHaveBeenCalledWith('crypto', 'USER', true);
-    expect(boxes()[3].checked).toBe(true);
+    expect(service.saveAccess).toHaveBeenCalledTimes(1);
+    expect(service.saveAccess).toHaveBeenCalledWith([
+      { key: 'ipo', role: 'USER', indiaEnabled: false },
+      { key: 'crypto', role: 'USER', isEnabled: true },
+    ]);
     expect(service.load).toHaveBeenCalled();
+    expect(root().querySelector('[role=status]')!.textContent).toContain('Saved 2 changes.');
+    expect((button('Submit') as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('puts the switch back and says why when the save fails', () => {
-    service.setAccess.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
-    boxes()[0].click();
+  it('has nothing to submit until a box changes, and unticking back cancels the change', () => {
+    expect((button('Submit') as HTMLButtonElement).disabled).toBe(true);
+    tick('Crypto for Users');
+    expect((button('Submit') as HTMLButtonElement).disabled).toBe(false);
+    tick('Crypto for Users');
+    expect((button('Submit') as HTMLButtonElement).disabled).toBe(true);
+    expect(fixture.componentInstance.changes()).toEqual([]);
+  });
+
+  it('highlights an unsaved change and Discard puts the table back to what is saved', () => {
+    tick('IPO for Admins');
+    expect(box('IPO for Admins').closest('td')!.classList).toContain('changed');
+    (button('Discard') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(boxes()[0].checked).toBe(true);
+    expect(box('IPO for Admins').checked).toBe(true);
+    expect(root().querySelector('td.changed')).toBeNull();
+    expect(service.saveAccess).not.toHaveBeenCalled();
+  });
+
+  it('keeps the ticks and says nothing was changed when the save fails', () => {
+    service.saveAccess.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    tick('Crypto for Users');
+    (button('Submit') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(box('Crypto for Users').checked).toBe(true);
     expect(fixture.componentInstance.error()).toContain('not reachable');
+    expect((button('Submit') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('says so when the matrix could not be loaded', () => {
     service.loadAccess.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     fixture.componentInstance.ngOnInit();
-    expect(fixture.componentInstance.error()).toContain('not reachable');
-  });
-
-  it('shows a US and an India switch under each role for a page that has markets, and saves one', () => {
-    const withMarkets: FeatureAccess[] = [{
-      key: 'ipo', label: 'IPO', access: { ADMIN: true, USER: true }, markets: ['US', 'INDIA'],
-      marketAccess: { US: { ADMIN: true, USER: false }, INDIA: { ADMIN: true, USER: true } },
-    }];
-    service.loadAccess.mockReturnValue(of(withMarkets));
-    fixture.componentInstance.ngOnInit();
-    fixture.detectChanges();
-    const labels = boxes().map((box) => box.getAttribute('aria-label'));
-    expect(labels).toEqual(['IPO for Admins', 'IPO US for Admins', 'IPO India for Admins', 'IPO for Users', 'IPO US for Users', 'IPO India for Users']);
-    expect(boxes().map((box) => box.checked)).toEqual([true, true, true, true, false, true]);
-
-    service.setMarketAccess = vi.fn().mockReturnValue(of([{ ...withMarkets[0], marketAccess: { US: { ADMIN: true, USER: true }, INDIA: { ADMIN: true, USER: true } } }]));
-    boxes()[4].click();
-    fixture.detectChanges();
-    expect(service.setMarketAccess).toHaveBeenCalledWith('ipo', 'USER', 'US', true);
-    expect(boxes()[4].checked).toBe(true);
-    expect(service.load).toHaveBeenCalled();
-  });
-
-  it('puts a market switch back and says why when saving it fails', () => {
-    service.loadAccess.mockReturnValue(of([{ key: 'ipo', label: 'IPO', access: { ADMIN: true, USER: true }, markets: ['US'], marketAccess: { US: { ADMIN: true, USER: true } } }]));
-    fixture.componentInstance.ngOnInit();
-    fixture.detectChanges();
-    service.setMarketAccess = vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
-    boxes()[1].click();
-    fixture.detectChanges();
-    expect(boxes()[1].checked).toBe(true);
     expect(fixture.componentInstance.error()).toContain('not reachable');
   });
 });

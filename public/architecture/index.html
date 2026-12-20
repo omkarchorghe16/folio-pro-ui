@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folio Pro architecture</title>
+<!--
+  Hand-maintained, self-contained page (no network, no libraries). Linked from the Admin page ("Architecture diagram").
+  KEEP IT CURRENT: any change to a route, service, endpoint, token rule, scheduled job, retry or pause rule, database, provider or
+  deploy step updates the matching diagram or table below in the same commit, and the "Last reviewed" date.
+  See .github/instructions/project.instructions.md, "Architecture diagram and API coverage".
+-->
+<style>
+  :root { color-scheme: dark; --bg:#0f1218; --panel:#171c25; --raised:#1e2430; --border:#2c3445; --text:#e6e9ef; --muted:#9aa4b5;
+    --blue:#4b8cff; --teal:#4dd0c4; --amber:#f0b74a; --green:#56d69c; --red:#f28a92; --violet:#b69cff; }
+  @media (prefers-color-scheme: light) {
+    :root { color-scheme: light; --bg:#f5f7fa; --panel:#ffffff; --raised:#eef1f6; --border:#cfd6e2; --text:#1b2230; --muted:#546074;
+      --blue:#1f62d6; --teal:#0e8a80; --amber:#a86a00; --green:#17804f; --red:#b3363f; --violet:#6b4bd6; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:28px 32px 8px; max-width:1240px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:1.7rem; }
+  h2 { margin:0 0 6px; font-size:1.2rem; }
+  h3 { margin:18px 0 6px; font-size:1rem; }
+  p { margin:6px 0; }
+  .muted { color:var(--muted); }
+  nav { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--border); }
+  nav ul { display:flex; flex-wrap:wrap; gap:4px 14px; list-style:none; margin:0 auto; padding:10px 32px; max-width:1240px; }
+  nav a { color:var(--blue); text-decoration:none; font-size:.85rem; }
+  nav a:hover, nav a:focus-visible { text-decoration:underline; }
+  main { max-width:1240px; margin:0 auto; padding:8px 32px 60px; }
+  section { margin:34px 0; scroll-margin-top:56px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px 18px; }
+  svg { width:100%; height:auto; display:block; background:var(--panel); border:1px solid var(--border); border-radius:10px; }
+  svg text { fill:var(--text); font:12px system-ui, sans-serif; }
+  svg .sub { fill:var(--muted); font-size:10.5px; }
+  svg .title { font-weight:600; font-size:13px; }
+  svg .box { fill:var(--raised); stroke:var(--border); stroke-width:1.2; }
+  svg .box.ui { stroke:var(--blue); } svg .box.api { stroke:var(--teal); } svg .box.feed { stroke:var(--amber); }
+  svg .box.db { stroke:var(--violet); } svg .box.ext { stroke:var(--muted); stroke-dasharray:5 3; }
+  svg .edge { fill:none; stroke:var(--muted); stroke-width:1.5; }
+  svg .edge.token { stroke:var(--green); } svg .edge.open { stroke:var(--amber); } svg .edge.dashed { stroke-dasharray:6 4; }
+  svg .lbl { fill:var(--text); font-size:10.5px; paint-order:stroke; stroke:var(--panel); stroke-width:4px; stroke-linejoin:round; }
+  svg .life { stroke:var(--border); stroke-width:1; stroke-dasharray:3 4; }
+  svg .msg { stroke:var(--text); stroke-width:1.3; fill:none; }
+  svg .note { fill:var(--raised); stroke:var(--amber); stroke-width:1; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 18px; margin:8px 0 0; font-size:.82rem; color:var(--muted); }
+  .legend i { display:inline-block; width:26px; height:0; border-top:3px solid; vertical-align:middle; margin-right:6px; }
+  table { width:100%; border-collapse:collapse; font-size:.86rem; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; white-space:nowrap; }
+  code { font:12.5px ui-monospace, Menlo, monospace; background:var(--raised); padding:1px 5px; border-radius:4px; overflow-wrap:anywhere; }
+  .yes { color:var(--green); font-weight:600; } .no { color:var(--amber); font-weight:600; }
+  .scroll { overflow-x:auto; }
+  @media print { nav { display:none; } body { background:#fff; color:#000; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Folio Pro architecture</h1>
+  <p class="muted">The web app, its three backends, the database, the providers, and how sign in, tokens, retries and scheduled jobs fit together.
+    Last reviewed: <strong>2026-12-19</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
+</header>
+<nav aria-label="Sections"><ul>
+  <li><a href="#overview">1. System overview</a></li>
+  <li><a href="#auth">2. Sign in and tokens</a></li>
+  <li><a href="#token-matrix">3. Which calls carry a token</a></li>
+  <li><a href="#request">4. One data request</a></li>
+  <li><a href="#ai">5. AI analysis</a></li>
+  <li><a href="#resilience">6. Retries, pauses and caches</a></li>
+  <li><a href="#jobs">7. Scheduled jobs and syncs</a></li>
+  <li><a href="#data">8. Databases</a></li>
+  <li><a href="#deploy">9. Environments and logs</a></li>
+  <li><a href="#maintain">10. Keeping this page current</a></li>
+</ul></nav>
+<main>
+
+<section id="overview">
+  <h2>1. System overview</h2>
+  <p class="muted">Every browser call goes to one origin. In development <code>ng serve</code> (4200) proxies and the services allow CORS; in Docker (8080) and Kubernetes (8090) nginx does the same job.</p>
+  <svg id="d-overview" viewBox="0 0 1120 640" role="img" aria-label="System overview: browser, proxy, three services, database, providers"></svg>
+  <div class="legend">
+    <span><i style="border-color:var(--green)"></i>carries the access token (Bearer)</span>
+    <span><i style="border-color:var(--amber)"></i>no token (open call)</span>
+    <span><i style="border-color:var(--muted);border-top-style:dashed"></i>service to service or outbound</span>
+  </div>
+</section>
+
+<section id="auth">
+  <h2>2. Sign in, token renewal and sign out</h2>
+  <p class="muted">Access token: RSA-signed, 15 minutes. Refresh token: 30 days, works once (a renewal returns a new pair). The session lives in <code>sessionStorage</code>, so a reload keeps it and closing the tab ends it.</p>
+  <svg id="d-auth" viewBox="0 0 1120 640" role="img" aria-label="Sequence: sign in, renew and sign out"></svg>
+  <div class="card" style="margin-top:12px">
+    <h3 style="margin-top:0">Rules to remember</h3>
+    <ul>
+      <li>Where you start: <strong>admins open <code>/admin</code>, everyone else opens <code>/dashboard</code></strong>, after every sign in and whenever a signed-in person opens <code>/</code> or <code>/login</code>. It is not a Settings choice.</li>
+      <li>Wrong password five times locks that email (or admin name) for 15 minutes.</li>
+      <li>Calls made together share one renewal, because a refresh token works once; a failed renewal signs the person out.</li>
+      <li>A <code>401</code> on a call that needs the token means the sign-in ended (another device, an admin, a password change): the app drops the session and goes to <code>/login</code>.</li>
+      <li>Menu pages the admin switched off are hidden and their routes closed (<code>authGuard</code> refreshes the list at most every 30 s; <code>featureGuard</code> per route).</li>
+      <li>Emails (reset and confirm links, admin invitations) are written to the accounts service log (<code>MAIL_MODE=log</code>) or sent over SMTP.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="token-matrix">
+  <h2>3. Which calls carry a token</h2>
+  <p class="muted">Decided in <code>needsAccessToken()</code> (<code>core/auth/accounts-url.ts</code>) and applied by <code>authInterceptor</code>.</p>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>Call</th><th>Service</th><th>Token sent</th><th>What the service does with it</th></tr></thead>
+      <tbody>
+        <tr><td><code>/api/v1/auth/login</code>, <code>admin/login</code>, <code>refresh</code>, <code>logout</code>, <code>forgot-password</code>, <code>reset-password</code>, <code>confirm-email</code></td><td>accounts 8083</td><td class="no">No</td><td>Open: they create or end a session. Refresh and logout send the refresh token in the body.</td></tr>
+        <tr><td><code>/api/v1/registration</code>, <code>/registration/options</code>, <code>GET /api/v1/site</code></td><td>accounts 8083</td><td class="no">No</td><td>Open: sign-up form and the public About page details.</td></tr>
+        <tr><td><code>/api/v1/accounts/**</code> (profile, preferences, sessions, activity, features)</td><td>accounts 8083</td><td class="yes">Yes</td><td>Account id and session come from the token; a token whose session ended gets 401.</td></tr>
+        <tr><td><code>/api/v1/admin/**</code> (admins, activity, sessions, features, site)</td><td>accounts 8083</td><td class="yes">Yes</td><td>Role must be ADMIN, else 403.</td></tr>
+        <tr><td><code>/api/v1/**</code> portfolio, holdings, watchlists, favorites, sector order, CSV, ETF, crypto, IPO and fund preferences</td><td>portfolio 8081</td><td class="yes">Yes</td><td><code>UserScopeFilter</code> verifies the signature with the public key from <code>/api/v1/auth/jwks</code>; the user id is the token's account id; another user's id is 403 (admin may name anyone). Without a token it still answers while <code>ALLOW_ANONYMOUS</code> is true (the iOS app).</td></tr>
+        <tr><td><code>POST /api/research/sectors</code>, <code>DELETE /api/research/sectors/{id}</code> and <code>POST /api/research/sectors/{id}/industries</code></td><td>market feed 8082</td><td class="yes">Yes</td><td><code>AdminOnlyFilter</code> checks the token is an admin's. Only admins add or remove sectors and add industries. Removing deletes the industries and analyses too; a removed built-in sector is recorded in <code>removed_research_sectors</code> so the start-up seeder does not add it back.</td></tr>
+        <tr><td>Every other <code>/api/**</code> call: market data, symbol search, AI analyses, news, IPO, screener, prompts, mutual funds</td><td>market feed 8082</td><td class="no">No</td><td>Shared by all users (AI analyses and caches are common). No per-user data lives here.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="request">
+  <h2>4. One data request, end to end</h2>
+  <svg id="d-request" viewBox="0 0 1120 560" role="img" aria-label="Sequence: a portfolio data request"></svg>
+</section>
+
+<section id="ai">
+  <h2>5. AI analysis (sectors, IPOs, ETFs, crypto, stocks, funds, screener)</h2>
+  <p class="muted">Opening a page only reads what is saved. A provider is called only for a new analysis, never just to open a page (free-tier quota).</p>
+  <svg id="d-ai" viewBox="0 0 1120 600" role="img" aria-label="Sequence: asking for and reading an AI analysis"></svg>
+</section>
+
+<section id="resilience">
+  <h2>6. Retries, pauses and caches</h2>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>Where</th><th>Rule</th><th>What the user sees</th></tr></thead>
+      <tbody>
+        <tr><td>Web app: token renewal</td><td>Renew 30 s before expiry; calls made together share one renewal; failure signs out.</td><td>Back on the sign in page.</td></tr>
+        <tr><td>Web app: market prices</td><td><code>market-polling.ts</code> repeats the request while the service is still refreshing.</td><td>Values fill in; source and time shown.</td></tr>
+        <tr><td>Web app: AI results</td><td>Reads the <code>GET</code> again until <code>pending</code> is empty (<code>watchPending</code>).</td><td>Progress indicator, then the analysis.</td></tr>
+        <tr><td>Web app: order and favorite saves</td><td>One at a time (<code>createSaveQueue</code>); the last move wins; a failed order save reloads, a failed star is put back.</td><td>The list returns to what is saved.</td></tr>
+        <tr><td>Tapetide (India data)</td><td>On "plan used up", <code>429</code> or a rejected token the service <strong>pauses Tapetide</strong> for <code>TAPETIDE_PAUSE_MINUTES</code> (180; a <code>Retry-After</code> wins). Cached rows keep serving.</td><td>Stale data labelled with its time.</td></tr>
+        <tr><td>Groww (mutual funds)</td><td><strong>A 429 is never retried</strong>: the run stops (<code>RATE_LIMITED</code>), saved data is kept, every sync is refused until <code>pausedUntil</code>.</td><td>"Paused until" message; no way around it.</td></tr>
+        <tr><td>Gemini then Groq</td><td><code>AUTO</code> asks Gemini, then Groq if Gemini gives nothing. Groq retries once after <code>GROQ_RETRY_DELAY_SECONDS</code> (60) when its answer does not fit the format. 429 or 503 pass to the caller.</td><td>Provider buttons disabled while busy; an error message.</td></tr>
+        <tr><td>IPO lists</td><td>Reused for 15 minutes (<code>ipo.cache-minutes</code>).</td><td>Fresh enough, quota safe.</td></tr>
+        <tr><td>Provider JSON</td><td>Cached in PostgreSQL to save quota (Tapetide, Upstox, FMP profiles).</td><td>Faster pages.</td></tr>
+        <tr><td>Sign in</td><td>5 wrong passwords lock the email for 15 minutes.</td><td>Locked message.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="jobs">
+  <h2>7. Scheduled jobs and syncs</h2>
+  <p class="muted">All in folio-market-feed-svc. Each can also be run now from the Admin page ("Scheduled jobs"). Times are the defaults; an environment variable can change them.</p>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>Job</th><th>When</th><th>Reads</th><th>Writes</th></tr></thead>
+      <tbody>
+        <tr><td>Daily news digest</td><td>Weekdays 09:00 America/Chicago</td><td>Finnhub, NewsAPI</td><td>Dedup history (3 days) in PostgreSQL; Slack, Telegram or WhatsApp notices</td></tr>
+        <tr><td>US symbol list sync</td><td>Daily 06:00 America/New_York</td><td>Nasdaq Trader directory</td><td>US symbols (search)</td></tr>
+        <tr><td>NSE symbol list sync</td><td>Sundays 06:00 Asia/Kolkata</td><td>NSE</td><td>NSE symbols (search)</td></tr>
+        <tr><td>Mutual fund sync</td><td>List daily 06:30, details Sundays 02:00 Asia/Kolkata</td><td>Groww (internal API)</td><td><code>mf_*</code> tables; paused after a 429</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="data">
+  <h2>8. Databases</h2>
+  <p class="muted">One PostgreSQL database, <code>folio_pro</code> (on the Mac host; containers reach it as <code>host.docker.internal:5432</code>). Services never read each other's tables; they talk over HTTP.</p>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>Owner</th><th>Schema</th><th>Managed by</th><th>Holds</th></tr></thead>
+      <tbody>
+        <tr><td>folio-accounts-api 8083</td><td><code>accounts</code></td><td>Flyway, <code>ddl-auto: validate</code></td><td>Accounts, admins, sessions and refresh tokens, sign-in activity, page access by role (<code>feature_flags</code>), preferences, professions, industries, site settings</td></tr>
+        <tr><td>folio-portfolio-api 8081</td><td><code>folio</code></td><td>Flyway (test schema mirrored in <code>test-schema.sql</code>)</td><td>Monthly portfolio entries, stock holdings, watchlists and items (US and India tables), favorites, sector order, column preferences, ETF, crypto and mutual fund preferences</td></tr>
+        <tr><td>folio-market-feed-svc 8082</td><td><code>public</code> (+ prompts)</td><td>Hibernate <code>ddl-auto</code></td><td>Cached provider JSON, symbols, news history, sectors and AI analyses (<code>stock_ai_analyses</code>, <code>etf_fund_analyses</code>, <code>screener_results</code>), <code>mf_*</code>, editable prompts</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted">The browser keeps only: the session (<code>sessionStorage</code>) and the last theme (<code>localStorage</code>).</p>
+</section>
+
+<section id="deploy">
+  <h2>9. Environments, deploys and logs</h2>
+  <svg id="d-deploy" viewBox="0 0 1120 330" role="img" aria-label="Environments and deploy pipeline"></svg>
+  <div class="card scroll" style="margin-top:12px">
+    <table>
+      <thead><tr><th>Environment</th><th>Entry</th><th>How requests are routed</th></tr></thead>
+      <tbody>
+        <tr><td>Development</td><td>http://localhost:4200 (<code>npm start</code>)</td><td><code>proxy.conf.json</code> for 8082 paths; 8081 and 8083 called directly with CORS (<code>apiBaseUrl</code>, <code>accountsBaseUrl</code>).</td></tr>
+        <tr><td>Docker Compose</td><td>http://localhost:8080</td><td>nginx: <code>/api/v1/auth|registration|accounts|admin|site</code> to accounts, other <code>/api/v1/</code> to portfolio, other <code>/api/</code> to market feed, Swagger paths to portfolio.</td></tr>
+        <tr><td>Kubernetes (Docker Desktop, namespace <code>dev</code>)</td><td>http://localhost:8090</td><td>Same nginx rules; a push to <code>main</code> redeploys through the self-hosted runner.</td></tr>
+        <tr><td>Logs and metrics</td><td>http://localhost:3000 (Grafana)</td><td>Alloy ships pod logs to Loki; Prometheus scrapes the services. Search a failed call by its <code>X-Request-ID</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="maintain">
+  <h2>10. Keeping this page current</h2>
+  <div class="card">
+    <p>Update this file (<code>public/architecture/index.html</code>) in the same commit as any change to:</p>
+    <ul>
+      <li>a route, screen, service or endpoint (sections 1, 3, 4);</li>
+      <li>how signing in, tokens, roles or who may call what works (sections 2 and 3);</li>
+      <li>an AI provider, prompt flow or analysis call (section 5);</li>
+      <li>a retry, pause, cache or polling rule (section 6);</li>
+      <li>a scheduled job or sync (section 7);</li>
+      <li>a database, schema or table owner (section 8);</li>
+      <li>a port, proxy rule, deploy step or the logging stack (section 9).</li>
+    </ul>
+    <p>Also set "Last reviewed" at the top and, for any backend endpoint, <code>src/app/core/admin/api-coverage.ts</code> (the Admin page's list of endpoints the web app does not call).</p>
+  </div>
+</section>
+
+</main>
+<script>
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(parent, name, attrs, text) {
+    var node = document.createElementNS(NS, name);
+    for (var key in attrs) { node.setAttribute(key, attrs[key]); }
+    if (text !== undefined) { node.textContent = text; }
+    parent.appendChild(node);
+    return node;
+  }
+  function defs(svg, id) {
+    var d = el(svg, 'defs', {});
+    var m = el(d, 'marker', { id: id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    el(m, 'path', { d: 'M0,0 L10,5 L0,10 z', fill: 'var(--muted)' });
+  }
+  function lines(parent, x, y, textLines, cls, step) {
+    var t = el(parent, 'text', { x: x, y: y, 'text-anchor': 'middle', class: cls || '' });
+    textLines.forEach(function (line, i) { el(t, 'tspan', { x: x, dy: i === 0 ? 0 : (step || 14) }, line); });
+  }
+
+  /* ---------- box and arrow diagrams ---------- */
+  function flow(id, nodes, edges) {
+    var svg = document.getElementById(id);
+    defs(svg, id + '-a');
+    edges.forEach(function (e) {
+      var path = el(svg, 'polyline', { points: e.pts.map(function (p) { return p.join(','); }).join(' '),
+        class: 'edge ' + (e.kind || ''), 'marker-end': 'url(#' + id + '-a)' });
+    });
+    edges.forEach(function (e) {
+      if (e.label) { lines(svg, e.lx, e.ly, e.label.split('|'), 'lbl', 12); }
+    });
+    nodes.forEach(function (n) {
+      el(svg, 'rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: 10, class: 'box ' + (n.kind || '') });
+      lines(svg, n.x + n.w / 2, n.y + 22, [n.title], 'title');
+      lines(svg, n.x + n.w / 2, n.y + 40, n.sub, 'sub', 13);
+    });
+  }
+
+  /* ---------- sequence diagrams ---------- */
+  function sequence(id, actors, steps) {
+    var svg = document.getElementById(id);
+    defs(svg, id + '-a');
+    var width = 1120, gap = (width - 60) / actors.length, top = 20, rowH = 34;
+    var xs = {};
+    actors.forEach(function (a, i) { xs[a.id] = 30 + gap * i + gap / 2; });
+    var bottom = top + 54 + steps.length * rowH + 20;
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + bottom);
+    actors.forEach(function (a) {
+      el(svg, 'line', { x1: xs[a.id], y1: top + 40, x2: xs[a.id], y2: bottom - 10, class: 'life' });
+      el(svg, 'rect', { x: xs[a.id] - gap / 2 + 8, y: top, width: gap - 16, height: 40, rx: 8, class: 'box ' + (a.kind || '') });
+      lines(svg, xs[a.id], top + 17, [a.title], 'title');
+      lines(svg, xs[a.id], top + 31, [a.sub || ''], 'sub');
+    });
+    steps.forEach(function (s, i) {
+      var y = top + 62 + i * rowH;
+      if (s.note) {
+        var mid = (xs[s.over[0]] + xs[s.over[s.over.length - 1]]) / 2;
+        var nw = Math.max(xs[s.over[s.over.length - 1]] - xs[s.over[0]] + 140, s.note.length * 6.4 + 28);
+        var nx = Math.min(Math.max(mid - nw / 2, 6), width - nw - 6);
+        el(svg, 'rect', { x: nx, y: y - 13, width: nw, height: 24, rx: 5, class: 'note' });
+        lines(svg, nx + nw / 2, y + 3, [s.note], '');
+        return;
+      }
+      var x1 = xs[s.from], x2 = xs[s.to];
+      if (x1 === x2) {
+        el(svg, 'path', { d: 'M' + x1 + ',' + (y - 8) + ' h34 v16 h-34', class: 'msg', 'marker-end': 'url(#' + id + '-a)', });
+        el(svg, 'text', { x: x1 + 42, y: y + 3, class: 'lbl' }, s.text);
+        return;
+      }
+      el(svg, 'line', { x1: x1, y1: y, x2: x2, y2: y, class: 'msg', 'stroke-dasharray': s.dashed ? '6 4' : '0',
+        'marker-end': 'url(#' + id + '-a)', });
+      el(svg, 'text', { x: (x1 + x2) / 2, y: y - 6, 'text-anchor': 'middle', class: 'lbl' }, s.text);
+    });
+  }
+
+  /* ---------- 1. overview ---------- */
+  flow('d-overview', [
+    { x: 20,  y: 250, w: 190, h: 100, kind: 'ui',  title: 'Browser', sub: ['Angular app', 'tokens in sessionStorage'] },
+    { x: 280, y: 250, w: 190, h: 100, kind: 'ui',  title: 'Proxy', sub: ['ng serve :4200 (dev)', 'nginx :8080 / :8090'] },
+    { x: 590, y: 30,  w: 220, h: 110, kind: 'api', title: 'folio-accounts-api :8083', sub: ['sign in, tokens, accounts,', 'roles and page access,', 'preferences, site details'] },
+    { x: 590, y: 255, w: 220, h: 110, kind: 'api', title: 'folio-portfolio-api :8081', sub: ['portfolio, holdings,', 'watchlists, favorites,', 'ETF / crypto / fund prefs'] },
+    { x: 590, y: 480, w: 220, h: 120, kind: 'feed', title: 'folio-market-feed-svc :8082', sub: ['market data, symbols,', 'AI analyses, news digests,', 'sectors, IPOs, screener,', 'scheduled syncs'] },
+    { x: 900, y: 40,  w: 200, h: 90,  kind: 'ext', title: 'Mail', sub: ['log (dev) or SMTP', 'reset / confirm / invite'] },
+    { x: 900, y: 235, w: 200, h: 150, kind: 'db',  title: 'PostgreSQL folio_pro', sub: ['schema accounts', 'schema folio', 'schema public + prompts', '(on the Mac host)'] },
+    { x: 900, y: 470, w: 200, h: 140, kind: 'ext', title: 'Providers', sub: ['FMP, Finnhub, Yahoo,', 'Alpha Vantage, NewsAPI,', 'Tapetide, Upstox, Groww,', 'Nasdaq Trader, NSE,', 'Gemini, Groq'] }
+  ], [
+    { pts: [[210, 300], [280, 300]], label: 'HTTP', lx: 245, ly: 292 },
+    { pts: [[470, 270], [520, 270], [520, 85], [590, 85]], kind: 'token', label: 'auth, accounts, admin,|registration, site', lx: 520, ly: 175 },
+    { pts: [[470, 305], [590, 305]], kind: 'token', label: '/api/v1/*  Bearer', lx: 530, ly: 297 },
+    { pts: [[470, 335], [520, 335], [520, 540], [590, 540]], kind: 'open', label: '/api/*  no token|(2 admin POSTs carry one)', lx: 520, ly: 440 },
+    { pts: [[810, 85], [900, 85]], kind: 'dashed', label: 'email', lx: 855, ly: 77 },
+    { pts: [[810, 120], [850, 120], [850, 265], [900, 265]], label: 'accounts', lx: 850, ly: 190 },
+    { pts: [[810, 310], [900, 310]], label: 'folio', lx: 855, ly: 302 },
+    { pts: [[810, 520], [850, 520], [850, 355], [900, 355]], label: 'public', lx: 850, ly: 430 },
+    { pts: [[810, 560], [900, 560]], kind: 'dashed', label: 'HTTPS, keys|server-side', lx: 855, ly: 546 },
+    { pts: [[700, 255], [700, 140]], kind: 'dashed', label: 'GET /auth/jwks|(verify token; market feed|does the same for admin POSTs)', lx: 700, ly: 200 },
+  ]);
+
+  /* ---------- 2. auth ---------- */
+  sequence('d-auth', [
+    { id: 'u', title: 'Person', sub: '' }, { id: 'b', title: 'Angular app', sub: 'authInterceptor', kind: 'ui' },
+    { id: 'a', title: 'accounts 8083', sub: 'tokens', kind: 'api' }, { id: 'p', title: 'portfolio 8081', sub: 'checks tokens', kind: 'api' },
+    { id: 'd', title: 'PostgreSQL', sub: 'accounts schema', kind: 'db' }
+  ], [
+    { from: 'u', to: 'b', text: 'email + password (admin: name)' },
+    { from: 'b', to: 'a', text: 'POST /auth/login | /auth/admin/login' },
+    { from: 'a', to: 'd', text: 'check password, lock after 5 fails, write session + activity' },
+    { from: 'a', to: 'b', text: 'access token (15 min) + refresh token (30 days)', dashed: true },
+    { note: 'Stored in sessionStorage. Preferences loaded. Open /admin (admin) or /dashboard (everyone else).', over: ['u', 'a'] },
+    { from: 'b', to: 'p', text: 'GET /api/v1/... Authorization: Bearer <access>' },
+    { from: 'p', to: 'a', text: 'GET /auth/jwks (public key, kept)', dashed: true },
+    { from: 'p', to: 'b', text: 'data for the token\'s account id', dashed: true },
+    { note: 'Token ends in under 30 s: renew first. Calls made together share one renewal.', over: ['b', 'a'] },
+    { from: 'b', to: 'a', text: 'POST /auth/refresh { refreshToken }' },
+    { from: 'a', to: 'd', text: 'swap: old refresh token used up, new pair stored' },
+    { from: 'a', to: 'b', text: 'new access + refresh token', dashed: true },
+    { note: 'Renewal fails, or any 401 on a call that needs the token: session dropped, go to /login.', over: ['b', 'a'] },
+    { from: 'b', to: 'a', text: 'POST /auth/logout { refreshToken } (errors ignored)' },
+    { from: 'a', to: 'd', text: 'end this sign-in' },
+    { note: 'An admin (or a password change) can end other sign-ins: their next call gets 401.', over: ['a', 'd'] }
+  ]);
+
+  /* ---------- 4. request ---------- */
+  sequence('d-request', [
+    { id: 'c', title: 'Screen', sub: 'component', kind: 'ui' }, { id: 's', title: 'Typed service', sub: 'core/<area>', kind: 'ui' },
+    { id: 'i', title: 'Interceptor', sub: 'adds Bearer', kind: 'ui' }, { id: 'x', title: 'Proxy', sub: 'ng serve / nginx' },
+    { id: 'p', title: 'portfolio 8081', sub: 'UserScopeFilter', kind: 'api' }, { id: 'd', title: 'PostgreSQL', sub: 'folio schema', kind: 'db' }
+  ], [
+    { from: 'c', to: 's', text: 'load holdings / watchlist' },
+    { from: 's', to: 'i', text: 'HttpClient GET /api/v1/users/{currentUserId()}/...' },
+    { from: 'i', to: 'x', text: '+ Authorization: Bearer (renew first if near end)' },
+    { from: 'x', to: 'p', text: 'forward (X-Request-ID in the logs)' },
+    { from: 'p', to: 'p', text: 'verify signature, user id = token id' },
+    { from: 'p', to: 'd', text: 'query the person\'s rows' },
+    { from: 'p', to: 'c', text: '200 JSON (403 for another user\'s id)', dashed: true },
+    { note: 'Dashboard values are computed in the browser from holdings and the merged prices of market feed.', over: ['c', 's'] },
+    { note: 'Market prices are a separate call to market feed 8082 (/api/market/us|india): no token, shared by all users.', over: ['c', 'x'] }
+  ]);
+
+  /* ---------- 5. AI ---------- */
+  sequence('d-ai', [
+    { id: 'b', title: 'Angular app', sub: 'analysis component', kind: 'ui' }, { id: 'm', title: 'market feed 8082', sub: 'no token', kind: 'feed' },
+    { id: 'd', title: 'PostgreSQL', sub: 'saved analyses', kind: 'db' }, { id: 'g', title: 'Gemini', sub: 'then Groq', kind: 'ext' }
+  ], [
+    { from: 'b', to: 'm', text: 'GET analysis (opening a page)' },
+    { from: 'm', to: 'd', text: 'read saved rows' },
+    { from: 'm', to: 'b', text: 'saved analysis + pending list', dashed: true },
+    { note: 'Nothing saved, nothing pending, a provider configured, or the user chose Fetch new:', over: ['b', 'm'] },
+    { from: 'b', to: 'm', text: 'POST analysis?provider=AUTO|GEMINI|GROQ' },
+    { from: 'm', to: 'b', text: '202 at once (429 limit, 503 no key)', dashed: true },
+    { from: 'm', to: 'g', text: 'prompt (owner\'s file) + names as data' },
+    { from: 'g', to: 'm', text: 'answer (AUTO: Groq if Gemini gives nothing)', dashed: true },
+    { from: 'm', to: 'd', text: 'save the analysis (shared by all users)' },
+    { from: 'b', to: 'm', text: 'GET again until pending is empty' },
+    { from: 'm', to: 'b', text: 'finished analysis', dashed: true }
+  ]);
+
+  /* ---------- 9. deploy ---------- */
+  flow('d-deploy', [
+    { x: 20,  y: 120, w: 190, h: 90, kind: 'ext', title: 'git push main', sub: ['web, accounts, portfolio,', 'market feed repos'] },
+    { x: 280, y: 120, w: 210, h: 90, kind: 'ui',  title: 'CI (GitHub Actions)', sub: ['build, tests, type check,', 'image build, publish to GHCR'] },
+    { x: 560, y: 120, w: 220, h: 90, kind: 'api', title: 'Self-hosted runner', sub: ['label folio-dev', 'deploys when KUBE_DEPLOY_ENABLED'] },
+    { x: 850, y: 40,  w: 250, h: 110, kind: 'api', title: 'Docker Desktop Kubernetes', sub: ['namespace dev', 'web, 3 services, logging', 'app on :8090'] },
+    { x: 850, y: 190, w: 250, h: 110, kind: 'feed', title: 'Logs and metrics', sub: ['Alloy, Loki, Prometheus,', 'Grafana on :3000', 'search by X-Request-ID'] }
+  ], [
+    { pts: [[210, 165], [280, 165]] },
+    { pts: [[490, 165], [560, 165]], label: 'main only,|never PRs', lx: 525, ly: 150 },
+    { pts: [[780, 150], [815, 150], [815, 95], [850, 95]] },
+    { pts: [[1000, 150], [1000, 190]], kind: 'dashed', label: 'logs, metrics', lx: 1050, ly: 172 }
+  ]);
+})();
+</script>
+</body>
+</html>

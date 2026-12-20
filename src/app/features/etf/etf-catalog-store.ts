@@ -8,6 +8,7 @@ import { QueuedSave, createSaveQueue } from '../../shared/state/save-queue';
 import { moveKey, reorderWithin } from '../../shared/utils/list-order';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
+import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
 
 interface EtfSave extends QueuedSave {
   market: EtfMarket;
@@ -22,7 +23,7 @@ interface EtfSave extends QueuedSave {
 @Injectable()
 export class EtfCatalogStore {
   readonly market = signal<EtfMarket>(inject(FeatureFlagsService).pickMarket('etfs',
-    marketOf(inject(PreferencesService).preferences(), 'India'), ['US', 'India']));
+    lastMarket<EtfMarket>('etfs', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'), ['US', 'India']));
   readonly catalog = signal<EtfCatalog | null>(null);
   readonly isLoading = signal(true);
   readonly loadError = signal('');
@@ -65,6 +66,7 @@ export class EtfCatalogStore {
   /** Shows another market: forgets the list shown and loads the other one. */
   showMarket(market: EtfMarket): void {
     this.market.set(market);
+    rememberMarket('etfs', market);
     this.catalog.set(null);
     this.isLoading.set(true);
     this.saveError.set('');

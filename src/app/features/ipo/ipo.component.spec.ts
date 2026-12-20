@@ -43,6 +43,7 @@ describe('IpoComponent', () => {
   };
 
   beforeEach(() => {
+    sessionStorage.clear();
     listFavoriteIds.mockReset().mockReturnValue(of([]));
     setFavorite.mockReset().mockReturnValue(of(undefined));
     getOrder.mockReset().mockReturnValue(of([]));

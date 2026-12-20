@@ -69,6 +69,21 @@ server {
         proxy_pass $portfolio_api;
     }
 
+    # OpenAPI documents of the other two services, under their own prefix. Their Swagger pages are the static files
+    # /api-docs/market-feed.html and /api-docs/accounts.html, which load the Swagger UI files that folio-portfolio-api serves
+    # (/swagger-ui/...) and read the document from here. The services themselves keep the default /v3/api-docs.
+    location ^~ /market-feed-docs/v3/api-docs {
+        rewrite ^/market-feed-docs/(.*)$ /$1 break;
+        set $market_feed "${MARKET_FEED_URL}";
+        proxy_pass $market_feed;
+    }
+
+    location ^~ /accounts-docs/v3/api-docs {
+        rewrite ^/accounts-docs/(.*)$ /$1 break;
+        set $accounts_api "${ACCOUNTS_API_URL}";
+        proxy_pass $accounts_api;
+    }
+
     # folio-market-feed-svc: /api/fmp, /api/india, /api/us, /api/digest and its other /api paths.
     location ^~ /api/ {
         set $market_feed "${MARKET_FEED_URL}";

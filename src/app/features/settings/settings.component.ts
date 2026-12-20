@@ -3,14 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { AuthService } from '../../core/auth/auth.service';
-import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { DataExportService } from '../../core/account/data-export.service';
-import { PAGE_ROUTES, Preferences, PreferencesService } from '../../core/preferences/preferences.service';
+import { Preferences, PreferencesService } from '../../core/preferences/preferences.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { downloadTextFile } from '../../shared/utils/download-file';
 
 /**
- * Settings: the choices that follow the account to every device (start page, default market, hide amounts, date and number
+ * Settings: the choices that follow the account to every device (default market, hide amounts, date and number
  * format, compact tables, AI provider), saved in folio-accounts-api; "Download my data"; and shortcuts to the account and
  * security screens.
  */
@@ -25,7 +24,7 @@ import { downloadTextFile } from '../../shared/utils/download-file';
         <div class="page-header">
           <div>
             <h1>Settings</h1>
-            <p>Choose how Folio Pro starts and what it shows first. Saved with your account, so it follows you to every device.</p>
+            <p>Choose what Folio Pro shows first and how it formats numbers. You always start on the Dashboard (Admin for an admin). Saved with your account, so it follows you to every device.</p>
           </div>
         </div>
 
@@ -35,12 +34,6 @@ import { downloadTextFile } from '../../shared/utils/download-file';
               <span class="eyebrow">Preferences</span>
               <h3>Start and defaults</h3>
             </div>
-            <label for="start-page">Page to open after sign in</label>
-            <select id="start-page" name="startPage" [ngModel]="draft().startPage ?? ''" (ngModelChange)="change({ startPage: $event || null })">
-              <option value="">{{ auth.isAdmin() ? 'Admin (default)' : 'Dashboard (default)' }}</option>
-              @for (page of pages(); track page.key) { <option [value]="page.key">{{ page.label }}</option> }
-            </select>
-
             <label for="default-market">Market to show first on Sectors, IPO and ETFs</label>
             <select id="default-market" name="defaultMarket" [ngModel]="draft().defaultMarket" (ngModelChange)="change({ defaultMarket: $event })">
               <option value="US">US</option>
@@ -150,7 +143,6 @@ import { downloadTextFile } from '../../shared/utils/download-file';
 export class SettingsComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly service = inject(PreferencesService);
-  private readonly features = inject(FeatureFlagsService);
   private readonly dataExport = inject(DataExportService);
 
   protected readonly draft = signal<Preferences>(this.service.preferences());
@@ -161,9 +153,6 @@ export class SettingsComponent implements OnInit {
   protected readonly exportError = signal('');
   protected readonly exportNote = signal('');
 
-  /** The pages this person may open and the app knows a route for. */
-  protected readonly pages = computed(() =>
-    (this.features.features() ?? []).filter((feature) => feature.isEnabled && PAGE_ROUTES[feature.key]));
 
   protected readonly changed = computed(() => {
     const now = this.service.preferences();

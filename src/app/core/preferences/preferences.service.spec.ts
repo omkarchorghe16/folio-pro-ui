@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
 import { displayFormats } from './display-format';
-import { DEFAULT_PREFERENCES, PAGE_ROUTES, Preferences, PreferencesService, marketOf } from './preferences.service';
+import { DEFAULT_PREFERENCES, Preferences, PreferencesService, marketOf } from './preferences.service';
 
 const CHOSEN: Preferences = { ...DEFAULT_PREFERENCES, startPage: 'sectors', defaultMarket: 'INDIA' };
 
@@ -45,13 +45,12 @@ describe('PreferencesService', () => {
     expect(service.preferences().startPage).toBe('sectors');
   });
 
-  it('opens the chosen page after sign in, else the admin page for an admin and the dashboard for anyone else', () => {
+  it('always starts on Admin for an admin and the Dashboard for anyone else, whatever start page was saved earlier', () => {
     expect(service.startRoute(true)).toBe('/admin');
     expect(service.startRoute(false)).toBe('/dashboard');
     service.preferences.set({ ...DEFAULT_PREFERENCES, startPage: 'watchlist-india' });
-    expect(service.startRoute(false)).toBe(PAGE_ROUTES['watchlist-india']);
-    service.preferences.set({ ...DEFAULT_PREFERENCES, startPage: 'gone' });
     expect(service.startRoute(false)).toBe('/dashboard');
+    expect(service.startRoute(true)).toBe('/admin');
   });
 
   it('forgets the choices at sign out', () => {

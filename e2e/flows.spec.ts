@@ -380,7 +380,7 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Settings page: picks a start page and market and saves them', async ({ page }) => {
+  test('Settings page: picks a market and saves the choices', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const saved: unknown[] = [];
     await stubBackends(page, [
@@ -393,7 +393,6 @@ test.describe('flows', () => {
       return route.fallback();
     });
     await page.goto('/settings');
-    await page.getByLabel('Page to open after sign in').selectOption('sectors');
     await page.getByLabel(/Market to show first/).selectOption('INDIA');
     await page.getByLabel('Date format').selectOption('ISO');
     await page.getByLabel('Number format').selectOption('INDIAN');
@@ -404,7 +403,7 @@ test.describe('flows', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Saved.');
     expect(saved).toEqual([{
-      startPage: 'sectors', defaultMarket: 'INDIA', hideAmounts: true, dateFormat: 'ISO', numberFormat: 'INDIAN', compactTables: true,
+      startPage: null, defaultMarket: 'INDIA', hideAmounts: true, dateFormat: 'ISO', numberFormat: 'INDIAN', compactTables: true,
       aiProvider: 'GROQ', theme: 'LIGHT',
     }]);
     await expect(page.locator('body')).toHaveClass(/compact-tables/);
@@ -545,18 +544,23 @@ test.describe('flows', () => {
     await stubBackends(page, [
       { url: /\/api\/v1\/accounts\/features$/, body: features },
       { url: /\/api\/v1\/admin\/features$/, body: matrix(true) },
-      { url: /\/api\/v1\/admin\/features\/crypto\/roles\/USER$/, method: 'PUT', body: matrix(false) },
+      { url: /\/api\/v1\/admin\/features$/, method: 'PUT', body: matrix(false) },
     ], { role: 'ADMIN' });
-    await page.route(/\/api\/v1\/admin\/features\/crypto\/roles\/USER$/, (route) => {
+    await page.route(/\/api\/v1\/admin\/features$/, (route) => {
+      if (route.request().method() !== 'PUT') { return route.fallback(); }
       sent.push(route.request().postDataJSON());
       return route.fallback();
     });
     await page.goto('/admin');
     await page.getByRole('link', { name: /Page access by role/ }).click();
     await expect(page).toHaveURL(/\/admin\/access$/);
-    await page.getByRole('switch', { name: 'Crypto for Users' }).uncheck();
-    await expect(page.getByRole('switch', { name: 'Crypto for Users' })).not.toBeChecked();
-    expect(sent).toEqual([{ isEnabled: false }]);
+    await page.getByRole('checkbox', { name: 'Crypto for Users' }).uncheck();
+    expect(sent).toEqual([]);
+    await expect(page.getByRole('status')).toHaveText('1 unsaved change');
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByRole('status')).toHaveText('Saved 1 change.');
+    await expect(page.getByRole('checkbox', { name: 'Crypto for Users' })).not.toBeChecked();
+    expect(sent).toEqual([{ changes: [{ key: 'crypto', role: 'USER', isEnabled: false }] }]);
 
     const rail = page.getByRole('complementary', { name: 'Tracking tools' });
     await expect(rail.getByRole('link').nth(-2)).toHaveText(/Admin/);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { BRAND } from '../../core/site/site-info';
 import { AnalysisPreviewComponent } from '../../shared/components/analysis-preview/analysis-preview.component';
 import { BrandPointsComponent } from '../../shared/components/brand-points/brand-points.component';
@@ -17,7 +17,7 @@ import { PreferencesService } from '../../core/preferences/preferences.service';
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly preferences = inject(PreferencesService);
@@ -25,6 +25,13 @@ export class LoginComponent {
   protected readonly brand = BRAND;
   readonly error = signal('');
   readonly isSigningIn = signal(false);
+
+  /** Someone already signed in who opens `/` or `/login` goes to the start page (Admin or Dashboard), not the form. */
+  ngOnInit(): void {
+    if (this.auth.isSignedIn()) {
+      void this.router.navigateByUrl(this.preferences.startRoute(this.auth.isAdmin()));
+    }
+  }
 
   signIn(event: Event, identifier: string, password: string): void {
     event.preventDefault();
@@ -36,7 +43,7 @@ export class LoginComponent {
     this.isSigningIn.set(true);
     this.auth.login(identifier, password).subscribe({
       next: (session) => {
-        // The start page is the person's own choice; a failed load simply opens the default one.
+        // The page is loaded first so the person's other Settings apply from the first screen; a failed load changes nothing.
         this.preferences.load().subscribe(() => {
           this.isSigningIn.set(false);
           void this.router.navigateByUrl(this.preferences.startRoute(session.role === 'ADMIN'));

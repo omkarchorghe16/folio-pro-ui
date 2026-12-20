@@ -24,6 +24,11 @@ export class SectorResearchService {
     return this.http.post<ResearchSector>(SECTORS_URL, sector);
   }
 
+  /** Admin only: removes the sector, its industries and all their saved analyses, for every user. */
+  deleteSector(sectorId: number, market: ResearchMarket): Observable<void> {
+    return this.http.delete<void>(`${SECTORS_URL}/${sectorId}`, { params: new HttpParams().set('market', market) });
+  }
+
   listIndustries(sectorId: number, market: ResearchMarket): Observable<ResearchIndustry[]> {
     return this.http.get<ResearchIndustry[]>(industriesUrl(sectorId), { params: new HttpParams().set('market', market) });
   }

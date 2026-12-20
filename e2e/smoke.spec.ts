@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { collectScriptErrors, stubBackends } from './support';
 
 /**
@@ -27,8 +28,11 @@ const SCREENS: { route: string; name: string }[] = [
 test.describe('smoke', () => {
   test.beforeEach(async ({ page }) => stubBackends(page));
 
+  /** The beforeEach above signs a person in; a later init script ends that session before the page loads. */
+  const signOut = (page: Page) => page.addInitScript(() => sessionStorage.removeItem('folio-session'));
+
   test('the sign-in page opens', async ({ page }) => {
-    await stubBackends(page, [], { signedIn: false });
+    await signOut(page);
     const errors = collectScriptErrors(page);
     await page.goto('/login');
     await expect(page.locator('form')).toBeVisible();
@@ -57,7 +61,13 @@ test.describe('smoke', () => {
   }
 
   test('an unknown address goes to the sign-in page', async ({ page }) => {
+    await signOut(page);
     await page.goto('/no-such-page');
     await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('an unknown address opens the dashboard for a signed-in person', async ({ page }) => {
+    await page.goto('/no-such-page');
+    await expect(page).toHaveURL(/\/dashboard$/);
   });
 });

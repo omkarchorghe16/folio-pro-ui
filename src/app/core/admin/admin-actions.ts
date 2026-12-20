@@ -8,7 +8,7 @@
 import { environment } from '../../../environments/environment';
 
 export type AdminActionGroup = 'Scheduled jobs' | 'Other actions';
-export type AdminService = 'folio-market-feed-svc' | 'folio-portfolio-api';
+export type AdminService = 'folio-market-feed-svc' | 'folio-portfolio-api' | 'folio-accounts-api';
 
 export interface AdminAction {
   id: string;

@@ -14,6 +14,7 @@ import { loadIpoLists } from './ipo-lists';
 import { IPO_STATUS_TABS, filterIpos, formatDay, formatOfferSize, formatPriceRange, orderIpos, sortIpos } from './ipo-view';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
+import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
 
 type IssueFilter = 'all' | 'regular' | 'sme';
 
@@ -37,7 +38,7 @@ export class IpoComponent implements OnInit {
   ];
 
   readonly market = signal<IpoMarket>(this.features.pickMarket('ipo',
-    marketOf(inject(PreferencesService).preferences(), 'India'), ['US', 'India']));
+    lastMarket<IpoMarket>('ipo', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'), ['US', 'India']));
   readonly status = signal('expected');
   readonly filter = signal('');
   readonly issueFilter = signal<IssueFilter>('all');
@@ -110,6 +111,7 @@ export class IpoComponent implements OnInit {
     }
     this.list.leaveMarket();
     this.market.set(market);
+    rememberMarket('ipo', market);
     this.status.set(IPO_STATUS_TABS[market][0].status);
     this.selected.set(null);
     this.filter.set('');

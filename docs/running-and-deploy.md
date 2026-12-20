@@ -52,6 +52,8 @@ The same three services can run as containers instead of `npm start` and `mvn sp
 | Path | Goes to |
 |---|---|
 | `/api/v1/auth/*`, `/api/v1/registration*`, `/api/v1/accounts/*`, `/api/v1/admin/*` | folio-accounts-api |
+| `/market-feed-docs/v3/api-docs*` (OpenAPI of the market feed; its Swagger page is the static `/api-docs/market-feed.html`) | folio-market-feed-svc |
+| `/accounts-docs/v3/api-docs*` (OpenAPI of the accounts API; its page is the static `/api-docs/accounts.html`) | folio-accounts-api |
 | every other `/api/v1/*`, `/swagger-ui.html`, `/swagger-ui/*`, `/v3/api-docs*` | folio-portfolio-api |
 | every other `/api/*` (`/api/fmp`, `/api/india`, `/api/us`, `/api/digest`, …) | folio-market-feed-svc |
 | everything else | the Angular app (`index.html` for app routes) |

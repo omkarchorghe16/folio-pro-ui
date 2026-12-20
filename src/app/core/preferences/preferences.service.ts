@@ -9,7 +9,7 @@ import { DateFormat, NumberFormat, displayFormats } from './display-format';
 
 /** What the person chose on the Settings page, as folio-accounts-api keeps it for the account. */
 export interface Preferences {
-  /** A page key such as `sectors`; null means the app's own start page. */
+  /** Kept for the saved record only: the app always starts on Admin or the Dashboard (see `startRoute`). */
   startPage: string | null;
   defaultMarket: 'US' | 'INDIA';
   hideAmounts: boolean;
@@ -29,20 +29,6 @@ const THEME_KEY = 'folio-theme';
 export const DEFAULT_PREFERENCES: Preferences = {
   startPage: null, defaultMarket: 'US', hideAmounts: false, dateFormat: 'DMY', numberFormat: 'AUTO', compactTables: false,
   aiProvider: 'GEMINI', theme: 'DARK',
-};
-
-/** The route of each page key of `feature_flags` (folio-accounts-api); a page the web app does not know is not offered. */
-export const PAGE_ROUTES: Record<string, string> = {
-  dashboard: '/dashboard',
-  portfolio: '/portfolio',
-  sectors: '/sectors',
-  stocks: '/stocks',
-  ipo: '/ipo',
-  etfs: '/etfs',
-  crypto: '/crypto',
-  'mutual-funds': '/mutual-funds',
-  'watchlist-us': '/watchlists/us',
-  'watchlist-india': '/watchlists/india',
 };
 
 /** The market in the spelling of a page: the pages of the IPO and ETF lists write India, the research pages INDIA. */
@@ -136,10 +122,12 @@ export class PreferencesService {
     return this.preferences().aiProvider === 'GROQ' ? 'GROQ' : 'AUTO';
   }
 
-  /** Where to go after sign in: the chosen start page, else the admin's page for an admin and the dashboard for anyone else. */
+  /**
+   * Where every sign in, and every visit to the sign in page while signed in, starts: Admin for an admin, the Dashboard for
+   * anyone else. Not a Settings choice (an older saved `startPage` is kept but ignored).
+   */
   startRoute(isAdmin: boolean): string {
-    const chosen = this.preferences().startPage;
-    return (chosen && PAGE_ROUTES[chosen]) || (isAdmin ? '/admin' : '/dashboard');
+    return isAdmin ? '/admin' : '/dashboard';
   }
 }
 

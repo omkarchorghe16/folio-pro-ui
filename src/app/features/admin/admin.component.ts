@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { API_COVERAGE, unusedEndpoints } from '../../core/admin/api-coverage';
 import { API_DOCS } from '../../core/admin/api-docs';
 import { ADMIN_ACTIONS, AdminAction, AdminActionGroup } from '../../core/admin/admin-actions';
 import { AdminActionResult, AdminActionsService } from '../../core/admin/admin-actions.service';
@@ -15,7 +16,7 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 ];
 
 /**
- * Admin page: the AI prompt editor (AdminPromptsComponent), links to the sub pages, Swagger links for each backend (API_DOCS), then one card
+ * Admin page: the AI prompt editor (AdminPromptsComponent), links to the sub pages, Swagger links for each backend (API_DOCS), the architecture diagram link, the endpoints of each backend this app does not call, then one card
  * per entry in ADMIN_ACTIONS, each with a Run button and the result of its last run.
  */
 @Component({
@@ -30,6 +31,10 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 export class AdminComponent implements OnDestroy {
   readonly groups = GROUPS;
   readonly apiDocs = API_DOCS;
+  /** The architecture page is a static file in `public/architecture/`; keep it current with every change (see project rules). */
+  readonly architectureUrl = '/architecture/index.html';
+  /** Per backend: how many endpoints it has and which of them no screen calls. */
+  readonly coverage = API_COVERAGE.map((entry) => ({ ...entry, unused: unusedEndpoints(entry.endpoints) }));
   results: Record<string, AdminActionResult> = {};
   private readonly running = new Set<string>();
   private readonly subscriptions = new Subscription();

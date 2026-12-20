@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1>Admin</h1>
-        <p>Open the admin accounts, the sign-in activity, the logs and monitoring and the page access by role, edit the AI prompts, open each service's Swagger UI, and trigger scheduled jobs and other backend calls on demand.</p>
+        <p>Open the admin accounts, the sign-in activity, the logs and monitoring and the page access by role, edit the AI prompts, open each service's Swagger UI, see the architecture diagram and the backend endpoints the web app does not call, and trigger scheduled jobs and other backend calls on demand.</p>
       </div>
     </div>
 
@@ -50,7 +50,7 @@
     <section class="admin-group" aria-labelledby="group-api-docs">
       <div class="group-heading">
         <h2 id="group-api-docs">API documentation</h2>
-        <p>Open a service's Swagger UI in a new tab to browse its contract and run requests with "Try it out".</p>
+        <p>Open a service's Swagger UI in a new tab to browse its contract and run requests with "Try it out". <strong>Dev Swagger</strong> is the dev stack (Docker Desktop Kubernetes, port 8090). <strong>Local Swagger</strong> is the service on its own port on this machine (8081, 8082, 8083), which only works while that service runs there.</p>
       </div>
       <div class="action-grid">
         <article class="card action-card" *ngFor="let docs of apiDocs">
@@ -61,16 +61,59 @@
               </span>
               <h3>Swagger UI</h3>
             </div>
-            <a class="run-button swagger-button" [href]="docs.swaggerUiUrl" target="_blank" rel="noopener noreferrer"
-              [attr.aria-label]="'Open ' + docs.service + ' Swagger UI in a new tab'">Open Swagger</a>
+            <span class="swagger-buttons">
+              <a class="run-button swagger-button" [href]="docs.dev.swaggerUiUrl" target="_blank" rel="noopener noreferrer"
+                [attr.aria-label]="'Open ' + docs.service + ' Dev Swagger UI in a new tab'">Dev Swagger</a>
+              <a class="secondary-button swagger-button" [href]="docs.local.swaggerUiUrl" target="_blank" rel="noopener noreferrer"
+                [attr.aria-label]="'Open ' + docs.service + ' Local Swagger UI in a new tab'">Local Swagger</a>
+            </span>
           </header>
           <p class="action-description">{{ docs.description }}</p>
           <dl class="action-meta">
-            <div><dt>Swagger UI</dt><dd><code>{{ docs.swaggerUiUrl }}</code></dd></div>
-            <div><dt>OpenAPI</dt><dd><a [href]="docs.openApiUrl" target="_blank" rel="noopener noreferrer"
-              [attr.aria-label]="'Open ' + docs.service + ' OpenAPI JSON in a new tab'"><code>{{ docs.openApiUrl }}</code></a></dd></div>
+            <div><dt>Dev</dt><dd><code>{{ docs.dev.swaggerUiUrl }}</code> ·
+              <a [href]="docs.dev.openApiUrl" target="_blank" rel="noopener noreferrer"
+                [attr.aria-label]="'Open ' + docs.service + ' Dev OpenAPI JSON in a new tab'">OpenAPI JSON</a></dd></div>
+            <div><dt>Local</dt><dd><code>{{ docs.local.swaggerUiUrl }}</code> ·
+              <a [href]="docs.local.openApiUrl" target="_blank" rel="noopener noreferrer"
+                [attr.aria-label]="'Open ' + docs.service + ' Local OpenAPI JSON in a new tab'">OpenAPI JSON</a></dd></div>
           </dl>
         </article>
+      </div>
+    </section>
+
+    <section class="admin-group" aria-labelledby="group-architecture">
+      <div class="group-heading">
+        <h2 id="group-architecture">Architecture</h2>
+        <p>How the web app, the three backends, the database and the providers fit together.</p>
+      </div>
+      <div class="page-links">
+        <a class="card page-link" [href]="architectureUrl" target="_blank" rel="noopener noreferrer"
+          aria-label="Open the architecture diagram in a new tab">
+          <strong>Architecture diagram</strong>
+          <span>Request flows, token sign in and refresh, databases, scheduled jobs, retries and provider pauses. Opens in a new tab.</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="admin-group" aria-labelledby="group-unused-endpoints">
+      <div class="group-heading">
+        <h2 id="group-unused-endpoints">API endpoints this web app does not call</h2>
+        <p>Endpoints of the three backends that no screen uses yet. Decide for each whether to build a screen, keep it for another client, or remove it.</p>
+      </div>
+      <div class="card unused-endpoints" *ngFor="let entry of coverage">
+        <h3>{{ entry.label }}: {{ entry.unused.length }} of {{ entry.endpoints.length }} not called</h3>
+        <table>
+          <caption class="visually-hidden">{{ entry.label }} endpoints with no caller in the web app</caption>
+          <thead><tr><th scope="col">Method</th><th scope="col">Endpoint</th><th scope="col">What it does</th><th scope="col">Why it is not called</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let endpoint of entry.unused">
+              <td>{{ endpoint.method }}</td>
+              <td><code>{{ endpoint.path }}</code></td>
+              <td>{{ endpoint.summary }}</td>
+              <td>{{ endpoint.note }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 

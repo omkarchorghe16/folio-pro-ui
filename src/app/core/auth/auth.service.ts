@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { accountsUrl } from './accounts-url';
+import { forgetMarkets } from '../../shared/state/market-memory';
 import { AuthSession, TokenResponse } from './auth.models';
 
 const STORAGE_KEY = 'folio-session';
@@ -98,6 +99,7 @@ export class AuthService {
   private clear(): void {
     this.current.set(null);
     sessionStorage.removeItem(STORAGE_KEY);
+    forgetMarkets();
   }
 }
 

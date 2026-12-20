@@ -10,9 +10,9 @@ export const environment = {
   accountsBaseUrl: '',
   // SectorsService (/api/sectors, /api/stocks) also goes through nginx.
   marketFeedBaseUrl: '',
-  // Only for the folio-market-feed-svc Swagger link on the Admin page. Compose publishes the service on this port;
-  // on Kubernetes it needs `kubectl port-forward -n dev service/folio-market-feed-svc 8082:80`.
-  marketFeedDocsBaseUrl: 'http://localhost:8082',
+  // "Dev Swagger" on the Admin page opens on the page's own origin: nginx serves /swagger-ui.html (portfolio) and the static pages
+  // /api-docs/market-feed.html and /api-docs/accounts.html, and forwards their OpenAPI documents (see docker/nginx.conf.template).
+  devDocsBaseUrl: '',
   // The dev log viewer (Grafana, deployed by scripts/deploy-local-logging.sh or `folio-pro.sh start k8s`), linked
   // from the Admin page. It runs on Docker Desktop Kubernetes for every setup.
   logsBaseUrl: 'http://localhost:3000',

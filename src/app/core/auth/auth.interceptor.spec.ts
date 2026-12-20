@@ -38,6 +38,10 @@ describe('authInterceptor', () => {
       expect(request.request.headers.get('Authorization')).toBe('Bearer abc');
       request.flush({});
     }
+    http.delete('/api/research/sectors/3?market=US').subscribe();
+    const removal = controller.expectOne('/api/research/sectors/3?market=US');
+    expect(removal.request.headers.get('Authorization')).toBe('Bearer abc');
+    removal.flush(null);
     for (const [method, url] of [['GET', '/api/research/sectors?market=US'], ['POST', '/api/research/sectors/3/analyses?market=US'],
       ['GET', '/api/research/sectors/3/industries?market=US']] as const) {
       http.request(method, url, { body: method === 'POST' ? {} : undefined }).subscribe();

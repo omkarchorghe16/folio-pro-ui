@@ -15,21 +15,21 @@ describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
   let login: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.spyOn>;
-  let chosenStart: string | null;
+  let signedInAs: 'USER' | 'ADMIN' | null;
 
-  function setUp(answer: Observable<AuthSession>): HTMLElement {
+  function setUp(answer: Observable<AuthSession>, alreadySignedInAs: 'USER' | 'ADMIN' | null = null): HTMLElement {
     login = vi.fn().mockReturnValue(answer);
-    chosenStart = null;
+    signedInAs = alreadySignedInAs;
     TestBed.configureTestingModule({
       imports: [LoginComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { login } },
+        { provide: AuthService, useValue: { login, isSignedIn: () => signedInAs !== null, isAdmin: () => signedInAs === 'ADMIN' } },
         {
           provide: PreferencesService,
           useValue: {
             load: () => of({}),
-            startRoute: (isAdmin: boolean) => chosenStart ?? (isAdmin ? '/admin' : '/dashboard'),
+            startRoute: (isAdmin: boolean) => (isAdmin ? '/admin' : '/dashboard'),
           },
         },
       ],
@@ -54,11 +54,14 @@ describe('LoginComponent', () => {
     expect(root.querySelector('[role=alert]')?.textContent).toContain('Enter your email and password');
   });
 
-  it('opens the start page a person chose in Settings', () => {
-    const root = setUp(of(session('USER')));
-    chosenStart = '/sectors';
-    submit(root, 'asha@example.com', 'pw');
-    expect(navigate).toHaveBeenCalledWith('/sectors');
+  it('skips the form and opens the Dashboard when a person is already signed in', () => {
+    setUp(of(session('USER')), 'USER');
+    expect(navigate).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('skips the form and opens Admin when the admin is already signed in', () => {
+    setUp(of(session('ADMIN')), 'ADMIN');
+    expect(navigate).toHaveBeenCalledWith('/admin');
   });
 
   it('opens the dashboard after a person signs in', () => {

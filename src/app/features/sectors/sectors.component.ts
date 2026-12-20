@@ -9,10 +9,13 @@ import { FavoriteSectorsService } from '../../core/sectors/favorite-sectors.serv
 import { SectorOrderService } from '../../core/sectors/sector-order.service';
 import { SectorResearchService, researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favorite-bar.component';
+import { DeleteButtonComponent } from '../../shared/components/delete-button/delete-button.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { FavoriteOrderedList } from '../../shared/state/favorite-ordered-list';
+import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
 import { showTop } from '../../shared/utils/show-top';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
+import { DeleteSectorDialogComponent } from './delete-sector-dialog.component';
 import { SectorDetailComponent } from './sector-detail.component';
 import { moveWithinGroup, orderSectors } from './sector-order';
 import { AuthService } from '../../core/auth/auth.service';
@@ -23,7 +26,8 @@ import { PreferencesService, marketOf } from '../../core/preferences/preferences
 @Component({
   selector: 'app-sectors',
   standalone: true,
-  imports: [ShellComponent, FavoriteBarComponent, AddSectorDialogComponent, SectorDetailComponent],
+  imports: [ShellComponent, FavoriteBarComponent, AddSectorDialogComponent, DeleteSectorDialogComponent, DeleteButtonComponent,
+    SectorDetailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sectors.component.html',
 })
@@ -36,8 +40,9 @@ export class SectorsComponent implements OnInit {
   ];
   /** The markets the person's role may use on this page. */
   readonly markets = computed(() => this.allMarkets.filter((option) => this.features.allowsMarket('sectors', option.value)));
+  /** Starts on the market last used here in this session, else the Settings default. */
   readonly market = signal<ResearchMarket>(this.features.pickMarket('sectors',
-    marketOf(inject(PreferencesService).preferences(), 'INDIA'), ['US', 'INDIA']));
+    lastMarket<ResearchMarket>('sectors', marketOf(inject(PreferencesService).preferences(), 'INDIA'), 'INDIA'), ['US', 'INDIA']));
   readonly sectors = signal<ResearchSector[]>([]);
   readonly selected = signal<ResearchSector | null>(null);
   /** The industries of the selected sector. */
@@ -45,6 +50,10 @@ export class SectorsComponent implements OnInit {
   readonly selectedIndustry = signal<ResearchIndustry | null>(null);
   readonly industriesError = signal('');
   readonly isAddingIndustry = signal(false);
+  /** False while the industries of the picked sector are folded away; picking another sector opens them again. */
+  readonly industriesOpen = signal(true);
+  /** The sector an admin is asked to confirm deleting. */
+  readonly deleting = signal<ResearchSector | null>(null);
   readonly industryNames = computed(() => this.industries().map((industry) => industry.name));
   /** The report shown, if any. Its key makes a new report component for each market, sector and industry. */
   readonly reports = computed(() => {
@@ -123,11 +132,21 @@ export class SectorsComponent implements OnInit {
   select(sector: ResearchSector): void {
     this.selectedIndustry.set(null);
     if (sector.id !== this.selected()?.id) {
+      this.industriesOpen.set(true);
       this.selected.set(sector);
       this.industries.set([]);
       this.loadIndustries();
     }
     showTop(this.detail()?.nativeElement);
+  }
+
+  /** The arrow beside a sector: opens the sector, or folds its industries away and opens them again. */
+  toggle(sector: ResearchSector): void {
+    if (sector.id === this.selected()?.id) {
+      this.industriesOpen.update((open) => !open);
+      return;
+    }
+    this.select(sector);
   }
 
   /** A favorite button above the list: opens the sector and brings it into sight on the left. */
@@ -175,6 +194,7 @@ export class SectorsComponent implements OnInit {
     }
     this.list.leaveMarket();
     this.market.set(market);
+    rememberMarket('sectors', market);
     this.selected.set(null);
     this.selectedIndustry.set(null);
     this.industries.set([]);
@@ -192,7 +212,22 @@ export class SectorsComponent implements OnInit {
   /** Adds the new sector to the list without opening it, so no AI call is made yet. */
   showAdded(sector: ResearchSector): void {
     this.isAdding.set(false);
+    // The market the sector was added to is the one to open at the next visit or reload.
+    rememberMarket('sectors', this.market());
     this.filter.set(sector.name);
     this.sectors.update((sectors) => [...sectors, sector].sort((first, second) => first.name.localeCompare(second.name)));
+  }
+
+  /** The sector is gone for everyone: drops it from the list, and from the page if it was open. */
+  showDeleted(sector: ResearchSector): void {
+    this.deleting.set(null);
+    rememberMarket('sectors', this.market());
+    this.sectors.update((sectors) => sectors.filter((candidate) => candidate.id !== sector.id));
+    if (this.selected()?.id === sector.id) {
+      this.selected.set(null);
+      this.selectedIndustry.set(null);
+      this.industries.set([]);
+      this.loadIndustries();
+    }
   }
 }

@@ -15,7 +15,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - `folio-market-feed-svc` (8082): Finnhub and FMP (US), Tapetide and Upstox (India) market data, US symbol search and digests under the relative
   `/api/research`, `/api/market`, `/api/fmp`, `/api/india`, `/api/us` and `/api/digest` paths served by the dev proxy (`proxy.conf.json`). `SectorsService` calls
   `/api/sectors` and `/api/stocks` at `environment.marketFeedBaseUrl`; its Swagger link uses
-  `environment.marketFeedDocsBaseUrl`.
+  `environment.devDocsBaseUrl`.
 - Market data: `UsMarketService` (`/api/market/us`) and `IndiaMarketService` (`/api/market/india`) return values
   already merged by folio-market-feed-svc, with source and time (`market-polling.ts` repeats the request while the
   service refreshes). The watchlist pages (`applyUsMarketRow`, `applyIndiaMarketRow`) and dashboard holdings use
@@ -132,7 +132,7 @@ dev-standards) also apply; where this file is more specific, it wins. Edit this 
 - Every screen uses a real backend; there is no mock data service. A new screen starts with its own typed service.
 
 - Colors: never write a hex color in a component or style sheet. Use a theme variable (`var(--panel)`, `var(--text)`, `var(--primary)`, ...) or, for a color without a name, `var(--c-<hex>)` after adding it to **both** blocks (dark and light) of `styles/_theme.scss`. Dark is the default; light is `:root[data-theme='light']`. Check a new screen in both themes. Exceptions: white on a colored button or logo tile, the chart palette, the QR code and the print styles.
-- Settings page (`features/settings`, `PreferencesService`, `GET/PUT /api/v1/accounts/me/preferences` on 8083): start page, default market, theme (dark by default, light; also the top bar button, `PreferencesService.toggleTheme()`), date and number format, compact tables, AI provider and hide amounts, saved per account; plus Download my data (`core/account/data-export.service.ts`). A page that should honor a choice reads `PreferencesService.preferences()` when it starts (`marketOf` spells the market the way the page does); `AmountPrivacy` starts from `hideAmounts`. A new menu page needs its route in `PAGE_ROUTES` to be offered as a start page. Dates and grouped numbers go through `core/preferences/display-format.ts` (`formatDate`, `numberLocale`, the `appDate` and `appNumber` pipes), never `DatePipe`, `DecimalPipe` or a fixed locale, so the date and number format of Settings applies; a new analysis starts with `PreferencesService.analysisChoice()` and shows `preferences().aiProvider` first. Planned later work: `docs/long-term-todo.md`.
+- Settings page (`features/settings`, `PreferencesService`, `GET/PUT /api/v1/accounts/me/preferences` on 8083): default market, theme (dark by default, light; also the top bar button, `PreferencesService.toggleTheme()`), date and number format, compact tables, AI provider and hide amounts, saved per account; plus Download my data (`core/account/data-export.service.ts`). A page that should honor a choice reads `PreferencesService.preferences()` when it starts (`marketOf` spells the market the way the page does); `AmountPrivacy` starts from `hideAmounts`. A new menu page needs its route in `PAGE_ROUTES` to be offered as a start page. Dates and grouped numbers go through `core/preferences/display-format.ts` (`formatDate`, `numberLocale`, the `appDate` and `appNumber` pipes), never `DatePipe`, `DecimalPipe` or a fixed locale, so the date and number format of Settings applies; a new analysis starts with `PreferencesService.analysisChoice()` and shows `preferences().aiProvider` first. Planned later work: `docs/long-term-todo.md`.
 - Website pages (About, Disclaimer, Privacy, Terms) are open without sign in (routes outside `authGuard`, `InfoLayoutComponent`). Their text is static in `core/site/site-info.ts` and is the owner's to review. The company contact and the Android and iOS store links are in folio-accounts-api (`site_settings`, `SiteSettingsService`, `GET /api/v1/site` open, `PUT /api/v1/admin/site` admin) and edited on `/admin/site`; empty values are hidden, and a store link is drawn as a QR code in the browser (`QrCodeComponent`).
 
 ## Containers
@@ -225,6 +225,25 @@ the scrape list. A backend feature that needs a panel changes it in this reposit
   gets its own flow there, with its stubs passed to `stubBackends`.
 - For watchlist changes, load `/watchlists/us` and `/watchlists/india` with all three services
   running.
+
+## Architecture diagram and API coverage
+
+Two artifacts must move with every feature, so the owner can always trust them:
+
+- **Architecture diagram**: `public/architecture/index.html` (served at `/architecture/index.html`, opened by the **Architecture
+  diagram** button on the Admin page). It is hand-written, self-contained HTML and SVG: system overview, sign in and token flow,
+  which calls carry a token, a data request, AI analysis flow, retries and pauses, scheduled jobs, databases, environments. A
+  change to a route, screen, service, endpoint, token or role rule, provider, retry or pause rule, scheduled job, database or
+  deploy step edits the matching diagram or table **in the same commit** and sets "Last reviewed" at the top. If nothing in it
+  needed to change, say so in the final answer.
+- **API endpoint coverage**: `src/app/core/admin/api-coverage.ts` lists every endpoint of folio-accounts-api, folio-portfolio-api
+  and folio-market-feed-svc and the file that calls it (`null` = no screen). The Admin page shows the ones with no caller, per
+  backend. When this app starts or stops calling an endpoint, or a backend adds, removes or renames one (each repository's
+  `docs/api-reference.md`), update it.
+- Start page: every sign in, and every visit to `/` or `/login` while signed in, goes to `/admin` for an admin and `/dashboard`
+  for anyone else (`PreferencesService.startRoute`). It is not a Settings choice; do not add one.
+- Swagger cards on the Admin page (`core/admin/api-docs.ts`) cover all three services; a new backend gets a card and an
+  Dev Swagger and Local Swagger button pair in `api-docs.ts` (on the dev stack a static page in `public/api-docs/` plus an nginx route for its OpenAPI document).
 
 ## Documentation
 

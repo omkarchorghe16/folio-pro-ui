@@ -63,8 +63,15 @@
                 [attr.aria-current]="sector.id === selected()?.id && !selectedIndustry() ? 'true' : null">
                 <span class="sector-name">{{ sector.name }}</span>
               </button>
+              <button type="button" class="sector-toggle" [attr.data-toggle-id]="sector.id"
+                [attr.aria-label]="(sector.id === selected()?.id && industriesOpen() ? 'Collapse ' : 'Expand ') + sector.name"
+                [attr.aria-expanded]="sector.id === selected()?.id && industriesOpen()" (click)="toggle(sector)">
+                {{ sector.id === selected()?.id && industriesOpen() ? '▾' : '▸' }}</button>
+              @if (isAdmin()) {
+                <app-delete-button [label]="'Delete ' + sector.name" (pressed)="deleting.set(sector)" />
+              }
             </li>
-            @if (sector.id === selected()?.id) {
+            @if (sector.id === selected()?.id && industriesOpen()) {
               <li>
                 <ul class="industry-list" [attr.aria-label]="'Industries of ' + sector.name">
                   @for (industry of industries(); track industry.id) {
@@ -99,6 +106,10 @@
   </div>
   @if (isAdding() && isAdmin()) {
     <app-add-sector-dialog [market]="market()" (closed)="isAdding.set(false)" (added)="showAdded($event)" />
+  }
+  @if (isAdmin() && deleting(); as sector) {
+    <app-delete-sector-dialog [market]="market()" [sector]="sector" (closed)="deleting.set(null)"
+      (deleted)="showDeleted($event)" />
   }
   @if (isAdmin() && isAddingIndustry() && selected(); as sector) {
     <app-add-sector-dialog [market]="market()" [sector]="sector" (closed)="isAddingIndustry.set(false)"
