@@ -66,6 +66,8 @@ npx ng build --configuration development       # faster, unoptimized
 npm test                                       # unit tests (Vitest, no browser or backend needed)
 npm run test:coverage                          # the same plus the coverage gate (thresholds in angular.json)
 npm run e2e                                    # smoke tests and click-through flows in Chromium, backends stubbed (first time: npx playwright install chromium)
+npm run e2e:smoke                              # only the smoke tests and click-through flows (the CI job "Smoke tests")
+npm run e2e:a11y                               # only the axe accessibility checks (the CI job "Accessibility checks", runs in parallel with the smoke job)
 ```
 
 Spec files sit next to the code. The pipeline runs them on every push and pull request.

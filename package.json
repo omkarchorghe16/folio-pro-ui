@@ -12,6 +12,8 @@
     "docs:check": "bash scripts/check-docs.sh",
     "tokens:check": "bash scripts/check-design-tokens.sh",
     "e2e": "playwright test",
+    "e2e:smoke": "playwright test smoke flows",
+    "e2e:a11y": "playwright test accessibility",
     "lint": "eslint \"src/**/*.{ts,html}\" --max-warnings 40",
     "lint:styles": "stylelint \"src/**/*.scss\"",
     "format": "prettier --write",

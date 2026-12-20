@@ -30,8 +30,9 @@ for (const theme of ['dark', 'light'] as const) {
       await stubBackends(page, [], { role: admin ? 'ADMIN' : 'USER' });
       await page.goto(route);
       await page.waitForLoadState('networkidle');
+      // No CSS transitions or animations, so the colours axe reads are the final ones right after the theme switch (no fixed wait).
+      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
-      await page.waitForTimeout(700);
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('iframe').analyze();
       const found = [...new Set(result.violations.map((violation) => violation.id))].sort();
       const details = result.violations.map((violation) => `${violation.id} (${violation.nodes.length}): ${violation.nodes[0]?.target.join(' ')}`);
