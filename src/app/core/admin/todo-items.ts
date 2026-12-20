@@ -209,7 +209,8 @@ export const WEB_TODO: TodoGroup[] = [
       },
       {
         item: 'One error contract',
-        detail: 'RFC 9457 ProblemDetail in all three APIs (only folio-market-feed-svc has it); the web app already reads detail.',
+        detail:
+          'Done in all three APIs: every error is an RFC 9457 application/problem+json body (type, title, status, detail, instance) and also carries message, details and timestamp, which the web app reads (market feed keeps errors too). Spring request errors such as a 415 keep their status instead of becoming a 500, and the two filters (user scope, admin only) use the same body. Left: move the app and the e2e stubs from message to detail, then drop message; list the problem in each OpenAPI file; the iOS app already reads detail.',
       },
       {
         item: 'Resilience4j on provider calls',

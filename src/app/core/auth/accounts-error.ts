@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+/** An RFC 9457 problem: `detail` is the text, `message` repeats it, `details` maps field names to messages. */
 interface AccountsApiError {
   message?: string;
+  detail?: string;
   details?: Record<string, string>;
 }
 
@@ -26,6 +28,7 @@ export function accountsErrorMessage(error: unknown, fallback: string): string {
     const wait = seconds > 0 ? ` Try again in ${Math.ceil(seconds / 60)} minute(s).` : '';
     return `Too many failed attempts.${wait}`;
   }
-  const message = (error.error as AccountsApiError | null)?.message;
+  const body = error.error as AccountsApiError | null;
+  const message = body?.message ?? body?.detail;
   return error.status >= 400 && error.status < 500 && message ? message : fallback;
 }

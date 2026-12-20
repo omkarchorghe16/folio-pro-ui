@@ -18,6 +18,12 @@ describe('accounts errors', () => {
     );
   });
 
+  it('reads the standard problem text when there is no message member', () => {
+    expect(accountsErrorMessage(failure(409, { detail: 'An account with this email already exists' }), 'x')).toBe(
+      'An account with this email already exists',
+    );
+  });
+
   it('falls back for a server failure or an unknown error', () => {
     expect(accountsErrorMessage(failure(500, { message: 'boom' }), 'Sign in failed.')).toBe('Sign in failed.');
     expect(accountsErrorMessage(failure(400, null), 'Sign in failed.')).toBe('Sign in failed.');

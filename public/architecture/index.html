@@ -161,6 +161,7 @@
         <tr><td>IPO lists</td><td>Reused for 15 minutes (<code>ipo.cache-minutes</code>).</td><td>Fresh enough, quota safe.</td></tr>
         <tr><td>Rarely changing lists (in memory, Caffeine)</td><td>Each API keeps them in memory and drops them when the data is written: page switches per role (accounts, 5 minutes), ETF types, ETFs and their places per market (portfolio, 10 minutes; favorites are read fresh), sector and stock-symbol lists (market feed, 10 minutes). The expiry covers writes that bypass the API. One instance only: other replicas would wait for the expiry.</td><td>Fewer database reads; changes show at once on the instance that took them. Hit ratio on the overview dashboard.</td></tr>
         <tr><td>Provider JSON</td><td>Cached in PostgreSQL to save quota (Tapetide, Upstox, FMP profiles).</td><td>Faster pages.</td></tr>
+        <tr><td>Errors of any API</td><td>One body: RFC 9457 <code>application/problem+json</code> (<code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>, <code>instance</code>) with <code>message</code>, <code>details</code> (field to message) and <code>timestamp</code> added for the web app.</td><td>One message shape to show, a request ID in the logs for the rest.</td></tr>
         <tr><td>Sign in</td><td>5 wrong passwords lock the email for 15 minutes.</td><td>Locked message.</td></tr>
       </tbody>
     </table>
