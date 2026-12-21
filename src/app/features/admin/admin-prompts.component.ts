@@ -36,7 +36,7 @@ const GROUPS: { title: string; keys: string[] }[] = [
                 <span class="prompt-icon" aria-hidden="true">✦</span>
                 <h4>{{ prompt.title }}</h4>
                 <p class="prompt-state" [class.edited]="prompt.saved">
-                  {{ prompt.saved ? 'Edited ' + (prompt.updatedAt | appDate: 'dateTime') : 'From the prompt file' }}
+                  {{ prompt.saved ? 'Edited ' + (prompt.updatedAt | appDate: 'dateTime') : 'Built-in default' }}
                 </p>
                 <button
                   type="button"

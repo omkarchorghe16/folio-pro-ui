@@ -10,7 +10,7 @@ const SECTION: AnalysisSection = {
   columns: ['Material', 'Share'],
   rows: [{ cells: ['Steel', '40%'] }, { cells: ['Coal', ''] }],
 };
-const NEWS: AnalysisNewsItem = { date: '2026-12-18', headline: 'Chip launch', publisher: 'Reuters', url: 'https://news.example/a' };
+const NEWS: AnalysisNewsItem = { date: '2026-12-18', headline: 'Chip launch', publisher: 'Reuters' };
 
 function render(sections: AnalysisSection[], news: AnalysisNewsItem[]): HTMLElement {
   const fixture: ComponentFixture<AnalysisSectionsComponent> = TestBed.createComponent(AnalysisSectionsComponent);
@@ -31,13 +31,13 @@ describe('AnalysisSectionsComponent', () => {
     expect(Array.from(root.querySelectorAll('tbody td')).map((cell) => cell.textContent)).toEqual(['Steel', '40%', 'Coal', '—']);
   });
 
-  it('shows news as links that open in a new tab without giving the page access', () => {
-    const link = render([], [NEWS]).querySelector('a') as HTMLAnchorElement;
+  it('shows news as plain text with its publisher and date, and no link', () => {
+    const root = render([], [NEWS]);
 
-    expect(link.getAttribute('href')).toBe('https://news.example/a');
-    expect(link.target).toBe('_blank');
-    expect(link.rel).toBe('noopener noreferrer');
-    expect(link.textContent).toBe('Chip launch');
+    expect(root.textContent).toContain('Chip launch');
+    expect(root.textContent).toContain('Reuters');
+    expect(root.textContent).toContain('2026-12-18');
+    expect(root.querySelector('a')).toBeNull();
   });
 
   it('shows nothing when there are no sections and no news', () => {

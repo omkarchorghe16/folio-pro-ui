@@ -11,8 +11,6 @@ const PROMPT: PromptDetail = {
   saved: false,
   updatedAt: null,
   content: 'Analyse {{symbol}}',
-  fileStatus: 'IN_SYNC',
-  fileName: 'etf-analysis-prompt.txt',
   placeholders: ['{{symbol}}'],
   groqCharacterLimit: 2500,
 };

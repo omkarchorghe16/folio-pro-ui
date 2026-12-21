@@ -10,8 +10,6 @@ function detail(extra: Partial<PromptDetail> = {}): PromptDetail {
   return {
     ...SUMMARY,
     content: 'Analyse {{subject}}',
-    fileStatus: 'DIFFERENT',
-    fileName: 'etf-analysis-prompt.txt',
     placeholders: ['{{subject}}', '{{date}}'],
     groqCharacterLimit: 2500,
     ...extra,
@@ -64,7 +62,7 @@ describe('PromptDialogComponent', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('shows a loading note, then the prompt, its file status and placeholders', () => {
+  it('shows a loading note, then the prompt, that the database holds it, and the placeholders', () => {
     render(NEVER as never);
     expect(page.textContent).toContain('Loading the prompt');
     fixture.destroy();
@@ -72,14 +70,14 @@ describe('PromptDialogComponent', () => {
     render();
     expect(page.querySelector('#prompt-content')).not.toBeNull();
     expect(page.querySelector<HTMLTextAreaElement>('#prompt-content')!.value).toBe('Analyse {{subject}}');
-    expect(page.textContent).toContain('differs');
+    expect(page.textContent).toContain('one reference');
     expect(page.textContent).toContain('{{subject}} {{date}}');
   });
 
   it('says the prompt is not saved yet, and hides Delete', () => {
-    render(of(detail({ saved: false, fileStatus: 'UNAVAILABLE' })));
+    render(of(detail({ saved: false })));
     expect(page.textContent).toContain('Not saved yet');
-    expect(page.textContent).toContain('No prompt file can be written');
+    expect(page.textContent).toContain('built-in default');
     expect(page.textContent).not.toContain('Delete saved prompt');
   });
 
@@ -125,7 +123,7 @@ describe('PromptDialogComponent', () => {
     expect(component.busy()).toBe(false);
   });
 
-  it('deletes the saved prompt after confirmation and shows the file text', () => {
+  it('deletes the saved prompt after confirmation and shows the default text', () => {
     deletePrompt.mockReturnValue(of(detail({ saved: false, content: 'File text' })));
     render();
     vi.spyOn(window, 'confirm').mockReturnValue(true);

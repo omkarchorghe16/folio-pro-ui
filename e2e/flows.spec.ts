@@ -172,8 +172,6 @@ test.describe('flows', () => {
     const detail = {
       ...summary('etf-analysis', 'ETF analysis prompt'),
       content: 'Analyse {{symbol}}',
-      fileStatus: 'IN_SYNC',
-      fileName: 'etf-analysis-prompt.txt',
       placeholders: ['{{symbol}}'],
       groqCharacterLimit: 2500,
     };

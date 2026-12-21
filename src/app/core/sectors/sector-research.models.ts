@@ -244,12 +244,11 @@ export interface AnalysisSection {
   rows: { cells: string[] }[];
 }
 
-/** One news article found by the server; the link comes from the news source, not from the AI. */
+/** One news item found by the server: headline, publisher and date, with no link. */
 export interface AnalysisNewsItem {
   date: string;
   headline: string;
   publisher: string;
-  url: string;
 }
 
 /** How big a company or fund is among its kind; empty when the model did not say. */

@@ -21,20 +21,10 @@ const MAX_CHARACTERS = 100_000;
       @if (prompt(); as current) {
         <p class="research-note">
           @if (current.saved) {
-            Saved in the database on {{ current.updatedAt | appDate: 'dateTime' }}.
+            Saved in the database on {{ current.updatedAt | appDate: 'dateTime' }}. The database is the one reference: analyses use this
+            text.
           } @else {
-            Not saved yet: this is the text of the prompt file.
-          }
-          @switch (current.fileStatus) {
-            @case ('IN_SYNC') {
-              The file {{ current.fileName }} holds the same text.
-            }
-            @case ('DIFFERENT') {
-              The file {{ current.fileName }} differs; analyses use the text below. Save to write it to the file.
-            }
-            @default {
-              No prompt file can be written here, so changes are kept in the database only.
-            }
+            Not saved yet: this is the built-in default. Save to keep your own version in the database; Delete returns to the default.
           }
         </p>
         <form (submit)="save($event)" novalidate>
@@ -161,10 +151,7 @@ export class PromptDialogComponent implements OnInit {
   }
 
   remove(): void {
-    if (
-      this.busy() ||
-      !window.confirm('Delete the saved prompt? Analyses go back to the prompt file, restored to its text from before the first save.')
-    ) {
+    if (this.busy() || !window.confirm('Delete the saved prompt? Analyses go back to the built-in default prompt.')) {
       return;
     }
     this.start();

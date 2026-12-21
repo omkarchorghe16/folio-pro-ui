@@ -3,8 +3,8 @@ import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-
 
 /**
  * The parts of an AI analysis that the editable prompt asks for and the fixed cards cannot hold (a title with text,
- * bullets and an optional table), then the news the server found with its links. The prompt decides what appears here,
- * so a new part needs no change in the app. Figures are estimates; news links come from the news source, not the AI.
+ * bullets and an optional table), then the news the server found (headline, publisher and date, no links). The prompt decides what appears here,
+ * so a new part needs no change in the app. Figures are estimates.
  */
 @Component({
   selector: 'app-analysis-sections',
@@ -54,9 +54,9 @@ import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-
       <section class="card research-card extra-section">
         <h4>{{ newsTitle() }}</h4>
         <ul class="plain news">
-          @for (item of news(); track item.url) {
+          @for (item of news(); track $index) {
             <li>
-              <a [href]="item.url" target="_blank" rel="noopener noreferrer">{{ item.headline }}</a>
+              <span class="headline">{{ item.headline }}</span>
               <small class="tile-note">
                 @if (item.publisher) {
                   {{ item.publisher }}
@@ -68,7 +68,7 @@ import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-
             </li>
           }
         </ul>
-        <p class="note">Links come from the news source, not from the AI.</p>
+        <p class="note">Headlines come from the news source; check the publisher for the full story.</p>
       </section>
     }
   `,
@@ -92,7 +92,7 @@ import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-
       .news li:first-child {
         border-top: 0;
       }
-      .news a {
+      .headline {
         margin-right: 6px;
       }
       .table-scroll {
