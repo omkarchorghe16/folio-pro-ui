@@ -190,6 +190,13 @@ export const routes: Routes = [
         canActivate: [adminGuard],
       },
       {
+        path: 'admin/features',
+        loadComponent: () =>
+          import('./features/admin/admin-feature-comparison-page.component').then((module) => module.AdminFeatureComparisonPageComponent),
+        title: 'Feature comparison',
+        canActivate: [adminGuard],
+      },
+      {
         path: 'admin/metrics',
         loadComponent: () => import('./features/admin/admin-metrics-page.component').then((module) => module.AdminMetricsPageComponent),
         title: 'Metrics',

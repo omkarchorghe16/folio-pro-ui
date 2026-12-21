@@ -11,6 +11,8 @@ import { AdminLogsPageComponent } from './admin-logs-page.component';
 import { API_COVERAGE, unusedEndpoints } from '../../core/admin/api-coverage';
 import { AdminComponent } from './admin.component';
 import { AdminDesignPageComponent } from './admin-design-page.component';
+import { AdminFeatureComparisonPageComponent } from './admin-feature-comparison-page.component';
+import { FEATURE_PARITY } from '../../core/admin/feature-parity';
 import { COLOR_TOKENS } from '../../core/admin/design-tokens';
 import { AdminMetricsPageComponent } from './admin-metrics-page.component';
 import { SLO_GROUPS, sloUrl } from '../../core/admin/slo-items';
@@ -76,6 +78,7 @@ describe('Admin sub pages', () => {
       '/admin/site',
       '/admin/architecture',
       '/admin/design',
+      '/admin/features',
     ]);
     expect(page.querySelector('section[aria-labelledby="group-logs"]')).toBeNull();
     expect(page.querySelector('app-admin-access')).toBeNull();
@@ -157,5 +160,25 @@ describe('Admin sub pages', () => {
     expect(page.querySelector('app-data-table caption')!.textContent!.trim()).toBe('Example table');
     expect(page.querySelector('app-empty-state')).not.toBeNull();
     expect(page.querySelector('app-dialog')).toBeNull();
+  });
+
+  it('the Feature comparison page lists every web and iOS feature, and can show only what iOS lacks', () => {
+    const page = render(AdminFeatureComparisonPageComponent);
+    const all = FEATURE_PARITY.flatMap((group) => group.rows);
+    expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
+    expect(page.querySelectorAll('tbody tr').length).toBe(all.length);
+    expect(page.querySelector('#parity-summary')!.textContent).toContain(`${all.length} features`);
+    const missing = page.querySelectorAll<HTMLButtonElement>('.filter button')[1];
+    missing.click();
+    TestBed.tick();
+    const wanted = all.filter((row) => row.ios === 'none' || row.ios === 'partial').length;
+    expect(page.querySelectorAll('tbody tr').length).toBe(wanted);
+  });
+
+  it('keeps every comparison row described', () => {
+    for (const group of FEATURE_PARITY) {
+      expect(group.rows.length).toBeGreaterThan(0);
+      group.rows.forEach((row) => expect(row.feature).toBeTruthy());
+    }
   });
 });

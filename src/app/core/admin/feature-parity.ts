@@ -1,0 +1,168 @@
+/**
+ * Web app features next to the iOS app's (Admin > Feature comparison), so the owner can decide what to build in iOS next.
+ * Keep it in step with `docs/screens.md` here and `docs/screens.md` + `docs/roadmap.md` in folio-pro-ios: when a feature ships
+ * on either side, change its row in the same commit.
+ */
+export type IosStatus = 'done' | 'partial' | 'none' | 'ios-only' | 'skip';
+
+export interface ParityRow {
+  feature: string;
+  /** What the web app does. Empty for a feature only the iOS app has. */
+  web: string;
+  ios: IosStatus;
+  /** What the iOS app does, or what is missing. */
+  iosNote: string;
+}
+
+export interface ParityGroup {
+  title: string;
+  rows: ParityRow[];
+}
+
+export const IOS_STATUS_LABEL: Record<IosStatus, string> = {
+  done: 'Working',
+  partial: 'Partly',
+  none: 'Not yet',
+  'ios-only': 'iOS only',
+  skip: 'Not planned',
+};
+
+/** As of 2026-12-21. */
+export const FEATURE_PARITY: ParityGroup[] = [
+  {
+    title: 'Account and security',
+    rows: [
+      {
+        feature: 'Sign in',
+        web: 'Email and password; the admin signs in as "admin".',
+        ios: 'done',
+        iosNote: 'Same, with the session in the Keychain.',
+      },
+      {
+        feature: 'Register',
+        web: 'Names, email, password, country; shows the recovery code once.',
+        ios: 'done',
+        iosNote: 'Same; optional profile fields are left out.',
+      },
+      {
+        feature: 'Forgot password (recovery code, no email)',
+        web: 'Email plus recovery code, then a new code.',
+        ios: 'done',
+        iosNote: 'Same.',
+      },
+      {
+        feature: 'Temporary password, forced change',
+        web: 'After an admin gives one, only the Choose password page opens.',
+        ios: 'done',
+        iosNote: 'Same.',
+      },
+      {
+        feature: 'Profile: name, email, password, recovery code',
+        web: 'Edit form with the registration rules, direct email change.',
+        ios: 'partial',
+        iosNote: 'Name, email, password and a new recovery code; no editing of the other profile fields.',
+      },
+      { feature: 'Face ID lock', web: '', ios: 'ios-only', iosNote: 'Lock the app with Face ID.' },
+      {
+        feature: 'Settings (start page, formats, AI provider, theme, compact tables, hide amounts)',
+        web: 'Saved per account.',
+        ios: 'none',
+        iosNote: 'Only Environment (Dev or Production, demo data). Hide amounts exists on Portfolio.',
+      },
+      { feature: 'Download my data', web: 'A JSON file built in the browser.', ios: 'none', iosNote: '' },
+      { feature: 'About, Disclaimer, Privacy, Terms', web: 'Pages linked from the footer and sign in.', ios: 'none', iosNote: '' },
+    ],
+  },
+  {
+    title: 'Portfolio and dashboard',
+    rows: [
+      {
+        feature: 'Dashboard overview of both markets',
+        web: 'Summary cards and allocation.',
+        ios: 'done',
+        iosNote: 'Portfolio tab, Overview.',
+      },
+      { feature: 'Totals, growth chart, allocation, sector allocation', web: 'Per market.', ios: 'done', iosNote: '' },
+      { feature: 'Holdings with live prices; add, edit, delete', web: 'Yes.', ios: 'done', iosNote: '' },
+      { feature: "This month's entries and asset types", web: 'Amounts, add, rename, hide, delete.', ios: 'done', iosNote: '' },
+      { feature: 'Hide amounts', web: 'A switch, and a default in Settings.', ios: 'done', iosNote: 'Eye button on Portfolio.' },
+      { feature: 'Sector suggestion for a new holding', web: 'Yes.', ios: 'none', iosNote: '' },
+      { feature: 'CSV import', web: 'Import entries and holdings.', ios: 'none', iosNote: '' },
+    ],
+  },
+  {
+    title: 'Watchlists and stocks',
+    rows: [
+      {
+        feature: 'US and India watchlists: lists first, then stocks',
+        web: 'Lists, live prices, favorites first.',
+        ios: 'done',
+        iosNote: 'First the list names, then a list opens to its stocks.',
+      },
+      { feature: 'Add, remove, favorite stocks and lists', web: 'Yes.', ios: 'done', iosNote: '' },
+      { feature: 'Reorder watchlists', web: 'Drag.', ios: 'done', iosNote: 'Reorder button, then drag.' },
+      { feature: 'Watchlist column choice', web: 'Pick the columns.', ios: 'none', iosNote: '' },
+      {
+        feature: 'Search and stock page',
+        web: 'Price, ranges, figures, lists holding it, research links.',
+        ios: 'done',
+        iosNote: 'Search tab.',
+      },
+      { feature: 'Stock screener', web: 'Filters, saved screens, Gemini or Groq.', ios: 'done', iosNote: 'Research, Stock screener.' },
+    ],
+  },
+  {
+    title: 'Research',
+    rows: [
+      { feature: 'Sectors list', web: 'US and India, favorites first, descriptions.', ios: 'done', iosNote: 'Names only, with a star.' },
+      { feature: 'Reorder sectors', web: 'Drag.', ios: 'done', iosNote: 'Reorder button, then drag.' },
+      {
+        feature: 'Sector and stock AI analysis, Listen',
+        web: 'Saved or new, with charts and a PDF.',
+        ios: 'partial',
+        iosNote:
+          'Labelled chips and paragraphs, Listen, + to save a ticker. Charts shown as text; no PDF, no reading speed, no industry analyses, no adding sectors.',
+      },
+      {
+        feature: 'ETFs',
+        web: 'Types and ETFs, prices, AI analysis, add types and ETFs, notes, research links.',
+        ios: 'partial',
+        iosNote: 'Browse, star, reorder, AI analysis. Adding, notes and links stay on the web.',
+      },
+      {
+        feature: 'Crypto',
+        web: 'Groups and coins, AI analysis.',
+        ios: 'partial',
+        iosNote: 'Browse, star, reorder, AI analysis. Adding groups and coins and notes stay on the web.',
+      },
+      {
+        feature: 'Mutual Funds',
+        web: 'Types, categories, funds, top funds and houses, sync.',
+        ios: 'partial',
+        iosNote:
+          'Categories, favorites, search, fund page, AI analysis, reorder categories. No fund reorder, fund house filter, top lists or sync.',
+      },
+      {
+        feature: 'IPO',
+        web: 'US calendar and India lists with details and AI analysis.',
+        ios: 'done',
+        iosNote: 'Includes drag to reorder.',
+      },
+      { feature: 'Collapse sections', web: 'Yes.', ios: 'done', iosNote: '' },
+    ],
+  },
+  {
+    title: 'Admin',
+    rows: [
+      { feature: 'AI prompts editor, jobs and checks', web: 'Admin page.', ios: 'done', iosNote: 'More, Admin.' },
+      { feature: 'People and recovery (unlock, temporary password, delete)', web: '/admin/users.', ios: 'none', iosNote: '' },
+      { feature: 'Admin accounts, sign-in activity, page access, website details', web: 'Own pages.', ios: 'none', iosNote: '' },
+      {
+        feature: 'Logs, metrics, architecture, design guide, API coverage, this comparison',
+        web: 'Own pages.',
+        ios: 'skip',
+        iosNote: 'Developer tools, kept on the web.',
+      },
+    ],
+  },
+];

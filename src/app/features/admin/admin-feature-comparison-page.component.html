@@ -1,0 +1,69 @@
+<app-shell>
+  <div class="page-shell admin-page">
+    <a class="back-link" routerLink="/admin">← Back to Admin</a>
+    <div class="page-header">
+      <div>
+        <h1>Feature comparison</h1>
+        <p>
+          What the web app does, next to what the iOS app does, to decide what to build in iOS next. The list is
+          <code>core/admin/feature-parity.ts</code>; change a row in the same commit that ships a feature on either side.
+        </p>
+      </div>
+    </div>
+
+    <p class="summary" id="parity-summary">
+      {{ counts().total }} features: {{ counts().done }} working in iOS, {{ counts().partial }} partly, {{ counts().none }} not yet.
+    </p>
+    <div class="filter" role="group" aria-label="Show">
+      <button
+        type="button"
+        class="secondary-button"
+        [class.active]="filter() === 'all'"
+        [attr.aria-pressed]="filter() === 'all'"
+        (click)="filter.set('all')"
+      >
+        All features
+      </button>
+      <button
+        type="button"
+        class="secondary-button"
+        [class.active]="filter() === 'missing'"
+        [attr.aria-pressed]="filter() === 'missing'"
+        (click)="filter.set('missing')"
+      >
+        Missing or partly in iOS
+      </button>
+    </div>
+
+    @for (group of groups(); track group.title) {
+      <section [attr.aria-labelledby]="'g-' + $index">
+        <h2 [id]="'g-' + $index">{{ group.title }}</h2>
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col">Web</th>
+                <th scope="col">iOS</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of group.rows; track row.feature) {
+                <tr>
+                  <th scope="row">{{ row.feature }}</th>
+                  <td>{{ row.web || '—' }}</td>
+                  <td>
+                    <app-badge [tone]="tone(row.ios)">{{ label[row.ios] }}</app-badge>
+                    @if (row.iosNote) {
+                      <span class="note">{{ row.iosNote }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </div>
+</app-shell>
