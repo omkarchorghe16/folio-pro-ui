@@ -233,3 +233,34 @@ select[aria-invalid='true'] {
   display: block;
   margin-top: 22px;
 }
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.show-password {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 12px;
+}
+.show-password input {
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+.consent {
+  margin: 0 0 12px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.consent a {
+  color: var(--color-primary);
+}
+.done {
+  display: grid;
+  gap: 16px;
+}

@@ -1,8 +1,10 @@
 import { LegalLinksComponent } from '../../shared/components/legal-links/legal-links.component';
+import { RecoveryCodeComponent } from '../../shared/components/recovery-code/recovery-code.component';
+import { SiteSettingsService } from '../../core/site/site-settings.service';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { startWith } from 'rxjs';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { CountryOption, RegistrationOptions, RegistrationRequest } from '../../core/auth/auth.models';
@@ -22,7 +24,7 @@ const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors |
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LegalLinksComponent],
+  imports: [ReactiveFormsModule, RouterLink, LegalLinksComponent, RecoveryCodeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
@@ -30,6 +32,8 @@ const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors |
 export class RegisterComponent {
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly registration = inject(RegistrationService);
+  private readonly router = inject(Router);
+  private readonly site = inject(SiteSettingsService);
 
   readonly thisYear = new Date().getFullYear();
   readonly today = new Date().toISOString().slice(0, 10);
@@ -39,6 +43,12 @@ export class RegisterComponent {
   readonly submitError = signal('');
   readonly isSaving = signal(false);
   readonly isDone = signal(false);
+  /** The code the service shows once, after the account is made. */
+  readonly recoveryCode = signal('');
+  readonly codeSaved = signal(false);
+  readonly showPassword = signal(false);
+  /** False while the admin has closed registration. */
+  readonly registrationOpen = signal(true);
   readonly submitted = signal(false);
   readonly serverErrors = signal<Record<string, string>>({});
   readonly industryIds = signal<number[]>([]);
@@ -52,7 +62,7 @@ export class RegisterComponent {
       email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
       password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), Validators.pattern(PASSWORD_PATTERN)]],
       confirmPassword: ['', [Validators.required]],
-      dateOfBirth: ['', [Validators.required, dateOfBirthValidator]],
+      dateOfBirth: ['', [dateOfBirthValidator]],
       countryCode: ['', [Validators.required]],
       stateCode: [''],
       city: ['', [Validators.maxLength(80)]],
@@ -62,6 +72,7 @@ export class RegisterComponent {
       retirementTargetAmount: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
       retirementTargetYear: this.formBuilder.control<number | null>(null, [Validators.min(1900), Validators.max(2300)]),
       currentYearTarget: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
+      website: [''],
     },
     { validators: passwordsMatch },
   );
@@ -76,6 +87,7 @@ export class RegisterComponent {
 
   constructor() {
     this.loadOptions();
+    this.site.ensureLoaded().subscribe((settings) => this.registrationOpen.set(settings.registrationOpen));
     this.form.valueChanges.subscribe(() => this.serverErrors.set({}));
     this.form.controls.countryCode.valueChanges.subscribe(() => this.updateStateRule());
   }
@@ -124,15 +136,16 @@ export class RegisterComponent {
   registerAccount(): void {
     this.submitted.set(true);
     this.submitError.set('');
-    if (this.form.invalid || this.industryCount() === 0) {
+    if (this.form.invalid) {
       this.submitError.set('Some answers need your attention. They are marked below.');
       queueMicrotask(() => document.querySelector<HTMLElement>('[aria-invalid="true"], .section-error')?.focus());
       return;
     }
     this.isSaving.set(true);
     this.registration.registerAccount(this.toRequest()).subscribe({
-      next: () => {
+      next: (account) => {
         this.isSaving.set(false);
+        this.recoveryCode.set(account.recoveryCode);
         this.isDone.set(true);
       },
       error: (failure: unknown) => {
@@ -146,6 +159,10 @@ export class RegisterComponent {
         );
       },
     });
+  }
+
+  continueToSignIn(): void {
+    void this.router.navigateByUrl('/login');
   }
 
   private updateStateRule(): void {
@@ -162,7 +179,7 @@ export class RegisterComponent {
       lastName: value.lastName.trim(),
       email: value.email.trim(),
       password: value.password,
-      dateOfBirth: value.dateOfBirth,
+      dateOfBirth: value.dateOfBirth || null,
       countryCode: value.countryCode,
       stateCode: value.stateCode || null,
       city: value.city.trim() || null,
@@ -175,6 +192,7 @@ export class RegisterComponent {
       retirementTargetYear: value.retirementTargetYear,
       currentYearTarget: value.currentYearTarget,
       industryIds: this.industryIds(),
+      website: value.website,
     };
   }
 }

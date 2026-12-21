@@ -1,9 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { ProfileService } from '../../core/auth/profile.service';
 
-/** Profile page section: change the email. A link goes to the new address; the address changes when it is opened. */
+/**
+ * Profile page section: change the email. The password is checked and the address changes at once: no email is sent, so the
+ * address is only the sign-in name and is not verified.
+ */
 @Component({
   selector: 'app-profile-email',
   standalone: true,
@@ -18,6 +21,8 @@ export class ProfileEmailComponent {
 
   /** The address in use now. */
   readonly currentEmail = input('');
+  /** Tells the page the address now in use. */
+  readonly changed = output<string>();
 
   readonly isSaving = signal(false);
   readonly submitted = signal(false);
@@ -61,14 +66,13 @@ export class ProfileEmailComponent {
     }
     const { newEmail, password } = this.form.getRawValue();
     this.isSaving.set(true);
-    this.profileService.requestEmailChange(newEmail.trim(), password).subscribe({
-      next: () => {
+    this.profileService.changeEmail(newEmail.trim(), password).subscribe({
+      next: (answer) => {
         this.isSaving.set(false);
         this.submitted.set(false);
         this.form.reset();
-        this.message.set(
-          `We sent a link to ${newEmail.trim()}. Open it within 24 hours to finish. Until then you keep using ${this.currentEmail()}.`,
-        );
+        this.message.set(`Your email is now ${answer.email}. Use it the next time you sign in.`);
+        this.changed.emit(answer.email);
       },
       error: (failure: unknown) => {
         this.isSaving.set(false);

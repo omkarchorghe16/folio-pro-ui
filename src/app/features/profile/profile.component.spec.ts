@@ -14,6 +14,8 @@ const ACCOUNT: Account = {
   email: 'asha@example.com',
   dateOfBirth: '1990-05-17',
   age: 36,
+  hasRecoveryCode: true,
+  mustChangePassword: false,
   countryCode: 'US',
   countryName: 'United States',
   currencyCode: 'USD',

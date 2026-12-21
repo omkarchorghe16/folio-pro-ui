@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PROFILE_ANSWER, Stub, collectScriptErrors, stubBackends } from './support';
+import { PROFILE_ANSWER, SIGN_IN_ANSWER, Stub, collectScriptErrors, stubBackends } from './support';
 
 /**
  * Flows: the main paths clicked through in a real browser, with every backend call answered by the test. Each flow
@@ -374,18 +374,15 @@ test.describe('flows', () => {
     expect(errors.filter((error) => !error.includes('401'))).toEqual([]);
   });
 
-  test('forgot password: the link is asked for, and the emailed link sets a new password', async ({ page }) => {
+  test('forgot password: the recovery code sets a new password and a new code is shown', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const sent: unknown[] = [];
     await stubBackends(
       page,
-      [
-        { url: /\/api\/v1\/auth\/forgot-password$/, method: 'POST', status: 202, body: null },
-        { url: /\/api\/v1\/auth\/reset-password$/, method: 'POST', status: 204, body: null },
-      ],
+      [{ url: /\/api\/v1\/auth\/reset-with-code$/, method: 'POST', status: 200, body: { recoveryCode: 'AAAA-BBBB-CCCC-DDDD' } }],
       { signedIn: false },
     );
-    await page.route(/\/api\/v1\/auth\/(forgot|reset)-password$/, (route) => {
+    await page.route(/\/api\/v1\/auth\/reset-with-code$/, (route) => {
       sent.push(route.request().postDataJSON());
       return route.fallback();
     });
@@ -394,16 +391,45 @@ test.describe('flows', () => {
     await expect(page).toHaveURL(/\/forgot-password$/);
 
     await page.getByLabel('Email').fill('asha@example.com');
-    await page.getByRole('button', { name: 'Send the link' }).click();
-    await expect(page.getByRole('status')).toContainText('If an account uses that email');
-
-    await page.goto('/reset-password?token=abc123');
-    await page.getByLabel('New password', { exact: true }).fill('Moonrise2027');
+    await page.getByLabel('Recovery code').fill('k7qd m2xp 9tbh 4wve');
+    await page.getByLabel(/^New password/).fill('Moonrise2027');
     await page.getByLabel('Confirm new password').fill('Moonrise2027');
     await page.getByRole('button', { name: 'Change password' }).click();
-    await expect(page.getByRole('status')).toContainText('Your password was changed');
-    expect(sent).toEqual([{ email: 'asha@example.com' }, { token: 'abc123', newPassword: 'Moonrise2027' }]);
+
+    await expect(page.getByRole('status').first()).toContainText('Your password was changed');
+    await expect(page.getByText('AAAA-BBBB-CCCC-DDDD')).toBeVisible();
+    const goOn = page.getByRole('button', { name: 'Go to sign in' });
+    await expect(goOn).toBeDisabled();
+    await page.getByLabel('I have saved my recovery code').check();
+    await goOn.click();
+    await expect(page).toHaveURL(/\/login$/);
+    expect(sent).toEqual([{ email: 'asha@example.com', recoveryCode: 'k7qd m2xp 9tbh 4wve', newPassword: 'Moonrise2027' }]);
     expect(errors).toEqual([]);
+  });
+
+  test('forgot password: a wrong code marks the code field', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(
+      page,
+      [
+        {
+          url: /\/api\/v1\/auth\/reset-with-code$/,
+          method: 'POST',
+          status: 400,
+          body: { status: 400, detail: 'x', details: { recoveryCode: 'The email or the recovery code is not correct' } },
+        },
+      ],
+      { signedIn: false },
+    );
+    await page.goto('/forgot-password');
+    await page.getByLabel('Email').fill('asha@example.com');
+    await page.getByLabel('Recovery code').fill('AAAA-BBBB-CCCC-DDDD');
+    await page.getByLabel(/^New password/).fill('Moonrise2027');
+    await page.getByLabel('Confirm new password').fill('Moonrise2027');
+    await page.getByRole('button', { name: 'Change password' }).click();
+    await expect(page.getByText('The email or the recovery code is not correct')).toBeVisible();
+    await expect(page.getByLabel('Recovery code')).toHaveAttribute('aria-invalid', 'true');
+    expect(errors.filter((error) => !error.includes('400'))).toEqual([]);
   });
 
   test('confirming a new email from the emailed link', async ({ page }) => {
@@ -433,7 +459,6 @@ test.describe('flows', () => {
 
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'This is required' }).first()).toBeVisible();
-    await expect(page.getByRole('alert').filter({ hasText: 'Pick at least one industry' })).toBeVisible();
     expect(sent).toEqual([]);
 
     await page.getByLabel('First name').fill('Asha');
@@ -450,6 +475,11 @@ test.describe('flows', () => {
     await page.getByRole('button', { name: 'Create account' }).click();
 
     await expect(page.getByRole('heading', { name: 'You are registered' })).toBeVisible();
+    // The recovery code is shown once; the person must say they saved it before going on.
+    await expect(page.getByText('K7QD-M2XP-9TBH-4WVE')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Go to sign in' })).toBeDisabled();
+    await page.getByLabel('I have saved my recovery code').check();
+    await expect(page.getByRole('button', { name: 'Go to sign in' })).toBeEnabled();
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
       firstName: 'Asha',
@@ -879,6 +909,165 @@ test.describe('metrics page', () => {
     await expect(page.getByText('Not measured yet').first()).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/admin$/);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('sign in and recovery without email', () => {
+  test('registering needs only names, email, password and country', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const sent: unknown[] = [];
+    await stubBackends(page, [], { signedIn: false });
+    await page.route(/\/api\/v1\/registration$/, (route) => {
+      if (route.request().method() === 'POST') {
+        sent.push(route.request().postDataJSON());
+      }
+      return route.fallback();
+    });
+    await page.goto('/register');
+    await page.getByLabel('First name').fill('Asha');
+    await page.getByLabel('Last name').fill('Rao');
+    await page.getByLabel('Email').fill('asha@example.com');
+    await page.getByLabel(/^Password \*/).fill('Sunrise2026');
+    await page.getByLabel('Confirm password').fill('Sunrise2026');
+    await page.getByLabel('Country').selectOption('GB');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('heading', { name: 'You are registered' })).toBeVisible();
+    expect(sent[0]).toMatchObject({ dateOfBirth: null, industryIds: [], website: '' });
+    expect(errors).toEqual([]);
+  });
+
+  test('registration closed by the admin shows a message instead of the form', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(
+      page,
+      [
+        {
+          url: /\/api\/v1\/site$/,
+          body: {
+            legalName: '',
+            registration: '',
+            phone: '',
+            email: '',
+            address: '',
+            website: '',
+            androidUrl: '',
+            iosUrl: '',
+            registrationOpen: false,
+          },
+        },
+      ],
+      { signedIn: false },
+    );
+    await page.goto('/register');
+    await expect(page.getByRole('heading', { name: 'Registration is closed right now' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create account' })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('a person with a temporary password must choose their own before anything else opens', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const sent: unknown[] = [];
+    await stubBackends(
+      page,
+      [
+        { url: /\/api\/v1\/auth\/login$/, method: 'POST', body: { ...SIGN_IN_ANSWER, mustChangePassword: true } },
+        { url: /\/api\/v1\/accounts\/me\/password$/, method: 'POST', status: 204, body: null },
+      ],
+      { signedIn: false },
+    );
+    await page.route(/\/api\/v1\/accounts\/me\/password$/, (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fallback();
+    });
+    await page.goto('/login');
+    await page.getByLabel('Email').fill('asha@example.com');
+    await page.getByLabel('Password').fill('Abcdefgh23jk');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/set-password$/);
+
+    // Another page does not open while the temporary password is still in use.
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/set-password$/);
+
+    await page.getByLabel('Temporary password').fill('Abcdefgh23jk');
+    await page.getByLabel('New password', { exact: true }).fill('Moonrise2027');
+    await page.getByLabel('Confirm new password').fill('Moonrise2027');
+    await page.getByRole('button', { name: 'Save my password' }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    expect(sent).toEqual([{ currentPassword: 'Abcdefgh23jk', newPassword: 'Moonrise2027' }]);
+    expect(errors).toEqual([]);
+  });
+
+  test('the admin unlocks a person and gives a temporary password from People and recovery', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const people = {
+      accounts: [
+        {
+          id: 7,
+          firstName: 'Asha',
+          lastName: 'Rao',
+          email: 'asha@example.com',
+          countryCode: 'US',
+          status: 'ACTIVE',
+          createdAt: '2026-12-18T00:00:00Z',
+          role: 'USER',
+          locked: true,
+          hasRecoveryCode: false,
+          mustChangePassword: false,
+        },
+      ],
+      page: 0,
+      size: 20,
+      total: 1,
+    };
+    await stubBackends(
+      page,
+      [
+        { url: /\/api\/v1\/admin\/accounts(\?|$)/, body: people },
+        { url: /\/api\/v1\/admin\/accounts\/7\/unlock$/, method: 'POST', body: { wasLocked: true } },
+        { url: /\/api\/v1\/admin\/accounts\/7\/temporary-password$/, method: 'POST', body: { temporaryPassword: 'Abcdefgh23jk' } },
+      ],
+      { role: 'ADMIN' },
+    );
+    await page.goto('/admin');
+    await page.getByRole('link', { name: /People and recovery/ }).click();
+    await expect(page).toHaveURL(/\/admin\/users$/);
+    await expect(page.getByText('asha@example.com')).toBeVisible();
+    await expect(page.getByText('Locked', { exact: true })).toBeVisible();
+    await expect(page.getByText('No recovery code')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Unlock asha@example.com' }).click();
+    await expect(page.getByText('Unlocked asha@example.com')).toBeVisible();
+    await expect(page.getByText('Locked', { exact: true })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Give asha@example.com a temporary password' }).click();
+    await expect(page.getByText('signed out everywhere')).toBeVisible();
+    await page.getByRole('button', { name: 'Give a temporary password' }).click();
+    await expect(page.getByText('Abcdefgh23jk')).toBeVisible();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByText('Abcdefgh23jk')).toHaveCount(0);
+    await expect(page.getByText('Temporary password waiting')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('the profile makes a new recovery code with the password and changes the email at once', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [
+      { url: /\/api\/v1\/accounts\/me\/recovery-code$/, method: 'POST', body: { recoveryCode: 'NEW1-CODE-2345-6789' } },
+      { url: /\/api\/v1\/accounts\/me\/email$/, method: 'POST', body: { email: 'new@example.com' } },
+    ]);
+    await page.goto('/profile');
+    const recovery = page.getByRole('region', { name: 'Recovery code' });
+    await recovery.getByLabel('Your password').fill('Sunrise2026');
+    await recovery.getByRole('button', { name: 'Make a new recovery code' }).click();
+    await expect(page.getByText('NEW1-CODE-2345-6789')).toBeVisible();
+
+    const email = page.getByRole('region', { name: 'Email' });
+    await email.getByLabel('New email').fill('new@example.com');
+    await email.getByLabel('Your password').fill('Sunrise2026');
+    await email.getByRole('button', { name: 'Change email' }).click();
+    await expect(page.getByText('Your email is now new@example.com')).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

@@ -50,6 +50,13 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
               }
             </label>
           }
+          <label class="switch" for="site-registrationOpen">
+            <span class="switch-row">
+              <input id="site-registrationOpen" type="checkbox" formControlName="registrationOpen" />
+              Allow new registrations
+            </span>
+            <small>Turn it off to close the Register page: it then tells visitors that registration is closed.</small>
+          </label>
           @if (error()) {
             <p class="research-error" role="alert">{{ error() }}</p>
           }
@@ -99,6 +106,16 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
     [aria-invalid='true'] {
       border-color: var(--color-danger-text);
     }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--color-text);
+      font-size: 0.9rem;
+    }
+    .switch input {
+      width: auto;
+    }
     .field-error {
       color: var(--color-danger-text);
     }
@@ -112,7 +129,12 @@ export class AdminSitePageComponent implements OnInit {
   private readonly site = inject(SiteSettingsService);
   private readonly builder = inject(FormBuilder).nonNullable;
 
-  protected readonly fields: { name: keyof SiteSettings; label: string; type?: string; multiline?: boolean }[] = [
+  protected readonly fields: {
+    name: Exclude<keyof SiteSettings, 'registrationOpen'>;
+    label: string;
+    type?: string;
+    multiline?: boolean;
+  }[] = [
     { name: 'legalName', label: 'Company name' },
     { name: 'registration', label: 'Registration number' },
     { name: 'phone', label: 'Phone', type: 'tel' },
@@ -132,6 +154,7 @@ export class AdminSitePageComponent implements OnInit {
     website: ['', [Validators.maxLength(300), Validators.pattern(URL_RULE)]],
     androidUrl: ['', [Validators.maxLength(300), Validators.pattern(URL_RULE)]],
     iosUrl: ['', [Validators.maxLength(300), Validators.pattern(URL_RULE)]],
+    registrationOpen: true,
   });
 
   protected readonly busy = signal(false);
@@ -143,11 +166,11 @@ export class AdminSitePageComponent implements OnInit {
     this.site.load().subscribe((settings) => this.form.reset(settings));
   }
 
-  protected invalid(name: keyof SiteSettings): boolean {
+  protected invalid(name: Exclude<keyof SiteSettings, 'registrationOpen'>): boolean {
     return this.message(name) !== '';
   }
 
-  protected message(name: keyof SiteSettings): string {
+  protected message(name: Exclude<keyof SiteSettings, 'registrationOpen'>): string {
     const control = this.form.controls[name];
     if (control.errors) {
       if (control.errors['email']) return 'Enter a valid email address.';

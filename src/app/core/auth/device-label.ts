@@ -39,4 +39,12 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   PASSWORD_CHANGED: 'Password changed',
   PASSWORD_CHANGE_FAILED: 'Password change failed',
   PROFILE_UPDATED: 'Profile updated',
+  ACCOUNT_DELETED: 'Account deleted',
+  PASSWORD_RESET_REQUESTED: 'Password reset link asked for',
+  PASSWORD_RESET: 'Password reset',
+  PASSWORD_RESET_BY_ADMIN: 'Temporary password given by an admin',
+  ACCOUNT_UNLOCKED: 'Sign-in unlocked by an admin',
+  RECOVERY_CODE_CREATED: 'New recovery code made',
+  EMAIL_CHANGE_REQUESTED: 'Email change asked for',
+  EMAIL_CHANGED: 'Email changed',
 };

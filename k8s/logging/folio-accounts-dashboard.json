@@ -319,6 +319,39 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Password recoveries per outcome",
+      "description": "Getting back in without email, by outcome: reset (a recovery code reset the password), failed (a wrong code or email: a steady line means someone is guessing codes), temporary (an admin gave a temporary password). The 429 refusals after too many wrong codes show in the recovery group of the rate limit panel on the overview dashboard.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (outcome) (rate(accounts_recoveries_total[$__rate_interval]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      }
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { RecoveryService } from '../../core/auth/recovery.service';
@@ -25,29 +25,62 @@ const text = (fixture: { nativeElement: unknown }) => (fixture.nativeElement as 
 const submit = (event = new Event('submit')) => event;
 
 describe('ForgotPasswordComponent', () => {
-  it('refuses an address that is not an email', () => {
-    const forgotPassword = vi.fn();
-    const fixture = setUp(ForgotPasswordComponent, { forgotPassword });
-    fixture.componentInstance.send(submit(), 'nope');
-    expect(forgotPassword).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.error()).toContain('valid email');
+  const fill = (
+    fixture: ComponentFixture<ForgotPasswordComponent>,
+    email = 'asha@example.com',
+    code = 'K7QD-M2XP-9TBH-4WVE',
+    password = 'Moonrise2027',
+    confirm = password,
+  ) => fixture.componentInstance.reset(submit(), email, code, password, confirm);
+
+  it('checks the email, the code and the password before sending', () => {
+    const resetWithCode = vi.fn();
+    const fixture = setUp(ForgotPasswordComponent, { resetWithCode });
+    fill(fixture, 'nope', '', 'short');
+    expect(resetWithCode).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.fieldErrorOf('email')).toContain('valid email');
+    expect(fixture.componentInstance.fieldErrorOf('recoveryCode')).toContain('recovery code');
+    expect(fixture.componentInstance.fieldErrorOf('newPassword')).toContain('8 to 72');
+    fill(fixture, 'asha@example.com', 'K7QD-M2XP-9TBH-4WVE', 'Moonrise2027', 'Different2027');
+    expect(fixture.componentInstance.fieldErrorOf('newPassword')).toContain('do not match');
+    expect(resetWithCode).not.toHaveBeenCalled();
   });
 
-  it('asks for the link and then says the same thing for any address', () => {
-    const forgotPassword = vi.fn().mockReturnValue(of(undefined));
-    const fixture = setUp(ForgotPasswordComponent, { forgotPassword });
-    fixture.componentInstance.send(submit(), ' asha@example.com ');
+  it('resets with the code and shows the new code to save before going on', () => {
+    const resetWithCode = vi.fn().mockReturnValue(of({ recoveryCode: 'AAAA-BBBB-CCCC-DDDD' }));
+    const fixture = setUp(ForgotPasswordComponent, { resetWithCode });
+    fill(fixture, ' asha@example.com ', ' K7QD-M2XP-9TBH-4WVE ');
     fixture.detectChanges();
-    expect(forgotPassword).toHaveBeenCalledWith('asha@example.com');
-    expect(text(fixture)).toContain('If an account uses that email');
+    expect(resetWithCode).toHaveBeenCalledWith('asha@example.com', 'K7QD-M2XP-9TBH-4WVE', 'Moonrise2027');
+    expect(text(fixture)).toContain('AAAA-BBBB-CCCC-DDDD');
+    expect(text(fixture)).toContain('signed out everywhere');
+    const goOn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.continue');
+    expect(goOn?.disabled).toBe(true);
+    fixture.componentInstance.codeSaved.set(true);
+    fixture.detectChanges();
+    expect(goOn?.disabled).toBe(false);
+  });
+
+  it('marks the code field when the code or the email is not right', () => {
+    const resetWithCode = vi
+      .fn()
+      .mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({ status: 400, error: { details: { recoveryCode: 'The email or the recovery code is not correct' } } }),
+        ),
+      );
+    const fixture = setUp(ForgotPasswordComponent, { resetWithCode });
+    fill(fixture);
+    expect(fixture.componentInstance.fieldErrorOf('recoveryCode')).toContain('not correct');
+    expect(fixture.componentInstance.isSaving()).toBe(false);
   });
 
   it('shows the rate limit message', () => {
-    const forgotPassword = vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({ status: 429 })));
-    const fixture = setUp(ForgotPasswordComponent, { forgotPassword });
-    fixture.componentInstance.send(submit(), 'asha@example.com');
+    const resetWithCode = vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({ status: 429 })));
+    const fixture = setUp(ForgotPasswordComponent, { resetWithCode });
+    fill(fixture);
     expect(fixture.componentInstance.error()).toContain('Too many');
-    expect(fixture.componentInstance.isSending()).toBe(false);
   });
 });
 

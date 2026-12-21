@@ -13,6 +13,8 @@ export interface SiteSettings {
   website: string;
   androidUrl: string;
   iosUrl: string;
+  /** False while the admin has closed registration. */
+  registrationOpen: boolean;
 }
 
 export const EMPTY_SITE_SETTINGS: SiteSettings = {
@@ -24,6 +26,7 @@ export const EMPTY_SITE_SETTINGS: SiteSettings = {
   website: '',
   androidUrl: '',
   iosUrl: '',
+  registrationOpen: true,
 };
 
 /** Reads the details for the About page (open to everyone) and saves them for the admin. */

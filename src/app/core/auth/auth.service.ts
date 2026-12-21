@@ -34,6 +34,8 @@ export class AuthService {
   readonly session = this.current.asReadonly();
   readonly isSignedIn = computed(() => this.current() !== null);
   readonly isAdmin = computed(() => this.current()?.role === 'ADMIN');
+  /** True after an admin gave the person a temporary password, until they choose their own. */
+  readonly mustChangePassword = computed(() => this.current()?.mustChangePassword === true);
 
   constructor() {
     this.channel?.listen((message) => this.hear(message));
@@ -83,6 +85,14 @@ export class AuthService {
       shareReplay(1),
     );
     return this.renewal;
+  }
+
+  /** The person chose their own password: the temporary one no longer forces the change. */
+  passwordChanged(): void {
+    const session = this.current();
+    if (session?.mustChangePassword) {
+      this.store({ ...session, mustChangePassword: false });
+    }
   }
 
   /**
@@ -175,6 +185,7 @@ export class AuthService {
       role: tokens.role,
       accountId: tokens.accountId,
       expiresAt: Date.now() + tokens.expiresInSeconds * 1000,
+      ...(tokens.mustChangePassword ? { mustChangePassword: true } : {}),
     };
     this.store(session);
     return session;

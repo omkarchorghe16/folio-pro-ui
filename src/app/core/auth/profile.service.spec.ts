@@ -36,12 +36,24 @@ describe('ProfileService', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
   });
 
-  it('asks to change the email with the new address and the password', () => {
-    service.requestEmailChange('new@example.com', 'Sunrise2026').subscribe();
+  it('changes the email at once with the new address and the password', () => {
+    let answer: { email: string } | undefined;
+    service.changeEmail('new@example.com', 'Sunrise2026').subscribe((result) => (answer = result));
     const request = http.expectOne(`${BASE}/accounts/me/email`);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ newEmail: 'new@example.com', password: 'Sunrise2026' });
-    request.flush(null, { status: 202, statusText: 'Accepted' });
+    request.flush({ email: 'new@example.com' });
+    expect(answer).toEqual({ email: 'new@example.com' });
+  });
+
+  it('makes a new recovery code with the password and returns it', () => {
+    let code = '';
+    service.createRecoveryCode('Sunrise2026').subscribe((answer) => (code = answer.recoveryCode));
+    const request = http.expectOne(`${BASE}/accounts/me/recovery-code`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ currentPassword: 'Sunrise2026' });
+    request.flush({ recoveryCode: 'K7QD-M2XP-9TBH-4WVE' });
+    expect(code).toBe('K7QD-M2XP-9TBH-4WVE');
   });
 
   it('lists and ends sign-ins and reads the activity by page', () => {

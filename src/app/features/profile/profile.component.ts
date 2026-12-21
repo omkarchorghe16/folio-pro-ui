@@ -10,6 +10,7 @@ import { ProfileService } from '../../core/auth/profile.service';
 import { RegistrationService } from '../../core/auth/registration.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ProfileEmailComponent } from './profile-email.component';
+import { ProfileRecoveryComponent } from './profile-recovery.component';
 import { ProfileSecurityComponent } from './profile-security.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { numberLocale } from '../../core/preferences/display-format';
@@ -21,7 +22,7 @@ import { numberLocale } from '../../core/preferences/display-format';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [AppDatePipe, ProfileEmailComponent, ProfileSecurityComponent, ReactiveFormsModule, ShellComponent],
+  imports: [AppDatePipe, ProfileEmailComponent, ProfileRecoveryComponent, ProfileSecurityComponent, ReactiveFormsModule, ShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -51,7 +52,7 @@ export class ProfileComponent implements OnInit {
   readonly form = this.formBuilder.group({
     firstName: ['', [Validators.required, Validators.maxLength(60), Validators.pattern(NAME_PATTERN)]],
     lastName: ['', [Validators.required, Validators.maxLength(60), Validators.pattern(NAME_PATTERN)]],
-    dateOfBirth: ['', [Validators.required, dateOfBirthValidator]],
+    dateOfBirth: ['', [dateOfBirthValidator]],
     countryCode: ['', [Validators.required]],
     stateCode: [''],
     city: ['', [Validators.maxLength(80)]],
@@ -119,6 +120,16 @@ export class ProfileComponent implements OnInit {
     return value === null ? '—' : `${value} / 100`;
   }
 
+  /** The email was changed at once: show it, and keep the rest of the account as it was. */
+  onEmailChanged(email: string): void {
+    this.account.update((account) => (account ? { ...account, email } : account));
+  }
+
+  /** A new recovery code was made, so the account now has one. */
+  onRecoveryCodeMade(): void {
+    this.account.update((account) => (account ? { ...account, hasRecoveryCode: true } : account));
+  }
+
   startEdit(): void {
     const account = this.account();
     if (!account) {
@@ -127,7 +138,7 @@ export class ProfileComponent implements OnInit {
     this.form.reset({
       firstName: account.firstName,
       lastName: account.lastName,
-      dateOfBirth: account.dateOfBirth,
+      dateOfBirth: account.dateOfBirth ?? '',
       countryCode: account.countryCode,
       stateCode: account.stateCode ?? '',
       city: account.city ?? '',
@@ -185,7 +196,7 @@ export class ProfileComponent implements OnInit {
   save(): void {
     this.submitted.set(true);
     this.saveError.set('');
-    if (this.form.invalid || this.industryIds().length === 0) {
+    if (this.form.invalid) {
       this.saveError.set('Some answers need your attention. They are marked below.');
       return;
     }
@@ -223,7 +234,7 @@ export class ProfileComponent implements OnInit {
     return {
       firstName: value.firstName.trim(),
       lastName: value.lastName.trim(),
-      dateOfBirth: value.dateOfBirth,
+      dateOfBirth: value.dateOfBirth || null,
       countryCode: value.countryCode,
       stateCode: value.stateCode || null,
       city: value.city.trim() || null,

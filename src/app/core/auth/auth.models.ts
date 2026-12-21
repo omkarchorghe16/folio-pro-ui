@@ -9,6 +9,8 @@ export interface TokenResponse {
   expiresInSeconds: number;
   role: AuthRole;
   accountId: number | null;
+  /** True after an admin gave the person a temporary password: they must choose their own before anything else. */
+  mustChangePassword?: boolean;
 }
 
 /** A sign in as the browser keeps it; expiresAt is a time in milliseconds. */
@@ -18,6 +20,8 @@ export interface AuthSession {
   role: AuthRole;
   accountId: number | null;
   expiresAt: number;
+  /** True until the person has replaced an admin's temporary password. */
+  mustChangePassword?: boolean;
   /** True for a session a new tab took from a signed-in tab: it has no refresh token and asks that tab again when it runs out. */
   borrowed?: boolean;
 }
@@ -59,7 +63,8 @@ export interface RegistrationRequest {
   lastName: string;
   email: string;
   password: string;
-  dateOfBirth: string;
+  /** Optional: null when left empty. */
+  dateOfBirth: string | null;
   countryCode: string;
   stateCode: string | null;
   city: string | null;
@@ -72,14 +77,42 @@ export interface RegistrationRequest {
   retirementTargetYear: number | null;
   currentYearTarget: number | null;
   industryIds: number[];
+  /** A hidden field for robots: always empty when a person fills the form. */
+  website?: string;
 }
 
-/** The saved account the service returns after a registration (no password). */
+/** The saved account the service returns after a registration (no password), with the recovery code shown only now. */
 export interface RegisteredAccount {
   id: number;
   firstName: string;
   lastName: string;
   email: string;
+  recoveryCode: string;
+}
+
+/** One account in the admin's list of people: no income, address or targets. */
+export interface AdminUserAccount {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  countryCode: string;
+  status: string;
+  createdAt: string;
+  role: AuthRole;
+  /** Too many wrong passwords or recovery codes lock the sign in for a while. */
+  locked: boolean;
+  /** False for an account made before recovery codes: the person cannot reset the password alone. */
+  hasRecoveryCode: boolean;
+  /** An admin's temporary password is still waiting to be replaced. */
+  mustChangePassword: boolean;
+}
+
+export interface AdminUserPage {
+  accounts: AdminUserAccount[];
+  page: number;
+  size: number;
+  total: number;
 }
 
 /** An admin account as the admin list shows it. */
@@ -108,8 +141,10 @@ export interface Account {
   firstName: string;
   lastName: string;
   email: string;
-  dateOfBirth: string;
-  age: number;
+  dateOfBirth: string | null;
+  age: number | null;
+  hasRecoveryCode: boolean;
+  mustChangePassword: boolean;
   countryCode: string;
   countryName: string;
   currencyCode: string;
@@ -150,7 +185,15 @@ export type ActivityEventName =
   | 'SESSION_ENDED'
   | 'PASSWORD_CHANGED'
   | 'PASSWORD_CHANGE_FAILED'
-  | 'PROFILE_UPDATED';
+  | 'PROFILE_UPDATED'
+  | 'ACCOUNT_DELETED'
+  | 'PASSWORD_RESET_REQUESTED'
+  | 'PASSWORD_RESET'
+  | 'PASSWORD_RESET_BY_ADMIN'
+  | 'ACCOUNT_UNLOCKED'
+  | 'RECOVERY_CODE_CREATED'
+  | 'EMAIL_CHANGE_REQUESTED'
+  | 'EMAIL_CHANGED';
 
 export interface ActivityLine {
   id: number;

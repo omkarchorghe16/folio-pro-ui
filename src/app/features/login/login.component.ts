@@ -6,7 +6,10 @@ import { LegalLinksComponent } from '../../shared/components/legal-links/legal-l
 import { Router, RouterLink } from '@angular/router';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { AuthService } from '../../core/auth/auth.service';
+import { ProfileService } from '../../core/auth/profile.service';
+import { SET_PASSWORD_URL } from '../../core/auth/auth.guard';
 import { PreferencesService } from '../../core/preferences/preferences.service';
+import { catchError, map, of } from 'rxjs';
 
 /** The first page: sign in with email and password. The admin signs in here with the admin name instead of an email. */
 @Component({
@@ -21,6 +24,7 @@ export class LoginComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly preferences = inject(PreferencesService);
+  private readonly profile = inject(ProfileService);
 
   protected readonly brand = BRAND;
   readonly error = signal('');
@@ -33,6 +37,16 @@ export class LoginComponent implements OnInit {
     }
   }
 
+  /** True for a person (not the admin) whose account has no recovery code; a failed look counts as no. */
+  private needsRecoveryCode(isAdmin: boolean) {
+    return isAdmin
+      ? of(false)
+      : this.profile.getProfile().pipe(
+          map((account) => !account.hasRecoveryCode),
+          catchError(() => of(false)),
+        );
+  }
+
   signIn(event: Event, identifier: string, password: string): void {
     event.preventDefault();
     if (!identifier.trim() || !password) {
@@ -43,10 +57,19 @@ export class LoginComponent implements OnInit {
     this.isSigningIn.set(true);
     this.auth.login(identifier, password).subscribe({
       next: (session) => {
+        if (session.mustChangePassword) {
+          // An admin gave this person a temporary password: they choose their own before anything else.
+          this.isSigningIn.set(false);
+          void this.router.navigateByUrl(SET_PASSWORD_URL);
+          return;
+        }
         // The page is loaded first so the person's other Settings apply from the first screen; a failed load changes nothing.
         this.preferences.load().subscribe(() => {
-          this.isSigningIn.set(false);
-          void this.router.navigateByUrl(this.preferences.startRoute(session.role === 'ADMIN'));
+          this.needsRecoveryCode(session.role === 'ADMIN').subscribe((needsCode) => {
+            this.isSigningIn.set(false);
+            // An account made before recovery codes has none: the profile page asks the person to make one.
+            void this.router.navigateByUrl(needsCode ? '/profile' : this.preferences.startRoute(session.role === 'ADMIN'));
+          });
         });
       },
       error: (failure: unknown) => {

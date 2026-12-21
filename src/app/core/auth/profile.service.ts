@@ -21,9 +21,14 @@ export class ProfileService {
     return this.http.post<void>(accountsUrl('/api/v1/accounts/me/password'), { currentPassword, newPassword });
   }
 
-  /** Asks to change the email: a link goes to the new address, and the address changes when it is opened. */
-  requestEmailChange(newEmail: string, password: string): Observable<void> {
-    return this.http.post<void>(accountsUrl('/api/v1/accounts/me/email'), { newEmail, password });
+  /** Changes the email at once (the password is checked); no email is sent. Answers the address now in use. */
+  changeEmail(newEmail: string, password: string): Observable<{ email: string }> {
+    return this.http.post<{ email: string }>(accountsUrl('/api/v1/accounts/me/email'), { newEmail, password });
+  }
+
+  /** Makes a new recovery code (the password is checked); the old one stops working. The code is shown only now. */
+  createRecoveryCode(currentPassword: string): Observable<{ recoveryCode: string }> {
+    return this.http.post<{ recoveryCode: string }>(accountsUrl('/api/v1/accounts/me/recovery-code'), { currentPassword });
   }
 
   getSignIns(): Observable<SignIn[]> {

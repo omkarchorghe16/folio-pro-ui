@@ -122,6 +122,12 @@ export const routes: Routes = [
         import('./features/sectors/sectors.component').then((module) => module.SectorsComponent),
       ),
       {
+        // After an admin's temporary password this is the only page that opens (authGuard) until the person chooses their own.
+        path: 'set-password',
+        loadComponent: () => import('./features/recovery/set-password.component').then((module) => module.SetPasswordComponent),
+        title: 'Choose your password',
+      },
+      {
         // Loaded on demand to keep the initial bundle within its budget (it brings Angular Forms).
         path: 'profile',
         loadComponent: () => import('./features/profile/profile.component').then((module) => module.ProfileComponent),
@@ -144,6 +150,12 @@ export const routes: Routes = [
         path: 'admin/admins',
         loadComponent: () => import('./features/admin/admin-admins-page.component').then((module) => module.AdminAdminsPageComponent),
         title: 'Admin accounts',
+        canActivate: [adminGuard],
+      },
+      {
+        path: 'admin/users',
+        loadComponent: () => import('./features/admin/admin-users-page.component').then((module) => module.AdminUsersPageComponent),
+        title: 'People and recovery',
         canActivate: [adminGuard],
       },
       {

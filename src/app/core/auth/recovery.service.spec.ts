@@ -15,6 +15,16 @@ describe('RecoveryService', () => {
 
   afterEach(() => http.verify());
 
+  it('resets the password with the email, the recovery code and the new password, and returns the new code', () => {
+    let code = '';
+    service.resetWithCode('asha@example.com', 'K7QD-M2XP-9TBH-4WVE', 'Moonrise2027').subscribe((answer) => (code = answer.recoveryCode));
+    const request = http.expectOne((r) => r.url.endsWith('/api/v1/auth/reset-with-code'));
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ email: 'asha@example.com', recoveryCode: 'K7QD-M2XP-9TBH-4WVE', newPassword: 'Moonrise2027' });
+    request.flush({ recoveryCode: 'AAAA-BBBB-CCCC-DDDD' });
+    expect(code).toBe('AAAA-BBBB-CCCC-DDDD');
+  });
+
   it('asks for a reset link with the email', () => {
     service.forgotPassword('asha@example.com').subscribe();
     const request = http.expectOne((r) => r.url.endsWith('/api/v1/auth/forgot-password'));

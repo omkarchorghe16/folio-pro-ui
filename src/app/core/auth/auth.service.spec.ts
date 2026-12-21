@@ -191,4 +191,23 @@ describe('AuthService', () => {
     expect(results).toEqual([true, true]);
     expect(service.accessToken()).toBe('b');
   });
+
+  it('keeps the temporary-password flag from the sign in until the person has chosen their own password', () => {
+    const { service, http } = createService();
+    service.login('asha@example.com', 'Temp-pass-1').subscribe();
+    http.expectOne('http://localhost:8083/api/v1/auth/login').flush({ ...USER_TOKENS, mustChangePassword: true });
+    expect(service.mustChangePassword()).toBe(true);
+    expect(JSON.parse(sessionStorage.getItem('folio-session') ?? '{}').mustChangePassword).toBe(true);
+
+    service.passwordChanged();
+    expect(service.mustChangePassword()).toBe(false);
+    expect(service.isSignedIn()).toBe(true);
+  });
+
+  it('does not force a password change for an ordinary sign in', () => {
+    const { service, http } = createService();
+    service.login('asha@example.com', 'secret').subscribe();
+    http.expectOne('http://localhost:8083/api/v1/auth/login').flush({ ...USER_TOKENS, mustChangePassword: false });
+    expect(service.mustChangePassword()).toBe(false);
+  });
 });

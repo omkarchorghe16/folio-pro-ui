@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { accountsUrl } from './accounts-url';
-import { ActivityPage, AdminAccount, NewAdmin, SignIn } from './auth.models';
+import { ActivityPage, AdminAccount, AdminUserPage, NewAdmin, SignIn } from './auth.models';
 
 /** The admin accounts of folio-accounts-api; every call needs the admin token, which the interceptor adds. */
 @Injectable({ providedIn: 'root' })
@@ -24,6 +24,22 @@ export class AdminAccountsService {
 
   changePassword(adminId: number, newPassword: string): Observable<void> {
     return this.http.put<void>(accountsUrl(`/api/v1/admin/admins/${adminId}/password`), { newPassword });
+  }
+
+  /** The people who registered, newest first, with who is locked or has no recovery code. */
+  getUsers(page: number, size: number): Observable<AdminUserPage> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<AdminUserPage>(accountsUrl('/api/v1/admin/accounts'), { params });
+  }
+
+  /** Opens a locked sign in at once; wasLocked is false when nothing was locked. */
+  unlockUser(accountId: number): Observable<{ wasLocked: boolean }> {
+    return this.http.post<{ wasLocked: boolean }>(accountsUrl(`/api/v1/admin/accounts/${accountId}/unlock`), {});
+  }
+
+  /** Gives a person a temporary password (shown only now), ends their sign-ins and makes them choose their own. */
+  issueTemporaryPassword(accountId: number): Observable<{ temporaryPassword: string }> {
+    return this.http.post<{ temporaryPassword: string }>(accountsUrl(`/api/v1/admin/accounts/${accountId}/temporary-password`), {});
   }
 
   /** Everyone's sign-in activity, newest first; one account's with accountId. */

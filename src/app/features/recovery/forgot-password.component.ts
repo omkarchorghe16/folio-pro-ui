@@ -1,27 +1,31 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { accountsErrorMessage } from '../../core/auth/accounts-error';
+import { Router, RouterLink } from '@angular/router';
+import { PASSWORD_PATTERN } from '../../core/auth/account-form';
+import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { RecoveryService } from '../../core/auth/recovery.service';
+import { RecoveryCodeComponent } from '../../shared/components/recovery-code/recovery-code.component';
 
-/** Asks for a password reset link. The page says the same thing for every address, so it never shows who has an account. */
+/**
+ * Chooses a new password with the recovery code shown at registration: email, code and the new password. No email is sent.
+ * The code works once; the page then shows the new code, which the person must save before leaving.
+ */
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, RecoveryCodeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './recovery-page.scss',
   template: `
     <main class="panel card">
       <a class="brand" routerLink="/login">Folio <b>Pro</b></a>
       <h1>Forgot your password?</h1>
-      @if (sent()) {
-        <p class="done" role="status">
-          If an account uses that email, a link to choose a new password is on its way. It works once, for 60 minutes. Check your spam
-          folder too.
-        </p>
+      @if (newCode()) {
+        <p class="done" role="status">Your password was changed and you were signed out everywhere.</p>
+        <app-recovery-code heading="Your new recovery code" [code]="newCode()" (confirmed)="codeSaved.set($event)" />
+        <button class="primary-button continue" type="button" [disabled]="!codeSaved()" (click)="goToSignIn()">Go to sign in</button>
       } @else {
-        <p class="lead">Enter the email of your account and we will send you a link to choose a new password.</p>
-        <form (submit)="send($event, email.value)" novalidate>
+        <p class="lead">Enter your email, the recovery code you saved when you registered, and a new password. No email is sent.</p>
+        <form (submit)="reset($event, email.value, code.value, password.value, confirm.value)" novalidate>
           <label for="email"
             >Email
             <input
@@ -33,14 +37,49 @@ import { RecoveryService } from '../../core/auth/recovery.service';
               autocapitalize="none"
               spellcheck="false"
               placeholder="you@example.com"
-              [attr.aria-invalid]="error() ? 'true' : null"
+              [attr.aria-invalid]="fieldErrorOf('email') ? 'true' : null"
             />
+            <span class="field-error" role="alert">{{ fieldErrorOf('email') }}</span>
+          </label>
+          <label for="recovery-code"
+            >Recovery code
+            <input
+              #code
+              id="recovery-code"
+              name="recoveryCode"
+              type="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              placeholder="K7QD-M2XP-9TBH-4WVE"
+              [attr.aria-invalid]="fieldErrorOf('recoveryCode') ? 'true' : null"
+            />
+            <span class="field-error" role="alert">{{ fieldErrorOf('recoveryCode') }}</span>
+          </label>
+          <label for="new-password"
+            >New password
+            <input
+              #password
+              id="new-password"
+              name="newPassword"
+              type="password"
+              autocomplete="new-password"
+              [attr.aria-invalid]="fieldErrorOf('newPassword') ? 'true' : null"
+            />
+            <span class="field-error" role="alert">{{
+              fieldErrorOf('newPassword') || 'Use 8 to 72 characters, with a letter and a digit.'
+            }}</span>
+          </label>
+          <label for="confirm-password"
+            >Confirm new password
+            <input #confirm id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" />
           </label>
           @if (error()) {
             <p class="form-error" role="alert">{{ error() }}</p>
           }
-          <button class="primary-button" type="submit" [disabled]="isSending()">{{ isSending() ? 'Sending…' : 'Send the link' }}</button>
+          <button class="primary-button" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Changing…' : 'Change password' }}</button>
         </form>
+        <p class="back">No recovery code? Ask the administrator to give you a temporary password.</p>
       }
       <p class="back"><a routerLink="/login">Back to sign in</a></p>
     </main>
@@ -48,29 +87,54 @@ import { RecoveryService } from '../../core/auth/recovery.service';
 })
 export class ForgotPasswordComponent {
   private readonly recovery = inject(RecoveryService);
+  private readonly router = inject(Router);
 
-  readonly isSending = signal(false);
-  readonly sent = signal(false);
+  readonly isSaving = signal(false);
   readonly error = signal('');
+  readonly fieldErrors = signal<Record<string, string>>({});
+  /** The new recovery code the service answers; shown once. */
+  readonly newCode = signal('');
+  readonly codeSaved = signal(false);
 
-  send(event: Event, email: string): void {
+  fieldErrorOf(name: string): string {
+    return this.fieldErrors()[name] ?? '';
+  }
+
+  reset(event: Event, email: string, code: string, password: string, confirm: string): void {
     event.preventDefault();
-    const address = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(address)) {
-      this.error.set('Enter a valid email address.');
+    this.error.set('');
+    const problems: Record<string, string> = {};
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      problems['email'] = 'Enter a valid email address.';
+    }
+    if (!code.trim()) {
+      problems['recoveryCode'] = 'Enter your recovery code.';
+    }
+    if (password.length < 8 || password.length > 72 || !PASSWORD_PATTERN.test(password)) {
+      problems['newPassword'] = 'Use 8 to 72 characters, with a letter and a digit.';
+    } else if (password !== confirm) {
+      problems['newPassword'] = 'The two passwords do not match.';
+    }
+    this.fieldErrors.set(problems);
+    if (Object.keys(problems).length) {
       return;
     }
-    this.error.set('');
-    this.isSending.set(true);
-    this.recovery.forgotPassword(address).subscribe({
-      next: () => {
-        this.isSending.set(false);
-        this.sent.set(true);
+    this.isSaving.set(true);
+    this.recovery.resetWithCode(email.trim(), code.trim(), password).subscribe({
+      next: (answer) => {
+        this.isSaving.set(false);
+        this.newCode.set(answer.recoveryCode);
       },
       error: (failure: unknown) => {
-        this.isSending.set(false);
-        this.error.set(accountsErrorMessage(failure, 'The link could not be sent.'));
+        this.isSaving.set(false);
+        const fields = fieldErrors(failure);
+        this.fieldErrors.set(fields);
+        this.error.set(Object.keys(fields).length ? '' : accountsErrorMessage(failure, 'The password was not changed.'));
       },
     });
+  }
+
+  goToSignIn(): void {
+    void this.router.navigateByUrl('/login');
   }
 }

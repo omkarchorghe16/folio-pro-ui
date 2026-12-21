@@ -59,7 +59,7 @@ describe('Admin sub pages', () => {
   it('the Website details page has the form and a link back', () => {
     const page = render(AdminSitePageComponent);
     expect(page.querySelector('h1')!.textContent).toBe('Website details');
-    expect(page.querySelectorAll('form.site-form input, form.site-form textarea').length).toBe(8);
+    expect(page.querySelectorAll('form.site-form input, form.site-form textarea').length).toBe(9); // the eight details and the registration switch
     expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
   });
 
@@ -68,6 +68,7 @@ describe('Admin sub pages', () => {
     const hrefs = [...page.querySelectorAll('a.page-link')].map((link) => link.getAttribute('href'));
     expect(hrefs).toEqual([
       '/admin/admins',
+      '/admin/users',
       '/admin/activity',
       '/admin/logs',
       '/admin/metrics',

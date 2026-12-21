@@ -90,3 +90,16 @@ button {
 .back a {
   color: var(--color-primary);
 }
+.continue {
+  margin-top: 14px;
+}
+.link-button {
+  width: auto;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  cursor: pointer;
+}

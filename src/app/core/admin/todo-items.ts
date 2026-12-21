@@ -39,9 +39,9 @@ export const WEB_TODO: TodoGroup[] = [
           'A second step at sign in (authenticator app or one-time code). A project of its own in folio-accounts-api and the sign in page. Biggest security addition.',
       },
       {
-        item: 'Email check at registration',
+        item: 'Email recovery and email check (switchable by an admin)',
         detail:
-          'Confirm that a new account owns its address, with the same emailed links as the password reset. folio-accounts-api has the link machinery (V11); the registration flow does not use it yet.',
+          'Today no email is sent: a forgotten password is reset with the recovery code, and an admin can unlock a sign in or give a temporary password (Admin > People and recovery). Later add the email way next to it: confirm the address at registration, an emailed reset link, and alert emails for a changed password or email. Add an admin setting to switch each way on or off, so the app can offer the code, the link, or both. folio-accounts-api keeps the link code dormant (V11, forgot-password, reset-password, confirm-email, MAIL_MODE); it needs a domain and a mail provider first.',
       },
       {
         item: 'Email on a new sign-in; limit sessions per account',
@@ -85,7 +85,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'Real email sending',
         detail:
-          'Forgot password and email change work, but until MAIL_MODE=smtp and the SPRING_MAIL_* values are set on folio-accounts-api, the emails (links included) are only written to its log. Choose a mail provider, set them, and check that a reset email arrives. The admin invitation email (Add an admin) needs the same setup. folio-accounts-api/docs/setup.md, "Sending real emails".',
+          'Nothing is emailed today (the recovery code replaces the emailed reset link). Until MAIL_MODE=smtp and the SPRING_MAIL_* values are set on folio-accounts-api, any email (the admin invitation, the dormant reset links) is only written to its log. When the email way is added: choose a mail provider, set them, and check that a reset email arrives. folio-accounts-api/docs/setup.md, "Sending real emails".',
       },
       {
         item: 'Mail provider choice',

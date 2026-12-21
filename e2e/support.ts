@@ -57,6 +57,8 @@ export const PROFILE_ANSWER = {
   email: 'asha@example.com',
   dateOfBirth: '1990-05-17',
   age: 36,
+  hasRecoveryCode: true,
+  mustChangePassword: false,
   countryCode: 'US',
   countryName: 'United States',
   currencyCode: 'USD',
@@ -101,15 +103,26 @@ export const SHAPED_ANSWERS: Stub[] = [
   },
   {
     url: /\/api\/v1\/site$/,
-    body: { legalName: '', registration: '', phone: '', email: '', address: '', website: '', androidUrl: '', iosUrl: '' },
+    body: {
+      legalName: '',
+      registration: '',
+      phone: '',
+      email: '',
+      address: '',
+      website: '',
+      androidUrl: '',
+      iosUrl: '',
+      registrationOpen: true,
+    },
   },
+  { url: /\/api\/v1\/admin\/accounts(\?|$)/, body: { accounts: [], page: 0, size: 20, total: 0 } },
   { url: /\/api\/v1\/admin\/activity/, body: { activity: [], page: 0, size: 20, total: 0 } },
   { url: /\/api\/v1\/auth\/(login|admin\/login|refresh)$/, method: 'POST', body: SIGN_IN_ANSWER },
   {
     url: /\/api\/v1\/registration$/,
     method: 'POST',
     status: 201,
-    body: { id: 7, firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com' },
+    body: { id: 7, firstName: 'Asha', lastName: 'Rao', email: 'asha@example.com', recoveryCode: 'K7QD-M2XP-9TBH-4WVE' },
   },
 ];
 

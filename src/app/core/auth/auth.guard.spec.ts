@@ -10,20 +10,20 @@ describe('authGuard', () => {
   const ensureFresh = vi.fn().mockReturnValue(of(undefined));
   const ensureLoaded = vi.fn().mockReturnValue(of(undefined));
 
-  function run(isSignedIn: boolean): boolean | UrlTree {
+  function run(isSignedIn: boolean, mustChangePassword = false, url = '/dashboard'): boolean | UrlTree {
     ensureFresh.mockClear();
     ensureLoaded.mockClear();
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthService, useValue: { ensureSignedIn: () => of(isSignedIn) } },
+        { provide: AuthService, useValue: { ensureSignedIn: () => of(isSignedIn), mustChangePassword: () => mustChangePassword } },
         { provide: FeatureFlagsService, useValue: { ensureFresh } },
         { provide: PreferencesService, useValue: { ensureLoaded } },
       ],
     });
     let result: boolean | UrlTree = false;
-    const answer = TestBed.runInInjectionContext(() => authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Observable<
-      boolean | UrlTree
-    >;
+    const answer = TestBed.runInInjectionContext(() =>
+      authGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
+    ) as Observable<boolean | UrlTree>;
     answer.subscribe((value) => (result = value));
     return result;
   }
@@ -32,6 +32,14 @@ describe('authGuard', () => {
     expect(run(true)).toBe(true);
     expect(ensureFresh).toHaveBeenCalledOnce();
     expect(ensureLoaded).toHaveBeenCalledOnce();
+  });
+
+  it('sends a person with a temporary password to choose their own, and lets that page open', () => {
+    const result = run(true, true, '/dashboard');
+    expect(result instanceof UrlTree).toBe(true);
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/set-password');
+    TestBed.resetTestingModule();
+    expect(run(true, true, '/set-password')).toBe(true);
   });
 
   it('sends anyone else to sign in', () => {

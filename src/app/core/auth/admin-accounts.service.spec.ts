@@ -32,4 +32,26 @@ describe('AdminAccountsService', () => {
     expect(change.request.body).toEqual({ newPassword: 'Moonrise2027' });
     change.flush(null, { status: 204, statusText: 'No Content' });
   });
+
+  it('lists the people by page, unlocks a sign in and gives a temporary password', () => {
+    service.getUsers(1, 20).subscribe();
+    const list = http.expectOne((r) => r.url === 'http://localhost:8083/api/v1/admin/accounts');
+    expect(list.request.params.get('page')).toBe('1');
+    expect(list.request.params.get('size')).toBe('20');
+    list.flush({ accounts: [], page: 1, size: 20, total: 0 });
+
+    let wasLocked = false;
+    service.unlockUser(5).subscribe((answer) => (wasLocked = answer.wasLocked));
+    const unlock = http.expectOne('http://localhost:8083/api/v1/admin/accounts/5/unlock');
+    expect(unlock.request.method).toBe('POST');
+    unlock.flush({ wasLocked: true });
+    expect(wasLocked).toBe(true);
+
+    let password = '';
+    service.issueTemporaryPassword(5).subscribe((answer) => (password = answer.temporaryPassword));
+    const issue = http.expectOne('http://localhost:8083/api/v1/admin/accounts/5/temporary-password');
+    expect(issue.request.method).toBe('POST');
+    issue.flush({ temporaryPassword: 'Abcdefgh23jk' });
+    expect(password).toBe('Abcdefgh23jk');
+  });
 });

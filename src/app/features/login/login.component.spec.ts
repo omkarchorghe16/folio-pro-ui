@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AuthSession } from '../../core/auth/auth.models';
+import { ProfileService } from '../../core/auth/profile.service';
 import { PreferencesService } from '../../core/preferences/preferences.service';
 import { LoginComponent } from './login.component';
 
@@ -16,15 +17,18 @@ describe('LoginComponent', () => {
   let login: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.spyOn>;
   let signedInAs: 'USER' | 'ADMIN' | null;
+  let getProfile: ReturnType<typeof vi.fn>;
 
   function setUp(answer: Observable<AuthSession>, alreadySignedInAs: 'USER' | 'ADMIN' | null = null): HTMLElement {
     login = vi.fn().mockReturnValue(answer);
+    getProfile = vi.fn().mockReturnValue(of({ hasRecoveryCode: true }));
     signedInAs = alreadySignedInAs;
     TestBed.configureTestingModule({
       imports: [LoginComponent],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: { login, isSignedIn: () => signedInAs !== null, isAdmin: () => signedInAs === 'ADMIN' } },
+        { provide: ProfileService, useValue: { getProfile } },
         {
           provide: PreferencesService,
           useValue: {
@@ -69,6 +73,33 @@ describe('LoginComponent', () => {
     submit(root, 'asha@example.com', 'pw');
     expect(login).toHaveBeenCalledWith('asha@example.com', 'pw');
     expect(navigate).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('sends a person with a temporary password to choose their own first', () => {
+    const root = setUp(of({ ...session('USER'), mustChangePassword: true }));
+    submit(root, 'asha@example.com', 'Temp-pass-1');
+    expect(navigate).toHaveBeenCalledWith('/set-password');
+    expect(getProfile).not.toHaveBeenCalled();
+  });
+
+  it('asks an account without a recovery code to make one on the profile page', () => {
+    const root = setUp(of(session('USER')));
+    getProfile.mockReturnValue(of({ hasRecoveryCode: false }));
+    submit(root, 'asha@example.com', 'pw');
+    expect(navigate).toHaveBeenCalledWith('/profile');
+  });
+
+  it('still opens the dashboard when the profile cannot be read', () => {
+    const root = setUp(of(session('USER')));
+    getProfile.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    submit(root, 'asha@example.com', 'pw');
+    expect(navigate).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('does not read a profile for the admin', () => {
+    const root = setUp(of(session('ADMIN')));
+    submit(root, 'admin', 'pw');
+    expect(getProfile).not.toHaveBeenCalled();
   });
 
   it('opens Admin after the admin signs in', () => {

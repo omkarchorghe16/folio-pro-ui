@@ -14,12 +14,16 @@
     <section class="admin-group" aria-labelledby="group-accounts">
       <div class="group-heading">
         <h2 id="group-accounts">Accounts</h2>
-        <p>Who can sign in as an admin, and who has signed in.</p>
+        <p>Who can sign in, who has signed in, and how to get someone back in.</p>
       </div>
       <div class="page-links">
         <a class="card page-link" routerLink="/admin/admins">
           <strong>Admin accounts</strong>
           <span>List the admins, add another admin, set a password.</span>
+        </a>
+        <a class="card page-link" routerLink="/admin/users">
+          <strong>People and recovery</strong>
+          <span>Everyone who registered. Unlock a locked sign in or give a temporary password to someone who lost theirs.</span>
         </a>
         <a class="card page-link" routerLink="/admin/activity">
           <strong>Sign-in activity</strong>

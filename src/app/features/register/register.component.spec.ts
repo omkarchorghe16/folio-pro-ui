@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { RegistrationOptions } from '../../core/auth/auth.models';
 import { RegistrationService } from '../../core/auth/registration.service';
+import { SiteSettingsService } from '../../core/site/site-settings.service';
 import { RegisterComponent } from './register.component';
 
 const OPTIONS: RegistrationOptions = {
@@ -29,11 +30,19 @@ describe('RegisterComponent', () => {
   let component: RegisterComponent;
   let registerAccount: ReturnType<typeof vi.fn>;
 
-  function setUp(options: Observable<RegistrationOptions> = of(OPTIONS), answer: Observable<unknown> = of({ id: 1 })): void {
+  function setUp(
+    options: Observable<RegistrationOptions> = of(OPTIONS),
+    answer: Observable<unknown> = of({ id: 1, recoveryCode: 'K7QD-M2XP-9TBH-4WVE' }),
+    registrationOpen = true,
+  ): void {
     registerAccount = vi.fn().mockReturnValue(answer);
     TestBed.configureTestingModule({
       imports: [RegisterComponent],
-      providers: [provideRouter([]), { provide: RegistrationService, useValue: { getOptions: () => options, registerAccount } }],
+      providers: [
+        provideRouter([]),
+        { provide: RegistrationService, useValue: { getOptions: () => options, registerAccount } },
+        { provide: SiteSettingsService, useValue: { ensureLoaded: () => of({ registrationOpen }) } },
+      ],
     });
     fixture = TestBed.createComponent(RegisterComponent);
     component = fixture.componentInstance;
@@ -107,13 +116,35 @@ describe('RegisterComponent', () => {
     expect(component.form.controls.dateOfBirth.valid).toBe(true);
   });
 
-  it('needs at least one industry', () => {
+  it('registers without a date of birth or industries', () => {
     setUp();
     fillValid();
     component.toggleIndustry(11);
+    component.form.controls.dateOfBirth.setValue('');
     component.registerAccount();
-    expect(registerAccount).not.toHaveBeenCalled();
-    expect(component.industryCount()).toBe(0);
+    expect(registerAccount).toHaveBeenCalledOnce();
+    expect(registerAccount.mock.calls[0][0]).toMatchObject({ dateOfBirth: null, industryIds: [], website: '' });
+  });
+
+  it('shows the recovery code after registering and holds back Continue until it is saved', () => {
+    setUp();
+    fillValid();
+    component.registerAccount();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('K7QD-M2XP-9TBH-4WVE');
+    expect(page.querySelector('form')).toBeNull();
+    const continueButton = page.querySelector<HTMLButtonElement>('.done button.primary-button');
+    expect(continueButton?.disabled).toBe(true);
+    component.codeSaved.set(true);
+    fixture.detectChanges();
+    expect(continueButton?.disabled).toBe(false);
+  });
+
+  it('says registration is closed instead of showing the form', () => {
+    setUp(of(OPTIONS), of({}), false);
+    expect(fixture.nativeElement.textContent).toContain('Registration is closed');
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
   });
 
   it('sends optional answers as null and risk only when set', () => {

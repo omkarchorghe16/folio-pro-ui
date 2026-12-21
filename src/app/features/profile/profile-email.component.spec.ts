@@ -1,19 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { ProfileService } from '../../core/auth/profile.service';
 import { ProfileEmailComponent } from './profile-email.component';
 
 describe('ProfileEmailComponent', () => {
   let fixture: ComponentFixture<ProfileEmailComponent>;
   let component: ProfileEmailComponent;
-  let requestEmailChange: ReturnType<typeof vi.fn>;
+  let changeEmail: ReturnType<typeof vi.fn>;
 
-  function setUp(answer = of(undefined)): void {
-    requestEmailChange = vi.fn().mockReturnValue(answer);
+  function setUp(answer: Observable<{ email: string }> = of({ email: 'new@example.com' })): void {
+    changeEmail = vi.fn().mockReturnValue(answer);
     TestBed.configureTestingModule({
       imports: [ProfileEmailComponent],
-      providers: [{ provide: ProfileService, useValue: { requestEmailChange } }],
+      providers: [{ provide: ProfileService, useValue: { changeEmail } }],
     });
     fixture = TestBed.createComponent(ProfileEmailComponent);
     fixture.componentRef.setInput('currentEmail', 'asha@example.com');
@@ -30,18 +30,20 @@ describe('ProfileEmailComponent', () => {
     setUp();
     component.form.setValue({ newEmail: 'not-an-email', password: '' });
     component.requestChange();
-    expect(requestEmailChange).not.toHaveBeenCalled();
+    expect(changeEmail).not.toHaveBeenCalled();
     expect(component.errorOf('newEmail')).toBe('Enter a valid email address');
     expect(component.errorOf('password')).toBe('This is required');
   });
 
-  it('sends the request, clears the form and says where the link went', () => {
+  it('changes the email, clears the form and tells the page the new address', () => {
     setUp();
+    const emitted: string[] = [];
+    component.changed.subscribe((email) => emitted.push(email));
     component.form.setValue({ newEmail: 'new@example.com', password: 'Sunrise2026' });
     component.requestChange();
-    expect(requestEmailChange).toHaveBeenCalledWith('new@example.com', 'Sunrise2026');
-    expect(component.message()).toContain('new@example.com');
-    expect(component.message()).toContain('asha@example.com');
+    expect(changeEmail).toHaveBeenCalledWith('new@example.com', 'Sunrise2026');
+    expect(component.message()).toContain('Your email is now new@example.com');
+    expect(emitted).toEqual(['new@example.com']);
     expect(component.form.controls.password.value).toBe('');
   });
 

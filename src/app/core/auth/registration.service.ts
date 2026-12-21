@@ -13,6 +13,7 @@ export class RegistrationService {
     return this.http.get<RegistrationOptions>(accountsUrl('/api/v1/registration/options'));
   }
 
+  /** Answers the saved account with `recoveryCode`, the only time it is shown. */
   registerAccount(request: RegistrationRequest): Observable<RegisteredAccount> {
     return this.http.post<RegisteredAccount>(accountsUrl('/api/v1/registration'), request);
   }

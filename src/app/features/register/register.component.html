@@ -6,7 +6,7 @@
     <ul>
       <li>Required answers are marked <span class="required-mark" aria-hidden="true">*</span>.</li>
       <li>Risk, income and goals are optional: skip what you would rather not share.</li>
-      <li>Pick at least one industry you want to follow.</li>
+      <li>Your email and password are how you sign in. No email is sent to you: you get a recovery code instead.</li>
     </ul>
     <p class="existing">Already have an account? <a routerLink="/login">Sign in</a></p>
     <app-legal-links class="legal" />
@@ -14,10 +14,17 @@
 
   <section class="form-panel" aria-label="Registration">
     @if (isDone()) {
-      <div class="done" role="status">
+      <div class="done">
         <h2>You are registered</h2>
-        <p>Your account is ready. Sign in with your email and password to open your dashboard.</p>
-        <a class="primary-button" routerLink="/login">Go to sign in</a>
+        <p role="status">Your account is ready. One more step: save your recovery code.</p>
+        <app-recovery-code [code]="recoveryCode()" (confirmed)="codeSaved.set($event)" />
+        <button type="button" class="primary-button" [disabled]="!codeSaved()" (click)="continueToSignIn()">Go to sign in</button>
+      </div>
+    } @else if (!registrationOpen()) {
+      <div class="done" role="status">
+        <h2>Registration is closed right now</h2>
+        <p>New accounts cannot be made at the moment. Ask the administrator, or try again later.</p>
+        <a class="primary-button" routerLink="/login">Back to sign in</a>
       </div>
     } @else if (loadError()) {
       <div class="load-error" role="alert">
@@ -57,18 +64,18 @@
             <label
               >Password <span class="required-mark" aria-hidden="true">*</span>
               <input
-                type="password"
+                [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
                 autocomplete="new-password"
                 [attr.aria-invalid]="errorOf('password') ? 'true' : null"
               />
-              <span class="hint">8 to 72 characters, with a letter and a digit.</span>
+              <span class="hint">8 to 72 characters, with a letter and a digit. Not a common password and not your name.</span>
               <span class="field-error" role="alert">{{ errorOf('password') }}</span>
             </label>
             <label
               >Confirm password <span class="required-mark" aria-hidden="true">*</span>
               <input
-                type="password"
+                [type]="showPassword() ? 'text' : 'password'"
                 formControlName="confirmPassword"
                 autocomplete="new-password"
                 [attr.aria-invalid]="errorOf('confirmPassword') ? 'true' : null"
@@ -76,8 +83,12 @@
               <span class="field-error" role="alert">{{ errorOf('confirmPassword') }}</span>
             </label>
           </div>
+          <label class="show-password">
+            <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set(!showPassword())" />
+            Show the passwords
+          </label>
           <label class="narrow"
-            >Date of birth <span class="required-mark" aria-hidden="true">*</span>
+            >Date of birth (optional)
             <input
               type="date"
               formControlName="dateOfBirth"
@@ -239,8 +250,8 @@
         </fieldset>
 
         <fieldset>
-          <legend>Investment focus <span class="required-mark" aria-hidden="true">*</span></legend>
-          <p class="hint">Pick every industry you want to follow. {{ industryCount() }} picked.</p>
+          <legend>Investment focus (optional)</legend>
+          <p class="hint">Pick the industries you want to follow. You can add them later. {{ industryCount() }} picked.</p>
           @for (sector of options()!.sectors; track sector.id) {
             <div class="sector" role="group" [attr.aria-label]="sector.name">
               <h3>{{ sector.name }}</h3>
@@ -258,16 +269,26 @@
               </div>
             </div>
           }
-          @if ((submitted() && industryCount() === 0) || errorOf('industryIds')) {
-            <span class="field-error section-error" role="alert" tabindex="-1">{{
-              errorOf('industryIds') || 'Pick at least one industry'
-            }}</span>
+          @if (errorOf('industryIds')) {
+            <span class="field-error section-error" role="alert" tabindex="-1">{{ errorOf('industryIds') }}</span>
           }
         </fieldset>
+
+        <!-- A hidden field for robots: people never see or fill it, and the service refuses a form where it is filled. -->
+        <div class="trap" aria-hidden="true">
+          <label
+            >Website
+            <input type="text" formControlName="website" tabindex="-1" autocomplete="off" />
+          </label>
+        </div>
 
         @if (submitError()) {
           <p class="form-error" role="alert">{{ submitError() }}</p>
         }
+        <p class="consent">
+          By creating an account you agree to the <a routerLink="/terms">Terms of use</a> and the
+          <a routerLink="/privacy">Privacy policy</a>.
+        </p>
         <button type="submit" class="primary-button submit" [disabled]="isSaving()">
           {{ isSaving() ? 'Creating your account…' : 'Create account' }}
         </button>

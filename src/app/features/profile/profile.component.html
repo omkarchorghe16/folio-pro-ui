@@ -34,7 +34,7 @@
           <dl class="profile-fields">
             <div>
               <dt>Date of birth</dt>
-              <dd>{{ person.dateOfBirth | appDate }} (age {{ person.age }})</dd>
+              <dd>{{ person.dateOfBirth ? (person.dateOfBirth | appDate) + ' (age ' + person.age + ')' : '—' }}</dd>
             </div>
             <div>
               <dt>Location</dt>
@@ -100,10 +100,10 @@
               <label
                 >Email
                 <input [value]="person.email" readonly aria-describedby="email-note" />
-                <span class="hint" id="email-note">The email cannot be changed yet.</span>
+                <span class="hint" id="email-note">To change it, use the Email card below.</span>
               </label>
               <label
-                >Date of birth <span class="required-mark" aria-hidden="true">*</span>
+                >Date of birth (optional)
                 <input
                   type="date"
                   formControlName="dateOfBirth"
@@ -246,7 +246,7 @@
             </div>
 
             <fieldset>
-              <legend>Investment focus <span class="required-mark" aria-hidden="true">*</span></legend>
+              <legend>Investment focus (optional)</legend>
               @for (sector of options()!.sectors; track sector.id) {
                 <div class="sector" role="group" [attr.aria-label]="sector.name">
                   <h3>{{ sector.name }}</h3>
@@ -264,8 +264,8 @@
                   </div>
                 </div>
               }
-              @if ((submitted() && industryIds().length === 0) || errorOf('industryIds')) {
-                <span class="field-error" role="alert">{{ errorOf('industryIds') || 'Pick at least one industry' }}</span>
+              @if (errorOf('industryIds')) {
+                <span class="field-error" role="alert">{{ errorOf('industryIds') }}</span>
               }
             </fieldset>
 
@@ -280,7 +280,8 @@
         }
       </section>
 
-      <app-profile-email [currentEmail]="account()?.email ?? ''" />
+      <app-profile-recovery [hasCode]="account()?.hasRecoveryCode ?? true" (made)="onRecoveryCodeMade()" />
+      <app-profile-email [currentEmail]="account()?.email ?? ''" (changed)="onEmailChanged($event)" />
       <app-profile-security />
     }
   </div>
