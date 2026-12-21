@@ -31,6 +31,13 @@ const ACCOUNTS: readonly Row[] = [
   ['GET', '/api/v1/admin/accounts', 'List accounts, newest first', 'auth/admin-accounts.service.ts', ''],
   ['POST', '/api/v1/admin/accounts/{accountId}/unlock', 'Open a locked sign in', 'auth/admin-accounts.service.ts', ''],
   [
+    'DELETE',
+    '/api/v1/admin/accounts/{accountId}',
+    'Delete a person (soft: status DELETED, email freed)',
+    'auth/admin-accounts.service.ts',
+    '',
+  ],
+  [
     'POST',
     '/api/v1/admin/accounts/{accountId}/temporary-password',
     'Give a person a temporary password',

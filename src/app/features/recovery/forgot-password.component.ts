@@ -4,6 +4,7 @@ import { PASSWORD_PATTERN } from '../../core/auth/account-form';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { RecoveryService } from '../../core/auth/recovery.service';
 import { RecoveryCodeComponent } from '../../shared/components/recovery-code/recovery-code.component';
+import { PasswordFieldComponent } from '../../shared/ui/password-field.component';
 
 /**
  * Chooses a new password with the recovery code shown at registration: email, code and the new password. No email is sent.
@@ -12,7 +13,7 @@ import { RecoveryCodeComponent } from '../../shared/components/recovery-code/rec
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [RouterLink, RecoveryCodeComponent],
+  imports: [RouterLink, RecoveryCodeComponent, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './recovery-page.scss',
   template: `
@@ -58,21 +59,24 @@ import { RecoveryCodeComponent } from '../../shared/components/recovery-code/rec
           </label>
           <label for="new-password"
             >New password
-            <input
-              #password
-              id="new-password"
-              name="newPassword"
-              type="password"
-              autocomplete="new-password"
-              [attr.aria-invalid]="fieldErrorOf('newPassword') ? 'true' : null"
-            />
+            <app-password-field
+              ><input
+                #password
+                id="new-password"
+                name="newPassword"
+                type="password"
+                autocomplete="new-password"
+                [attr.aria-invalid]="fieldErrorOf('newPassword') ? 'true' : null"
+            /></app-password-field>
             <span class="field-error" role="alert">{{
               fieldErrorOf('newPassword') || 'Use 8 to 72 characters, with a letter and a digit.'
             }}</span>
           </label>
           <label for="confirm-password"
             >Confirm new password
-            <input #confirm id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" />
+            <app-password-field
+              ><input #confirm id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password"
+            /></app-password-field>
           </label>
           @if (error()) {
             <p class="form-error" role="alert">{{ error() }}</p>

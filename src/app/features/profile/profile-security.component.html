@@ -4,32 +4,35 @@
   <form [formGroup]="form" (ngSubmit)="changePassword()" novalidate>
     <label
       >Current password
-      <input
-        type="password"
-        formControlName="currentPassword"
-        autocomplete="current-password"
-        [attr.aria-invalid]="errorOf('currentPassword') ? 'true' : null"
-      />
+      <app-password-field
+        ><input
+          type="password"
+          formControlName="currentPassword"
+          autocomplete="current-password"
+          [attr.aria-invalid]="errorOf('currentPassword') ? 'true' : null"
+      /></app-password-field>
       <span class="field-error" role="alert">{{ errorOf('currentPassword') }}</span>
     </label>
     <label
       >New password
-      <input
-        type="password"
-        formControlName="newPassword"
-        autocomplete="new-password"
-        [attr.aria-invalid]="errorOf('newPassword') ? 'true' : null"
-      />
+      <app-password-field
+        ><input
+          type="password"
+          formControlName="newPassword"
+          autocomplete="new-password"
+          [attr.aria-invalid]="errorOf('newPassword') ? 'true' : null"
+      /></app-password-field>
       <span class="field-error" role="alert">{{ errorOf('newPassword') }}</span>
     </label>
     <label
       >Confirm new password
-      <input
-        type="password"
-        formControlName="confirmPassword"
-        autocomplete="new-password"
-        [attr.aria-invalid]="errorOf('confirmPassword') ? 'true' : null"
-      />
+      <app-password-field
+        ><input
+          type="password"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+          [attr.aria-invalid]="errorOf('confirmPassword') ? 'true' : null"
+      /></app-password-field>
       <span class="field-error" role="alert">{{ errorOf('confirmPassword') }}</span>
     </label>
     @if (error()) {

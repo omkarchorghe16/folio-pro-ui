@@ -3,6 +3,7 @@ import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validatio
 import { PASSWORD_PATTERN } from '../../core/auth/account-form';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { ProfileService } from '../../core/auth/profile.service';
+import { PasswordFieldComponent } from '../../shared/ui/password-field.component';
 
 const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const confirm = group.get('confirmPassword')?.value as string;
@@ -13,7 +14,7 @@ const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors |
 @Component({
   selector: 'app-profile-security',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-security.component.html',
   styleUrl: './profile-security.component.scss',

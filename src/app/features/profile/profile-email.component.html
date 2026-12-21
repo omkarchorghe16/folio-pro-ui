@@ -19,12 +19,13 @@
     </label>
     <label
       >Your password
-      <input
-        type="password"
-        formControlName="password"
-        autocomplete="current-password"
-        [attr.aria-invalid]="errorOf('password') ? 'true' : null"
-      />
+      <app-password-field
+        ><input
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          [attr.aria-invalid]="errorOf('password') ? 'true' : null"
+      /></app-password-field>
       <span class="field-error" role="alert">{{ errorOf('password') }}</span>
     </label>
     @if (error()) {

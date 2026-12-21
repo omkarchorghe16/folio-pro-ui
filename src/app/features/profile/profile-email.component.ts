@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { ProfileService } from '../../core/auth/profile.service';
+import { PasswordFieldComponent } from '../../shared/ui/password-field.component';
 
 /**
  * Profile page section: change the email. The password is checked and the address changes at once: no email is sent, so the
@@ -10,7 +11,7 @@ import { ProfileService } from '../../core/auth/profile.service';
 @Component({
   selector: 'app-profile-email',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-email.component.html',
   styleUrl: './profile-security.component.scss',

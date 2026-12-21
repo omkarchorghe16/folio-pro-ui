@@ -5,6 +5,7 @@ import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-erro
 import { AuthService } from '../../core/auth/auth.service';
 import { ProfileService } from '../../core/auth/profile.service';
 import { PreferencesService } from '../../core/preferences/preferences.service';
+import { PasswordFieldComponent } from '../../shared/ui/password-field.component';
 
 /**
  * Shown instead of every other page after an admin gave the person a temporary password: they choose their own before they
@@ -13,6 +14,7 @@ import { PreferencesService } from '../../core/preferences/preferences.service';
 @Component({
   selector: 'app-set-password',
   standalone: true,
+  imports: [PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './recovery-page.scss',
   template: `
@@ -26,31 +28,35 @@ import { PreferencesService } from '../../core/preferences/preferences.service';
       <form (submit)="save($event, current.value, password.value, confirm.value)" novalidate>
         <label for="current-password"
           >Temporary password
-          <input
-            #current
-            id="current-password"
-            name="currentPassword"
-            type="password"
-            autocomplete="current-password"
-            [attr.aria-invalid]="fieldErrorOf('currentPassword') ? 'true' : null"
-          />
+          <app-password-field
+            ><input
+              #current
+              id="current-password"
+              name="currentPassword"
+              type="password"
+              autocomplete="current-password"
+              [attr.aria-invalid]="fieldErrorOf('currentPassword') ? 'true' : null"
+          /></app-password-field>
           <span class="field-error" role="alert">{{ fieldErrorOf('currentPassword') }}</span>
         </label>
         <label for="new-password"
           >New password
-          <input
-            #password
-            id="new-password"
-            name="newPassword"
-            type="password"
-            autocomplete="new-password"
-            [attr.aria-invalid]="fieldErrorOf('newPassword') ? 'true' : null"
-          />
+          <app-password-field
+            ><input
+              #password
+              id="new-password"
+              name="newPassword"
+              type="password"
+              autocomplete="new-password"
+              [attr.aria-invalid]="fieldErrorOf('newPassword') ? 'true' : null"
+          /></app-password-field>
           <span class="field-error" role="alert">{{ fieldErrorOf('newPassword') }}</span>
         </label>
         <label for="confirm-password"
           >Confirm new password
-          <input #confirm id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" />
+          <app-password-field
+            ><input #confirm id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password"
+          /></app-password-field>
         </label>
         @if (error()) {
           <p class="form-error" role="alert">{{ error() }}</p>

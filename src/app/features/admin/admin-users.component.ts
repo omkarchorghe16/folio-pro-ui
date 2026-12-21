@@ -22,9 +22,10 @@ const PAGE_SIZE = 20;
     <section aria-labelledby="group-users">
       <h2 id="group-users">People</h2>
       <p class="research-note">
-        Everyone who registered, newest first. <strong>Unlock</strong> lets a person try again at once after too many wrong passwords or
-        recovery codes. <strong>Temporary password</strong> is for someone who lost both the password and the recovery code: you hand the
-        password over yourself and they must choose their own at the next sign in.
+        Everyone who registered, newest first. <strong>Delete</strong> closes an account but keeps its data (the state becomes DELETED) and
+        frees the email. <strong>Unlock</strong> lets a person try again at once after too many wrong passwords or recovery codes.
+        <strong>Temporary password</strong> is for someone who lost both the password and the recovery code: you hand the password over
+        yourself and they must choose their own at the next sign in.
       </p>
       @if (error()) {
         <p class="research-error" role="alert">
@@ -91,6 +92,17 @@ const PAGE_SIZE = 20;
                   >
                     Temporary password
                   </button>
+                  <button
+                    type="button"
+                    class="research-button danger"
+                    [attr.aria-label]="'Delete the account of ' + person.email"
+                    [disabled]="busyId() === person.id"
+                    (click)="deleting.set(person)"
+                  >
+                    Delete
+                  </button>
+                } @else if (person.status === 'DELETED') {
+                  <span class="muted">Deleted. The data is kept; the email can register again.</span>
                 } @else {
                   <span class="muted">Admin: set the password on Admin accounts</span>
                 }
@@ -120,6 +132,20 @@ const PAGE_SIZE = 20;
             <button type="button" class="research-button" (click)="confirming.set(null)">Cancel</button>
             <button type="button" class="research-button primary" [disabled]="busyId() !== null" (click)="issue(person)">
               Give a temporary password
+            </button>
+          </footer>
+        </app-dialog>
+      }
+      @if (deleting(); as person) {
+        <app-dialog heading="Delete this account?" [dismissible]="busyId() === null" (closed)="deleting.set(null)">
+          <p>
+            {{ person.firstName }} {{ person.lastName }} ({{ person.email }}) will be signed out everywhere and can no longer sign in.
+            Nothing is erased: the account stays in this list with the state DELETED. The email becomes free, so it can register again.
+          </p>
+          <footer>
+            <button type="button" class="research-button" (click)="deleting.set(null)">Cancel</button>
+            <button type="button" class="research-button primary" [disabled]="busyId() !== null" (click)="remove(person)">
+              Delete the account
             </button>
           </footer>
         </app-dialog>
@@ -181,6 +207,10 @@ const PAGE_SIZE = 20;
       border-radius: var(--radius-sm);
       font-size: 11px;
     }
+    .research-button.danger {
+      border-color: var(--color-danger-text);
+      color: var(--color-danger-text);
+    }
     .badge.warn {
       border-color: var(--color-danger-text);
       color: var(--color-danger-text);
@@ -223,6 +253,7 @@ export class AdminUsersComponent implements OnInit {
   readonly query = signal('');
   readonly busyId = signal<number | null>(null);
   readonly confirming = signal<AdminUserAccount | null>(null);
+  readonly deleting = signal<AdminUserAccount | null>(null);
   readonly issued = signal<{ person: AdminUserAccount; password: string } | null>(null);
   readonly copied = signal(false);
   private page = 0;
@@ -315,6 +346,27 @@ export class AdminUsersComponent implements OnInit {
         this.busyId.set(null);
         this.confirming.set(null);
         this.dialogError.set(accountsErrorMessage(failure, 'The temporary password was not made.'));
+      },
+    });
+  }
+
+  remove(person: AdminUserAccount): void {
+    this.dialogError.set('');
+    this.message.set('');
+    this.busyId.set(person.id);
+    this.service.deleteUser(person.id).subscribe({
+      next: () => {
+        this.busyId.set(null);
+        this.deleting.set(null);
+        this.message.set(`Deleted the account of ${person.email}. The data is kept and the email can register again.`);
+        this.people.update((people) =>
+          people.map((one) => (one.id === person.id ? { ...one, status: 'DELETED', locked: false, mustChangePassword: false } : one)),
+        );
+      },
+      error: (failure: unknown) => {
+        this.busyId.set(null);
+        this.deleting.set(null);
+        this.dialogError.set(accountsErrorMessage(failure, 'The account was not deleted.'));
       },
     });
   }

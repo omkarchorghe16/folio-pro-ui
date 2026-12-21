@@ -3,6 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { ProfileService } from '../../core/auth/profile.service';
 import { RecoveryCodeComponent } from '../../shared/components/recovery-code/recovery-code.component';
+import { PasswordFieldComponent } from '../../shared/ui/password-field.component';
 
 /**
  * Profile page section: the recovery code that resets a forgotten password without email. The person types their password to
@@ -11,7 +12,7 @@ import { RecoveryCodeComponent } from '../../shared/components/recovery-code/rec
 @Component({
   selector: 'app-profile-recovery',
   standalone: true,
-  imports: [ReactiveFormsModule, RecoveryCodeComponent],
+  imports: [ReactiveFormsModule, RecoveryCodeComponent, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './profile-security.component.scss',
   template: `
@@ -36,12 +37,13 @@ import { RecoveryCodeComponent } from '../../shared/components/recovery-code/rec
         <form [formGroup]="form" (ngSubmit)="make()" novalidate>
           <label
             >Your password
-            <input
-              type="password"
-              formControlName="currentPassword"
-              autocomplete="current-password"
-              [attr.aria-invalid]="problem() ? 'true' : null"
-            />
+            <app-password-field
+              ><input
+                type="password"
+                formControlName="currentPassword"
+                autocomplete="current-password"
+                [attr.aria-invalid]="problem() ? 'true' : null"
+            /></app-password-field>
             <span class="field-error" role="alert">{{ problem() }}</span>
           </label>
           @if (error()) {

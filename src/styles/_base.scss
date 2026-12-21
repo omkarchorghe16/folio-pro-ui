@@ -191,3 +191,8 @@ tbody tr:hover {
     overflow-x: auto;
   }
 }
+
+/* Room for the eye button inside a password field (see PasswordFieldComponent). */
+app-password-field input {
+  padding-right: 44px;
+}

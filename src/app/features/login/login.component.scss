@@ -107,6 +107,13 @@ input {
   color: var(--color-text-strong);
   font-size: 14px;
 }
+/* The spacing below a password field belongs to its wrapper, so the eye button stays centred on the input. */
+app-password-field input {
+  margin-bottom: 0;
+}
+app-password-field {
+  margin-bottom: 17px;
+}
 input:focus {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px var(--c-4b8cff25);

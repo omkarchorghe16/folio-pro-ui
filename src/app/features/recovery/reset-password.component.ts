@@ -3,12 +3,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PASSWORD_PATTERN } from '../../core/auth/account-form';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { RecoveryService } from '../../core/auth/recovery.service';
+import { PasswordFieldComponent } from '../../shared/ui/password-field.component';
 
 /** Opened from the emailed link (/reset-password?token=…): the person chooses a new password. */
 @Component({
   selector: 'app-reset-password',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './recovery-page.scss',
   template: `
@@ -26,19 +27,22 @@ import { RecoveryService } from '../../core/auth/recovery.service';
         <form (submit)="save($event, password.value, confirm.value)" novalidate>
           <label for="new-password"
             >New password
-            <input
-              #password
-              id="new-password"
-              name="newPassword"
-              type="password"
-              autocomplete="new-password"
-              [attr.aria-invalid]="fieldError() ? 'true' : null"
-            />
+            <app-password-field
+              ><input
+                #password
+                id="new-password"
+                name="newPassword"
+                type="password"
+                autocomplete="new-password"
+                [attr.aria-invalid]="fieldError() ? 'true' : null"
+            /></app-password-field>
             <span class="field-error" role="alert">{{ fieldError() }}</span>
           </label>
           <label for="confirm-password"
             >Confirm new password
-            <input #confirm id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" />
+            <app-password-field
+              ><input #confirm id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password"
+            /></app-password-field>
           </label>
           @if (error()) {
             <p class="form-error" role="alert">{{ error() }}</p>

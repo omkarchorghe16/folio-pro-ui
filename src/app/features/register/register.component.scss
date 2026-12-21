@@ -240,18 +240,6 @@ select[aria-invalid='true'] {
   height: 1px;
   overflow: hidden;
 }
-.show-password {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 14px;
-  font-size: 12px;
-}
-.show-password input {
-  width: auto;
-  height: auto;
-  margin: 0;
-}
 .consent {
   margin: 0 0 12px;
   color: var(--color-text-muted);

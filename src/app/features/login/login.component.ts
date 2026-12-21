@@ -10,12 +10,13 @@ import { ProfileService } from '../../core/auth/profile.service';
 import { SET_PASSWORD_URL } from '../../core/auth/auth.guard';
 import { PreferencesService } from '../../core/preferences/preferences.service';
 import { catchError, map, of } from 'rxjs';
+import { PasswordFieldComponent } from '../../shared/ui/password-field.component';
 
 /** The first page: sign in with email and password. The admin signs in here with the admin name instead of an email. */
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [RouterLink, LegalLinksComponent, BrandPointsComponent, AnalysisPreviewComponent],
+  imports: [RouterLink, LegalLinksComponent, BrandPointsComponent, AnalysisPreviewComponent, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',

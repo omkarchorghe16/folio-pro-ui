@@ -63,30 +63,28 @@
           <div class="row">
             <label
               >Password <span class="required-mark" aria-hidden="true">*</span>
-              <input
-                [type]="showPassword() ? 'text' : 'password'"
-                formControlName="password"
-                autocomplete="new-password"
-                [attr.aria-invalid]="errorOf('password') ? 'true' : null"
-              />
+              <app-password-field
+                ><input
+                  type="password"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  [attr.aria-invalid]="errorOf('password') ? 'true' : null"
+              /></app-password-field>
               <span class="hint">8 to 72 characters, with a letter and a digit. Not a common password and not your name.</span>
               <span class="field-error" role="alert">{{ errorOf('password') }}</span>
             </label>
             <label
               >Confirm password <span class="required-mark" aria-hidden="true">*</span>
-              <input
-                [type]="showPassword() ? 'text' : 'password'"
-                formControlName="confirmPassword"
-                autocomplete="new-password"
-                [attr.aria-invalid]="errorOf('confirmPassword') ? 'true' : null"
-              />
+              <app-password-field
+                ><input
+                  type="password"
+                  formControlName="confirmPassword"
+                  autocomplete="new-password"
+                  [attr.aria-invalid]="errorOf('confirmPassword') ? 'true' : null"
+              /></app-password-field>
               <span class="field-error" role="alert">{{ errorOf('confirmPassword') }}</span>
             </label>
           </div>
-          <label class="show-password">
-            <input type="checkbox" [checked]="showPassword()" (change)="showPassword.set(!showPassword())" />
-            Show the passwords
-          </label>
           <label class="narrow"
             >Date of birth (optional)
             <input

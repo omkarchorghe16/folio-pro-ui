@@ -42,6 +42,11 @@ export class AdminAccountsService {
     return this.http.post<{ temporaryPassword: string }>(accountsUrl(`/api/v1/admin/accounts/${accountId}/temporary-password`), {});
   }
 
+  /** Deletes a person's account softly: the status becomes DELETED and every sign-in ends; nothing is erased, and the email is free again. */
+  deleteUser(accountId: number): Observable<void> {
+    return this.http.delete<void>(accountsUrl(`/api/v1/admin/accounts/${accountId}`));
+  }
+
   /** Everyone's sign-in activity, newest first; one account's with accountId. */
   getActivity(page: number, size: number, accountId: number | null): Observable<ActivityPage> {
     let params = new HttpParams().set('page', page).set('size', size);

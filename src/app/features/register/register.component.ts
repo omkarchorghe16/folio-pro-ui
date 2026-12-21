@@ -10,6 +10,7 @@ import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-erro
 import { CountryOption, RegistrationOptions, RegistrationRequest } from '../../core/auth/auth.models';
 import { RegistrationService } from '../../core/auth/registration.service';
 import { FORM_MESSAGES, NAME_PATTERN, PASSWORD_PATTERN, dateOfBirthValidator } from '../../core/auth/account-form';
+import { PasswordFieldComponent } from '../../shared/ui/password-field.component';
 
 const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const password = group.get('password')?.value as string;
@@ -24,7 +25,7 @@ const passwordsMatch: ValidatorFn = (group: AbstractControl): ValidationErrors |
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LegalLinksComponent, RecoveryCodeComponent],
+  imports: [ReactiveFormsModule, RouterLink, LegalLinksComponent, RecoveryCodeComponent, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
@@ -46,7 +47,6 @@ export class RegisterComponent {
   /** The code the service shows once, after the account is made. */
   readonly recoveryCode = signal('');
   readonly codeSaved = signal(false);
-  readonly showPassword = signal(false);
   /** False while the admin has closed registration. */
   readonly registrationOpen = signal(true);
   readonly submitted = signal(false);

@@ -36,6 +36,7 @@ describe('AdminUsersComponent', () => {
     getUsers: ReturnType<typeof vi.fn>;
     unlockUser: ReturnType<typeof vi.fn>;
     issueTemporaryPassword: ReturnType<typeof vi.fn>;
+    deleteUser: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -44,6 +45,7 @@ describe('AdminUsersComponent', () => {
       getUsers: vi.fn().mockReturnValue(of({ accounts: [PERSON, OTHER, ADMIN], page: 0, size: 20, total: 3 })),
       unlockUser: vi.fn().mockReturnValue(of({ wasLocked: true })),
       issueTemporaryPassword: vi.fn().mockReturnValue(of({ temporaryPassword: 'Abcdefgh23jk' })),
+      deleteUser: vi.fn().mockReturnValue(of(undefined)),
     };
     TestBed.configureTestingModule({ imports: [AdminUsersComponent], providers: [{ provide: AdminAccountsService, useValue: service }] });
     fixture = TestBed.createComponent(AdminUsersComponent);
@@ -120,6 +122,36 @@ describe('AdminUsersComponent', () => {
     fixture.detectChanges();
     expect(component.dialogError()).not.toBe('');
     expect(component.issued()).toBeNull();
+  });
+
+  it('asks first, then deletes the account and shows it as DELETED without actions', () => {
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('button[aria-label="Delete the account of asha@example.com"]')!
+      .click();
+    fixture.detectChanges();
+    expect(text()).toContain('Nothing is erased');
+    expect(service.deleteUser).not.toHaveBeenCalled();
+    button('Delete the account').click();
+    fixture.detectChanges();
+    expect(service.deleteUser).toHaveBeenCalledWith(7);
+    expect(component.deleting()).toBeNull();
+    expect(text()).toContain('Deleted the account of asha@example.com');
+    expect(component.people().find((person) => person.id === 7)?.status).toBe('DELETED');
+    expect(fixture.nativeElement.querySelector('button[aria-label="Delete the account of asha@example.com"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('button[aria-label="Unlock asha@example.com"]')).toBeNull();
+    expect(text()).toContain('the email can register again');
+  });
+
+  it('keeps the person and shows a message when the delete fails', () => {
+    service.deleteUser.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Account not found' } })));
+    component.remove(PERSON);
+    fixture.detectChanges();
+    expect(component.dialogError()).not.toBe('');
+    expect(component.people().find((person) => person.id === 7)?.status).not.toBe('DELETED');
+  });
+
+  it('does not offer delete for an admin account', () => {
+    expect(fixture.nativeElement.querySelectorAll('button[aria-label^="Delete the account"]').length).toBe(2);
   });
 
   it('loads more people on request', () => {

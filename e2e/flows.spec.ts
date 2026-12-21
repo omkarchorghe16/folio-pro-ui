@@ -337,7 +337,7 @@ test.describe('flows', () => {
     await expect(page).toHaveURL(/\/login$/);
 
     await page.getByLabel('Email').fill('asha@example.com');
-    await page.getByLabel('Password').fill('Sunrise2026');
+    await page.getByLabel('Password', { exact: true }).fill('Sunrise2026');
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
@@ -365,7 +365,7 @@ test.describe('flows', () => {
     await page.goto('/login');
 
     await page.getByLabel('Email').fill('asha@example.com');
-    await page.getByLabel('Password').fill('wrong');
+    await page.getByLabel('Password', { exact: true }).fill('wrong');
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     await expect(page.getByRole('alert')).toContainText('Email or password is not correct');
@@ -982,7 +982,7 @@ test.describe('sign in and recovery without email', () => {
     });
     await page.goto('/login');
     await page.getByLabel('Email').fill('asha@example.com');
-    await page.getByLabel('Password').fill('Abcdefgh23jk');
+    await page.getByLabel('Password', { exact: true }).fill('Abcdefgh23jk');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/set-password$/);
 
@@ -1027,6 +1027,7 @@ test.describe('sign in and recovery without email', () => {
         { url: /\/api\/v1\/admin\/accounts(\?|$)/, body: people },
         { url: /\/api\/v1\/admin\/accounts\/7\/unlock$/, method: 'POST', body: { wasLocked: true } },
         { url: /\/api\/v1\/admin\/accounts\/7\/temporary-password$/, method: 'POST', body: { temporaryPassword: 'Abcdefgh23jk' } },
+        { url: /\/api\/v1\/admin\/accounts\/7$/, method: 'DELETE', status: 204, body: '' },
       ],
       { role: 'ADMIN' },
     );
@@ -1048,6 +1049,13 @@ test.describe('sign in and recovery without email', () => {
     await page.getByRole('button', { name: 'Done' }).click();
     await expect(page.getByText('Abcdefgh23jk')).toHaveCount(0);
     await expect(page.getByText('Temporary password waiting')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Delete the account of asha@example.com' }).click();
+    await expect(page.getByText('Nothing is erased')).toBeVisible();
+    await page.getByRole('button', { name: 'Delete the account', exact: true }).click();
+    await expect(page.getByText('Deleted the account of asha@example.com')).toBeVisible();
+    await expect(page.getByText('DELETED', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete the account of asha@example.com' })).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
