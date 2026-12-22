@@ -302,7 +302,9 @@ describe('MutualFundsComponent', () => {
     expect(findFunds).toHaveBeenCalledWith({ q: 'axis elss', sort: 'AUM', size: 50 });
     expect(text()).toContain('Funds matching “axis elss”');
     expect(text()).toContain('Axis ELSS Tax Saver Fund');
-    expect(text()).toContain('Flexi Cap · PPFAS Mutual Fund');
+    const found = page.querySelector<HTMLElement>('.fund-pick')!;
+    expect(found.title).toBe('Axis ELSS Tax Saver Fund');
+    expect(found.textContent!.trim()).toBe('Axis ELSS Tax Saver Fund'); // the name only, on one line
     expect(categories()).toEqual(['Large Cap']); // only the found fund's category stays in the type list
 
     click('.sector-pick', 'Axis ELSS Tax Saver Fund');
@@ -342,6 +344,10 @@ describe('MutualFundsComponent', () => {
 
     expect(text()).toContain('Flexi Cap funds');
     expect(page.querySelectorAll('[data-fund-row]').length).toBe(2);
+    // A fund in the side list is its name alone, with the full name as the tooltip; no amount or category line.
+    const picks = [...page.querySelectorAll<HTMLElement>('[data-fund-row] .fund-pick')];
+    expect(picks.map((pick) => pick.title)).toEqual(['Parag Parikh Flexi Cap Fund', 'HDFC Flexi Cap Fund']);
+    expect(picks.every((pick) => pick.querySelectorAll('span').length === 1 && !pick.textContent!.includes('₹'))).toBe(true);
     expect(page.querySelectorAll('app-mf-fund-table tbody tr').length).toBe(2);
     expect(getAnalyses).toHaveBeenCalledWith('CATEGORY', 'equity-flexi-cap');
   });
@@ -372,6 +378,10 @@ describe('MutualFundsComponent', () => {
     expect(setFundFavorite).toHaveBeenCalledWith('122639', true);
     expect(text()).toContain('Favorite funds');
     expect(findFunds).toHaveBeenCalledWith(expect.objectContaining({ codes: ['122639'] }));
+    // Favorite funds are one line each: the name, with the full name as the tooltip, and no category line.
+    const favoritePicks = [...page.querySelectorAll<HTMLElement>('nav > ul .fund-pick')].filter((pick) => pick.title === 'Fund 122639');
+    expect(favoritePicks.length).toBeGreaterThan(0);
+    expect(favoritePicks[0].textContent!.trim()).toBe('Fund 122639');
   });
 
   it('puts a star back with the reason when saving fails', () => {

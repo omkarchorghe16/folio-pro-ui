@@ -4,6 +4,17 @@
     display: grid;
     gap: 14px;
   }
+  /* A fund in the side list is one line: the name, cut with … when long, the full name in the tooltip. */
+  .sector-list .sector-pick.fund-pick {
+    display: block;
+    padding-block: 4px;
+  }
+  .fund-pick .sector-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .mf-main > .ipo-cards {
     margin-top: 0;
   }

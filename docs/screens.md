@@ -316,7 +316,8 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   and **favorite funds**, then the **fund types** (Equity, Debt, Hybrid, Commodities, Other), each opening its **categories**,
   each opening its funds (largest first, or in the user's order). Categories (within their type) and funds (within their
   category) have a **drag handle** (or the arrow keys, Home and End) and a **star**; order and favorites are saved at once in
-  folio-portfolio-api (V23). The main area shows: the **landing view** (favorite funds, top 10 funds by size, top 10 fund houses;
+  folio-portfolio-api (V23). A fund in the left list is one line, its name cut with … when long and shown in full as the tooltip (no
+  amount or category line), so more favorite funds fit. The main area shows: the **landing view** (favorite funds, top 10 funds by size, top 10 fund houses;
   a fund house opens a table of its funds); a **category** (its fund table with search, fund house filter, sort by size, 1/3/5
   year return, expense ratio or name, 25 per page, then its **AI analysis**); or a **fund** (NAV, size, expense ratio, returns
   against the category average with rank, risk ratios, exit load, minimum SIP and lumpsum, lock-in, benchmark, managers, fund

@@ -74,12 +74,12 @@
                 </button>
                 <button
                   type="button"
-                  class="sector-pick"
+                  class="sector-pick fund-pick"
+                  [attr.title]="fund.name"
                   (click)="openFund(fund.schemeCode)"
                   [attr.aria-current]="isCurrentFund(fund.schemeCode) ? 'true' : null"
                 >
                   <span class="sector-name">{{ fund.name }}</span>
-                  <span class="ipo-line">{{ fund.categoryName }} · {{ fund.amcName }}</span>
                 </button>
               </li>
             } @empty {
@@ -137,12 +137,12 @@
                 </button>
                 <button
                   type="button"
-                  class="sector-pick"
+                  class="sector-pick fund-pick"
+                  [attr.title]="fund.name"
                   (click)="openFund(fund.schemeCode)"
                   [attr.aria-current]="isCurrentFund(fund.schemeCode) ? 'true' : null"
                 >
                   <span class="sector-name">{{ fund.name }}</span>
-                  <span class="ipo-line">{{ fund.categoryName }}</span>
                 </button>
               </li>
             }
@@ -234,12 +234,12 @@
                               </button>
                               <button
                                 type="button"
-                                class="sector-pick"
+                                class="sector-pick fund-pick"
+                                [attr.title]="fund.name"
                                 (click)="openFund(fund.schemeCode)"
                                 [attr.aria-current]="isCurrentFund(fund.schemeCode) ? 'true' : null"
                               >
                                 <span class="sector-name">{{ fund.name }}</span>
-                                <span class="ipo-line">{{ crore(fund.aumCrore) }}</span>
                               </button>
                             </li>
                           } @empty {
