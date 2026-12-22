@@ -287,8 +287,7 @@ export const IOS_TODO: TodoGroup[] = [
       },
       {
         item: 'Page switches',
-        detail:
-          'Built for the tabs and Research rows (hidden per role from the accounts service). Still open: the US and India market switches inside a screen.',
+        detail: 'Built: tabs, Research rows and the US and India market switches (hidden per role from the accounts service).',
       },
       {
         item: 'Stock screener',
