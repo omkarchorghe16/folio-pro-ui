@@ -304,7 +304,6 @@ export const IOS_TODO: TodoGroup[] = [
         detail:
           'A new account starts empty: every screen needs an empty state, and the demo data and offline cache must be kept per account.',
       },
-      { item: 'Profile', detail: 'Show and edit the account, change password, list and end other sign-ins, recent activity.' },
       {
         item: 'Page switches',
         detail: 'Hide the tabs and screens the admin switched off; a role-based version is being built on the web.',
@@ -316,10 +315,6 @@ export const IOS_TODO: TodoGroup[] = [
       {
         item: 'Stock screener',
         detail: 'AI filters (sector, industry, size, P/E, ROE and so on) with results that can be saved: not in the app.',
-      },
-      {
-        item: 'Admin on the phone',
-        detail: 'Decide what, if any, of the split web Admin page belongs on the phone; the Admin tab must show only for an admin account.',
       },
       { item: 'Sign out', detail: 'End the refresh token on the server.' },
     ],
@@ -345,7 +340,7 @@ export const IOS_TODO: TodoGroup[] = [
       {
         item: 'Watchlist columns and order',
         detail:
-          'Column preferences are not used (the phone list has no columns); reordering stocks inside a list does not exist because the backend has no order for it.',
+          'The phone chooses and saves the columns, but its row shows price and change only (the other values need the quote call with details); reordering stocks inside a list does not exist because the backend has no order for it.',
       },
       { item: 'Portfolio, web only', detail: 'Suggesting the sector of a new holding.' },
       {
@@ -353,10 +348,13 @@ export const IOS_TODO: TodoGroup[] = [
         detail: "Never looked at the screens with the owner's real data (only demo data and read-only decode checks).",
       },
       { item: 'Phone install', detail: 'Needs a newer Xcode for iOS 26, Developer Mode and a free Apple ID.' },
-      { item: 'ETFs, web only', detail: 'Adding types and ETFs, notes. CSV import and export are left out on purpose.' },
+      {
+        item: 'ETFs, web only',
+        detail: 'Adding types and ETFs, notes, export. CSV import of types is on the phone for the admin account.',
+      },
       { item: 'Crypto, web only', detail: 'Adding groups and coins, notes.' },
       { item: 'Mutual Funds, web only', detail: 'Reordering funds inside a category, the fund house filter, top funds, fund houses.' },
-      { item: 'Admin links', detail: 'No links to the log dashboard or Swagger.' },
+      { item: 'Admin links', detail: 'No links to the log dashboard or Swagger. The admin session on the phone ends after 15 minutes.' },
       { item: 'Analyses', detail: 'No charts, PDF, reading speed or industry analyses.' },
       { item: 'Architecture diagram', detail: 'A separate iOS diagram (its sign in, tokens, calls and anonymous mode) is not started.' },
     ],

@@ -19,6 +19,7 @@ Open the one file that answers your question; do not read the whole README.
 | How do the web app, the three backends, tokens, retries, jobs and databases fit together (diagrams)? | `public/architecture/index.html` (Admin > **Architecture**, `/admin/architecture`) |
 | Which colour, radius, type or spacing token do I use? | `docs/design-system.md` |
 | What are the service level objectives and where are they measured (Admin > Metrics, Grafana SLO dashboard)? | `docs/slos.md` |
+| Which endpoint of the three backends does what, and is it called by the web app or the iOS app (to decide what to keep)? | `docs/endpoint-usage.md` (generated; Admin > **Endpoints**, `/admin/endpoints`) |
 | What is still to do on the web app (features, decisions, security, quality)? | `docs/long-term-todo.md` |
 
 ## Keeping them current

@@ -1,0 +1,129 @@
+<app-shell>
+  <div class="page-shell admin-page">
+    <a class="back-link" routerLink="/admin">← Back to Admin</a>
+    <div class="page-header">
+      <div>
+        <h1>Endpoints</h1>
+        <p>
+          Every endpoint of the three backends, what it does, and whether the web app and the iOS app call it. Use it to decide which
+          endpoints to keep and which to delete. The lists are <code>core/admin/api-coverage.ts</code> (web),
+          <code>core/admin/ios-endpoint-usage.ts</code> (iOS) and the backends' OpenAPI files; the same table is written in
+          <code>docs/endpoint-usage.md</code>.
+        </p>
+      </div>
+    </div>
+
+    <p class="summary" id="endpoints-summary">
+      {{ counts().total }} endpoints: {{ counts().both }} called by both apps, {{ counts().web }} by the web app only, {{ counts().ios }} by
+      the iOS app only, {{ counts().none }} by neither. Marked here: {{ counts().keep }} to keep, {{ counts().remove }} to delete.
+    </p>
+
+    <div class="filters">
+      <label
+        >Backend
+        <select name="service" (change)="setService($event)">
+          <option value="all">All three</option>
+          @for (name of services; track name) {
+            <option [value]="name">{{ name }}</option>
+          }
+        </select>
+      </label>
+      <label
+        >Search
+        <input type="search" name="query" placeholder="Path, method or words" autocomplete="off" (input)="setQuery($event)" />
+      </label>
+      <div class="use-filter" role="group" aria-label="Called by">
+        @for (option of useFilters; track option) {
+          <button type="button" class="secondary-button" [attr.aria-pressed]="use() === option" (click)="use.set(option)">
+            {{ filterLabel(option) }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <p class="result-count" aria-live="polite">{{ shown().length }} shown</p>
+
+    @for (group of groups(); track group.title) {
+      <section [attr.aria-labelledby]="'g-' + $index">
+        <h2 [id]="'g-' + $index">{{ group.title }}</h2>
+        <div class="card table-wrap">
+          <table>
+            <caption class="visually-hidden">
+              {{
+                group.title
+              }}
+              endpoints
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Endpoint</th>
+                <th scope="col">What it does</th>
+                <th scope="col">Takes and answers</th>
+                <th scope="col">Web app</th>
+                <th scope="col">iOS app</th>
+                <th scope="col">Your decision</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of group.rows; track row.method + row.path) {
+                <tr>
+                  <th scope="row">
+                    <span class="method">{{ row.method }}</span>
+                    <code>{{ row.path }}</code>
+                  </th>
+                  <td>
+                    {{ row.summary || '—' }}
+                    @if (row.description) {
+                      <span class="note">{{ row.description }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (row.parameters.length) {
+                      <span class="note">Parameters: {{ row.parameters.join(', ') }}</span>
+                    }
+                    @if (row.body) {
+                      <span class="note">Body: {{ row.body }}</span>
+                    }
+                    <span class="note">Answers: {{ row.answers.join(', ') || '—' }}</span>
+                  </td>
+                  <td>
+                    @if (row.web) {
+                      <app-badge tone="positive">Called</app-badge>
+                      <code class="file">{{ row.web }}</code>
+                    } @else {
+                      <app-badge tone="negative">Not called</app-badge>
+                      @if (row.webNote) {
+                        <span class="note">{{ row.webNote }}</span>
+                      }
+                    }
+                  </td>
+                  <td>
+                    @if (row.ios) {
+                      <app-badge tone="positive">Called</app-badge>
+                      <code class="file">{{ row.ios }}</code>
+                    } @else {
+                      <app-badge tone="negative">Not called</app-badge>
+                    }
+                  </td>
+                  <td>
+                    <select
+                      [attr.aria-label]="'Decision for ' + row.method + ' ' + row.path"
+                      [value]="decisionOf(row)"
+                      (change)="decide(row, $event)"
+                    >
+                      <option value="undecided" [selected]="decisionOf(row) === 'undecided'">Undecided</option>
+                      <option value="keep" [selected]="decisionOf(row) === 'keep'">Keep</option>
+                      <option value="delete" [selected]="decisionOf(row) === 'delete'">Delete</option>
+                    </select>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    } @empty {
+      <p class="summary">No endpoint matches the filters.</p>
+    }
+  </div>
+</app-shell>

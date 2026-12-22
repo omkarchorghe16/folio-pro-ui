@@ -197,6 +197,12 @@ export const routes: Routes = [
         canActivate: [adminGuard],
       },
       {
+        path: 'admin/endpoints',
+        loadComponent: () => import('./features/admin/admin-endpoints-page.component').then((module) => module.AdminEndpointsPageComponent),
+        title: 'Endpoints',
+        canActivate: [adminGuard],
+      },
+      {
         path: 'admin/metrics',
         loadComponent: () => import('./features/admin/admin-metrics-page.component').then((module) => module.AdminMetricsPageComponent),
         title: 'Metrics',

@@ -9,8 +9,10 @@ import { AdminAdminsPageComponent } from './admin-admins-page.component';
 import { AdminSitePageComponent } from './admin-site-page.component';
 import { AdminLogsPageComponent } from './admin-logs-page.component';
 import { API_COVERAGE, unusedEndpoints } from '../../core/admin/api-coverage';
+import { endpointRows, readDecisions } from '../../core/admin/endpoint-rows';
 import { AdminComponent } from './admin.component';
 import { AdminDesignPageComponent } from './admin-design-page.component';
+import { AdminEndpointsPageComponent } from './admin-endpoints-page.component';
 import { AdminFeatureComparisonPageComponent } from './admin-feature-comparison-page.component';
 import { FEATURE_PARITY } from '../../core/admin/feature-parity';
 import { COLOR_TOKENS } from '../../core/admin/design-tokens';
@@ -79,6 +81,7 @@ describe('Admin sub pages', () => {
       '/admin/architecture',
       '/admin/design',
       '/admin/features',
+      '/admin/endpoints',
     ]);
     expect(page.querySelector('section[aria-labelledby="group-logs"]')).toBeNull();
     expect(page.querySelector('app-admin-access')).toBeNull();
@@ -173,6 +176,26 @@ describe('Admin sub pages', () => {
     TestBed.tick();
     const wanted = all.filter((row) => row.ios === 'none' || row.ios === 'partial').length;
     expect(page.querySelectorAll('tbody tr').length).toBe(wanted);
+  });
+
+  it('the Endpoints page lists every endpoint with who calls it, and can show only the ones nobody calls', () => {
+    localStorage.clear();
+    const page = render(AdminEndpointsPageComponent);
+    const all = endpointRows();
+    expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
+    expect(page.querySelectorAll('tbody tr').length).toBe(all.length);
+    expect(page.querySelector('#endpoints-summary')!.textContent).toContain(`${all.length} endpoints`);
+    const buttons = [...page.querySelectorAll<HTMLButtonElement>('.use-filter button')];
+    buttons.find((button) => button.textContent!.includes('Neither'))!.click();
+    TestBed.tick();
+    expect(page.querySelectorAll('tbody tr').length).toBe(all.filter((row) => row.use === 'none').length);
+    const choice = page.querySelector<HTMLSelectElement>('tbody select')!;
+    choice.value = 'delete';
+    choice.dispatchEvent(new Event('change'));
+    TestBed.tick();
+    expect(page.querySelector('#endpoints-summary')!.textContent).toContain('1 to delete');
+    expect(Object.values(readDecisions())).toEqual(['delete']);
+    localStorage.clear();
   });
 
   it('keeps every comparison row described', () => {

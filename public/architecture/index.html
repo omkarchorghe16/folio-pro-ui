@@ -70,7 +70,7 @@
 <header>
   <h1>Folio Pro architecture</h1>
   <p class="muted">The web app, its three backends, the database, the providers, and how sign in, tokens, retries and scheduled jobs fit together.
-    Last reviewed: <strong>2026-12-20</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
+    Last reviewed: <strong>2026-12-22</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
 </header>
 <nav aria-label="Sections"><ul>
   <li><a href="#overview">1. System overview</a></li>
@@ -235,7 +235,7 @@
       <li>a port, proxy rule, deploy step or the logging stack (section 9).</li>
     </ul>
     <p>Also keep <code>src/app/core/admin/feature-parity.ts</code> (Admin &gt; Feature comparison, <code>/admin/features</code>: web features next to the iOS app's status) in step when a feature ships on either side.</p>
-    <p>Also set "Last reviewed" at the top and, for any backend endpoint, <code>src/app/core/admin/api-coverage.ts</code> (the Architecture page's list of endpoints the web app does not call) and, when work is added, started or finished, <code>src/app/core/admin/todo-items.ts</code> (the pending-work lists shown under the diagram, mirrored from <code>docs/long-term-todo.md</code> and the iOS repository's <code>docs/roadmap.md</code>).</p>
+    <p>Also set "Last reviewed" at the top and, for any backend endpoint, <code>src/app/core/admin/api-coverage.ts</code> (the Architecture page's list of endpoints the web app does not call) and <code>src/app/core/admin/ios-endpoint-usage.ts</code> (the iOS app's callers; both feed Admin &gt; Endpoints, <code>/admin/endpoints</code>, and <code>docs/endpoint-usage.md</code>, which <code>node scripts/generate-endpoint-usage-doc.mjs</code> rewrites) and, when work is added, started or finished, <code>src/app/core/admin/todo-items.ts</code> (the pending-work lists shown under the diagram, mirrored from <code>docs/long-term-todo.md</code> and the iOS repository's <code>docs/roadmap.md</code>).</p>
   </div>
 </section>
 

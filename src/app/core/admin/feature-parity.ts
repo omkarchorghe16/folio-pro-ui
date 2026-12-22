@@ -59,18 +59,25 @@ export const FEATURE_PARITY: ParityGroup[] = [
       {
         feature: 'Profile: name, email, password, recovery code',
         web: 'Edit form with the registration rules, direct email change.',
-        ios: 'partial',
-        iosNote: 'Name, email, password and a new recovery code; no editing of the other profile fields.',
+        ios: 'done',
+        iosNote:
+          'More, Profile: every field and the investment focus; sign-ins and recent activity. Password, recovery code and email under Account and security.',
       },
       { feature: 'Face ID lock', web: '', ios: 'ios-only', iosNote: 'Lock the app with Face ID.' },
       {
         feature: 'Settings (start page, formats, AI provider, theme, compact tables, hide amounts)',
         web: 'Saved per account.',
-        ios: 'none',
-        iosNote: 'Only Environment (Dev or Production, demo data). Hide amounts exists on Portfolio.',
+        ios: 'partial',
+        iosNote:
+          'More, Settings: market, hide amounts, formats and AI provider, saved with the account. No theme or compact tables yet; Environment is separate.',
       },
-      { feature: 'Download my data', web: 'A JSON file built in the browser.', ios: 'none', iosNote: '' },
-      { feature: 'About, Disclaimer, Privacy, Terms', web: 'Pages linked from the footer and sign in.', ios: 'none', iosNote: '' },
+      { feature: 'Download my data', web: 'A JSON file built in the browser.', ios: 'skip', iosNote: 'Left out on purpose.' },
+      {
+        feature: 'About, Disclaimer, Privacy, Terms',
+        web: 'Pages linked from the footer and sign in.',
+        ios: 'done',
+        iosNote: 'More, About.',
+      },
     ],
   },
   {
@@ -87,7 +94,12 @@ export const FEATURE_PARITY: ParityGroup[] = [
       { feature: "This month's entries and asset types", web: 'Amounts, add, rename, hide, delete.', ios: 'done', iosNote: '' },
       { feature: 'Hide amounts', web: 'A switch, and a default in Settings.', ios: 'done', iosNote: 'Eye button on Portfolio.' },
       { feature: 'Sector suggestion for a new holding', web: 'Yes.', ios: 'none', iosNote: '' },
-      { feature: 'CSV import', web: 'Import entries and holdings.', ios: 'none', iosNote: '' },
+      {
+        feature: 'CSV import',
+        web: 'Import entries and holdings.',
+        ios: 'none',
+        iosNote: 'Watchlists and ETF types import is on the phone (see those groups).',
+      },
     ],
   },
   {
@@ -101,7 +113,13 @@ export const FEATURE_PARITY: ParityGroup[] = [
       },
       { feature: 'Add, remove, favorite stocks and lists', web: 'Yes.', ios: 'done', iosNote: '' },
       { feature: 'Reorder watchlists', web: 'Drag.', ios: 'done', iosNote: 'Reorder button, then drag.' },
-      { feature: 'Watchlist column choice', web: 'Pick the columns.', ios: 'none', iosNote: '' },
+      {
+        feature: 'Watchlist column choice',
+        web: 'Pick the columns.',
+        ios: 'partial',
+        iosNote: 'Choose and order them (saved for the account); the phone row shows price and change only.',
+      },
+      { feature: 'Watchlist CSV import', web: 'Import lists from a CSV file.', ios: 'done', iosNote: 'Watchlists, More menu.' },
       {
         feature: 'Search and stock page',
         web: 'Price, ranges, figures, lists holding it, research links.',
@@ -155,10 +173,21 @@ export const FEATURE_PARITY: ParityGroup[] = [
     title: 'Admin',
     rows: [
       { feature: 'AI prompts editor, jobs and checks', web: 'Admin page.', ios: 'done', iosNote: 'More, Admin.' },
-      { feature: 'People and recovery (unlock, temporary password, delete)', web: '/admin/users.', ios: 'none', iosNote: '' },
-      { feature: 'Admin accounts, sign-in activity, page access, website details', web: 'Own pages.', ios: 'none', iosNote: '' },
       {
-        feature: 'Logs, metrics, architecture, design guide, API coverage, this comparison',
+        feature: 'People and recovery (unlock, temporary password, delete)',
+        web: '/admin/users.',
+        ios: 'done',
+        iosNote: 'More, Admin, People and recovery.',
+      },
+      {
+        feature: 'Admin accounts, sign-in activity, page access, website details',
+        web: 'Own pages.',
+        ios: 'done',
+        iosNote: 'More, Admin; the admin session lasts 15 minutes.',
+      },
+      { feature: 'ETF types CSV import', web: 'Admin account only.', ios: 'done', iosNote: 'ETFs, Import, admin account only.' },
+      {
+        feature: 'Logs, metrics, architecture, design guide, API coverage, endpoints, this comparison',
         web: 'Own pages.',
         ios: 'skip',
         iosNote: 'Developer tools, kept on the web.',
