@@ -50,6 +50,7 @@ const ACCOUNTS: readonly Row[] = [
   ['GET', '/api/v1/admin/admins', 'List the admin accounts', 'auth/admin-accounts.service.ts', ''],
   ['POST', '/api/v1/admin/admins', 'Add an admin', 'auth/admin-accounts.service.ts', ''],
   ['POST', '/api/v1/admin/admins/{adminId}/invite', "Send the admin\\'s invitation again", 'auth/admin-accounts.service.ts', ''],
+  ['GET', '/api/v1/admin/system/status', 'Health, performance and usage of the three services', 'core/admin/system-status.service.ts', ''],
   ['POST', '/api/v1/admin/admins/{adminId}/disable', 'Switch an admin off', 'auth/admin-accounts.service.ts', ''],
   ['POST', '/api/v1/admin/admins/{adminId}/enable', 'Switch a disabled admin back on', 'auth/admin-accounts.service.ts', ''],
   ['PUT', '/api/v1/admin/admins/{adminId}/password', "Set an admin\\'s password", 'auth/admin-accounts.service.ts', ''],

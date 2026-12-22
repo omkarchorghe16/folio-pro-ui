@@ -3,9 +3,10 @@ import { BRAND } from '../../core/site/site-info';
 import { AnalysisPreviewComponent } from '../../shared/components/analysis-preview/analysis-preview.component';
 import { BrandPointsComponent } from '../../shared/components/brand-points/brand-points.component';
 import { LegalLinksComponent } from '../../shared/components/legal-links/legal-links.component';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { AuthService } from '../../core/auth/auth.service';
+import { sessionEndNotice } from '../../core/auth/session-ended';
 import { ProfileService } from '../../core/auth/profile.service';
 import { SET_PASSWORD_URL } from '../../core/auth/auth.guard';
 import { PreferencesService } from '../../core/preferences/preferences.service';
@@ -26,10 +27,13 @@ export class LoginComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly preferences = inject(PreferencesService);
   private readonly profile = inject(ProfileService);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly brand = BRAND;
   readonly error = signal('');
   readonly isSigningIn = signal(false);
+  /** Why the person was sent here without asking (the session ended, or the page was idle); empty on a normal visit. */
+  protected readonly notice = sessionEndNotice(this.route.snapshot.queryParamMap.get('reason'));
 
   /** Someone already signed in who opens `/` or `/login` goes to the start page (Admin or Dashboard), not the form. */
   ngOnInit(): void {

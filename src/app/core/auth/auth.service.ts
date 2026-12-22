@@ -110,6 +110,14 @@ export class AuthService {
   }
 
   /**
+   * Signs out this tab after it sat idle: the refresh token it holds is ended at the service, but the other tabs are left
+   * alone (one of them may be in use).
+   */
+  endIdle(): void {
+    this.endHere();
+  }
+
+  /**
    * Asks the other tabs for a session and waits a moment. True when one answered (the token is then in use here), false
    * when none did: the person is signed out here too.
    */

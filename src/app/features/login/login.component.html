@@ -42,6 +42,9 @@
           [attr.aria-invalid]="error() ? 'true' : null"
       /></app-password-field>
       <p class="forgot"><a routerLink="/forgot-password">Forgot password?</a></p>
+      @if (notice && !error()) {
+        <p class="form-notice" role="status">{{ notice }}</p>
+      }
       @if (error()) {
         <p class="form-error" role="alert">{{ error() }}</p>
       }

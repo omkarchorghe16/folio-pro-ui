@@ -6,22 +6,16 @@ export function accountsUrl(path: string): string {
 }
 
 /**
- * Calls that carry the access token: every versioned call of folio-accounts-api (except sign in, refresh, logout and
- * registration and the public website details, which are open) and of folio-portfolio-api, which only answers for the person in the token. The market
- * data service (paths under /api, not /api/v1) gets none, except the admin calls: adding a sector or an industry, removing a sector,
- * the AI prompts and the job starts. Only an admin may make them, so they carry the token for the service to check.
+ * Calls that carry the access token: every call of the three services except the open ones (sign in, refresh, logout,
+ * registration, the public website details). That is every versioned call of folio-accounts-api and folio-portfolio-api, and
+ * every `/api/...` call of the market data service, which checks the token on all of them (the admin calls also need the ADMIN
+ * role). Only `GET /api/digest/health`, which the deploy scripts read, is open there.
  */
-export function needsAccessToken(url: string, method = 'GET'): boolean {
-  if (method === 'POST' && /\/api\/research\/sectors(\/\d+\/industries)?\/?(\?.*)?$/.test(url)) {
-    return true;
+export function needsAccessToken(url: string): boolean {
+  if (/\/api\/digest\/health\/?(\?.*)?$/.test(url)) {
+    return false;
   }
-  if (method === 'DELETE' && /\/api\/research\/sectors\/\d+\/?(\?.*)?$/.test(url)) {
-    return true;
-  }
-  if (/\/api\/prompts(\/[^/?]+)?\/?(\?.*)?$/.test(url)) {
-    return true;
-  }
-  if (method === 'POST' && /\/api\/(digest\/run|india\/nse\/sync|us\/nasdaq\/sync|mutual-funds\/sync)\/?(\?.*)?$/.test(url)) {
+  if (/^\/api\/(?!v1\/)/.test(url)) {
     return true;
   }
   const isOurService = url.startsWith(environment.accountsBaseUrl) || url.startsWith(environment.apiBaseUrl);

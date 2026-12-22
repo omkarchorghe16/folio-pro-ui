@@ -1,5 +1,12 @@
 # Dashboards and monitoring
 
+**Admin > System status** (`/admin/status`) answers "is everything up and how is it doing" without Grafana: each service's
+health (`/actuator/health`), and its last five minutes from Prometheus (calls per second, server errors, 95th percentile, memory,
+database connections, uptime), plus the accounts database in numbers (accounts by status, open sessions, sign-ins in 24 hours).
+It is `GET /api/v1/admin/system/status` of folio-accounts-api, which reaches the other services and Prometheus through
+`MONITOR_PORTFOLIO_URL`, `MONITOR_MARKET_FEED_URL` and `MONITOR_PROMETHEUS_URL` (set in its k8s deployment; blank Prometheus leaves
+the performance columns empty). **Admin > Metrics** has the objectives and links into Grafana.
+
 The Kubernetes setup has Grafana on http://localhost:3000 (sign-in as for the [logs](logs.md)).
 
 | Dashboard | It answers |

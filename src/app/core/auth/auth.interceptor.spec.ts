@@ -24,57 +24,38 @@ describe('authInterceptor', () => {
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { accessToken: () => token, expire, ensureSignedIn } },
-        { provide: Router, useValue: { navigateByUrl: navigate } },
+        { provide: Router, useValue: { navigate } },
       ],
     });
     http = TestBed.inject(HttpClient);
     controller = TestBed.inject(HttpTestingController);
   });
 
-  it('adds the token to the two calls that add a sector or an industry, and to no other call of the market data service', () => {
-    for (const url of ['/api/research/sectors', '/api/research/sectors/3/industries?market=US']) {
-      http.post(url, {}).subscribe();
-      const request = controller.expectOne(url);
-      expect(request.request.headers.get('Authorization')).toBe('Bearer abc');
-      request.flush({});
-    }
-    http.delete('/api/research/sectors/3?market=US').subscribe();
-    const removal = controller.expectOne('/api/research/sectors/3?market=US');
-    expect(removal.request.headers.get('Authorization')).toBe('Bearer abc');
-    removal.flush(null);
+  it('adds the token to every call of the market data service, whatever the method', () => {
     for (const [method, url] of [
       ['GET', '/api/research/sectors?market=US'],
+      ['POST', '/api/research/sectors'],
+      ['DELETE', '/api/research/sectors/3?market=US'],
       ['POST', '/api/research/sectors/3/analyses?market=US'],
-      ['GET', '/api/research/sectors/3/industries?market=US'],
+      ['GET', '/api/market/us'],
+      ['GET', '/api/prompts'],
+      ['PUT', '/api/prompts/ipo-analysis'],
+      ['POST', '/api/digest/run'],
+      ['POST', '/api/mutual-funds/sync'],
+      ['GET', '/api/mutual-funds/sync'],
     ] as const) {
-      http.request(method, url, { body: method === 'POST' ? {} : undefined }).subscribe();
-      const request = controller.expectOne((candidate) => candidate.url === url);
-      expect(request.request.headers.has('Authorization')).toBe(false);
+      http.request(method, url, { body: method === 'POST' || method === 'PUT' ? {} : undefined }).subscribe();
+      const request = controller.expectOne((candidate) => candidate.url === url && candidate.method === method);
+      expect(request.request.headers.get('Authorization')).toBe('Bearer abc');
       request.flush({});
     }
   });
 
-  it('adds the token to the AI prompt calls and the job starts, but not to the status reads', () => {
-    for (const [method, url] of [
-      ['GET', '/api/prompts'],
-      ['PUT', '/api/prompts/ipo-analysis'],
-      ['DELETE', '/api/prompts/ipo-analysis'],
-      ['POST', '/api/digest/run'],
-      ['POST', '/api/india/nse/sync'],
-      ['POST', '/api/us/nasdaq/sync'],
-      ['POST', '/api/mutual-funds/sync'],
-    ] as const) {
-      http.request(method, url, { body: method === 'GET' || method === 'DELETE' ? undefined : {} }).subscribe();
-      const request = controller.expectOne(url);
-      expect(request.request.headers.get('Authorization')).toBe('Bearer abc');
-      request.flush({});
-    }
-    for (const url of ['/api/digest/health', '/api/mutual-funds/sync', '/api/india/nse/sync']) {
-      http.get(url).subscribe();
-      const request = controller.expectOne(url);
-      expect(request.request.headers.has('Authorization')).toBe(false);
-      request.flush({});
-    }
+  it('leaves the deploy health check open', () => {
+    http.get('/api/digest/health').subscribe();
+    const request = controller.expectOne('/api/digest/health');
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({});
   });
 
   it('adds the token to the calls of the accounts service and of the data service', () => {
@@ -102,11 +83,10 @@ describe('authInterceptor', () => {
     request.flush({});
   });
 
-  it('leaves sign in, registration and the market data service alone', () => {
+  it('leaves sign in, registration and the public website details alone', () => {
     http.post('http://localhost:8083/api/v1/auth/login', {}).subscribe();
     http.get('http://localhost:8083/api/v1/registration/options').subscribe();
-    http.get('/api/market/us').subscribe();
-    for (const url of ['http://localhost:8083/api/v1/auth/login', 'http://localhost:8083/api/v1/registration/options', '/api/market/us']) {
+    for (const url of ['http://localhost:8083/api/v1/auth/login', 'http://localhost:8083/api/v1/registration/options']) {
       const request = controller.expectOne(url);
       expect(request.request.headers.has('Authorization')).toBe(false);
       request.flush({});
@@ -127,7 +107,7 @@ describe('authInterceptor', () => {
     controller.expectOne('http://localhost:8083/api/v1/accounts/me').flush({}, { status: 401, statusText: 'x' });
     expect(failed).toBe(true);
     expect(expire).toHaveBeenCalledOnce();
-    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { reason: 'expired' } });
   });
 
   it('keeps the session for other failures, such as a wrong current password', () => {

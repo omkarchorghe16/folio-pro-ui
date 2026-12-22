@@ -23,7 +23,7 @@
 | `/settings` | Settings: page to open after sign in, market to show first on Sectors, IPO and ETFs, date format (19 Dec 2026, Dec 19, 2026, 2026-12-19), number format (automatic by currency, always 1,234,567 or always 12,34,567), AI provider for new analyses (Gemini by default, Groq), theme (dark by default, or light; also the sun and moon button in the top bar), compact tables, hide money amounts on Dashboard and Portfolio by default; **Download my data** (a JSON file built in the browser); links to Profile and the About pages | real: folio-accounts-api (8083), saved per account |
 | `/about` | About: product text, company contact, app store links and their QR codes (drawn in the browser) | text static (`core/site/site-info.ts`); contact and links from folio-accounts-api (8083, edited by the admin on `/admin/site`) |
 | `/disclaimer`, `/privacy`, `/terms` | Disclaimer, Privacy policy, Terms of use (open without signing in; linked from the footer, sign in and register) | static (`core/site/site-info.ts`) |
-| `/admin` | Edit the AI prompts; run scheduled jobs and other backend calls on demand; links to People and recovery, Admin accounts (with a Switch off / Switch on button per admin), Sign-in activity, Logs and monitoring (`/admin/logs`) Page access by role (`/admin/access`) and Website details (`/admin/site`: company contact and store links for the About page, and the **Allow new registrations** switch) | real (8081, 8082, 8083) |
+| `/admin` | Edit the AI prompts; run scheduled jobs and other backend calls on demand; links to System status (`/admin/status`: each app up or down with its answer time, calls per second, server errors, 95th percentile, memory, database connections and uptime from Prometheus, and the accounts database in numbers; refreshes every 30 seconds), People and recovery, Admin accounts (with a Switch off / Switch on button per admin), Sign-in activity, Logs and monitoring (`/admin/logs`) Page access by role (`/admin/access`) and Website details (`/admin/site`: company contact and store links for the About page, and the **Allow new registrations** switch) | real (8081, 8082, 8083) |
 
 ## Stock search and stock analysis
 
@@ -147,6 +147,13 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
 - **Links opened in a new tab** (a company or ticker in an AI answer) stay signed in: the new tab asks the open tabs for
   the session over a same-origin `BroadcastChannel` and gets an access token, never the refresh token. With no other tab
   open (for example a pasted link in a fresh browser) it goes to the sign-in page. Signing out in one tab signs out all.
+- **A page left alone does not look alive with a dead session** (`core/auth/session-watcher.ts`). The first click or key after
+  a minute without one renews the token and asks folio-accounts-api whether the session stands (`GET /api/v1/accounts/me`);
+  coming back to the tab does the same; every 30 seconds the page renews its own token. When the sign in is over (ended from
+  another device, token not renewable) the person goes to Sign in with the message "Your session has ended. Sign in again to
+  continue."; after 30 minutes without a click or key they are signed out with "You were signed out because the page was left
+  idle…" (this tab only; the refresh token it holds is ended). Every call of the three services carries the token (only sign in,
+  registration, the public website details and `GET /api/digest/health` are open).
 - **Market is the address (Sectors and ETFs).** `/sectors/us`, `/sectors/india`, `/etfs/us` and `/etfs/india` are separate
   routes (`marketRoutes`), picked from the **Sectors** and **ETFs** drop-downs in the top bar, like Watchlists. The page has
   no US/India switch of its own; the heading says which market it shows. A market switched off for the role is left out of

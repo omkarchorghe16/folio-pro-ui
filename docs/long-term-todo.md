@@ -37,6 +37,7 @@ and delete it from here. Update this file in the same commit that finishes or ad
 
 | Item | State |
 |---|---|
+| Enterprise platform gaps | Not built yet, in the order worth doing: (1) alerts (Alertmanager: a service down, 5xx above 1%, 95th percentile above 1 second, a scheduled job with no success for a day) and a last-success metric for the jobs; (2) one edge in front of the three services (an API gateway: today nginx routes by path and each service checks the token itself; add rate limiting and the token check at the edge, Spring Cloud Gateway when there is a second public host name); (3) secrets and configuration out of plain Kubernetes secrets (a secrets manager); (4) tracing across the three services (OpenTelemetry) next to the X-Request-ID; (5) database backups with a tested restore; (6) refresh token reuse detection and service-to-service tokens; (7) an audit log of admin actions in one place; (8) a staging environment, a deploy pipeline with rollback, image and dependency scanning; (9) contract tests between the apps and the APIs, and a load test; (10) data retention and delete my data. |
 | Production environment | The dev environment is Docker Desktop Kubernetes on one Mac. No always-on cluster, shared database or domain yet. |
 | Retention | Purge old `login_activity` lines and ended sessions; keep the sign-in limiter across restarts; trust `X-Forwarded-For` only from the proxy. |
 

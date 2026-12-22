@@ -738,7 +738,8 @@ test.describe('flows', () => {
   test('a sign-in ended elsewhere sends the person to the Sign in page', async ({ page }) => {
     await stubBackends(page, [{ url: /\/api\/v1\/accounts\/me$/, status: 401, body: { detail: 'Sign in again' } }]);
     await page.goto('/profile');
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/login\?reason=expired$/);
+    await expect(page.getByText('Your session has ended. Sign in again to continue.')).toBeVisible();
   });
 
   test('a normal user cannot add sectors, industries or ETF types or import ETFs, and an admin can', async ({ page }) => {
@@ -1076,6 +1077,57 @@ test.describe('sign in and recovery without email', () => {
     await email.getByLabel('Your password').fill('Sunrise2026');
     await email.getByRole('button', { name: 'Change email' }).click();
     await expect(page.getByText('Your email is now new@example.com')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('system status page', () => {
+  test('the System status page opens from Admin and shows which services are up or down', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [], { role: 'ADMIN' });
+    await page.route('**/api/v1/admin/system/status', (route) =>
+      route.fulfill({
+        json: {
+          checkedAt: '2026-12-22T10:00:00Z',
+          prometheusAvailable: true,
+          services: [
+            {
+              service: 'folio-accounts-api',
+              purpose: 'Sign in',
+              status: 'UP',
+              responseMillis: 12,
+              metrics: {
+                requestsPerSecond: 0.5,
+                serverErrorRatio: 0,
+                p95Millis: 40,
+                heapUsedMegabytes: 120,
+                heapMaxMegabytes: 512,
+                databaseConnectionsActive: 1,
+                databaseConnectionsMax: 5,
+                uptimeSeconds: 7200,
+              },
+            },
+            { service: 'folio-pro-api', purpose: 'Portfolio', status: 'DOWN', responseMillis: 2000, metrics: null },
+            { service: 'folio-market-feed-svc', purpose: 'Market data', status: 'UP', responseMillis: 30, metrics: null },
+          ],
+          usage: {
+            accountsByStatus: { ACTIVE: 3 },
+            activeSessions: 2,
+            signInsLast24Hours: 5,
+            failedSignInsLast24Hours: 1,
+            blockedSignInsLast24Hours: 0,
+            registrationsLast24Hours: 0,
+          },
+        },
+      }),
+    );
+    await page.goto('/admin');
+    await page.getByRole('link', { name: /^System status/ }).click();
+    await expect(page).toHaveURL(/\/admin\/status$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'System status' })).toBeVisible();
+    await expect(page.getByText('1 of 3 services are down')).toBeVisible();
+    await expect(page.getByRole('cell', { name: '120 of 512 MB' })).toBeVisible();
+    await expect(page.getByText('sessions open now')).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
