@@ -286,18 +286,9 @@ export const IOS_TODO: TodoGroup[] = [
           'Against folio-accounts-api: tokens in the Keychain, renewed before the 15 minute expiry (one renewal at a time, a refresh token works once), a Bearer token on every call, the user id from the account id, and a 401 sends the person to Sign in. Then set ALLOW_ANONYMOUS=false in folio-portfolio-api.',
       },
       {
-        item: 'Per user data',
-        detail:
-          'A new account starts empty: every screen needs an empty state, and the demo data and offline cache must be kept per account.',
-      },
-      {
         item: 'Page switches',
         detail:
           'Built for the tabs and Research rows (hidden per role from the accounts service). Still open: the US and India market switches inside a screen.',
-      },
-      {
-        item: 'Save to a watchlist',
-        detail: 'Match the web popup: a find box and checkboxes, so a stock can go to several lists at once.',
       },
       {
         item: 'Stock screener',
@@ -314,10 +305,6 @@ export const IOS_TODO: TodoGroup[] = [
         detail:
           "Finish them: VoiceOver by hand, large text on the stock page, analyses and sheets, and the contrast, clipping and text scaling findings of Apple's audit.",
       },
-      {
-        item: 'Offline wait',
-        detail: 'Shorten the wait before saved data is shown when the backend cannot be reached (up to 30 seconds today).',
-      },
       { item: 'Another known gap', detail: 'Close one of the gaps listed below.' },
     ],
   },
@@ -327,7 +314,7 @@ export const IOS_TODO: TodoGroup[] = [
       {
         item: 'Watchlist columns and order',
         detail:
-          'The phone chooses and saves the columns, but its row shows price and change only (the other values need the quote call with details); reordering stocks inside a list does not exist because the backend has no order for it.',
+          'Each phone row shows price and change and the first three other chosen columns; a table view of all chosen columns is open, and reordering stocks inside a list does not exist because the backend has no order for it.',
       },
       { item: 'Portfolio, web only', detail: 'Suggesting the sector of a new holding.' },
       {
