@@ -1,0 +1,744 @@
+{
+  "uid": "folio-ai",
+  "title": "Folio Pro AI analysis",
+  "tags": [
+    "folio"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "folio"
+      ],
+      "title": "Folio dashboards",
+      "asDropdown": true,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "1. How long a request to a provider takes (asking to the full answer)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Median request time (successful, selected range)",
+      "description": "The 50th percentile of one provider request that gave an answer, over the time range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le) (increase(folio_ai_request_seconds_bucket{provider=~\"$provider\",type=~\"$type\",outcome=\"success\"}[$__range])))",
+          "legendFormat": "median"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "95th percentile request time (successful)",
+      "description": "95 of 100 answers arrived faster than this. The objective is 3 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (increase(folio_ai_request_seconds_bucket{provider=~\"$provider\",type=~\"$type\",outcome=\"success\"}[$__range])))",
+          "legendFormat": "p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Requests in the range",
+      "description": "Provider requests, every outcome. One analysis can be several requests (one per part).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum(increase(folio_ai_request_seconds_count{provider=~\"$provider\",type=~\"$type\"}[$__range]))",
+          "legendFormat": "requests"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Share that gave an answer",
+      "description": "Success outcome over all outcomes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum(increase(folio_ai_request_seconds_count{provider=~\"$provider\",type=~\"$type\",outcome=\"success\"}[$__range])) / sum(increase(folio_ai_request_seconds_count{provider=~\"$provider\",type=~\"$type\"}[$__range]))",
+          "legendFormat": "success"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "green",
+                "value": 0.95
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Request time by provider: median and 95th percentile",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, provider) (rate(folio_ai_request_seconds_bucket{provider=~\"$provider\",type=~\"$type\",outcome=\"success\"}[$__rate_interval])))",
+          "legendFormat": "{{provider}} median"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, provider) (rate(folio_ai_request_seconds_bucket{provider=~\"$provider\",type=~\"$type\",outcome=\"success\"}[$__rate_interval])))",
+          "legendFormat": "{{provider}} p95"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Request time by kind of analysis (95th percentile)",
+      "description": "sector, stock, etf, etf_type, crypto, ipo, mutual_fund, screener, name_check, other.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, type) (rate(folio_ai_request_seconds_bucket{provider=~\"$provider\",type=~\"$type\",outcome=\"success\"}[$__rate_interval])))",
+          "legendFormat": "{{type}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "2. Outcomes and fallbacks",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Requests per minute by outcome",
+      "description": "success, rate_limited (429), temporary (busy or 5xx), invalid_answer (did not fit the schema), error.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (outcome) (rate(folio_ai_request_seconds_count{provider=~\"$provider\",type=~\"$type\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "Failed requests by provider and outcome (range)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (provider, outcome) (increase(folio_ai_request_seconds_count{provider=~\"$provider\",type=~\"$type\",outcome!=\"success\"}[$__range]))",
+          "legendFormat": "{{provider}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Fallbacks to a second provider (range)",
+      "description": "A provider gave nothing and the other was asked.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 14,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (from, to) (increase(folio_ai_fallback_total{type=~\"$type\"}[$__range]))",
+          "legendFormat": "{{from}} to {{to}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Gemini fallback model used (range)",
+      "description": "Gemini's first model was busy or failing, so its fallback model was asked.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 18,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum(increase(folio_ai_model_fallback_total[$__range]))",
+          "legendFormat": "fallback model"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "3. A whole analysis, and waiting for a free slot",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Whole analysis time by kind (95th percentile, background jobs)",
+      "description": "From the request to the saved analysis: news, every provider tried, parsing and saving.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, type) (rate(folio_ai_job_seconds_bucket{type=~\"$type\"}[$__rate_interval])))",
+          "legendFormat": "{{type}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Time waiting for a free slot at the provider (95th percentile)",
+      "description": "Each provider takes only a few requests at once; the rest wait here. Rising numbers mean the queue is the slow part.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 23,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, provider) (rate(folio_ai_wait_seconds_bucket{provider=~\"$provider\"}[$__rate_interval])))",
+          "legendFormat": "{{provider}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 16,
+      "type": "bargauge",
+      "title": "Analyses started by kind (range)",
+      "description": "answered: at least one provider gave an answer. failed: none did.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (type, outcome) (increase(folio_ai_job_seconds_count{type=~\"$type\"}[$__range]))",
+          "legendFormat": "{{type}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Provider quota used: requests per day",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "folio-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 31,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "folio-prometheus"
+          },
+          "expr": "sum by (provider) (increase(folio_ai_request_seconds_count{provider=~\"$provider\"}[1d]))",
+          "legendFormat": "{{provider}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 18,
+      "type": "row",
+      "title": "4. From the logs (30 days kept)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Average request time from the logs, by provider (seconds)",
+      "description": "The same time as the metrics above, read from the log line 'AI request finished'. Logs keep 30 days.",
+      "datasource": {
+        "type": "loki",
+        "uid": "folio-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "folio-loki"
+          },
+          "expr": "avg by (provider) (avg_over_time({app=\"folio-market-feed-svc\"} |= \"AI request finished\" | regexp `provider=(?P<provider>\\w+) model=(?P<model>\\S*) type=(?P<atype>\\w+) outcome=(?P<outcome>\\w+) durationMs=(?P<ms>\\d+)` | provider=~\"$provider\" | outcome=\"success\" | unwrap ms [$__auto])) / 1000",
+          "legendFormat": "{{provider}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 20,
+      "type": "logs",
+      "title": "Latest AI requests",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "folio-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "folio-loki"
+          },
+          "expr": "{app=\"folio-market-feed-svc\"} |= \"AI request finished\" |~ `provider=($provider)`",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": false,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      }
+    },
+    {
+      "id": 21,
+      "type": "logs",
+      "title": "AI warnings and errors",
+      "description": "",
+      "datasource": {
+        "type": "loki",
+        "uid": "folio-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "folio-loki"
+          },
+          "expr": "{app=\"folio-market-feed-svc\", level=~\"warn|error\"} |~ `(?i)(analysis failed|AI provider paused|Trying the Gemini fallback)`",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "provider",
+        "label": "Provider",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "folio-prometheus"
+        },
+        "query": "label_values(folio_ai_request_seconds_count, provider)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "type",
+        "label": "Kind of analysis",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "folio-prometheus"
+        },
+        "query": "label_values(folio_ai_request_seconds_count, type)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
+  }
+}

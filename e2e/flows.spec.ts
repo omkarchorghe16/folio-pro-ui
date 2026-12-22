@@ -902,10 +902,18 @@ test.describe('metrics page', () => {
   test('the Metrics page opens from Admin, lists the objectives and goes back', async ({ page }) => {
     const errors = collectScriptErrors(page);
     await stubBackends(page, [], { role: 'ADMIN' });
+    // Grafana is not part of these tests: its panels are answered with an empty page.
+    await page.route('http://localhost:3000/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Grafana</title>' }),
+    );
     await page.goto('/admin');
     await page.getByRole('link', { name: /^Metrics/ }).click();
     await expect(page).toHaveURL(/\/admin\/metrics$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Metrics' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'AI analysis', exact: true })).toBeVisible();
+    await expect(page.locator('iframe[title="Median request time"]')).toHaveAttribute('src', /\/d-solo\/folio-ai\/.*panelId=2/);
+    await page.getByRole('button', { name: '30 days' }).click();
+    await expect(page.locator('iframe[title="Median request time"]')).toHaveAttribute('src', /from=now-30d/);
     await expect(page.getByRole('cell', { name: '99.5%' })).toBeVisible();
     await expect(page.getByText('Not measured yet').first()).toBeVisible();
     await page.goBack();

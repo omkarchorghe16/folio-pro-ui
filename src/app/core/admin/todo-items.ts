@@ -256,7 +256,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'Business metrics',
         detail:
-          'Counters and gauges the code does not record today: AI analyses by provider and outcome and their duration, the Gemini to Groq fallback count, provider pauses, the age of each scheduled job\'s last success, queue depth. They fill the "not measured yet" rows on Admin > Metrics.',
+          'Done for AI (2026-12-22, `ai/AiMetrics` in folio-market-feed-svc): request time, wait for a slot, whole-analysis time, outcome and fallback counts, in the Grafana dashboard "Folio Pro AI analysis" and on Admin > Metrics. Still to record: provider pauses, the age of each scheduled job\'s last success, queue depth. They fill the "not measured yet" rows on Admin > Metrics.',
       },
       {
         item: 'Tracing',

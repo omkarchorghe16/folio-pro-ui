@@ -18,7 +18,7 @@ The Kubernetes setup has Grafana on http://localhost:3000 (sign-in as for the [l
 | [Logs](http://localhost:3000/d/folio-logs) | What happened in one request |
 
 `bash scripts/deploy-local-logging.sh` deploys them (as does `start k8s`); the pipeline does not. All three services must
-run a version that serves `/actuator/prometheus`. Prometheus keeps 7 days. Docker Compose has no dashboards.
+run a version that serves `/actuator/prometheus`. Prometheus keeps 30 days. Docker Compose has no dashboards.
 
 ## Where things are
 

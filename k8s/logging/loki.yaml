@@ -1,4 +1,4 @@
-# Loki stores the dev logs for 7 days on a volume, so they survive redeploys. Only reachable inside the cluster.
+# Loki stores the dev logs for 30 days on a volume, so they survive redeploys. Only reachable inside the cluster.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -29,7 +29,7 @@ data:
             prefix: index_
             period: 24h
     limits_config:
-      retention_period: 168h
+      retention_period: 720h
     compactor:
       working_directory: /loki/compactor
       retention_enabled: true

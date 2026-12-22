@@ -5,11 +5,48 @@
       <div>
         <h1>Metrics</h1>
         <p>
-          The objectives each backend is held to, and the live numbers. The numbers are in the Grafana dashboard
+          How long AI analyses take, and the objectives each backend is held to. The objective numbers are in the Grafana dashboard
           <strong>Folio Pro SLOs and SLIs</strong> (opens in a new tab); this page says what each one means.
         </p>
       </div>
     </div>
+
+    <section class="admin-group" aria-labelledby="ai-heading">
+      <div class="group-heading">
+        <h2 id="ai-heading">AI analysis</h2>
+        <p>
+          How long a Gemini or Groq request takes, why requests fail and how often the second provider is needed. Metrics and logs keep 30
+          days. The panels are Grafana's: sign in to Grafana once in this browser if a panel asks for it. The dashboard is
+          <a [href]="aiDashboardUrl" target="_blank" rel="noopener noreferrer">Folio Pro AI analysis ↗</a>.
+        </p>
+      </div>
+      <div class="range-picker" role="group" aria-label="Time range of the AI panels">
+        @for (range of aiRanges; track range.from) {
+          <button type="button" class="range-button" [attr.aria-pressed]="aiFrom() === range.from" (click)="chooseAiRange(range.from)">
+            {{ range.label }}
+          </button>
+        }
+      </div>
+      @for (group of aiGroups(); track group.title) {
+        <div class="ai-group">
+          <h3>{{ group.title }}</h3>
+          <p class="ai-note">{{ group.note }}</p>
+          <div class="ai-panels">
+            @for (panel of group.panels; track panel.key) {
+              <figure class="card ai-panel" [class.ai-wide]="panel.wide">
+                <figcaption>
+                  <span>{{ panel.title }}</span>
+                  <a [href]="panel.open" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Open ' + panel.title + ' in Grafana'"
+                    >↗</a
+                  >
+                </figcaption>
+                <iframe [src]="panel.frame" [title]="panel.title" loading="lazy" [style.height.px]="panel.height"></iframe>
+              </figure>
+            }
+          </div>
+        </div>
+      }
+    </section>
 
     <section class="admin-group" aria-labelledby="open-dashboard">
       <div class="group-heading">

@@ -14,7 +14,7 @@ shared network anyone who tries `admin` can read the logs.
 |---|---|
 | **App** | show one app or all three |
 | **Search** | find a request ID (`X-Request-ID`) or any text; it filters every panel |
-| Time range (top right) | look back up to 7 days, including logs from before a redeploy |
+| Time range (top right) | look back up to 30 days, including logs from before a redeploy |
 | **Warnings and errors over time** | see when failures started; drag across the bars to zoom in |
 | **Errors**, **Warnings**, **All logs** | read the lines; stack traces stay with their error |
 

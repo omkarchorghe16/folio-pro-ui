@@ -72,6 +72,10 @@ spec:
                   key: password
             - name: GF_USERS_ALLOW_SIGN_UP
               value: "false"
+            # Admin > Metrics shows single panels in an iframe. Grafana still asks for a sign in, so only a signed-in
+            # person sees them; this only lifts the "never in a frame" header (dev stack on one Mac).
+            - name: GF_SECURITY_ALLOW_EMBEDDING
+              value: "true"
             # Stay signed in on this Mac.
             - name: GF_AUTH_LOGIN_MAXIMUM_INACTIVE_LIFETIME_DURATION
               value: 30d

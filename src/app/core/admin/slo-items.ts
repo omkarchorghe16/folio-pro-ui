@@ -28,7 +28,7 @@ export interface SloGroup {
 export const SLO_GROUPS: SloGroup[] = [
   {
     title: "Measured now (Prometheus, from each backend's /actuator/prometheus)",
-    note: 'Per backend: folio-accounts-api, folio-portfolio-api and folio-market-feed-svc. Prometheus keeps 7 days, so a range is at most a week.',
+    note: 'Per backend: folio-accounts-api, folio-portfolio-api and folio-market-feed-svc. Prometheus keeps 30 days, so a range is at most a month.',
     items: [
       {
         sli: 'Availability',

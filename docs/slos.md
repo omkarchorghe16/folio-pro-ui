@@ -11,7 +11,7 @@ production environment exists.
 ## Measured now
 
 Source: each backend's `http_server_requests_seconds` histogram (buckets 100 ms to 10 s, set under `management.metrics.distribution.slo`) and
-folio-market-feed-svc's `http_client_requests_seconds` for its provider calls. Calls to `/actuator/*` are left out. Prometheus keeps 7 days.
+folio-market-feed-svc's `http_client_requests_seconds` for its provider calls. Calls to `/actuator/*` are left out. Prometheus keeps 30 days.
 
 | Indicator | Definition | Objective |
 |---|---|---|
