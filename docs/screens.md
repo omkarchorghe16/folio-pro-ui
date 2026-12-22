@@ -176,7 +176,8 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   work like sector reports (saved first, AI only when nothing is saved or on **Fetch new**, separate per market, listen,
   PDF and age) but are shorter: no outlook sections. **＋ Add industry** adds a missing one; none can be changed or
   removed.
-- Picking a sector shows its saved analysis. A sector with none is sent to Gemini, and to Groq if Gemini gives nothing.
+- Picking a sector or an industry shows its saved analysis and never calls Gemini or Groq by itself. With none saved, it says so and the
+  button reads **Analyse with Gemini** (or Groq, as chosen in Settings); the provider is asked only after that press, as on the ETF page.
 - **Gemini analysis** and **Groq analysis** switch between the two saved versions (✓ means saved). Picking one that has
   nothing saved asks that provider. **↻ Fetch new** replaces the shown provider's analysis; if it fails, the saved one
   stays.

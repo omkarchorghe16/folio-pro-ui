@@ -50,7 +50,9 @@
         ⬇ Download PDF
       </button>
     }
-    <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">↻ Fetch new</button>
+    <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">
+      {{ shown() ? '↻ Fetch new' : 'Analyse with ' + names[shownProvider()] }}
+    </button>
   </div>
 </header>
 @if (!state() && !error()) {
@@ -102,6 +104,7 @@
   </div>
 } @else if (state() && !isWriting()) {
   <p class="research-note">
-    No {{ names[shownProvider()] }} analysis is saved. Choose {{ names[shownProvider()] }} analysis or Fetch new to ask for one.
+    No {{ names[shownProvider()] }} analysis is saved for this {{ industry() ? 'industry' : 'sector' }}. Press Analyse with
+    {{ names[shownProvider()] }} to write one; it uses the provider's free quota and nothing is asked until you do.
   </p>
 }

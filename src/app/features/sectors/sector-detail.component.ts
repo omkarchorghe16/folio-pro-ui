@@ -36,8 +36,9 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { PreferencesService } from '../../core/preferences/preferences.service';
 
 /**
- * One sector: shows the saved Gemini or Groq analysis. An AI provider is called only when the sector has no saved
- * analysis, when a provider without one is picked, or with Fetch new. The parent creates one per picked sector.
+ * One sector or industry: shows the saved Gemini or Groq analysis. Opening it never calls an AI provider; one is called
+ * only when the person presses Analyse with it, picks a provider without a saved analysis, or presses Fetch new (each call
+ * uses free quota). The parent creates one per picked sector.
  */
 @Component({
   selector: 'app-sector-detail',
@@ -61,7 +62,7 @@ export class SectorDetailComponent implements OnInit {
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<SectorAnalyses | null>(null);
   readonly error = signal('');
-  /** True from the click (or the first automatic request) until the backend has answered it. */
+  /** True from the click until the backend has answered the request. */
   readonly requesting = signal(false);
   private readonly picked = signal<AiProvider | null>(null);
 
@@ -86,14 +87,14 @@ export class SectorDetailComponent implements OnInit {
   private readonly sectorResearchService = inject(SectorResearchService);
   private readonly destroyRef = inject(DestroyRef);
   /** A new action replaces the one being followed. */
-  private readonly actions$ = new Subject<{ call: Observable<SectorAnalyses>; fallback: string; autoFetch: boolean }>();
+  private readonly actions$ = new Subject<{ call: Observable<SectorAnalyses>; fallback: string }>();
 
   ngOnInit(): void {
     this.actions$
       .pipe(
-        switchMap(({ call, fallback, autoFetch }) =>
+        switchMap(({ call, fallback }) =>
           call.pipe(
-            switchMap((state) => this.follow(state, autoFetch)),
+            switchMap((state) => this.follow(state)),
             tap((state) => {
               this.requesting.set(false);
               this.show(state);
@@ -115,12 +116,11 @@ export class SectorDetailComponent implements OnInit {
     return !!this.state()?.analyses.some((analysis) => analysis.provider === provider);
   }
 
-  /** Shows the saved analyses, asking for a first one when there is none. */
+  /** Shows the saved analyses; it never asks a provider for one. */
   load(): void {
     this.run(
       this.sectorResearchService.getAnalyses(this.sector().id, this.market(), this.industryId()),
       'The analysis could not be loaded.',
-      true,
     );
   }
 
@@ -153,7 +153,6 @@ export class SectorDetailComponent implements OnInit {
     this.run(
       this.sectorResearchService.requestAnalysis(this.sector().id, this.market(), choice, this.industryId()),
       'A new analysis could not be requested.',
-      false,
     );
   }
 
@@ -161,21 +160,13 @@ export class SectorDetailComponent implements OnInit {
     return this.industry()?.id ?? null;
   }
 
-  private run(call: Observable<SectorAnalyses>, fallback: string, autoFetch: boolean): void {
+  private run(call: Observable<SectorAnalyses>, fallback: string): void {
     this.error.set('');
-    this.actions$.next({ call, fallback, autoFetch });
+    this.actions$.next({ call, fallback });
   }
 
   /** The state, followed by newer ones while a provider is writing. */
-  private follow(state: SectorAnalyses, autoFetch: boolean): Observable<SectorAnalyses> {
-    const hasNothing = !state.analyses.length && !state.pending.length && !state.failures.length;
-    if (autoFetch && hasNothing) {
-      this.show(state);
-      this.requesting.set(true);
-      return this.sectorResearchService
-        .requestAnalysis(state.sectorId, state.market, this.preferences.analysisChoice(), this.industryId())
-        .pipe(switchMap((requested) => this.follow(requested, false)));
-    }
+  private follow(state: SectorAnalyses): Observable<SectorAnalyses> {
     return state.pending.length ? concat(of(state), this.sectorResearchService.watchPending(state)) : of(state);
   }
 

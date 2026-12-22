@@ -78,9 +78,16 @@ describe('SectorDetailComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Banks lend money.');
   });
 
-  it('asks for a first analysis and follows it until it is saved', () => {
+  it('does not call an AI provider when a sector with nothing saved opens, and asks when the button is pressed', () => {
     http.expectOne(READ).flush(state());
-    const request = http.expectOne(`${URL}?market=US&provider=AUTO`);
+    fixture.detectChanges();
+
+    // Nothing else is sent: http.verify() in afterEach fails on any request made by itself.
+    expect(fixture.nativeElement.textContent).toContain('Press Analyse with Gemini');
+    expect(fixture.nativeElement.textContent).toContain('nothing is asked until you do');
+
+    click('Analyse with Gemini');
+    const request = http.expectOne(`${URL}?market=US&provider=GEMINI`);
     expect(request.request.method).toBe('POST');
     request.flush(state({ pending: ['GEMINI'] }));
 
