@@ -326,7 +326,7 @@ export const IOS_TODO: TodoGroup[] = [
         detail: 'Adding types and ETFs, notes, export. CSV import of types is on the phone for the admin account.',
       },
       { item: 'Crypto, web only', detail: 'Adding groups and coins, notes.' },
-      { item: 'Mutual Funds, web only', detail: 'Reordering funds inside a category, the fund house filter, top funds, fund houses.' },
+      { item: 'Mutual Funds, web only', detail: 'Reordering funds inside a category, and the fund house filter inside a category table.' },
       { item: 'Admin links', detail: 'No links to the log dashboard or Swagger.' },
       { item: 'Analyses', detail: 'No charts, PDF, reading speed or industry analyses.' },
       { item: 'Architecture diagram', detail: 'A separate iOS diagram (its sign in, tokens, calls and anonymous mode) is not started.' },

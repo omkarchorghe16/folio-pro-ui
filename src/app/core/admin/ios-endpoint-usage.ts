@@ -91,6 +91,8 @@ export const IOS_ENDPOINT_USAGE: readonly IosEndpointRow[] = [
   ['GET', '/api/mutual-funds/groups', 'MutualFunds/MutualFundService.swift'],
   ['GET', '/api/mutual-funds/funds', 'MutualFunds/MutualFundService.swift'],
   ['GET', '/api/mutual-funds/funds/{schemeCode}', 'MutualFunds/MutualFundService.swift'],
+  ['GET', '/api/mutual-funds/top-funds', 'MutualFunds/MutualFundService.swift'],
+  ['GET', '/api/mutual-funds/amcs', 'MutualFunds/MutualFundService.swift'],
   ['POST', '/api/screener', 'Screener/ScreenerService.swift'],
   ['POST', '/api/screener/saved', 'Screener/ScreenerService.swift'],
   ['GET', '/api/prompts', 'Admin/AdminServices.swift'],
