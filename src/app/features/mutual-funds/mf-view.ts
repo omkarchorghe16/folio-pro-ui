@@ -53,17 +53,22 @@ export interface GroupView {
 }
 
 /**
- * The groups to list: categories in the user's order, and for a filter only the categories whose name or group matches
- * (a group with none is left out).
+ * The groups to list: categories in the user's order, and for a filter only the categories whose name or group matches,
+ * or that hold a fund the search found (`foundKeys`); a group with none is left out.
  */
-export function viewGroups(groups: readonly MfGroup[], categoryOrder: readonly string[], query: string): GroupView[] {
+export function viewGroups(
+  groups: readonly MfGroup[],
+  categoryOrder: readonly string[],
+  query: string,
+  foundKeys: ReadonlySet<string> = new Set(),
+): GroupView[] {
   const text = query.trim().toLowerCase();
   return groups.flatMap((group) => {
     const categories = inSavedOrder(group.categories, (category) => category.key, categoryOrder);
     if (!text || group.name.toLowerCase().includes(text)) {
       return [{ group, categories }];
     }
-    const matching = categories.filter((category) => category.name.toLowerCase().includes(text));
+    const matching = categories.filter((category) => category.name.toLowerCase().includes(text) || foundKeys.has(category.key));
     return matching.length ? [{ group, categories: matching }] : [];
   });
 }

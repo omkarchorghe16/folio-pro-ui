@@ -110,6 +110,7 @@
       <li>A <code>401</code> on a call that needs the token means the sign-in ended (another device, an admin, a password change): the app drops the session and goes to <code>/login</code>.</li>
       <li>Menu pages the admin switched off are hidden and their routes closed (<code>authGuard</code> refreshes the list at most every 30 s; <code>featureGuard</code> per route).</li>
       <li>Sectors, ETFs and Watchlists have one route per market (<code>/sectors/us</code>, <code>/sectors/india</code>, <code>/etfs/us</code>, <code>/etfs/india</code>, <code>/watchlists/us</code>, <code>/watchlists/india</code>); the address is the market. A market switched off for the role redirects to the other; the bare <code>/sectors</code> and <code>/etfs</code> open the side last used. No API change: every call already carries <code>market</code>.</li>
+      <li>Mutual Funds: the find box on the left also calls the existing <code>GET /api/mutual-funds/funds?q=</code> (fund names and fund houses, 300 ms after the last key). ETFs: a favorite type is listed once, under Favorite ETF types, and not again below.</li>
       <li>Emails (reset and confirm links, admin invitations) are written to the accounts service log (<code>MAIL_MODE=log</code>) or sent over SMTP.</li>
     </ul>
   </div>

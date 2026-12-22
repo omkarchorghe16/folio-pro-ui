@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, of } from 'rxjs';
+import { Subject, catchError, debounceTime, forkJoin, map, of, switchMap } from 'rxjs';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { MfAmc, MfCategory, MfFundRow, MfGroups, MfPreferences } from '../../core/mutual-funds/mutual-fund.models';
 import { MutualFundPreferencesService } from '../../core/mutual-funds/mutual-fund-preferences.service';
@@ -20,6 +20,10 @@ interface MfSave extends QueuedSave {
 const EMPTY_PREFERENCES: MfPreferences = { favoriteFunds: [], favoriteCategories: [], categoryOrder: [], fundOrders: {} };
 /** Funds of one category in the side list; the main table pages through any number. */
 const SIDE_LIST_SIZE = 500;
+/** Funds the side list shows for a search; the total says when there are more. */
+const SEARCH_SIZE = 50;
+/** Pause after the last key before the search runs. */
+const SEARCH_DELAY_MS = 300;
 
 /**
  * The Mutual Funds page's catalog (folio-market-feed-svc) with the user's favorites and order
@@ -34,6 +38,13 @@ export class MfStore {
   /** Funds of each opened category, largest first as loaded; shown in the user's order. */
   private readonly loadedFunds = signal<Readonly<Record<string, MfFundRow[]>>>({});
   readonly categoryErrors = signal<Readonly<Record<string, string>>>({});
+  /** Funds whose name or fund house holds the text typed in the find box, largest first. */
+  readonly searchResults = signal<MfFundRow[]>([]);
+  /** How many funds match in all, possibly more than `searchResults` holds. */
+  readonly searchTotal = signal(0);
+  readonly isSearching = signal(false);
+  readonly searchError = signal('');
+  private readonly searchText = new Subject<string>();
   readonly isLoading = signal(true);
   readonly loadError = signal('');
   readonly saveError = signal('');
@@ -47,12 +58,48 @@ export class MfStore {
   readonly favoriteFundSet = computed<ReadonlySet<string>>(() => new Set(this.preferences().favoriteFunds));
   private readonly favoriteCategorySet = computed<ReadonlySet<string>>(() => new Set(this.preferences().favoriteCategories));
   /** Every type and category in the user's order; rows are only moved while this is what the list shows. */
+  /** The categories of the funds the search found, so their types and categories stay in the list. */
+  readonly searchCategoryKeys = computed<ReadonlySet<string>>(() => new Set(this.searchResults().map((fund) => fund.categoryKey)));
   private readonly orderedViews = computed(() => viewGroups(this.groups()?.groups ?? [], this.preferences().categoryOrder, ''));
 
   private readonly catalogService = inject(MutualFundService);
   private readonly preferencesService = inject(MutualFundPreferencesService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly queueSave = createSaveQueue<MfSave>((save, failure) => this.settle(save, failure));
+
+  constructor() {
+    this.searchText
+      .pipe(
+        debounceTime(SEARCH_DELAY_MS),
+        switchMap((text) =>
+          text
+            ? this.catalogService.findFunds({ q: text, sort: 'AUM', size: SEARCH_SIZE }).pipe(
+                map((page) => ({ page, failed: '' })),
+                catchError((error: unknown) => of({ page: null, failed: researchErrorMessage(error, 'The funds could not be searched.') })),
+              )
+            : of(null),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((answer) => {
+        this.isSearching.set(false);
+        this.searchError.set(answer?.failed ?? '');
+        this.searchResults.set(answer?.page?.funds ?? []);
+        this.searchTotal.set(answer?.page?.total ?? 0);
+      });
+  }
+
+  /** Finds funds by name or fund house for the find box, a moment after the last key; blank text clears the results. */
+  search(text: string): void {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      this.searchResults.set([]);
+      this.searchTotal.set(0);
+      this.searchError.set('');
+    }
+    this.isSearching.set(!!trimmed);
+    this.searchText.next(trimmed);
+  }
 
   /**
    * Loads the catalog (8082) and the user's favorites and order (8081); either can fail on its own.

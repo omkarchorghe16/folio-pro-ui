@@ -50,7 +50,9 @@ export class MutualFundsComponent implements OnInit {
 
   readonly isFiltering = computed(() => !!this.filter().trim());
   readonly canReorder = computed(() => !!this.store.groups() && !this.isFiltering() && !this.store.isLoading());
-  readonly views = computed(() => viewGroups(this.store.groups()?.groups ?? [], this.store.preferences().categoryOrder, this.filter()));
+  readonly views = computed(() =>
+    viewGroups(this.store.groups()?.groups ?? [], this.store.preferences().categoryOrder, this.filter(), this.store.searchCategoryKeys()),
+  );
   readonly currentCategory = computed(() => {
     const view = this.view();
     return view.kind === 'category' ? (this.store.categoryByKey().get(view.key) ?? null) : null;
@@ -112,6 +114,13 @@ export class MutualFundsComponent implements OnInit {
 
   textOf(event: Event): string {
     return (event.target as HTMLInputElement).value;
+  }
+
+  /** The find box: filters the types and categories at once and searches fund names and fund houses. */
+  find(event: Event): void {
+    const text = this.textOf(event);
+    this.filter.set(text);
+    this.store.search(text);
   }
 
   isGroupOpen(name: string): boolean {

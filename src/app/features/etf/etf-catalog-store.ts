@@ -154,8 +154,9 @@ export class EtfCatalogStore {
     );
   }
 
-  saveGroupOrder(group: EtfGroup): void {
-    const ids = this.allGroups().map((other) => other.id);
+  /** @param listed the types the list shows, when it leaves some out (the favorites), so the position is told within it */
+  saveGroupOrder(group: EtfGroup, listed?: readonly number[]): void {
+    const ids = listed ?? this.allGroups().map((other) => other.id);
     this.announcement.set(`${group.name} moved to position ${ids.indexOf(group.id) + 1} of ${ids.length}.`);
     this.saveTypeOrder();
   }

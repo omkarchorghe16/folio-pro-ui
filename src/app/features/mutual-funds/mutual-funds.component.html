@@ -16,10 +16,10 @@
       <nav class="card sector-list" aria-label="Mutual fund categories">
         <input
           type="search"
-          aria-label="Filter categories"
-          placeholder="Filter by category or type"
+          aria-label="Filter types, categories, funds and fund houses"
+          placeholder="Filter by type, category, fund or fund house"
           [value]="filter()"
-          (input)="filter.set(textOf($event))"
+          (input)="find($event)"
         />
         <button
           type="button"
@@ -50,6 +50,50 @@
           <p class="research-note">Clear the filter to rearrange.</p>
         }
 
+        @if (isFiltering()) {
+          <p class="list-heading">Funds matching “{{ filter().trim() }}”</p>
+          <div role="status">
+            @if (store.isSearching()) {
+              <p class="research-note">Searching funds…</p>
+            }
+          </div>
+          @if (store.searchError()) {
+            <p class="research-error" role="alert">{{ store.searchError() }}</p>
+          }
+          <ul>
+            @for (fund of store.searchResults(); track fund.schemeCode) {
+              <li class="sector-row">
+                <button
+                  type="button"
+                  class="favorite-star"
+                  [attr.aria-label]="'Favorite ' + fund.name"
+                  [attr.aria-pressed]="store.isFavoriteFund(fund.schemeCode)"
+                  (click)="store.toggleFundFavorite(fund.schemeCode)"
+                >
+                  {{ store.isFavoriteFund(fund.schemeCode) ? '★' : '☆' }}
+                </button>
+                <button
+                  type="button"
+                  class="sector-pick"
+                  (click)="openFund(fund.schemeCode)"
+                  [attr.aria-current]="isCurrentFund(fund.schemeCode) ? 'true' : null"
+                >
+                  <span class="sector-name">{{ fund.name }}</span>
+                  <span class="ipo-line">{{ fund.categoryName }} · {{ fund.amcName }}</span>
+                </button>
+              </li>
+            } @empty {
+              @if (!store.isSearching() && !store.searchError()) {
+                <li class="research-note">No fund or fund house matches.</li>
+              }
+            }
+          </ul>
+          @if (store.searchTotal() > store.searchResults().length) {
+            <p class="research-note">
+              Showing the largest {{ store.searchResults().length }} of {{ store.searchTotal() }} funds. Type more to narrow.
+            </p>
+          }
+        }
         @if (store.favoriteCategories().length) {
           <p class="list-heading">Favorite categories</p>
           <ul>
@@ -210,7 +254,7 @@
             </li>
           } @empty {
             @if (!store.isLoading() && !store.loadError()) {
-              <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : 'No categories saved yet.' }}</li>
+              <li class="research-note">{{ isFiltering() ? 'No type or category matches.' : 'No categories saved yet.' }}</li>
             }
           }
         </ul>

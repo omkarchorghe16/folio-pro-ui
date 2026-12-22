@@ -285,6 +285,55 @@ describe('MutualFundsComponent', () => {
     expect(text()).toContain('Mutual fund investments are subject to market risks');
   });
 
+  it('finds funds by name or fund house in the find box and keeps their types and categories in the list', async () => {
+    findFunds.mockImplementation(({ q }: { q?: string }) =>
+      of({ funds: q ? [row('118955', 'Axis ELSS Tax Saver Fund', 'equity-large-cap')] : [], page: 0, size: 50, total: q ? 1 : 0 }),
+    );
+    render();
+    const box = page.querySelector<HTMLInputElement>('input[type="search"]')!;
+
+    box.value = 'axis elss';
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(text()).toContain('Searching funds…');
+    await vi.advanceTimersByTimeAsync(350);
+    fixture.detectChanges();
+
+    expect(findFunds).toHaveBeenCalledWith({ q: 'axis elss', sort: 'AUM', size: 50 });
+    expect(text()).toContain('Funds matching “axis elss”');
+    expect(text()).toContain('Axis ELSS Tax Saver Fund');
+    expect(text()).toContain('Flexi Cap · PPFAS Mutual Fund');
+    expect(categories()).toEqual(['Large Cap']); // only the found fund's category stays in the type list
+
+    click('.sector-pick', 'Axis ELSS Tax Saver Fund');
+    expect(getFund).toHaveBeenCalledWith('118955');
+
+    box.value = '';
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(text()).not.toContain('Funds matching');
+    expect(categories()).toEqual(['Large Cap', 'Flexi Cap']);
+  });
+
+  it('says when no fund matches and when the search fails', async () => {
+    findFunds.mockImplementation(({ q }: { q?: string }) =>
+      q === 'zzz' ? of({ funds: [], page: 0, size: 50, total: 0 }) : throwError(() => new HttpErrorResponse({ status: 500 })),
+    );
+    render();
+    const box = page.querySelector<HTMLInputElement>('input[type="search"]')!;
+    box.value = 'zzz';
+    box.dispatchEvent(new Event('input'));
+    await vi.advanceTimersByTimeAsync(350);
+    fixture.detectChanges();
+    expect(text()).toContain('No fund or fund house matches.');
+
+    box.value = 'boom';
+    box.dispatchEvent(new Event('input'));
+    await vi.advanceTimersByTimeAsync(350);
+    fixture.detectChanges();
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('could not be searched');
+  });
+
   it('opens a category: its funds in the side list and the table, and its AI analysis', async () => {
     render();
     click('.type-pick', 'Flexi Cap');

@@ -116,102 +116,104 @@
         }
 
         @for (section of sections(); track section.heading) {
-          <p class="list-heading">{{ section.heading }}</p>
-          <ul>
-            @for (view of section.views; track view.group.id) {
-              <li>
-                <div
-                  class="sector-row etf-group-head"
-                  [attr.data-group-head]="view.group.id"
-                  [class.dragging]="reorder.draggingKey() === 'g' + view.group.id"
-                >
-                  <button
-                    type="button"
-                    class="drag-handle"
-                    [attr.data-move-group]="view.group.id"
-                    [attr.aria-label]="'Move ' + view.group.name"
-                    aria-describedby="etf-reorder-help"
-                    [disabled]="!canReorder()"
-                    (pointerdown)="reorder.startDrag($event, groupRow(view.group))"
-                    (keydown)="reorder.moveWithKey($event, groupRow(view.group))"
+          @if (section.views.length || !favoriteViews().length) {
+            <p class="list-heading">{{ section.heading }}</p>
+            <ul>
+              @for (view of section.views; track view.group.id) {
+                <li>
+                  <div
+                    class="sector-row etf-group-head"
+                    [attr.data-group-head]="view.group.id"
+                    [class.dragging]="reorder.draggingKey() === 'g' + view.group.id"
                   >
-                    ⠿
-                  </button>
-                  <button
-                    type="button"
-                    class="favorite-star"
-                    [attr.data-type-star]="view.group.id"
-                    [attr.aria-label]="'Favorite type ' + view.group.name"
-                    [attr.aria-pressed]="view.group.favorite"
-                    (click)="store.toggleGroupFavorite(view.group)"
-                  >
-                    {{ view.group.favorite ? '★' : '☆' }}
-                  </button>
-                  <button
-                    type="button"
-                    class="sector-pick type-pick"
-                    [attr.aria-expanded]="isExpanded(view.group)"
-                    [attr.aria-current]="view.group.id === selectedTypeId() ? 'true' : null"
-                    (click)="selectType(view.group)"
-                  >
-                    <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
-                    <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
-                  </button>
-                </div>
-                @if (isExpanded(view.group)) {
-                  <ul class="industry-list">
-                    @for (etf of view.etfs; track etf.id) {
-                      <li
-                        class="sector-row"
-                        [attr.data-etf-row]="view.group.id + '-' + etf.id"
-                        [class.dragging]="reorder.draggingKey() === 'e' + view.group.id + '-' + etf.id"
-                      >
-                        <button
-                          type="button"
-                          class="drag-handle"
-                          [attr.data-move-etf]="view.group.id + '-' + etf.id"
-                          [attr.aria-label]="'Move ' + store.label(etf)"
-                          aria-describedby="etf-reorder-help"
-                          [disabled]="!canReorder()"
-                          (pointerdown)="reorder.startDrag($event, etfRow(view.group, etf))"
-                          (keydown)="reorder.moveWithKey($event, etfRow(view.group, etf))"
+                    <button
+                      type="button"
+                      class="drag-handle"
+                      [attr.data-move-group]="view.group.id"
+                      [attr.aria-label]="'Move ' + view.group.name"
+                      aria-describedby="etf-reorder-help"
+                      [disabled]="!canReorder()"
+                      (pointerdown)="reorder.startDrag($event, groupRow(view.group))"
+                      (keydown)="reorder.moveWithKey($event, groupRow(view.group))"
+                    >
+                      ⠿
+                    </button>
+                    <button
+                      type="button"
+                      class="favorite-star"
+                      [attr.data-type-star]="view.group.id"
+                      [attr.aria-label]="'Favorite type ' + view.group.name"
+                      [attr.aria-pressed]="view.group.favorite"
+                      (click)="store.toggleGroupFavorite(view.group)"
+                    >
+                      {{ view.group.favorite ? '★' : '☆' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="sector-pick type-pick"
+                      [attr.aria-expanded]="isExpanded(view.group)"
+                      [attr.aria-current]="view.group.id === selectedTypeId() ? 'true' : null"
+                      (click)="selectType(view.group)"
+                    >
+                      <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
+                      <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
+                    </button>
+                  </div>
+                  @if (isExpanded(view.group)) {
+                    <ul class="industry-list">
+                      @for (etf of view.etfs; track etf.id) {
+                        <li
+                          class="sector-row"
+                          [attr.data-etf-row]="view.group.id + '-' + etf.id"
+                          [class.dragging]="reorder.draggingKey() === 'e' + view.group.id + '-' + etf.id"
                         >
-                          ⠿
-                        </button>
-                        <button
-                          type="button"
-                          class="favorite-star"
-                          [attr.data-star]="view.group.id + '-' + etf.id"
-                          [attr.aria-label]="'Favorite ' + store.label(etf)"
-                          [attr.aria-pressed]="etf.favorite"
-                          (click)="store.toggleFavorite(etf)"
-                        >
-                          {{ etf.favorite ? '★' : '☆' }}
-                        </button>
-                        <button
-                          type="button"
-                          class="sector-pick"
-                          (click)="selectEtf(etf.id)"
-                          [attr.aria-current]="etf.id === selectedId() ? 'true' : null"
-                        >
-                          <span class="sector-name">{{ etf.symbol }}</span>
-                          @if (etf.name) {
-                            <span class="ipo-line">{{ etf.name }}</span>
-                          }
-                        </button>
-                      </li>
-                    } @empty {
-                      <li class="research-note">{{ isAdmin() ? 'No ETF here yet. Import a CSV to add ETFs.' : 'No ETF here yet.' }}</li>
-                    }
-                  </ul>
-                }
-              </li>
-            } @empty {
-              <li class="research-note">
-                {{ isFiltering() ? 'Nothing matches.' : isAdmin() ? 'None yet. Import a CSV, or add an ETF type.' : 'None yet.' }}
-              </li>
-            }
-          </ul>
+                          <button
+                            type="button"
+                            class="drag-handle"
+                            [attr.data-move-etf]="view.group.id + '-' + etf.id"
+                            [attr.aria-label]="'Move ' + store.label(etf)"
+                            aria-describedby="etf-reorder-help"
+                            [disabled]="!canReorder()"
+                            (pointerdown)="reorder.startDrag($event, etfRow(view.group, etf))"
+                            (keydown)="reorder.moveWithKey($event, etfRow(view.group, etf))"
+                          >
+                            ⠿
+                          </button>
+                          <button
+                            type="button"
+                            class="favorite-star"
+                            [attr.data-star]="view.group.id + '-' + etf.id"
+                            [attr.aria-label]="'Favorite ' + store.label(etf)"
+                            [attr.aria-pressed]="etf.favorite"
+                            (click)="store.toggleFavorite(etf)"
+                          >
+                            {{ etf.favorite ? '★' : '☆' }}
+                          </button>
+                          <button
+                            type="button"
+                            class="sector-pick"
+                            (click)="selectEtf(etf.id)"
+                            [attr.aria-current]="etf.id === selectedId() ? 'true' : null"
+                          >
+                            <span class="sector-name">{{ etf.symbol }}</span>
+                            @if (etf.name) {
+                              <span class="ipo-line">{{ etf.name }}</span>
+                            }
+                          </button>
+                        </li>
+                      } @empty {
+                        <li class="research-note">{{ isAdmin() ? 'No ETF here yet. Import a CSV to add ETFs.' : 'No ETF here yet.' }}</li>
+                      }
+                    </ul>
+                  }
+                </li>
+              } @empty {
+                <li class="research-note">
+                  {{ isFiltering() ? 'Nothing matches.' : isAdmin() ? 'None yet. Import a CSV, or add an ETF type.' : 'None yet.' }}
+                </li>
+              }
+            </ul>
+          }
         }
       </nav>
       <div #detail class="sector-detail">

@@ -38,6 +38,9 @@ describe('mf-view', () => {
     expect(allCategoryKeys(ordered)).toEqual(['equity-elss', 'equity-flexi-cap', 'equity-large-cap', 'debt-liquid']);
 
     expect(viewGroups(groups, [], 'cap').map((view) => view.categories.length)).toEqual([2]);
+    expect(viewGroups(groups, [], 'axis', new Set(['equity-elss'])).map((view) => view.categories.map((item) => item.name))).toEqual([
+      ['ELSS'],
+    ]);
     expect(viewGroups(groups, [], 'debt')[0].categories.map((item) => item.key)).toEqual(['debt-liquid']);
   });
 });

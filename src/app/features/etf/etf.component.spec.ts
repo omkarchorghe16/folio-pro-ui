@@ -122,7 +122,8 @@ describe('EtfComponent', () => {
     render();
 
     expect(getCatalog).toHaveBeenCalledWith('US');
-    expect(heads()).toEqual(['S&P 500', 'Large Cap Growth', 'Technology']);
+    // A favorite type is listed once, under Favorite ETF types, and not again under ETF types.
+    expect(heads()).toEqual(['S&P 500', 'Technology']);
     expect([...page.querySelectorAll('.list-heading')].map((heading) => heading.textContent!.trim())).toEqual([
       'Favorite ETF types',
       'ETF types',
@@ -157,16 +158,17 @@ describe('EtfComponent', () => {
     filter.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    expect(heads()).toEqual(['S&P 500', 'Large Cap Growth']);
-    expect(symbols()).toEqual(['QQQ', 'QQQ']);
+    expect(heads()).toEqual(['S&P 500']);
+    expect(symbols()).toEqual(['QQQ']);
+    expect([...page.querySelectorAll('.favorite-list .sector-name')].map((n) => n.textContent!.trim())).toEqual(['QQQ']);
     expect(text()).toContain('Clear the filter to rearrange.');
     expect(page.querySelector<HTMLButtonElement>('[data-move-group="1"]')!.disabled).toBe(true);
   });
 
   it('shows the AI analysis of the picked ETF, with the types it is in, without calling a provider', () => {
     render();
-    click('.etf-group-head .sector-pick', 'Large Cap Growth');
-    click('.industry-list:not(.favorite-list) .sector-pick', 'QQQ');
+    click('.type-pick', 'Large Cap Growth');
+    click('.favorite-list .sector-pick', 'QQQ');
 
     expect(getEtfAnalyses).toHaveBeenCalledWith({
       market: 'US',
@@ -208,8 +210,27 @@ describe('EtfComponent', () => {
     render();
 
     expect([...page.querySelectorAll('[data-type-star="f-2"]')].length).toBe(1);
-    expect(page.querySelector('[data-type-star="2"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelector('[data-type-star="f-2"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelector('[data-type-star="2"]')).toBeNull();
     expect(page.querySelector('[data-type-star="1"]')!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('moves a type between the lists when its star changes, and shows no empty list when every type is a favorite', () => {
+    render();
+    const headings = () => [...page.querySelectorAll('.list-heading')].map((heading) => heading.textContent!.trim());
+
+    click('.etf-group-head .favorite-star', '☆'); // S&P 500
+    expect(heads()).toEqual(['Technology']);
+    expect(page.querySelectorAll('[data-type-star="f-1"]').length).toBe(1);
+
+    click('.etf-group-head .favorite-star', '☆'); // Technology
+    expect(heads()).toEqual([]);
+    expect(headings()).toEqual(['Favorite ETF types']);
+    expect(text()).not.toContain('None yet.');
+
+    click('[data-type-star="f-2"]', '★'); // Large Cap Growth back to the main list
+    expect(heads()).toEqual(['Large Cap Growth']);
+    expect(headings()).toEqual(['Favorite ETF types', 'ETF types']);
   });
 
   it('saves a type star at once for the current user, and shows the type under favorites', () => {
@@ -286,11 +307,12 @@ describe('EtfComponent', () => {
 
     key('[data-move-group="1"]', 'ArrowDown');
 
-    expect(heads()).toEqual(['Large Cap Growth', 'S&P 500', 'Technology']);
-    expect(saveGroupOrder).toHaveBeenCalledWith('US', 'TYPE', [2, 1, 3]);
-    expect(text()).toContain('S&P 500 moved to position 2 of 3.');
+    // The favorite Large Cap Growth is not in this list and keeps its place; the two others swap.
+    expect(heads()).toEqual(['Technology', 'S&P 500']);
+    expect(saveGroupOrder).toHaveBeenCalledWith('US', 'TYPE', [3, 2, 1]);
+    expect(text()).toContain('S&P 500 moved to position 2 of 2.');
 
-    key('[data-move-group="3"]', 'ArrowDown');
+    key('[data-move-group="3"]', 'ArrowUp');
     expect(saveGroupOrder).toHaveBeenCalledTimes(1);
   });
 
@@ -312,7 +334,7 @@ describe('EtfComponent', () => {
 
     expect(text()).toContain('The order of the ETF types could not be saved.');
     expect(getCatalog).toHaveBeenCalledTimes(2);
-    expect(heads()).toEqual(['S&P 500', 'Large Cap Growth', 'Technology']);
+    expect(heads()).toEqual(['S&P 500', 'Technology']);
   });
 
   it('shows the market of the address, with no switch on the page', () => {
@@ -330,7 +352,7 @@ describe('EtfComponent', () => {
 
     expect(text()).toContain('The ETFs could not be loaded. The portfolio service (port 8081) is not reachable.');
     click('.research-error .research-button', 'Try again');
-    expect(heads()).toEqual(['S&P 500', 'Large Cap Growth', 'Technology']);
+    expect(heads()).toEqual(['S&P 500', 'Technology']);
   });
 
   it('tells what an import added and reloads the catalog', () => {
@@ -371,7 +393,7 @@ describe('EtfComponent', () => {
     fixture.detectChanges();
 
     expect(chips()[0].getAttribute('aria-pressed')).toBe('true');
-    expect(current()).toEqual(['▾ Large Cap Growth', '▸ Large Cap Growth']);
+    expect(current()).toEqual(['▾ Large Cap Growth']);
     expect(page.querySelector('.favorite-list')).not.toBeNull();
 
     // A second click keeps it open, and picking another type on the left lets go of the button.

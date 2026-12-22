@@ -570,7 +570,13 @@ const MARKET_FEED: readonly Row[] = [
   ['GET', '/api/mutual-funds/amcs', 'Fund houses, the largest first', 'mutual-funds/mutual-fund.service.ts', ''],
   ['GET', '/api/mutual-funds/analysis', "Get a category's or fund's saved analyses", 'mutual-funds/mutual-fund-analysis.service.ts', ''],
   ['POST', '/api/mutual-funds/analysis', 'Ask an AI provider for a new analysis', 'mutual-funds/mutual-fund-analysis.service.ts', ''],
-  ['GET', '/api/mutual-funds/funds', 'Funds, filtered, sorted and in pages', 'mutual-funds/mutual-fund.service.ts', ''],
+  [
+    'GET',
+    '/api/mutual-funds/funds',
+    'Funds, filtered (also by name or fund house, for the side list find box), sorted and in pages',
+    'mutual-funds/mutual-fund.service.ts',
+    '',
+  ],
   ['GET', '/api/mutual-funds/funds/{schemeCode}', "A fund's details", 'mutual-funds/mutual-fund.service.ts', ''],
   ['GET', '/api/mutual-funds/groups', 'Fund groups and their categories, with fund counts', 'mutual-funds/mutual-fund.service.ts', ''],
   [
