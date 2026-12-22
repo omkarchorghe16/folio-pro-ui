@@ -1,3 +1,5 @@
+import { AiProvidersService } from '../../core/ai/ai-providers.service';
+import { AiProviderNameComponent } from '../../shared/ui/ai-provider-name.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -6,7 +8,6 @@ import { FUNDAMENTAL_FILTERS, IDEA_MAX_LENGTH, SIZE_FILTER, ScreenerOptionGroup 
 import { ScreenerFilters, ScreenerResult } from '../../core/screener/screener.models';
 import { ScreenerService } from '../../core/screener/screener.service';
 import {
-  AI_PROVIDERS,
   AI_PROVIDER_NAMES,
   AiProvider,
   AiProviderChoice,
@@ -45,7 +46,7 @@ const NO_FILTERS: ScreenerFilters = {
 @Component({
   selector: 'app-stocks',
   standalone: true,
-  imports: [AppDatePipe, ShellComponent, AiProgressComponent, ScreenerTableComponent],
+  imports: [AiProviderNameComponent, AppDatePipe, ShellComponent, AiProgressComponent, ScreenerTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stocks.component.html',
   styleUrl: './stocks.component.scss',
@@ -54,7 +55,7 @@ export class StocksComponent {
   readonly sizeFilter = SIZE_FILTER;
   readonly fundamentals: readonly ScreenerOptionGroup[] = FUNDAMENTAL_FILTERS;
   readonly ideaMaxLength = IDEA_MAX_LENGTH;
-  readonly providers = AI_PROVIDERS;
+  readonly providers = inject(AiProvidersService).providers;
   readonly names = AI_PROVIDER_NAMES;
 
   readonly filters = signal<ScreenerFilters>(NO_FILTERS);

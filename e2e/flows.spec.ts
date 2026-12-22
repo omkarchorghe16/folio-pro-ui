@@ -902,20 +902,70 @@ test.describe('metrics page', () => {
   test('the Metrics page opens from Admin, lists the objectives and goes back', async ({ page }) => {
     const errors = collectScriptErrors(page);
     await stubBackends(page, [], { role: 'ADMIN' });
-    // Grafana is not part of these tests: its panels are answered with an empty page.
-    await page.route('http://localhost:3000/**', (route) =>
-      route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Grafana</title>' }),
+    await page.route(/\/api\/v1\/admin\/system\/ai/, (route) =>
+      route.fulfill({
+        json: {
+          checkedAt: '2026-12-22T10:00:00Z',
+          range: '24h',
+          prometheusAvailable: true,
+          totals: { requests: 30, successRatio: 0.9, medianSeconds: 12, p95Seconds: 70, fallbacks: 2, modelFallbacks: null },
+          providers: [
+            { provider: 'GEMINI', requests: 30, successRatio: 0.9, rateLimited: 1, medianSeconds: 12, p95Seconds: 70, waitP95Seconds: 2 },
+          ],
+          kinds: [{ type: 'sector', analyses: 12, answeredRatio: 1, p95Seconds: 90 }],
+        },
+      }),
     );
     await page.goto('/admin');
     await page.getByRole('link', { name: /^Metrics/ }).click();
     await expect(page).toHaveURL(/\/admin\/metrics$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Metrics' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'AI analysis', exact: true })).toBeVisible();
+    await expect(page.getByText('Median request time').first()).toBeVisible();
+    await expect(page.getByRole('rowheader', { name: 'Sector' })).toBeVisible();
     await expect(page.locator('iframe[title="Median request time"]')).toHaveAttribute('src', /\/d-solo\/folio-ai\/.*panelId=2/);
     await page.getByRole('button', { name: '30 days' }).click();
     await expect(page.locator('iframe[title="Median request time"]')).toHaveAttribute('src', /from=now-30d/);
     await expect(page.getByRole('cell', { name: '99.5%' })).toBeVisible();
     await expect(page.getByText('Not measured yet').first()).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin$/);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('AI providers page', () => {
+  test('an admin turns Claude on with a model, and the page says it costs money', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const saved: unknown[] = [];
+    await stubBackends(page, [], { role: 'ADMIN' });
+    await page.route(/\/api\/ai\/providers\/claude$/, (route) => {
+      if (route.request().method() !== 'PUT') {
+        return route.fallback();
+      }
+      saved.push(route.request().postDataJSON());
+      return route.fulfill({
+        json: {
+          enabled: true,
+          configured: true,
+          paid: true,
+          model: 'claude-haiku-5-5',
+          models: [
+            { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5', note: 'Best quality for analyses' },
+            { id: 'claude-haiku-5-5', label: 'Haiku 5.5', note: 'Faster and cheaper' },
+          ],
+        },
+      });
+    });
+    await page.goto('/admin');
+    await page.getByRole('link', { name: /^AI providers/ }).click();
+    await expect(page).toHaveURL(/\/admin\/ai-providers$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'AI providers' })).toBeVisible();
+    await expect(page.getByText('costs money for every analysis')).toBeVisible();
+    await expect(page.getByLabel('Turn Claude on for admins')).not.toBeChecked();
+    await page.getByLabel(/Haiku 5.5/).check();
+    await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
+    expect(saved).toEqual([{ enabled: false, model: 'claude-haiku-5-5' }]);
     await page.goBack();
     await expect(page).toHaveURL(/\/admin$/);
     expect(errors).toEqual([]);

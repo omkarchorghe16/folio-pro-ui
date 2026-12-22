@@ -1,8 +1,10 @@
+import { AiProvidersService } from '../../core/ai/ai-providers.service';
+import { AiProviderNameComponent } from '../../shared/ui/ai-provider-name.component';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import { MfAnalyses, MfAnalysis, MfSubjectKind } from '../../core/mutual-funds/mutual-fund.models';
-import { AI_PROVIDERS, AI_PROVIDER_NAMES, AiProvider, AiProviderChoice } from '../../core/sectors/sector-research.models';
+import { AI_PROVIDER_NAMES, AiProvider, AiProviderChoice } from '../../core/sectors/sector-research.models';
 import { MutualFundAnalysisService } from '../../core/mutual-funds/mutual-fund-analysis.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
@@ -25,7 +27,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
 @Component({
   selector: 'app-mf-analysis',
   standalone: true,
-  imports: [AppDatePipe, SectorAudioComponent, AiProgressComponent],
+  imports: [AiProviderNameComponent, AppDatePipe, SectorAudioComponent, AiProgressComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mf-analysis.component.html',
 })
@@ -38,7 +40,7 @@ export class MfAnalysisComponent {
   /** What the Listen button reads. */
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
-  readonly providers = AI_PROVIDERS;
+  readonly providers = inject(AiProvidersService).providers;
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<MfAnalyses | null>(null);
   readonly error = signal('');

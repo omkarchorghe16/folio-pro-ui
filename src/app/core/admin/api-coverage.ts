@@ -52,6 +52,13 @@ const ACCOUNTS: readonly Row[] = [
   ['PUT', '/api/v1/admin/admins/{adminId}', "Change an admin\\'s username, name and email", 'auth/admin-accounts.service.ts', ''],
   ['POST', '/api/v1/admin/admins/{adminId}/invite', "Send the admin\\'s invitation again", 'auth/admin-accounts.service.ts', ''],
   ['GET', '/api/v1/admin/system/status', 'Health, performance and usage of the three services', 'core/admin/system-status.service.ts', ''],
+  [
+    'GET',
+    '/api/v1/admin/system/ai',
+    'How the AI analyses are doing over a range (time, outcomes, fallbacks)',
+    'core/admin/system-status.service.ts',
+    '',
+  ],
   ['POST', '/api/v1/admin/admins/{adminId}/disable', 'Switch an admin off', 'auth/admin-accounts.service.ts', ''],
   ['POST', '/api/v1/admin/admins/{adminId}/enable', 'Switch a disabled admin back on', 'auth/admin-accounts.service.ts', ''],
   ['PUT', '/api/v1/admin/admins/{adminId}/password', "Set an admin\\'s password", 'auth/admin-accounts.service.ts', ''],
@@ -459,6 +466,21 @@ const PORTFOLIO: readonly Row[] = [
 ];
 
 const MARKET_FEED: readonly Row[] = [
+  [
+    'GET',
+    '/api/ai/providers',
+    'Whether the paid AI provider (Claude) may be used by the signed-in person',
+    'ai/ai-providers.service.ts',
+    '',
+  ],
+  [
+    'GET',
+    '/api/ai/providers/claude',
+    'Admin: the Claude switch, whether a key is set, the model and the models on offer',
+    'ai/ai-providers.service.ts',
+    '',
+  ],
+  ['PUT', '/api/ai/providers/claude', 'Admin: switch Claude on or off and choose its model', 'ai/ai-providers.service.ts', ''],
   ['GET', '/api/prompts', 'List the editable prompts', 'admin/prompt.service.ts', ''],
   ['GET', '/api/prompts/{key}', 'Get the prompt in use', 'admin/prompt.service.ts', ''],
   ['PUT', '/api/prompts/{key}', 'Create or replace the saved prompt, in the database and in its text file', 'admin/prompt.service.ts', ''],

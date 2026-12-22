@@ -1,12 +1,14 @@
 /** Sector research of folio-market-feed-svc (`/api/research`). All figures in an analysis are AI estimates. */
 
 export type ResearchMarket = 'US' | 'INDIA';
-export type AiProvider = 'GEMINI' | 'GROQ';
-/** AUTO asks Gemini, then Groq if Gemini gives nothing. */
+/** CLAUDE is paid and for admins only (the backend refuses anyone else). */
+export type AiProvider = 'GEMINI' | 'GROQ' | 'CLAUDE';
+/** AUTO asks Gemini, then Groq if Gemini gives nothing; for an admin with Claude switched on the backend asks Claude first. */
 export type AiProviderChoice = AiProvider | 'AUTO';
 
+/** The free providers, offered to everyone; Claude is added by AiProvidersService for an admin. */
 export const AI_PROVIDERS: readonly AiProvider[] = ['GEMINI', 'GROQ'];
-export const AI_PROVIDER_NAMES: Readonly<Record<AiProvider, string>> = { GEMINI: 'Gemini', GROQ: 'Groq' };
+export const AI_PROVIDER_NAMES: Readonly<Record<AiProvider, string>> = { GEMINI: 'Gemini', GROQ: 'Groq', CLAUDE: 'Claude' };
 
 export interface ResearchSector {
   id: number;

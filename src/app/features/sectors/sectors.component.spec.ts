@@ -56,6 +56,8 @@ describe('SectorsComponent', () => {
   afterEach(() => {
     // A signed-in session makes the top bar ask for the person's name; that is not what these specs are about.
     http.match((request) => request.url.includes('/api/v1/accounts/'));
+    // An admin's analysis page asks whether Claude is available; these specs are not about that either.
+    http.match('/api/ai/providers');
     http.verify();
     sessionStorage.clear();
   });

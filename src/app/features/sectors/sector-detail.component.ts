@@ -1,3 +1,5 @@
+import { AiProvidersService } from '../../core/ai/ai-providers.service';
+import { AiProviderNameComponent } from '../../shared/ui/ai-provider-name.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +16,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, of, switchMap, tap } from 'rxjs';
 import {
-  AI_PROVIDERS,
   AI_PROVIDER_NAMES,
   AiProvider,
   AiProviderChoice,
@@ -43,7 +44,14 @@ import { PreferencesService } from '../../core/preferences/preferences.service';
 @Component({
   selector: 'app-sector-detail',
   standalone: true,
-  imports: [AppDatePipe, SectorAnalysisViewComponent, SectorAudioComponent, SectorMenuComponent, AiProgressComponent],
+  imports: [
+    AiProviderNameComponent,
+    AppDatePipe,
+    SectorAnalysisViewComponent,
+    SectorAudioComponent,
+    SectorMenuComponent,
+    AiProgressComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sector-detail.component.html',
 })
@@ -58,7 +66,7 @@ export class SectorDetailComponent implements OnInit {
   readonly openIndustry = output<string>();
   readonly back = output<void>();
 
-  readonly providers = AI_PROVIDERS;
+  readonly providers = inject(AiProvidersService).providers;
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<SectorAnalyses | null>(null);
   readonly error = signal('');

@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
+import { AiProvidersService } from '../../core/ai/ai-providers.service';
 import { CryptoAnalyses, CryptoAnalysisContent } from '../../core/crypto/crypto.models';
 import { CryptoAnalysisService } from '../../core/crypto/crypto-analysis.service';
 import { CryptoAnalysisComponent } from './crypto-analysis.component';
@@ -45,10 +47,13 @@ describe('CryptoAnalysisComponent', () => {
   const watchPending = vi.fn();
   let fixture: ComponentFixture<CryptoAnalysisComponent>;
 
-  function render(): HTMLElement {
+  function render(offered: ('GEMINI' | 'GROQ' | 'CLAUDE')[] = ['GEMINI', 'GROQ']): HTMLElement {
     TestBed.configureTestingModule({
       imports: [CryptoAnalysisComponent],
-      providers: [{ provide: CryptoAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } }],
+      providers: [
+        { provide: CryptoAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } },
+        { provide: AiProvidersService, useValue: { providers: signal(offered) } },
+      ],
     });
     fixture = TestBed.createComponent(CryptoAnalysisComponent);
     fixture.componentRef.setInput('kind', 'COIN');
@@ -120,5 +125,20 @@ describe('CryptoAnalysisComponent', () => {
     const page = render();
 
     expect(page.querySelector('[role="alert"]')!.textContent).toContain('Gemini reached its free limit');
+  });
+
+  it('offers Claude, with a Paid badge, only when the signed-in person may use it, and asks for it by name', () => {
+    getAnalyses.mockReturnValue(of(state()));
+    const without = render();
+    expect([...without.querySelectorAll('button')].some((button) => button.textContent!.includes('Claude'))).toBe(false);
+    TestBed.resetTestingModule();
+
+    requestAnalysis.mockReturnValue(new Subject<CryptoAnalyses>());
+    const page = render(['GEMINI', 'GROQ', 'CLAUDE']);
+    const claude = [...page.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent!.includes('Claude'))!;
+
+    expect(claude.querySelector('app-badge')!.textContent!.trim()).toBe('Paid');
+    claude.click();
+    expect(requestAnalysis).toHaveBeenCalledWith(expect.objectContaining({ symbol: 'SOL' }), 'CLAUDE');
   });
 });

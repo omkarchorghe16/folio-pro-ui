@@ -215,6 +215,13 @@ export const routes: Routes = [
         canActivate: [adminGuard],
       },
       {
+        path: 'admin/ai-providers',
+        loadComponent: () =>
+          import('./features/admin/admin-ai-providers-page.component').then((module) => module.AdminAiProvidersPageComponent),
+        title: 'AI providers',
+        canActivate: [adminGuard],
+      },
+      {
         path: 'admin/access',
         loadComponent: () => import('./features/admin/admin-access-page.component').then((module) => module.AdminAccessPageComponent),
         title: 'Page access by role',

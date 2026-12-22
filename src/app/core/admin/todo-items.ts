@@ -293,6 +293,11 @@ export const IOS_TODO: TodoGroup[] = [
         item: 'Stock screener',
         detail: 'AI filters (sector, industry, size, P/E, ROE and so on) with results that can be saved: not in the app.',
       },
+      {
+        item: 'Claude (paid AI provider, admins only)',
+        detail:
+          'The web app has it since 2026-12-22: an admin turns Claude on under Admin > AI providers and sees a Claude button with a Paid badge on every analysis; Analyse then asks Claude first. Not in the iOS app: add the Claude button (shown only to an admin while GET /api/ai/providers says it is available), the Paid badge, and the admin switch and model choice (GET and PUT /api/ai/providers/claude).',
+      },
       { item: 'Sign out', detail: 'End the refresh token on the server.' },
     ],
   },

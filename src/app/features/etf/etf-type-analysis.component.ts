@@ -1,9 +1,11 @@
+import { AiProvidersService } from '../../core/ai/ai-providers.service';
+import { AiProviderNameComponent } from '../../shared/ui/ai-provider-name.component';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import { EtfMarket, EtfShare, EtfTypeAnalyses, EtfTypeAnalysis } from '../../core/etf/etf.models';
-import { AI_PROVIDERS, AI_PROVIDER_NAMES, AiProvider, AiProviderChoice, SectorSegment } from '../../core/sectors/sector-research.models';
+import { AI_PROVIDER_NAMES, AiProvider, AiProviderChoice, SectorSegment } from '../../core/sectors/sector-research.models';
 import { EtfTypeAnalysisService } from '../../core/etf/etf-type-analysis.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { toAnalysisAge } from '../sectors/analysis-age';
@@ -37,6 +39,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
   selector: 'app-etf-type-analysis',
   standalone: true,
   imports: [
+    AiProviderNameComponent,
     StockLinkComponent,
     AddToWatchlistComponent,
     StockTableComponent,
@@ -57,7 +60,7 @@ export class EtfTypeAnalysisComponent {
   /** What the Listen button reads. */
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
-  readonly providers = AI_PROVIDERS;
+  readonly providers = inject(AiProvidersService).providers;
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<EtfTypeAnalyses | null>(null);
   readonly error = signal('');

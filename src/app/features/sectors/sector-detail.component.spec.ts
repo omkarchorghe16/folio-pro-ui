@@ -67,7 +67,7 @@ describe('SectorDetailComponent', () => {
 
   function click(label: string): void {
     const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
-    buttons.find((button) => button.textContent?.includes(label))?.click();
+    buttons.find((button) => button.textContent?.replace(/\s+/g, ' ').includes(label))?.click();
     fixture.detectChanges();
   }
 

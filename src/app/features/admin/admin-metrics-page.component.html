@@ -27,6 +27,118 @@
           </button>
         }
       </div>
+      @switch (usage().kind) {
+        @case ('loading') {
+          <p class="ai-note" role="status">Reading the numbers…</p>
+        }
+        @case ('failed') {
+          <app-card class="ai-failed"
+            ><p role="alert">The numbers could not be read from the accounts service. The Grafana panels below still work.</p></app-card
+          >
+        }
+        @case ('ready') {
+          @if (usage(); as state) {
+            @if (state.kind === 'ready') {
+              @if (!state.usage.prometheusAvailable) {
+                <app-card><p role="status">Prometheus is not set for the accounts service, so there are no numbers to show.</p></app-card>
+              } @else {
+                <div class="ai-cards" aria-label="AI analysis in numbers">
+                  <app-card class="stat-card">
+                    <p class="stat-label">Median request time</p>
+                    <p class="stat-value">{{ seconds(state.usage.totals.medianSeconds) }}</p>
+                  </app-card>
+                  <app-card class="stat-card">
+                    <p class="stat-label">95th percentile</p>
+                    <p class="stat-value">{{ seconds(state.usage.totals.p95Seconds) }}</p>
+                  </app-card>
+                  <app-card class="stat-card">
+                    <p class="stat-label">Requests</p>
+                    <p class="stat-value">{{ count(state.usage.totals.requests) }}</p>
+                  </app-card>
+                  <app-card class="stat-card">
+                    <p class="stat-label">Gave an answer</p>
+                    <p class="stat-value" [attr.data-tone]="ratioTone(state.usage.totals.successRatio)">
+                      {{ percent(state.usage.totals.successRatio) }}
+                    </p>
+                  </app-card>
+                  <app-card class="stat-card">
+                    <p class="stat-label">Second provider needed</p>
+                    <p class="stat-value">{{ count(state.usage.totals.fallbacks) }}</p>
+                  </app-card>
+                  <app-card class="stat-card">
+                    <p class="stat-label">Gemini backup model</p>
+                    <p class="stat-value">{{ count(state.usage.totals.modelFallbacks) }}</p>
+                  </app-card>
+                </div>
+                @if (state.usage.providers.length === 0) {
+                  <p class="ai-note">No AI analysis was written in this range.</p>
+                } @else {
+                  <div class="ai-tables">
+                    <div class="card slo-table">
+                      <table>
+                        <caption>
+                          By provider
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Provider</th>
+                            <th scope="col">Requests</th>
+                            <th scope="col">Gave an answer</th>
+                            <th scope="col">Median</th>
+                            <th scope="col">95th percentile</th>
+                            <th scope="col">Rate limited</th>
+                            <th scope="col">Wait for a slot (95th)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (row of state.usage.providers; track row.provider) {
+                            <tr>
+                              <th scope="row">{{ providerName(row.provider) }}</th>
+                              <td>{{ count(row.requests) }}</td>
+                              <td>
+                                <app-badge [tone]="badgeTone(row.successRatio)">{{ percent(row.successRatio) }}</app-badge>
+                              </td>
+                              <td>{{ seconds(row.medianSeconds) }}</td>
+                              <td>{{ seconds(row.p95Seconds) }}</td>
+                              <td>{{ count(row.rateLimited) }}</td>
+                              <td>{{ seconds(row.waitP95Seconds) }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="card slo-table">
+                      <table>
+                        <caption>
+                          By kind of analysis (the whole analysis, from the request to the saved result)
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Kind</th>
+                            <th scope="col">Started</th>
+                            <th scope="col">Answered</th>
+                            <th scope="col">95th percentile</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (row of state.usage.kinds; track row.type) {
+                            <tr>
+                              <th scope="row">{{ kindName(row.type) }}</th>
+                              <td>{{ count(row.analyses) }}</td>
+                              <td>{{ percent(row.answeredRatio) }}</td>
+                              <td>{{ seconds(row.p95Seconds) }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                }
+              }
+            }
+          }
+        }
+      }
       @for (group of aiGroups(); track group.title) {
         <div class="ai-group">
           <h3>{{ group.title }}</h3>

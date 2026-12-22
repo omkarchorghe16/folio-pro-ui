@@ -1,8 +1,10 @@
+import { AiProvidersService } from '../../../core/ai/ai-providers.service';
+import { AiProviderNameComponent } from '../../../shared/ui/ai-provider-name.component';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { StockLinkComponent } from '../../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
-import { AI_PROVIDERS, AI_PROVIDER_NAMES, AiProvider, AiProviderChoice } from '../../../core/sectors/sector-research.models';
+import { AI_PROVIDER_NAMES, AiProvider, AiProviderChoice } from '../../../core/sectors/sector-research.models';
 import { StockAnalyses, StockAnalysis, StockSubject } from '../../../core/watchlists/stock-analysis.models';
 import { StockAnalysisService } from '../../../core/watchlists/stock-analysis.service';
 import { researchErrorMessage } from '../../../core/sectors/sector-research.service';
@@ -32,6 +34,7 @@ interface Action {
   selector: 'app-stock-analysis',
   standalone: true,
   imports: [
+    AiProviderNameComponent,
     StockLinkComponent,
     AddToWatchlistComponent,
     FundamentalsCardComponent,
@@ -52,7 +55,7 @@ export class StockAnalysisComponent {
   readonly returnBars = returnBars;
   readonly revenueShares = revenueShares;
   readonly verdictGauges = verdictGauges;
-  readonly providers = AI_PROVIDERS;
+  readonly providers = inject(AiProvidersService).providers;
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<StockAnalyses | null>(null);
   readonly error = signal('');

@@ -152,3 +152,39 @@ td a {
   border: 0;
   border-radius: var(--radius-sm);
 }
+.ai-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.stat-label {
+  margin: 0 0 4px;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+.stat-value {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.stat-value[data-tone='good'] {
+  color: var(--color-positive);
+}
+.stat-value[data-tone='warn'] {
+  color: var(--color-warning);
+}
+.stat-value[data-tone='bad'] {
+  color: var(--color-negative);
+}
+.ai-tables {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.ai-tables caption {
+  padding: 8px 12px 4px;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  text-align: left;
+}

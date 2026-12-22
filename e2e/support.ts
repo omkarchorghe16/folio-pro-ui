@@ -79,6 +79,20 @@ export const PROFILE_ANSWER = {
 
 /** Empty but correctly shaped answers for calls whose page reads fields from an object; every other call gets []. */
 export const SHAPED_ANSWERS: Stub[] = [
+  { url: /\/api\/ai\/providers$/, body: { claude: { available: false, paid: true, model: null } } },
+  {
+    url: /\/api\/ai\/providers\/claude$/,
+    body: {
+      enabled: false,
+      configured: true,
+      paid: true,
+      model: 'claude-sonnet-5-5',
+      models: [
+        { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5', note: 'Best quality for analyses' },
+        { id: 'claude-haiku-5-5', label: 'Haiku 5.5', note: 'Faster and cheaper' },
+      ],
+    },
+  },
   { url: /\/portfolio-entries\/\w+\/summary/, body: { userId: 1, country: 'US', currency: 'USD', totals: null, assets: [], history: [] } },
   { url: /\/portfolio-value-sources\/\w+/, body: { userId: 1, country: 'US', manualAssetTypes: [] } },
   { url: /\/mutual-fund-preferences/, body: { favoriteFunds: [], favoriteCategories: [], categoryOrder: [], fundOrders: {} } },
@@ -87,6 +101,17 @@ export const SHAPED_ANSWERS: Stub[] = [
   { url: /\/api\/market\/(us|india)$/, method: 'POST', body: { rows: [], refreshing: [] } },
   { url: /\/api\/screener\/saved$/, method: 'POST', body: [] },
   { url: /\/api\/v1\/registration\/options$/, body: REGISTRATION_OPTIONS },
+  {
+    url: /\/api\/v1\/admin\/system\/ai/,
+    body: {
+      checkedAt: '2026-12-22T10:00:00Z',
+      range: '24h',
+      prometheusAvailable: true,
+      totals: { requests: null, successRatio: null, medianSeconds: null, p95Seconds: null, fallbacks: null, modelFallbacks: null },
+      providers: [],
+      kinds: [],
+    },
+  },
   { url: /\/api\/v1\/accounts\/me$/, body: PROFILE_ANSWER },
   { url: /\/api\/v1\/accounts\/me\/activity/, body: { activity: [], page: 0, size: 10, total: 0 } },
   {
@@ -153,6 +178,10 @@ export async function stubBackends(
       role,
     );
   }
+  // Grafana (the Admin > Metrics panels are iframes of it) is not running in these tests: it answers with an empty page.
+  await page.route('http://localhost:3000/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Grafana</title>' }),
+  );
   await page.route(/\/(api|v3|actuator)\//, (route) => {
     const request = route.request();
     const found = [...stubs, ...SHAPED_ANSWERS].find(

@@ -1,12 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
+import { catchError, concat, map, of, switchMap } from 'rxjs';
 import { AI_DASHBOARD_URL, AI_PANEL_GROUPS, AI_RANGES, aiPanelUrl } from '../../core/admin/ai-panels';
+import { count, kindName, percent, providerName, ratioTone, seconds } from '../../core/admin/ai-usage-format';
+import { AiUsage, AiUsageRange, SystemStatusService } from '../../core/admin/system-status.service';
 import { SLO_GROUPS, SLO_DASHBOARD_URL, sloUrl } from '../../core/admin/slo-items';
 import { PreferencesService } from '../../core/preferences/preferences.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
-import { BadgeComponent } from '../../shared/ui/badge.component';
+import { BadgeComponent, BadgeTone } from '../../shared/ui/badge.component';
 import { CardComponent } from '../../shared/ui/card.component';
+
+/** What the cards show: loading, the numbers, or why there are none. */
+type AiUsageState = { kind: 'loading' } | { kind: 'ready'; usage: AiUsage } | { kind: 'failed' };
+
+const RANGE_OF_FROM: Record<string, AiUsageRange> = {
+  'now-1h': '1h',
+  'now-6h': '6h',
+  'now-24h': '24h',
+  'now-7d': '7d',
+  'now-30d': '30d',
+};
 
 interface ShownPanel {
   /** Changes with the range and theme, so a new frame is made: changing a frame's address would add steps to the Back button. */
@@ -33,6 +48,7 @@ interface ShownPanel {
 export class AdminMetricsPageComponent {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly preferences = inject(PreferencesService);
+  private readonly status = inject(SystemStatusService);
 
   readonly groups = SLO_GROUPS;
   readonly dashboardUrl = SLO_DASHBOARD_URL;
@@ -47,6 +63,35 @@ export class AdminMetricsPageComponent {
 
   /** The time range of the AI panels (Grafana "from"). */
   readonly aiFrom = signal('now-24h');
+
+  /** The numbers on the cards: read again whenever the range changes. */
+  readonly usage = toSignal(
+    toObservable(this.aiFrom).pipe(
+      switchMap((from) =>
+        concat(
+          of<AiUsageState>({ kind: 'loading' }),
+          this.status.getAiUsage(RANGE_OF_FROM[from] ?? '24h').pipe(
+            map((usage): AiUsageState => ({ kind: 'ready', usage })),
+            catchError(() => of<AiUsageState>({ kind: 'failed' })),
+          ),
+        ),
+      ),
+    ),
+    { initialValue: { kind: 'loading' } as AiUsageState },
+  );
+
+  readonly seconds = seconds;
+  readonly percent = percent;
+  readonly count = count;
+  readonly kindName = kindName;
+  readonly providerName = providerName;
+  readonly ratioTone = ratioTone;
+
+  /** The badge colour of a share that gave an answer. */
+  badgeTone(value: number | null): BadgeTone {
+    const tone = ratioTone(value);
+    return tone === 'good' ? 'positive' : tone === 'warn' ? 'warning' : tone === 'bad' ? 'negative' : 'neutral';
+  }
 
   /** The AI panels of every group, as embeddable addresses; they follow the chosen range and the app's theme. */
   readonly aiGroups = computed(() => {

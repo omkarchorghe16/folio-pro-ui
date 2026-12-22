@@ -89,7 +89,7 @@ describe('StocksComponent', () => {
     await settle();
   };
   const click = (label: string): void => {
-    [...page.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent!.includes(label))!.click();
+    [...page.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent!.replace(/\s+/g, ' ').includes(label))!.click();
     fixture.detectChanges();
   };
 

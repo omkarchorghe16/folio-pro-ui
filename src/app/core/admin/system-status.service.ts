@@ -39,6 +39,45 @@ export interface SystemStatus {
   usage: SystemUsage;
 }
 
+/** The AI numbers of one range (GET /api/v1/admin/system/ai). A value is null when there is no data in the range. */
+export interface AiTotals {
+  requests: number | null;
+  successRatio: number | null;
+  medianSeconds: number | null;
+  p95Seconds: number | null;
+  fallbacks: number | null;
+  modelFallbacks: number | null;
+}
+
+export interface AiProviderUsage {
+  provider: string;
+  requests: number | null;
+  successRatio: number | null;
+  rateLimited: number | null;
+  medianSeconds: number | null;
+  p95Seconds: number | null;
+  waitP95Seconds: number | null;
+}
+
+export interface AiKindUsage {
+  type: string;
+  analyses: number | null;
+  answeredRatio: number | null;
+  p95Seconds: number | null;
+}
+
+export interface AiUsage {
+  checkedAt: string;
+  range: string;
+  prometheusAvailable: boolean;
+  totals: AiTotals;
+  providers: AiProviderUsage[];
+  kinds: AiKindUsage[];
+}
+
+/** The ranges the AI numbers can be asked for. */
+export type AiUsageRange = '1h' | '6h' | '24h' | '7d' | '30d';
+
 /** GET /api/v1/admin/system/status of folio-accounts-api: health, performance and usage in one call (admin only). */
 @Injectable({ providedIn: 'root' })
 export class SystemStatusService {
@@ -46,5 +85,10 @@ export class SystemStatusService {
 
   getStatus(): Observable<SystemStatus> {
     return this.http.get<SystemStatus>(accountsUrl('/api/v1/admin/system/status'));
+  }
+
+  /** GET /api/v1/admin/system/ai: how the AI analyses are doing over a range, read from Prometheus by folio-accounts-api. */
+  getAiUsage(range: AiUsageRange): Observable<AiUsage> {
+    return this.http.get<AiUsage>(accountsUrl('/api/v1/admin/system/ai'), { params: { range } });
   }
 }

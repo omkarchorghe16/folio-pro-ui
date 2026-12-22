@@ -38,7 +38,7 @@
         />
       }
       <div role="group" aria-label="AI provider of the analysis">
-        @for (provider of providers; track provider) {
+        @for (provider of providers(); track provider) {
           <button
             type="button"
             class="research-button"
@@ -46,7 +46,7 @@
             [disabled]="!state() || busy()"
             (click)="pick(provider)"
           >
-            {{ names[provider] }}{{ isSaved(provider) ? ' ✓' : '' }}
+            <app-ai-provider-name [provider]="provider" />{{ isSaved(provider) ? ' ✓' : '' }}
           </button>
         }
       </div>
@@ -326,7 +326,7 @@
   } @else if (state() && !busy()) {
     <p class="research-note">
       No {{ names[shownProvider()] }} analysis is saved for this ETF. Choose {{ names[shownProvider()] }} or the button to write one; it
-      uses the provider's free quota.
+      uses the provider's quota (Claude costs money for every request).
     </p>
   }
 </section>
