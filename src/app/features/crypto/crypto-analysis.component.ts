@@ -52,7 +52,7 @@ export class CryptoAnalysisComponent {
 
   /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
   readonly shownProvider = computed<AiProvider>(
-    () => this.picked() ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.preferences().aiProvider,
+    () => this.picked() ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.defaultProvider(),
   );
   readonly shown = computed<CryptoAnalysis | undefined>(() =>
     this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()),

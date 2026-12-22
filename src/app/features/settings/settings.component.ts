@@ -3,6 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
+import { AiProvidersService } from '../../core/ai/ai-providers.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { DataExportService } from '../../core/account/data-export.service';
 import { Preferences, PreferencesService } from '../../core/preferences/preferences.service';
@@ -77,9 +78,13 @@ import { downloadTextFile } from '../../shared/utils/download-file';
             <select id="ai-provider" name="aiProvider" [ngModel]="draft().aiProvider" (ngModelChange)="change({ aiProvider: $event })">
               <option value="GEMINI">Gemini (falls back to Groq if it gives nothing)</option>
               <option value="GROQ">Groq</option>
+              @if (offersClaude() || draft().aiProvider === 'CLAUDE') {
+                <option value="CLAUDE">Claude, paid (falls back to Gemini, then Groq)</option>
+              }
             </select>
             <p class="hint">
-              Saved analyses are never replaced: this only decides which one is shown first and which provider writes a new one.
+              Saved analyses are never replaced: this only decides which one is shown first and which provider writes a new one. Claude is
+              paid and for admins only.
             </p>
 
             <label class="check" for="compact-tables">
@@ -249,6 +254,9 @@ import { downloadTextFile } from '../../shared/utils/download-file';
 export class SettingsComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly service = inject(PreferencesService);
+  /** Claude is offered to an admin only, while it is switched on under Admin > AI providers. */
+  private readonly aiProviders = inject(AiProvidersService);
+  protected readonly offersClaude = computed(() => this.aiProviders.providers().includes('CLAUDE'));
   private readonly dataExport = inject(DataExportService);
 
   protected readonly draft = signal<Preferences>(this.service.preferences());

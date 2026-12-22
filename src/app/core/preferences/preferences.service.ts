@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, Injector, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { accountsUrl } from '../auth/accounts-url';
+import { AiProvidersService } from '../ai/ai-providers.service';
 import { AuthService } from '../auth/auth.service';
 import { AiProvider, AiProviderChoice } from '../sectors/sector-research.models';
 import { DateFormat, NumberFormat, displayFormats } from './display-format';
@@ -17,7 +18,7 @@ export interface Preferences {
   numberFormat: NumberFormat;
   /** Tighter table rows. */
   compactTables: boolean;
-  /** The provider a new analysis starts with; Gemini unless the person picked Groq. */
+  /** The provider a new analysis starts with; Gemini unless the person picked Groq, or Claude (admins only). */
   aiProvider: AiProvider;
   theme: Theme;
 }
@@ -52,6 +53,7 @@ export function marketOf(preferences: Preferences, spelling: 'India' | 'INDIA'):
 export class PreferencesService {
   private readonly http = inject(HttpClient);
   private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private loaded = false;
 
   readonly preferences = signal<Preferences>(DEFAULT_PREFERENCES);
@@ -133,7 +135,17 @@ export class PreferencesService {
    * asked for alone.
    */
   analysisChoice(): AiProviderChoice {
-    return this.preferences().aiProvider === 'GROQ' ? 'GROQ' : 'AUTO';
+    const chosen = this.defaultProvider();
+    return chosen === 'GROQ' ? 'GROQ' : chosen === 'CLAUDE' ? 'CLAUDE' : 'AUTO';
+  }
+
+  /**
+   * The provider a page shows first when nothing is saved: the one chosen in Settings. Claude counts only while this person
+   * may use it (an admin, switched on); otherwise, for example after the admin switched it off, it is Gemini.
+   */
+  defaultProvider(): AiProvider {
+    const chosen = this.preferences().aiProvider;
+    return chosen === 'CLAUDE' && !this.injector.get(AiProvidersService).providers().includes('CLAUDE') ? 'GEMINI' : chosen;
   }
 
   /**
