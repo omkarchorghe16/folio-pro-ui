@@ -313,7 +313,7 @@ export const IOS_TODO: TodoGroup[] = [
       {
         item: 'Watchlist columns and order',
         detail:
-          'Each phone row shows price and change and the first three other chosen columns; a table view of all chosen columns is open, and reordering stocks inside a list does not exist because the backend has no order for it.',
+          'Each phone row shows price and change and the first three other chosen columns, and a table view shows all of them with sorting; reordering stocks inside a list does not exist because the backend has no order for it.',
       },
       { item: 'Portfolio, web only', detail: 'Suggesting the sector of a new holding.' },
       {
