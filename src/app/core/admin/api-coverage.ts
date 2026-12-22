@@ -50,6 +50,8 @@ const ACCOUNTS: readonly Row[] = [
   ['GET', '/api/v1/admin/admins', 'List the admin accounts', 'auth/admin-accounts.service.ts', ''],
   ['POST', '/api/v1/admin/admins', 'Add an admin', 'auth/admin-accounts.service.ts', ''],
   ['POST', '/api/v1/admin/admins/{adminId}/invite', "Send the admin\\'s invitation again", 'auth/admin-accounts.service.ts', ''],
+  ['POST', '/api/v1/admin/admins/{adminId}/disable', 'Switch an admin off', 'auth/admin-accounts.service.ts', ''],
+  ['POST', '/api/v1/admin/admins/{adminId}/enable', 'Switch a disabled admin back on', 'auth/admin-accounts.service.ts', ''],
   ['PUT', '/api/v1/admin/admins/{adminId}/password', "Set an admin\\'s password", 'auth/admin-accounts.service.ts', ''],
   ['GET', '/api/v1/admin/features', 'List every page with the access of each role', 'features/feature-flags.service.ts', ''],
   ['PUT', '/api/v1/admin/features', 'Change several page and market switches at once', 'features/feature-flags.service.ts', ''],

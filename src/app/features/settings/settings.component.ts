@@ -1,3 +1,4 @@
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,7 +17,7 @@ import { downloadTextFile } from '../../shared/utils/download-file';
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [FormsModule, RouterLink, ShellComponent],
+  imports: [ErrorBannerComponent, FormsModule, RouterLink, ShellComponent],
   template: `
     <app-shell>
       <div class="page-shell">
@@ -105,7 +106,7 @@ import { downloadTextFile } from '../../shared/utils/download-file';
             <p class="hint">The eye button on those pages still shows or hides amounts at any time.</p>
 
             @if (error()) {
-              <p class="research-error" role="alert">{{ error() }}</p>
+              <app-error-banner [message]="error()" />
             }
             @if (saved()) {
               <p class="saved" role="status">Saved.</p>
@@ -137,7 +138,7 @@ import { downloadTextFile } from '../../shared/utils/download-file';
               browser from your own account, and nothing is sent anywhere.
             </p>
             @if (exportError()) {
-              <p class="research-error" role="alert">{{ exportError() }}</p>
+              <app-error-banner [message]="exportError()" />
             }
             @if (exportNote()) {
               <p class="hint" role="status">{{ exportNote() }}</p>

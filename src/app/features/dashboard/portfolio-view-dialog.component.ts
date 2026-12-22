@@ -1,4 +1,6 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { DialogComponent } from '../../shared/ui/dialog.component';
 import { PortfolioEntriesSummary } from '../../core/portfolio/portfolio-entries.models';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.service';
@@ -12,17 +14,11 @@ import { currentUserId } from '../../core/auth/current-user';
 @Component({
   selector: 'app-portfolio-view-dialog',
   standalone: true,
-  imports: [AssetBreakdownTableComponent],
+  imports: [DialogComponent, ErrorBannerComponent, AssetBreakdownTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="dashboard-dialog" aria-labelledby="view-dialog-title" (close)="closed.emit()">
-      <header class="dialog-header">
-        <div>
-          <span class="eyebrow">{{ summary().country }} · {{ summary().currency }}</span>
-          <h2 id="view-dialog-title">{{ summary().country }} portfolio breakdown</h2>
-        </div>
-        <button type="button" class="dialog-close" aria-label="Close portfolio breakdown" (click)="dialog.close()">×</button>
-      </header>
+    <app-dialog [heading]="summary().country + ' portfolio breakdown'" size="wide" [dismissible]="!deleting()" (closed)="closed.emit()">
+      <p class="dialog-note">All amounts in {{ summary().currency }}.</p>
       <app-asset-breakdown-table
         [market]="summary().country"
         [assets]="summary().assets"
@@ -42,7 +38,7 @@ import { currentUserId } from '../../core/auth/current-user';
       }
       <p class="dialog-note" role="status">{{ notice() }}</p>
       @if (error()) {
-        <p class="dialog-error" role="alert">{{ error() }}</p>
+        <app-error-banner [message]="error()" />
       }
       @if (summary().totals; as totals) {
         <p class="dialog-totals">
@@ -51,13 +47,12 @@ import { currentUserId } from '../../core/auth/current-user';
         </p>
       }
       <footer class="dialog-actions">
-        <button type="button" class="secondary-button" (click)="dialog.close()">Close</button>
+        <button type="button" class="secondary-button" [disabled]="deleting()" (click)="closed.emit()">Close</button>
       </footer>
-    </dialog>
+    </app-dialog>
   `,
-  styles: ['.dashboard-dialog { width:min(1180px,calc(100vw - 32px)); }'],
 })
-export class PortfolioViewDialogComponent implements AfterViewInit {
+export class PortfolioViewDialogComponent {
   readonly summary = input.required<PortfolioEntriesSummary>();
   readonly sources = input<ValueSources>({});
   readonly closed = output<void>();
@@ -74,11 +69,6 @@ export class PortfolioViewDialogComponent implements AfterViewInit {
 
   private readonly mask = injectAmountMask();
   private readonly portfolioEntriesService = inject(PortfolioEntriesService);
-  private readonly dialogElement = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-
-  ngAfterViewInit(): void {
-    this.dialogElement().nativeElement.showModal();
-  }
 
   remove(target: DeleteTarget): void {
     if (this.deleting() || !window.confirm(this.confirmText(target))) {

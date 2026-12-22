@@ -1,22 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, computed, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Observable, Subscription, catchError, concatMap, forkJoin, from, map, of } from 'rxjs';
+import { Subscription, forkJoin } from 'rxjs';
 import { StockSubject } from '../../core/watchlists/stock-analysis.models';
 import { analysisSubject } from './analysis-subject';
-import { DEFAULT_COLUMN_KEYS, columnKeysFromResponse } from './column-keys';
 import { isEtf, usListings } from './etf-symbols';
 import {
   FAVORITES_LIST_ID,
   emptyGroup,
-  favoriteSymbolsOf,
   favoritesGroup,
   isSavedListId,
   sessionGroup,
   toWatchlistGroup,
   withFavorite,
   withItemsAdded,
-  withMarketRows,
   withoutItem,
 } from './watchlist-lists';
 import {
@@ -24,14 +21,12 @@ import {
   loadWatchlistsErrorMessage,
   marketDataNote,
   removeStockErrorMessage,
-  saveColumnsErrorMessage,
   tapetidePauseMessage,
 } from './watchlist-messages';
 import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { IndiaMarketService } from '../../core/market/india-market.service';
-import { MarketResponse } from '../../core/market/market-polling';
 import { NseSymbolsService } from '../../core/market/nse-symbols.service';
-import { TapetideProfileService, TapetideStatus } from '../../core/market/tapetide-profile.service';
+import { TapetideProfileService } from '../../core/market/tapetide-profile.service';
 import { UsMarketService } from '../../core/market/us-market.service';
 import { UsSymbolsService } from '../../core/market/us-symbols.service';
 import { WatchlistColumnPreferencesService } from '../../core/watchlists/watchlist-column-preferences.service';
@@ -45,14 +40,10 @@ import { ColumnEditorComponent } from './column-editor/column-editor.component';
 import { columnValue } from './column-values';
 import { CreateWatchlistDialogComponent } from './create-watchlist-dialog/create-watchlist-dialog.component';
 import { isDefaultWatchlist } from './default-watchlist';
-import { applyIndiaMarketRow, indiaMarketErrorMessage, indiaSymbols } from './market-data/india-market-data';
 import { formatIndiaDate, timestamp } from './market-data/profile-values';
-import { indiaApiSymbol } from '../../shared/utils/india-symbol';
-import { applyUsMarketRow, usMarketErrorMessage, usSymbols } from './market-data/us-market-data';
 import { EtfMarket } from '../../core/etf/etf.models';
 import { EtfAnalysisComponent } from '../etf/etf-analysis.component';
 import { StockAnalysisComponent } from './stock-analysis/stock-analysis.component';
-import { clearStoredFavorites, readStoredFavorites } from './stored-favorites';
 import { sortRows } from './table-sorting';
 import { WATCHLIST_COLUMNS, WatchlistColumn, WatchlistColumnKey } from './watchlist-columns';
 import { WatchlistCsvActionsComponent } from './watchlist-csv-actions/watchlist-csv-actions.component';
@@ -60,23 +51,16 @@ import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favor
 import { WatchlistDropdownComponent } from './watchlist-dropdown/watchlist-dropdown.component';
 import { saveStocksErrorMessage } from '../../core/watchlists/save-stocks-error';
 import { WatchlistTableComponent } from './watchlist-table/watchlist-table.component';
+import { WatchlistColumnsState } from './watchlist-columns-state';
+import { WatchlistFavoriteSymbols } from './watchlist-favorite-symbols';
+import { WatchlistMarketData } from './watchlist-market-data';
+import { withMember } from './with-member';
 import { currentUserId } from '../../core/auth/current-user';
 import { rememberMarket } from '../../shared/state/market-memory';
 
 /** Default table order whenever a watchlist is opened: market capitalization, highest first. */
 const DEFAULT_SORT_COLUMN: WatchlistColumnKey = 'marketCap';
 const DEFAULT_SORT_DIRECTION: 'asc' | 'desc' = 'desc';
-
-/** A copy of the set with the value present or absent. The page never changes a set in place, so OnPush children see the change. */
-function withMember(set: ReadonlySet<string>, value: string, present: boolean): ReadonlySet<string> {
-  const next = new Set(set);
-  if (present) {
-    next.add(value);
-  } else {
-    next.delete(value);
-  }
-  return next;
-}
 
 @Component({
   selector: 'app-watchlists',
@@ -98,24 +82,56 @@ function withMember(set: ReadonlySet<string>, value: string, present: boolean): 
 })
 export class WatchlistsComponent implements OnDestroy {
   readonly availableColumns = WATCHLIST_COLUMNS;
-  /** Columns shown in the table, in order. Always taken from the user's saved preferences (or the defaults). */
-  protected readonly visibleColumnKeys = signal<WatchlistColumnKey[]>([...DEFAULT_COLUMN_KEYS]);
+  private readonly watchlistsService = inject(WatchlistsService);
+  private readonly nseSymbolsService = inject(NseSymbolsService);
+  private readonly usSymbolsService = inject(UsSymbolsService);
+  private readonly route = inject(ActivatedRoute);
+  /** The table's columns: the saved choice, the editor popup and saving a new choice. */
+  private readonly columns = new WatchlistColumnsState(inject(WatchlistColumnPreferencesService), (message) =>
+    this.statusMessage.set(message),
+  );
+  protected readonly visibleColumnKeys = this.columns.visibleKeys;
+  protected readonly columnsEditorOpen = this.columns.editorOpen;
+  protected readonly columnEditorMessage = this.columns.editorMessage;
+  protected readonly isSavingColumns = this.columns.isSaving;
+  /** The starred stocks of both markets. */
+  private readonly favorites = new WatchlistFavoriteSymbols(this.watchlistsService, {
+    market: () => this.selectedMarket,
+    favoritesEmptied: () => {
+      if (this.isFavoritesList()) {
+        this.selectedWatchlistId.set(this.watchlists()[0]?.id ?? '');
+      }
+    },
+    listedSymbols: () => new Set(this.watchlists().flatMap((list) => list.items.map((item) => item.symbol))),
+    setStatus: (message) => this.statusMessage.set(message),
+  });
+  /** The selected list's market data, including the checks while the service refreshes it. */
+  private readonly marketData = new WatchlistMarketData(
+    {
+      market: () => this.selectedMarket,
+      items: () => this.selectedWatchlist().items,
+      isLoadingLists: () => this.isLoadingWatchlists(),
+      lists: () => this.watchlists(),
+      setLists: (lists) => this.watchlists.set(lists),
+      status: () => this.statusMessage(),
+      setStatus: (message) => this.statusMessage.set(message),
+    },
+    inject(UsMarketService),
+    inject(IndiaMarketService),
+    inject(TapetideProfileService),
+  );
+  protected readonly isLoadingProfiles = this.marketData.isLoadingProfiles;
+  /** Null until GET /api/india/tapetide/status answers; available=false while the backend has paused Tapetide. */
+  readonly tapetideStatus = this.marketData.tapetideStatus;
   protected readonly watchlists = signal<WatchlistGroup[]>([]);
   /** Watchlist IDs with a favorite PATCH in flight, so a double click cannot send conflicting updates. */
   protected readonly favoriteUpdatesInFlight = signal<ReadonlySet<string>>(new Set());
   /** The ids in the order the backend has saved (or listed) them; the dropdown goes back to it when saving fails. */
   private savedWatchlistOrder: string[] = [];
   private watchlistOrderSubscription?: Subscription;
-  private readonly favoriteSymbolsByMarket = signal<Record<WatchlistMarket, ReadonlySet<string>>>({
-    US: new Set(),
-    India: new Set(),
-  });
-  /** Stocks with a favorite request in flight, so a double click cannot send conflicting updates. */
-  private readonly favoriteSymbolsInFlight = new Set<string>();
   selectedMarket: WatchlistMarket = 'US';
   protected readonly selectedWatchlistId = signal('');
   protected readonly watchlistDropdownOpen = signal(false);
-  protected readonly columnsEditorOpen = signal(false);
   protected readonly descriptionDialogItem = signal<WatchlistItem | null>(null);
   /** The stock whose AI analysis popup is open; built once on open so the popup does not reload on a price refresh. */
   protected readonly aiDialogSubject = signal<StockSubject | null>(null);
@@ -137,41 +153,20 @@ export class WatchlistsComponent implements OnDestroy {
   /** Listing exchange by US ticker, from the same directory; the research links need it. */
   protected readonly usExchanges = signal<ReadonlyMap<string, string>>(new Map());
   protected readonly addWatchlistDialogOpen = signal(false);
-  protected readonly columnEditorMessage = signal('');
-  protected readonly isSavingColumns = signal(false);
-  /** The selected list's market data, including the checks while the service refreshes it. */
-  private marketSubscription?: Subscription;
-  private tapetideStatusSubscription?: Subscription;
   private readonly additionsSubscription: Subscription;
-  /** The last progress note about market data, so it can be replaced or cleared without touching other messages. */
-  private marketNote = '';
-  /** Null until GET /api/india/tapetide/status answers; available=false while the backend has paused Tapetide. */
-  readonly tapetideStatus = signal<TapetideStatus | null>(null);
   /** Every watchlist opens sorted by market cap, largest first (T → B → M); header clicks can change it. */
   protected readonly sortColumnKey = signal<WatchlistColumnKey | null>(DEFAULT_SORT_COLUMN);
   protected readonly sortDirection = signal<'asc' | 'desc'>(DEFAULT_SORT_DIRECTION);
-  /** Only the newest column-preferences request may update the table, so a slow older response cannot win. */
-  private columnPreferencesRequestId = 0;
   protected readonly statusMessage = signal('');
-  protected readonly isLoadingProfiles = signal(false);
   protected readonly isLoadingWatchlists = signal(false);
   private watchlistRequestId = 0;
   readonly favoritesListId = FAVORITES_LIST_ID;
 
-  constructor(
-    route: ActivatedRoute,
-    private readonly watchlistsService: WatchlistsService,
-    private readonly usMarketService: UsMarketService,
-    private readonly indiaMarketService: IndiaMarketService,
-    private readonly tapetideProfileService: TapetideProfileService,
-    private readonly nseSymbolsService: NseSymbolsService,
-    private readonly usSymbolsService: UsSymbolsService,
-    private readonly columnPreferencesService: WatchlistColumnPreferencesService,
-    additions: WatchlistAdditionsService,
-  ) {
+  constructor() {
+    const additions = inject(WatchlistAdditionsService);
     this.additionsSubscription = additions.added$.subscribe((addition) => this.showAddition(addition));
     // Each route (/watchlists/us, /watchlists/india) fixes the market for its page.
-    this.selectedMarket = route.snapshot.data['market'] === 'India' ? 'India' : 'US';
+    this.selectedMarket = this.route.snapshot.data['market'] === 'India' ? 'India' : 'US';
     rememberMarket('watchlists', this.selectedMarket);
     this.loadWatchlists(this.selectedMarket);
     if (this.selectedMarket === 'India') {
@@ -185,7 +180,7 @@ export class WatchlistsComponent implements OnDestroy {
 
   protected readonly selectedWatchlist = computed<WatchlistGroup>(() => {
     if (this.isFavoritesList()) {
-      return favoritesGroup(this.selectedMarket, this.watchlists(), this.favoriteSymbolsByMarket()[this.selectedMarket]);
+      return favoritesGroup(this.selectedMarket, this.watchlists(), this.favorites.byMarket()[this.selectedMarket]);
     }
     const lists = this.watchlists();
     return (
@@ -197,7 +192,7 @@ export class WatchlistsComponent implements OnDestroy {
 
   protected readonly favoriteWatchlists = computed(() => this.watchlists().filter((watchlist) => this.isFavoriteWatchlist(watchlist)));
 
-  protected readonly favoriteSymbols = computed(() => this.favoriteSymbolsByMarket()[this.selectedMarket]);
+  protected readonly favoriteSymbols = computed(() => this.favorites.byMarket()[this.selectedMarket]);
 
   protected readonly hasFavoriteSymbols = computed(() => this.favoriteSymbols().size > 0);
 
@@ -430,58 +425,8 @@ export class WatchlistsComponent implements OnDestroy {
     });
   }
 
-  /** Shows the new star at once and saves it in the database; it is put back if saving fails. */
   toggleFavoriteSymbol(item: WatchlistItem): void {
-    const market = this.selectedMarket;
-    const { symbol } = item;
-    const requestKey = `${market}:${symbol}`;
-    if (this.favoriteSymbolsInFlight.has(requestKey)) {
-      return;
-    }
-    const isFavorite = !this.favoriteSymbolsByMarket()[market].has(symbol);
-    this.favoriteSymbolsInFlight.add(requestKey);
-    this.markFavoriteSymbol(market, symbol, isFavorite);
-    this.statusMessage.set(`${symbol} ${isFavorite ? 'added to' : 'removed from'} favorites.`);
-    this.watchlistsService.setStockFavorite(market, symbol, isFavorite, currentUserId()).subscribe({
-      next: () => this.favoriteSymbolsInFlight.delete(requestKey),
-      error: (error: unknown) => {
-        console.error(`[Watchlists] Failed to save favorite ${symbol} (${market})`, error);
-        this.favoriteSymbolsInFlight.delete(requestKey);
-        this.markFavoriteSymbol(market, symbol, !isFavorite);
-        this.statusMessage.set(`The favorite for ${symbol} could not be saved.`);
-      },
-    });
-  }
-
-  private markFavoriteSymbol(market: WatchlistMarket, symbol: string, isFavorite: boolean): void {
-    const favorites = withMember(this.favoriteSymbolsByMarket()[market], symbol, isFavorite);
-    this.favoriteSymbolsByMarket.update((all) => ({ ...all, [market]: favorites }));
-    if (this.selectedMarket === market && this.isFavoritesList() && favorites.size === 0) {
-      this.selectedWatchlistId.set(this.watchlists()[0]?.id ?? '');
-    }
-  }
-
-  /**
-   * Moves favorites that older versions kept only in this browser into the database. Stocks no longer in any
-   * watchlist are dropped. The browser copy stays until every save succeeds, so a failure is retried next time.
-   */
-  private saveStoredFavorites(market: WatchlistMarket): void {
-    const stored = readStoredFavorites(market);
-    if (!stored.length) {
-      return;
-    }
-    const listed = new Set(this.watchlists().flatMap((list) => list.items.map((item) => item.symbol)));
-    const pending = stored.filter((symbol) => listed.has(symbol) && !this.favoriteSymbolsByMarket()[market].has(symbol));
-    this.favoriteSymbolsByMarket.update((all) => ({ ...all, [market]: new Set([...all[market], ...pending]) }));
-    from(pending)
-      .pipe(concatMap((symbol) => this.watchlistsService.setStockFavorite(market, symbol, true, currentUserId())))
-      .subscribe({
-        complete: () => clearStoredFavorites(market),
-        error: (error: unknown) => {
-          console.error(`[Watchlists] Failed to move browser favorites (${market}) to the database`, error);
-          this.statusMessage.set('Some favorite stocks are not saved yet. They will be saved on a later visit.');
-        },
-      });
+    this.favorites.toggle(item.symbol);
   }
 
   /** Delete is offered only on saved watchlists (not Favorites, which mixes lists, nor session-only lists). */
@@ -491,7 +436,7 @@ export class WatchlistsComponent implements OnDestroy {
   removeStock(item: WatchlistItem): void {
     const watchlist = this.selectedWatchlist();
     if (
-      !this.canDeleteStocks ||
+      !this.canDeleteStocks() ||
       this.deletingSymbols().has(item.symbol) ||
       !window.confirm(`Remove ${item.symbol} from ${watchlist.name}?`)
     ) {
@@ -549,132 +494,19 @@ export class WatchlistsComponent implements OnDestroy {
   }
 
   openColumnEditor(): void {
-    this.columnEditorMessage.set('');
-    this.columnsEditorOpen.set(true);
+    this.columns.openEditor();
   }
 
   saveColumnPreferences(columnKeys: WatchlistColumnKey[]): void {
-    this.isSavingColumns.set(true);
-    this.columnEditorMessage.set('');
-    // Invalidate any preferences request still in flight; it would carry the old columns.
-    this.columnPreferencesRequestId++;
-    this.columnPreferencesService.savePreferences(currentUserId(), columnKeys).subscribe({
-      next: () => {
-        this.isSavingColumns.set(false);
-        this.columnsEditorOpen.set(false);
-        this.columnEditorMessage.set('');
-        this.statusMessage.set('Columns saved. Refreshing the watchlist columns…');
-        this.refreshColumnsFromDatabase();
-      },
-      error: (error: unknown) => {
-        this.isSavingColumns.set(false);
-        console.error('[Watchlist columns] Failed to save column preferences', error);
-        // Keep the editor open so the user can retry; the table keeps showing what is in the database.
-        this.columnEditorMessage.set(saveColumnsErrorMessage(error));
-      },
-    });
-  }
-
-  /** Re-reads the saved columns from the database and redraws the table with exactly those columns. */
-  private refreshColumnsFromDatabase(): void {
-    const requestId = ++this.columnPreferencesRequestId;
-    this.fetchColumnPreferences().subscribe((columnKeys) => {
-      if (requestId !== this.columnPreferencesRequestId) {
-        return;
-      }
-      this.visibleColumnKeys.set(columnKeys);
-      this.statusMessage.set(`${columnKeys.length} columns saved and loaded from your profile.`);
-    });
+    this.columns.save(columnKeys);
   }
 
   cancelColumnEditor(): void {
-    this.columnsEditorOpen.set(false);
-    this.columnEditorMessage.set('');
+    this.columns.cancelEditor();
   }
 
-  /**
-   * Loads market data for the selected watchlist. Runs whenever watchlists load or the selection changes. The data
-   * arrives merged from folio-market-feed-svc: saved values at once, then again while it refreshes stale ones.
-   */
   private loadMarketData(): void {
-    this.marketSubscription?.unsubscribe();
-    this.showMarketNote('');
-    this.isLoadingProfiles.set(false);
-    if (this.isLoadingWatchlists()) {
-      return;
-    }
-    if (this.selectedMarket === 'India') {
-      this.loadTapetideStatus();
-      this.watchMarket(
-        indiaSymbols(this.selectedWatchlist().items),
-        (symbols) => this.indiaMarketService.watchMarketData(symbols, true),
-        (response) => this.applyMarketRows('India', response, indiaApiSymbol, applyIndiaMarketRow),
-        indiaMarketErrorMessage,
-      );
-      return;
-    }
-    this.watchMarket(
-      usSymbols(this.selectedWatchlist().items),
-      (symbols) => this.usMarketService.watchMarketData(symbols, true),
-      (response) => this.applyMarketRows('US', response, (symbol) => symbol.trim().toUpperCase(), applyUsMarketRow),
-      usMarketErrorMessage,
-    );
-  }
-
-  /** Follows one market's data for these symbols, showing how many are still being refreshed. */
-  private watchMarket<Row extends { symbol: string }>(
-    symbols: string[],
-    watch: (symbols: string[]) => Observable<MarketResponse<Row>>,
-    apply: (response: MarketResponse<Row>) => void,
-    errorMessage: (error: unknown) => string,
-  ): void {
-    if (!symbols.length) {
-      return;
-    }
-    const received = new Set<string>();
-    this.isLoadingProfiles.set(true);
-    this.marketSubscription = watch(symbols).subscribe({
-      next: (response) => {
-        this.isLoadingProfiles.set(false);
-        response.rows.forEach((row) => received.add(row.symbol));
-        apply(response);
-        const refreshing = response.refreshing.length;
-        this.showMarketNote(refreshing ? `Showing saved data while ${refreshing} stocks are refreshed.` : '');
-      },
-      error: (error: unknown) => {
-        console.error(`[Market data] Unable to load ${this.selectedMarket} data`, error);
-        this.isLoadingProfiles.set(false);
-        this.statusMessage.set(errorMessage(error));
-      },
-      complete: () => {
-        const missing = symbols.filter((symbol) => !received.has(symbol)).length;
-        if (missing) {
-          this.showMarketNote(`No market data yet for ${missing} stocks. Open the list again later.`);
-        }
-        if (this.selectedMarket === 'India') {
-          // The refresh may have paused Tapetide.
-          this.loadTapetideStatus();
-        }
-      },
-    });
-  }
-
-  /** Fills every list of the market that holds a returned symbol. */
-  private applyMarketRows<Row extends { symbol: string }>(
-    market: WatchlistMarket,
-    response: MarketResponse<Row>,
-    key: (symbol: string) => string,
-    apply: (item: WatchlistItem, row: Row) => WatchlistItem,
-  ): void {
-    this.watchlists.set(withMarketRows(this.watchlists(), market, response.rows, key, apply));
-  }
-
-  /** Shows or clears a progress note, leaving any other message on screen. */
-  private showMarketNote(note: string): void {
-    if (!this.statusMessage() || this.statusMessage() === this.marketNote) {
-      this.statusMessage.set(note);
-    }
-    this.marketNote = note;
+    this.marketData.load();
   }
 
   private sortByColumn(items: WatchlistItem[]): WatchlistItem[] {
@@ -684,8 +516,7 @@ export class WatchlistsComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.watchlistOrderSubscription?.unsubscribe();
-    this.marketSubscription?.unsubscribe();
-    this.tapetideStatusSubscription?.unsubscribe();
+    this.marketData.destroy();
     this.additionsSubscription.unsubscribe();
   }
 
@@ -699,16 +530,6 @@ export class WatchlistsComponent implements OnDestroy {
     if (this.selectedWatchlistId() === id || this.selectedWatchlistId() === FAVORITES_LIST_ID) {
       this.loadMarketData();
     }
-  }
-
-  private loadTapetideStatus(): void {
-    this.tapetideStatusSubscription?.unsubscribe();
-    this.tapetideStatusSubscription = this.tapetideProfileService.getStatus().subscribe({
-      next: (status) => {
-        this.tapetideStatus.set(status);
-      },
-      error: (error: unknown) => console.error('[Tapetide] Failed to load status', error),
-    });
   }
 
   /** Header note naming where the page's data comes from. */
@@ -742,16 +563,16 @@ export class WatchlistsComponent implements OnDestroy {
     }
 
     // The table is drawn only after both arrive, so rows always appear with the saved columns and order.
-    const columnsRequestId = ++this.columnPreferencesRequestId;
+    const columnsRequestId = this.columns.beginLoad();
     forkJoin({
       watchlists: this.watchlistsService.getWatchlists(market),
-      columnKeys: this.fetchColumnPreferences(),
+      columnKeys: this.columns.fetch(),
     }).subscribe({
       next: ({ watchlists: response, columnKeys }) => {
         if (requestId !== this.watchlistRequestId) {
           return;
         }
-        if (columnsRequestId === this.columnPreferencesRequestId) {
+        if (this.columns.isCurrent(columnsRequestId)) {
           this.visibleColumnKeys.set(columnKeys);
         }
         this.applyWatchlists(response, market);
@@ -771,35 +592,16 @@ export class WatchlistsComponent implements OnDestroy {
 
   private applyWatchlists(response: ApiWatchlist[], market: WatchlistMarket): void {
     const watchlists = response.map(toWatchlistGroup);
-    this.favoriteSymbolsByMarket.update((all) => ({ ...all, [market]: favoriteSymbolsOf(response) }));
+    this.favorites.load(market, response);
     // Keep the server's order (favorites first, then the rest).
     this.watchlists.set(watchlists);
     this.savedWatchlistOrder = watchlists.map((watchlist) => watchlist.id);
-    this.saveStoredFavorites(market);
+    this.favorites.saveStored(market);
     // USA preselects the hardcoded default (TOP) wherever it sits in the list; otherwise the first watchlist.
     const defaultWatchlist = market === 'US' ? this.watchlists().find((watchlist) => isDefaultWatchlist(watchlist)) : undefined;
     this.selectedWatchlistId.set((defaultWatchlist ?? this.watchlists()[0])?.id ?? '');
     this.resetSortToMarketCap();
     this.isLoadingWatchlists.set(false);
     this.loadMarketData();
-  }
-
-  /**
-   * Fetches the user's saved columns (sorted by displayOrder). Never errors: a 404 means the user has
-   * not saved any yet, and any other failure is logged; both fall back to the default columns.
-   */
-  private fetchColumnPreferences(): Observable<WatchlistColumnKey[]> {
-    return this.columnPreferencesService.getPreferences(currentUserId()).pipe(
-      map((response) => {
-        const savedColumns = columnKeysFromResponse(response);
-        return savedColumns.length ? savedColumns : [...DEFAULT_COLUMN_KEYS];
-      }),
-      catchError((error: unknown) => {
-        if (!(error instanceof HttpErrorResponse && error.status === 404)) {
-          console.error('[Watchlist columns] Failed to load column preferences; showing default columns', error);
-        }
-        return of([...DEFAULT_COLUMN_KEYS]);
-      }),
-    );
   }
 }

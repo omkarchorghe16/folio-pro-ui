@@ -118,6 +118,8 @@ export const IOS_ENDPOINT_USAGE: readonly IosEndpointRow[] = [
   ['GET', '/api/v1/admin/admins', 'Admin/AdminAccountsService.swift'],
   ['POST', '/api/v1/admin/admins', 'Admin/AdminAccountsService.swift'],
   ['POST', '/api/v1/admin/admins/{adminId}/invite', 'Admin/AdminAccountsService.swift'],
+  ['POST', '/api/v1/admin/admins/{adminId}/disable', 'Admin/AdminAccountsService.swift'],
+  ['POST', '/api/v1/admin/admins/{adminId}/enable', 'Admin/AdminAccountsService.swift'],
   ['PUT', '/api/v1/admin/admins/{adminId}/password', 'Admin/AdminAccountsService.swift'],
   ['GET', '/api/v1/admin/activity', 'Admin/AdminAccountsService.swift'],
   ['GET', '/api/v1/admin/sessions', 'Admin/AdminAccountsService.swift'],

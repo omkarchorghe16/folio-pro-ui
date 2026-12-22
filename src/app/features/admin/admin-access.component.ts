@@ -1,3 +1,4 @@
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import {
@@ -23,10 +24,11 @@ const SWITCHES: readonly Switch[] = ['page', 'US', 'INDIA'];
 @Component({
   selector: 'app-admin-access',
   standalone: true,
+  imports: [ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) {
-      <p class="research-error" role="alert">{{ error() }}</p>
+      <app-error-banner [message]="error()" />
     }
     <div class="card table-card">
       <table>

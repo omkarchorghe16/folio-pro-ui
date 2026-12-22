@@ -1,20 +1,12 @@
-<!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- The handlers only keep clicks and keys typed in the popup from reaching the page behind it; the dialog itself is not a control, and the native dialog focuses its first control. -->
-<dialog
-  #dialog
-  class="dashboard-dialog narrow"
-  aria-labelledby="add-to-watchlist-title"
-  (close)="closed.emit()"
+<app-dialog
+  [heading]="'Add ' + symbol() + ' to a watchlist'"
+  [dismissible]="!saving()"
+  (closed)="close()"
   (click)="keepInside($event)"
   (keydown)="keepInside($event)"
 >
-  <header class="dialog-header">
-    <div>
-      <span class="eyebrow">{{ marketLabel() }} watchlists</span>
-      <h2 id="add-to-watchlist-title">Add {{ symbol() }} to a watchlist</h2>
-      <p class="company">{{ displayName() }}</p>
-    </div>
-    <button type="button" class="dialog-close" aria-label="Close add to watchlist" (click)="close()">×</button>
-  </header>
+  <p class="dialog-hint">{{ marketLabel() }} watchlists</p>
+  <p class="company">{{ displayName() }}</p>
   <form (submit)="add($event)">
     @if (isNotListed()) {
       <p class="dialog-error" role="status">
@@ -76,4 +68,4 @@
       </button>
     </footer>
   </form>
-</dialog>
+</app-dialog>

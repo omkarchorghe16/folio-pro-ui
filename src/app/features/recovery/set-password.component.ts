@@ -1,3 +1,4 @@
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { PASSWORD_PATTERN } from '../../core/auth/account-form';
@@ -14,7 +15,7 @@ import { PasswordFieldComponent } from '../../shared/ui/password-field.component
 @Component({
   selector: 'app-set-password',
   standalone: true,
-  imports: [PasswordFieldComponent],
+  imports: [ErrorBannerComponent, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './recovery-page.scss',
   template: `
@@ -59,7 +60,7 @@ import { PasswordFieldComponent } from '../../shared/ui/password-field.component
           /></app-password-field>
         </label>
         @if (error()) {
-          <p class="form-error" role="alert">{{ error() }}</p>
+          <app-error-banner [message]="error()" />
         }
         <button class="primary-button" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Saving…' : 'Save my password' }}</button>
       </form>

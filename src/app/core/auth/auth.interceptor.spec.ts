@@ -54,6 +54,29 @@ describe('authInterceptor', () => {
     }
   });
 
+  it('adds the token to the AI prompt calls and the job starts, but not to the status reads', () => {
+    for (const [method, url] of [
+      ['GET', '/api/prompts'],
+      ['PUT', '/api/prompts/ipo-analysis'],
+      ['DELETE', '/api/prompts/ipo-analysis'],
+      ['POST', '/api/digest/run'],
+      ['POST', '/api/india/nse/sync'],
+      ['POST', '/api/us/nasdaq/sync'],
+      ['POST', '/api/mutual-funds/sync'],
+    ] as const) {
+      http.request(method, url, { body: method === 'GET' || method === 'DELETE' ? undefined : {} }).subscribe();
+      const request = controller.expectOne(url);
+      expect(request.request.headers.get('Authorization')).toBe('Bearer abc');
+      request.flush({});
+    }
+    for (const url of ['/api/digest/health', '/api/mutual-funds/sync', '/api/india/nse/sync']) {
+      http.get(url).subscribe();
+      const request = controller.expectOne(url);
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      request.flush({});
+    }
+  });
+
   it('adds the token to the calls of the accounts service and of the data service', () => {
     for (const url of [
       'http://localhost:8083/api/v1/accounts/me',

@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { referenceNote } from './request-id';
 import { problemText } from './problem-text';
 
 /**
@@ -25,5 +26,5 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     const message = detail ? `${detail[0]} ${detail[1]}` : problemText(error);
     return message ? `${fallback} ${message}.` : fallback;
   }
-  return fallback;
+  return `${fallback}${referenceNote(error)}`;
 }

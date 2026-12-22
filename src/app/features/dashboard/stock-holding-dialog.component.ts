@@ -36,6 +36,8 @@ import { NseSymbolsService } from '../../core/market/nse-symbols.service';
 import { SectorsService } from '../../core/sectors/sectors.service';
 import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
 import { UsSymbolsService } from '../../core/market/us-symbols.service';
+import { DialogComponent } from '../../shared/ui/dialog.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { currencySymbol, parseDecimal } from './dashboard-format';
 import { currentUserId } from '../../core/auth/current-user';
 
@@ -61,6 +63,7 @@ interface SymbolChoice {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-holding-dialog.component.html',
   styleUrl: './stock-holding-dialog.component.scss',
+  imports: [DialogComponent, ErrorBannerComponent],
 })
 export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
   readonly market = input.required<WatchlistMarket>();
@@ -105,7 +108,7 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
   private readonly sectorsService = inject(SectorsService);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   private readonly search$ = new Subject<string>();
   private sectorPicked = false;
@@ -126,8 +129,7 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal();
-    this.dialog().nativeElement.querySelector('input')?.focus();
+    this.host.nativeElement.querySelector('input')?.focus();
   }
 
   textOf(event: Event): string {
@@ -175,7 +177,7 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
     this.error.set('');
     this.loadSuggestedSectors(choice.symbol, choice.assetType);
     // The search field, which had the focus, is gone.
-    this.dialog().nativeElement.querySelector('select')?.focus();
+    this.host.nativeElement.querySelector('select')?.focus();
   }
 
   clearChoice(): void {
@@ -239,17 +241,7 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
     });
   }
 
-  /** The browser may close the dialog without a cancelable event; keep the component in step with it. */
-  onNativeClose(): void {
-    if (this.saving()) {
-      this.dialog().nativeElement.showModal();
-    } else {
-      this.closed.emit();
-    }
-  }
-
-  requestClose(event?: Event): void {
-    event?.preventDefault();
+  requestClose(): void {
     if (!this.saving()) {
       this.closed.emit();
     }

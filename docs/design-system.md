@@ -50,7 +50,7 @@ Use these instead of writing the pattern again; they already follow the tokens, 
 | Component | Use |
 |---|---|
 | `app-card` | A bordered panel with an optional heading. |
-| `app-dialog` | A modal on the native `<dialog>`: `heading`, `dismissible`, `size` (`wide` for a big text box), `(closed)`; the content brings its own `<footer>` of buttons. Used by the sector (add, delete), admin (add, prompt), ETF and crypto dialogs; new dialogs start here. |
+| `app-dialog` | A modal on the native `<dialog>`: `heading`, `dismissible`, `size` (`wide` for a big text box), `(closed)`; the content brings its own `<footer>` of buttons. Used by every popup: sector (add, delete), admin (add, prompt, People and recovery), ETF, crypto, the dashboard dialogs (portfolio entry, stock holding, portfolio breakdown) and add to watchlist; new dialogs start here. |
 | `app-badge` | A small pill; `tone` is neutral, info, positive, negative or warning. |
 | `app-data-table` | A read-only text table with a hidden caption and the first column as row header. |
 | `app-empty-state` | Title, hint and an optional action when there is nothing to show. |

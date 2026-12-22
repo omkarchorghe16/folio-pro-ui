@@ -18,10 +18,22 @@ const ADMIN: AdminAccount = {
 describe('AdminAccountsComponent', () => {
   let fixture: ComponentFixture<AdminAccountsComponent>;
   let component: AdminAccountsComponent;
-  let service: { getAdmins: ReturnType<typeof vi.fn>; resendInvite: ReturnType<typeof vi.fn>; changePassword: ReturnType<typeof vi.fn> };
+  let service: {
+    getAdmins: ReturnType<typeof vi.fn>;
+    resendInvite: ReturnType<typeof vi.fn>;
+    changePassword: ReturnType<typeof vi.fn>;
+    disableAdmin: ReturnType<typeof vi.fn>;
+    enableAdmin: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
-    service = { getAdmins: vi.fn().mockReturnValue(of([ADMIN])), resendInvite: vi.fn(), changePassword: vi.fn() };
+    service = {
+      getAdmins: vi.fn().mockReturnValue(of([ADMIN])),
+      resendInvite: vi.fn(),
+      changePassword: vi.fn(),
+      disableAdmin: vi.fn(),
+      enableAdmin: vi.fn(),
+    };
     TestBed.configureTestingModule({
       imports: [AdminAccountsComponent],
       providers: [{ provide: AdminAccountsService, useValue: service }],
@@ -69,6 +81,26 @@ describe('AdminAccountsComponent', () => {
     service.resendInvite.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     component.resendInvite(ADMIN);
     expect(component.message()).toContain('not reachable');
+  });
+
+  it('switches an admin off and on again', () => {
+    service.disableAdmin.mockReturnValue(of({ ...ADMIN, status: 'DISABLED' }));
+    component.toggle(ADMIN);
+    expect(service.disableAdmin).toHaveBeenCalledWith(1);
+    expect(component.admins()[0].status).toBe('DISABLED');
+    expect(component.message()).toContain('switched off');
+    service.enableAdmin.mockReturnValue(of(ADMIN));
+    component.toggle(component.admins()[0]);
+    expect(service.enableAdmin).toHaveBeenCalledWith(1);
+    expect(component.admins()[0].status).toBe('ACTIVE');
+  });
+
+  it('says why an admin was not switched off', () => {
+    service.disableAdmin.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 400, error: { details: { admin: 'You cannot switch off your own account' } } })),
+    );
+    component.toggle(ADMIN);
+    expect(component.message()).toContain('cannot switch off your own account');
   });
 
   it('changes a password and clears the box', () => {

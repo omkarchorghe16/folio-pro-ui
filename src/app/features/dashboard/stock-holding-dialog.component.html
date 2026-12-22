@@ -1,17 +1,5 @@
-<dialog
-  #dialog
-  class="dashboard-dialog narrow"
-  aria-labelledby="holding-dialog-title"
-  (cancel)="requestClose($event)"
-  (close)="onNativeClose()"
->
-  <header class="dialog-header">
-    <div>
-      <span class="eyebrow">{{ market() }} · {{ currency() }}</span>
-      <h2 id="holding-dialog-title">{{ holding() ? 'Edit ' + holding()?.symbol : 'Add stock or ETF' }}</h2>
-    </div>
-    <button type="button" class="dialog-close" aria-label="Close holding dialog" (click)="requestClose()">×</button>
-  </header>
+<app-dialog [heading]="holding() ? 'Edit ' + holding()?.symbol : 'Add stock or ETF'" [dismissible]="!saving()" (closed)="requestClose()">
+  <p class="dialog-hint">{{ market() }} · {{ currency() }}</p>
   <form class="holding-form" (submit)="save($event)" novalidate>
     @if (choice(); as chosen) {
       <p class="chosen">
@@ -110,11 +98,11 @@
       For several purchases, enter the total quantity and the average price. Without a quantity, value and profit are shown as —.
     </p>
     @if (error()) {
-      <p class="dialog-error" role="alert">{{ error() }}</p>
+      <app-error-banner [message]="error()" />
     }
     <footer class="dialog-actions">
       <button type="button" class="secondary-button" (click)="requestClose()">Cancel</button>
       <button type="submit" class="primary-button" [disabled]="saving() || lookingUpSector()">{{ saving() ? 'Saving…' : 'Save' }}</button>
     </footer>
   </form>
-</dialog>
+</app-dialog>

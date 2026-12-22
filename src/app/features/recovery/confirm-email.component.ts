@@ -1,3 +1,4 @@
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
@@ -7,7 +8,7 @@ import { RecoveryService } from '../../core/auth/recovery.service';
 @Component({
   selector: 'app-confirm-email',
   standalone: true,
-  imports: [RouterLink],
+  imports: [ErrorBannerComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './recovery-page.scss',
   template: `
@@ -17,7 +18,7 @@ import { RecoveryService } from '../../core/auth/recovery.service';
       @if (email()) {
         <p class="done" role="status">Done. Your account now uses {{ email() }}. Use it the next time you sign in.</p>
       } @else if (error()) {
-        <p class="form-error" role="alert">{{ error() }}</p>
+        <app-error-banner [message]="error()" />
       } @else {
         <p class="lead" role="status">Confirming…</p>
       }

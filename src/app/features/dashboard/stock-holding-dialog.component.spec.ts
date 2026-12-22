@@ -95,7 +95,7 @@ describe('StockHoldingDialogComponent', () => {
     render();
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalled();
     expect(page.querySelector('h2')?.textContent).toBe('Add stock or ETF');
-    expect(page.querySelector('.eyebrow')?.textContent).toBe('US · USD');
+    expect(page.querySelector('.dialog-hint')?.textContent).toBe('US · USD');
     expect(page.querySelector('input[role="combobox"]')).not.toBeNull();
   });
 
@@ -274,18 +274,18 @@ describe('StockHoldingDialogComponent', () => {
     expect(component.otherSectors()).toContain('Old sector');
   });
 
-  it('closes from Cancel and ×, and not while saving; the native close re-opens during a save', () => {
+  it('closes from Cancel and Escape, and not while saving', () => {
     render();
     [...page.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Cancel')!.click();
-    page.querySelector<HTMLButtonElement>('.dialog-close')!.click();
+    page.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
     expect(closed).toBe(2);
     component.saving.set(true);
+    fixture.detectChanges();
     component.requestClose();
-    component.onNativeClose();
+    page.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
     expect(closed).toBe(2);
-    expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(2);
     component.saving.set(false);
-    component.onNativeClose();
+    component.requestClose();
     expect(closed).toBe(3);
   });
 });

@@ -1,17 +1,5 @@
-<dialog
-  #dialog
-  class="dashboard-dialog wide"
-  aria-labelledby="entry-dialog-title"
-  (cancel)="requestClose($event)"
-  (close)="onNativeClose()"
->
-  <header class="dialog-header">
-    <div>
-      <span class="eyebrow">{{ market() }} · {{ currency() }}</span>
-      <h2 id="entry-dialog-title">Update {{ market() }} portfolio</h2>
-    </div>
-    <button type="button" class="dialog-close" aria-label="Close portfolio dialog" (click)="requestClose()">×</button>
-  </header>
+<app-dialog [heading]="'Update ' + market() + ' portfolio'" size="wide" [dismissible]="!saving()" (closed)="requestClose()">
+  <p class="dialog-hint">{{ market() }} · {{ currency() }}</p>
   <form (submit)="save($event)" novalidate>
     <p class="dialog-note" role="status">{{ notice() }}</p>
     <div class="dialog-scroll">
@@ -163,7 +151,7 @@
       type is their total. The trash icon deletes a type and its amounts when you save; Show hidden types brings the type back.
     </p>
     @if (error()) {
-      <p class="dialog-error" role="alert">{{ error() }}</p>
+      <app-error-banner [message]="error()" />
     }
     @if (loadFailed()) {
       <p class="dialog-hint">
@@ -178,4 +166,4 @@
       </button>
     </footer>
   </form>
-</dialog>
+</app-dialog>

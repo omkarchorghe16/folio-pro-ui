@@ -1,5 +1,4 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -22,6 +21,7 @@ import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { saveStocksErrorMessage } from '../../../core/watchlists/save-stocks-error';
 import { WatchlistAdditionsService } from '../../../core/watchlists/watchlist-additions.service';
 import { ApiWatchlist, WatchlistsService } from '../../../core/watchlists/watchlists.service';
+import { DialogComponent } from '../../ui/dialog.component';
 import { companyName } from '../stock-search/stock-matches';
 import { watchlistSymbol } from './watchlist-symbol';
 import { currentUserId } from '../../../core/auth/current-user';
@@ -30,12 +30,12 @@ import { currentUserId } from '../../../core/auth/current-user';
 @Component({
   selector: 'app-add-to-watchlist-dialog',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './add-to-watchlist-dialog.component.html',
   styleUrl: './add-to-watchlist-dialog.component.scss',
 })
-export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
+export class AddToWatchlistDialogComponent implements OnInit {
   readonly market = input.required<WatchlistMarket>();
   /** Already in the form watchlists store it. */
   readonly symbol = input.required<string>();
@@ -70,7 +70,6 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
   private readonly usSymbols = inject(UsSymbolsService);
   private readonly nseSymbols = inject(NseSymbolsService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly filterBox = viewChild<ElementRef<HTMLInputElement>>('filterBox');
 
   constructor() {
@@ -83,10 +82,6 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
     this.findListedName()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((name) => this.listedName.set(name));
-  }
-
-  ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal();
   }
 
   load(): void {
@@ -178,7 +173,7 @@ export class AddToWatchlistDialogComponent implements OnInit, AfterViewInit {
   }
 
   close(): void {
-    this.dialog().nativeElement.close();
+    this.closed.emit();
   }
 
   /** The page or popup behind must not take the Escape or the click as its own. */

@@ -1,4 +1,4 @@
-/* Dashboard buttons and <dialog> popups (portfolio entries, stock holdings). */
+/* Dashboard buttons and the content of the dialogs of the dashboard and of the add-to-watchlist popup. */
 app-dashboard {
   button:focus-visible,
   input:focus-visible,
@@ -13,43 +13,8 @@ app-dashboard {
     font-size: 0.78rem;
   }
 }
-.dashboard-dialog {
-  width: min(720px, calc(100vw - 32px));
-  max-height: 90vh;
-  padding: 22px;
-  overflow: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: 0 20px 70px var(--c-0009);
-  &.wide {
-    width: min(920px, calc(100vw - 32px));
-  }
-  &.narrow {
-    width: min(480px, calc(100vw - 32px));
-  }
-  &::backdrop {
-    background: var(--c-0009);
-  }
-  .dialog-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .dialog-header h2 {
-    margin: 6px 0 0;
-    font-size: 1.25rem;
-  }
-  .dialog-close {
-    border: 0;
-    background: transparent;
-    color: var(--color-text-muted);
-    font-size: 1.6rem;
-    line-height: 1;
-  }
+/* The content of the dashboard dialogs; the box, the heading and the backdrop are the shared dialog's (app-dialog, .research-dialog). */
+.research-dialog {
   .dialog-note,
   .dialog-hint {
     margin: 10px 0;
@@ -72,10 +37,9 @@ app-dashboard {
     gap: 9px;
     margin-top: 16px;
   }
-  input,
   select {
-    min-height: 36px;
-    padding: 7px 10px;
+    min-height: 38px;
+    padding: 0 10px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
     background: var(--color-surface-raised);

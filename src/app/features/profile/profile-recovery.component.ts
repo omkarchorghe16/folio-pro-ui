@@ -1,3 +1,4 @@
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
@@ -12,7 +13,7 @@ import { PasswordFieldComponent } from '../../shared/ui/password-field.component
 @Component({
   selector: 'app-profile-recovery',
   standalone: true,
-  imports: [ReactiveFormsModule, RecoveryCodeComponent, PasswordFieldComponent],
+  imports: [ErrorBannerComponent, ReactiveFormsModule, RecoveryCodeComponent, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './profile-security.component.scss',
   template: `
@@ -47,7 +48,7 @@ import { PasswordFieldComponent } from '../../shared/ui/password-field.component
             <span class="field-error" role="alert">{{ problem() }}</span>
           </label>
           @if (error()) {
-            <p class="form-error" role="alert">{{ error() }}</p>
+            <app-error-banner [message]="error()" />
           }
           <button type="submit" class="primary-button" [disabled]="isSaving()">
             {{ isSaving() ? 'Making…' : hasCode() ? 'Make a new recovery code' : 'Make my recovery code' }}

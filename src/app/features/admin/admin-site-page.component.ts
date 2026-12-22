@@ -1,3 +1,4 @@
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,7 +13,7 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
 @Component({
   selector: 'app-admin-site-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, ShellComponent],
+  imports: [ErrorBannerComponent, ReactiveFormsModule, RouterLink, ShellComponent],
   template: `
     <app-shell>
       <div class="page-shell admin-page">
@@ -58,7 +59,7 @@ const PHONE_RULE = /^[0-9+()\-. ]*$/;
             <small>Turn it off to close the Register page: it then tells visitors that registration is closed.</small>
           </label>
           @if (error()) {
-            <p class="research-error" role="alert">{{ error() }}</p>
+            <app-error-banner [message]="error()" />
           }
           @if (saved()) {
             <p class="saved" role="status">Saved.</p>

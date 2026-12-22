@@ -1,3 +1,4 @@
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PASSWORD_PATTERN } from '../../core/auth/account-form';
@@ -9,7 +10,7 @@ import { PasswordFieldComponent } from '../../shared/ui/password-field.component
 @Component({
   selector: 'app-reset-password',
   standalone: true,
-  imports: [RouterLink, PasswordFieldComponent],
+  imports: [ErrorBannerComponent, RouterLink, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './recovery-page.scss',
   template: `
@@ -45,7 +46,7 @@ import { PasswordFieldComponent } from '../../shared/ui/password-field.component
             /></app-password-field>
           </label>
           @if (error()) {
-            <p class="form-error" role="alert">{{ error() }}</p>
+            <app-error-banner [message]="error()" />
           }
           @if (linkProblem()) {
             <p class="back"><a routerLink="/forgot-password">Ask for a new link</a></p>

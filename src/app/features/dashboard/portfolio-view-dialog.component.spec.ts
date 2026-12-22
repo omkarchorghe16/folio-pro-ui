@@ -111,11 +111,11 @@ describe('PortfolioViewDialogComponent', () => {
     expect(component.deleting()).toBe(false);
   });
 
-  it('emits closed when the dialog closes', () => {
+  it('emits closed when the dialog asks to close', () => {
     render();
     let closed = 0;
     component.closed.subscribe(() => closed++);
-    page.querySelector('dialog')!.dispatchEvent(new Event('close'));
+    page.querySelector('dialog')!.dispatchEvent(new Event('cancel'));
     expect(closed).toBe(1);
   });
 });

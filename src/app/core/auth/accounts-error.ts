@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { referenceNote } from '../http/request-id';
 import { problemText } from '../http/problem-text';
 
 /** An RFC 9457 problem: `detail` is the text, `message` repeats it, `details` maps field names to messages. */
@@ -35,5 +36,5 @@ export function accountsErrorMessage(error: unknown, fallback: string): string {
     return `Too many failed attempts.${wait}`;
   }
   const message = problemText(error);
-  return error.status >= 400 && error.status < 500 && message ? message : fallback;
+  return error.status >= 400 && error.status < 500 && message ? message : `${fallback}${referenceNote(error)}`;
 }

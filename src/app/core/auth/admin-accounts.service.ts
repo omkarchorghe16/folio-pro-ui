@@ -22,6 +22,16 @@ export class AdminAccountsService {
     return this.http.post<void>(accountsUrl(`/api/v1/admin/admins/${adminId}/invite`), {});
   }
 
+  /** Switches an admin off without deleting it: every sign-in of it ends. Refused for yourself and for the last active admin. */
+  disableAdmin(adminId: number): Observable<AdminAccount> {
+    return this.http.post<AdminAccount>(accountsUrl(`/api/v1/admin/admins/${adminId}/disable`), {});
+  }
+
+  /** Switches a disabled admin back on. */
+  enableAdmin(adminId: number): Observable<AdminAccount> {
+    return this.http.post<AdminAccount>(accountsUrl(`/api/v1/admin/admins/${adminId}/enable`), {});
+  }
+
   changePassword(adminId: number, newPassword: string): Observable<void> {
     return this.http.put<void>(accountsUrl(`/api/v1/admin/admins/${adminId}/password`), { newPassword });
   }

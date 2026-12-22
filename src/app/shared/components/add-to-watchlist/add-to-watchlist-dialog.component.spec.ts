@@ -27,6 +27,8 @@ describe('AddToWatchlistDialogComponent', () => {
   let component: AddToWatchlistDialogComponent;
   let page: HTMLElement;
 
+  const closed = vi.fn();
+
   function render(lists$ = of([list(1, 'Held', [held]), list(2, 'Ideas'), list(3, 'Dividends')])): void {
     getWatchlists.mockReturnValue(lists$);
     TestBed.configureTestingModule({
@@ -41,6 +43,8 @@ describe('AddToWatchlistDialogComponent', () => {
     fixture.componentRef.setInput('market', 'US');
     fixture.componentRef.setInput('symbol', 'AAPL');
     component = fixture.componentInstance;
+    closed.mockReset();
+    component.closed.subscribe(closed);
     page = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
   }
@@ -147,7 +151,7 @@ describe('AddToWatchlistDialogComponent', () => {
     expect(component.saving()).toBe(false);
     expect(boxes().map((box) => box.disabled)).toEqual([true, true, true]);
     // Everything was saved, so the popup closes.
-    expect(HTMLDialogElement.prototype.close).toHaveBeenCalledTimes(1);
+    expect(closed).toHaveBeenCalledTimes(1);
   });
 
   it('names the lists that failed and why, and still reports those that worked', () => {
@@ -171,7 +175,7 @@ describe('AddToWatchlistDialogComponent', () => {
     submit();
     expect(addItems).not.toHaveBeenCalled();
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('Tick at least one watchlist.');
-    expect(HTMLDialogElement.prototype.close).not.toHaveBeenCalled();
+    expect(closed).not.toHaveBeenCalled();
     tick(1);
     expect(page.querySelector('[role="alert"]')).toBeNull();
   });
@@ -182,7 +186,7 @@ describe('AddToWatchlistDialogComponent', () => {
     tick(1);
     submit();
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('was not added to Ideas');
-    expect(HTMLDialogElement.prototype.close).not.toHaveBeenCalled();
+    expect(closed).not.toHaveBeenCalled();
   });
 
   it('warns when the ticker is not in the symbol list, and says nothing when the list cannot be read', () => {
@@ -197,12 +201,10 @@ describe('AddToWatchlistDialogComponent', () => {
     expect(page.querySelector('.company')?.textContent).toContain('AAPL');
   });
 
-  it('closes from the × and Close buttons, and keeps clicks and keys from reaching the page behind', () => {
-    const close = vi.fn();
-    HTMLDialogElement.prototype.close = close;
+  it('closes from the Close button and Escape, and keeps clicks and keys from reaching the page behind', () => {
     render();
-    page.querySelector<HTMLButtonElement>('.dialog-close')!.click();
-    expect(close).toHaveBeenCalledTimes(1);
+    [...page.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Close')!.click();
+    expect(closed).toHaveBeenCalledTimes(1);
     const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
     const stop = vi.spyOn(event, 'stopPropagation');
     page.querySelector('dialog')!.dispatchEvent(event);

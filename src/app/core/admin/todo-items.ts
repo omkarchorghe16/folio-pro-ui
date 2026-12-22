@@ -51,11 +51,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'iOS app architecture diagram',
         detail:
-          'A separate diagram of the iOS app\'s flow (its sign in, tokens, calls and anonymous mode), next to the web one, linked from the Admin page. The iOS flow differs from the web app\'s (ALLOW_ANONYMOUS is kept for it). Not started on purpose; do it when the iOS app work begins (roadmap in the folio-pro-ios repository). Also add it to public/architecture/ and the "Architecture diagram and API coverage" rule.',
-      },
-      {
-        item: 'Disable an admin',
-        detail: 'Switch an admin off without deleting the account. folio-accounts-api and the Admin accounts page.',
+          "A separate diagram of the iOS app's flow (its sign in, tokens, calls and anonymous mode), next to the web one, linked from the Admin page. The iOS flow differs from the web app's (a 15 minute admin session, and a token on the market feed's admin calls). Not started on purpose; do it when the iOS app work begins (roadmap in the folio-pro-ios repository). Also add it to public/architecture/ and the \"Architecture diagram and API coverage\" rule.",
       },
     ],
   },
@@ -104,16 +100,6 @@ export const WEB_TODO: TodoGroup[] = [
     title: 'Platform and security',
     items: [
       {
-        item: 'Anonymous calls',
-        detail:
-          'folio-portfolio-api still answers a call with no token as the admin (ALLOW_ANONYMOUS=true, kept for the iOS app). Set it to false when the iOS app signs in.',
-      },
-      {
-        item: 'Token check in folio-market-feed-svc',
-        detail:
-          'It checks an admin token only when a sector or an industry is added. It holds no personal data, but its other admin endpoints (the admin actions, the AI prompts) should be admin-only too before it is public.',
-      },
-      {
         item: 'Production environment',
         detail: 'The dev environment is Docker Desktop Kubernetes on one Mac. No always-on cluster, shared database or domain yet.',
       },
@@ -138,11 +124,6 @@ export const WEB_TODO: TodoGroup[] = [
           'Every dialog has a spec now. Some dashboard parts and the page components of the watchlists still have little. Coverage is about 78% of statements (the gate is in angular.json).',
       },
       {
-        item: 'watchlists.component.ts',
-        detail:
-          'About 750 lines. The rules without state are out (see the architecture decision log); what is left is the page state and its HTTP callbacks (market data loading, favorites, saving). Split further only when one of those changes.',
-      },
-      {
         item: 'Dashboard decimals',
         detail:
           'Money on the Dashboard is whole dollars and rupees by design; a per-share price under a dollar or a rupee would lose its meaning. Revisit if penny stocks matter.',
@@ -165,7 +146,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'Shared components, rest',
         detail:
-          'Built in shared/ui/ (app-card, app-dialog, app-badge, app-data-table, app-empty-state, app-error-banner; see docs/design-system.md) and used by the sector, admin, prompt, ETF and crypto dialogs, the Architecture page and the Metrics page. Left: the dashboard dialogs (portfolio entry, stock holding, portfolio breakdown, which have their own look and a close button) still use their own <dialog>; the roughly 80 error messages to app-error-banner, and the old .badge, .chip, .age-badge, .empty-state styles to app-badge and app-empty-state, one screen at a time with its spec.',
+          'Built in shared/ui/ (app-card, app-dialog, app-badge, app-data-table, app-empty-state, app-error-banner; see docs/design-system.md). Done: every popup (sector, admin, prompt, ETF, crypto, the dashboard dialogs and add to watchlist) is an app-dialog; the simple error messages are app-error-banner; People and recovery uses app-badge. Left: the error messages that sit beside a Retry button, and the old .badge, .chip, .age-badge, .empty-state styles (watchlist table, metric card, scale badge, sectors, register and profile chips) to app-badge and app-empty-state, one screen at a time with its spec.',
       },
       {
         item: 'Lint, rest',
@@ -180,17 +161,17 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'HTTP error interceptor and data access',
         detail:
-          'One interceptor for consistent messages (with the X-Request-ID shown to the person), retry with back-off for GET only, a timeout, and de-duplication plus short caching of stable reads (feature flags, preferences, symbol and sector lists).',
+          'Done: core/http/http-policy.interceptor.ts retries a GET twice with back-off (300 and 900 ms) on a network failure or a 502, 503 or 504, times a GET out after 45 s, shares one request between identical GETs in flight, and keeps stable reads (feature flags, preferences, registration options, site, symbol and sector lists) for 60 s until any write clears them; core/http/request-id.ts adds Reference: <X-Request-ID>. to a server failure message. Left: httpResource where it fits.',
       },
       {
         item: 'OnPush everywhere',
         detail:
-          'The control flow migration is done (no *ngIf or *ngFor left). Done: no component uses Eager any more; the watchlists page and its children keep their state in signals and replace a Set or array instead of changing it in place, and e2e/flows.spec.ts checks star, remove and column reorder in a browser. Left: moving the remaining Subjects to signals and httpResource where it fits.',
+          'OnPush is the default in Angular 22 and no component opts out (none uses Eager); the control flow migration is done (no *ngIf or *ngFor left); the watchlists page and its children keep their state in signals and replace a Set or array instead of changing it in place, and e2e/flows.spec.ts checks star, remove and column reorder in a browser. The remaining RxJS Subjects are switchMap and debounce triggers, kept on purpose; two plain broadcasts (auth.service.ts, watchlist-additions.service.ts) could become signals and httpResource could replace some reads, when those files change.',
       },
       {
         item: 'Splitting big components',
         detail:
-          'watchlists.component.ts (about 750 lines) and the large dashboard dialogs; @defer for heavy parts below the fold, route preloading for the next page, NgOptimizedImage for the four images.',
+          'Done: watchlists.component.ts is about 600 lines; the columns (watchlist-columns-state.ts), the starred stocks (watchlist-favorite-symbols.ts) and the market data loading (watchlist-market-data.ts) are plain classes the page owns, next to the rules without state. Left: @defer for heavy parts below the fold, route preloading for the next page, NgOptimizedImage for the four images.',
       },
       {
         item: 'Lighthouse CI and coverage',

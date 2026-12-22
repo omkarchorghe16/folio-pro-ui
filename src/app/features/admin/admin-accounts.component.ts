@@ -35,6 +35,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
             <th scope="col">Created</th>
             <th scope="col">Password</th>
             <th scope="col">Invitation</th>
+            <th scope="col">Status</th>
           </tr>
         </thead>
         <tbody>
@@ -58,10 +59,21 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
                   Send again
                 </button>
               </td>
+              <td>
+                {{ admin.status === 'ACTIVE' ? 'Active' : 'Switched off' }}
+                <button
+                  type="button"
+                  class="research-button"
+                  [attr.aria-label]="(admin.status === 'ACTIVE' ? 'Switch off ' : 'Switch on ') + admin.username"
+                  (click)="toggle(admin)"
+                >
+                  {{ admin.status === 'ACTIVE' ? 'Switch off' : 'Switch on' }}
+                </button>
+              </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="6">{{ isLoading() ? 'Loading…' : '—' }}</td>
+              <td colspan="7">{{ isLoading() ? 'Loading…' : '—' }}</td>
             </tr>
           }
         </tbody>
@@ -151,6 +163,26 @@ export class AdminAccountsComponent implements OnInit {
     this.service.resendInvite(admin.id).subscribe({
       next: () => this.message.set(`A new invitation was sent to ${admin.email}. The earlier link no longer works.`),
       error: (failure: unknown) => this.message.set(accountsErrorMessage(failure, 'The invitation was not sent.')),
+    });
+  }
+
+  /** Switches an admin off (every sign-in ends, the account is kept) or back on. */
+  toggle(admin: AdminAccount): void {
+    this.message.set('');
+    const turningOff = admin.status === 'ACTIVE';
+    const call = turningOff ? this.service.disableAdmin(admin.id) : this.service.enableAdmin(admin.id);
+    call.subscribe({
+      next: (changed) => {
+        this.admins.update((admins) => admins.map((found) => (found.id === changed.id ? changed : found)));
+        this.message.set(
+          turningOff ? `${admin.username} is switched off and signed out everywhere.` : `${admin.username} can sign in again.`,
+        );
+      },
+      error: (failure: unknown) =>
+        this.message.set(
+          fieldErrors(failure)['admin'] ??
+            accountsErrorMessage(failure, turningOff ? 'The admin was not switched off.' : 'The admin was not switched on.'),
+        ),
     });
   }
 

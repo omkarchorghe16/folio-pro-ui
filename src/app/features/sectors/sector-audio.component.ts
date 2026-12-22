@@ -1,3 +1,4 @@
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { ResearchMarket } from '../../core/sectors/sector-research.models';
 import { ReadingHighlight } from './reading-highlight';
@@ -17,6 +18,7 @@ export const SPEECH_RATE_KEY = 'folio.sector-audio-rate';
 @Component({
   selector: 'app-sector-audio',
   standalone: true,
+  imports: [ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isSupported) {
@@ -39,7 +41,7 @@ export const SPEECH_RATE_KEY = 'folio.sector-audio-rate';
         }
       </div>
       @if (error()) {
-        <p class="research-error" role="alert">{{ error() }}</p>
+        <app-error-banner [message]="error()" />
       }
     } @else {
       <span class="research-note">This browser cannot read text aloud.</span>

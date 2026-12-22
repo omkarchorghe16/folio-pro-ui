@@ -3,6 +3,7 @@ import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { AdminAccountsService } from '../../core/auth/admin-accounts.service';
 import { AdminUserAccount } from '../../core/auth/auth.models';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { BadgeComponent } from '../../shared/ui/badge.component';
 import { DialogComponent } from '../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
@@ -16,7 +17,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [AppDatePipe, DialogComponent, ErrorBannerComponent],
+  imports: [AppDatePipe, BadgeComponent, DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="group-users">
@@ -57,16 +58,16 @@ const PAGE_SIZE = 20;
               <td>{{ person.createdAt | appDate }}</td>
               <td>
                 @if (person.locked) {
-                  <span class="badge warn">Locked</span>
+                  <app-badge tone="negative">Locked</app-badge>
                 }
                 @if (person.mustChangePassword) {
-                  <span class="badge">Temporary password waiting</span>
+                  <app-badge tone="warning">Temporary password waiting</app-badge>
                 }
                 @if (person.role === 'USER' && !person.hasRecoveryCode) {
-                  <span class="badge">No recovery code</span>
+                  <app-badge tone="warning">No recovery code</app-badge>
                 }
                 @if (person.status !== 'ACTIVE') {
-                  <span class="badge">{{ person.status }}</span>
+                  <app-badge>{{ person.status }}</app-badge>
                 }
                 @if (isPlain(person)) {
                   —
@@ -199,19 +200,7 @@ const PAGE_SIZE = 20;
     .users-table td button {
       margin-right: 6px;
     }
-    .badge {
-      display: inline-block;
-      margin: 0 6px 4px 0;
-      padding: 2px 8px;
-      border: 1px solid var(--color-border-strong);
-      border-radius: var(--radius-sm);
-      font-size: 11px;
-    }
     .research-button.danger {
-      border-color: var(--color-danger-text);
-      color: var(--color-danger-text);
-    }
-    .badge.warn {
       border-color: var(--color-danger-text);
       color: var(--color-danger-text);
     }

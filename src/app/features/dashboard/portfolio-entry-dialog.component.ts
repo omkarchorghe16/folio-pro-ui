@@ -1,10 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  ElementRef,
   OnDestroy,
   OnInit,
   computed,
@@ -12,9 +10,10 @@ import {
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { DialogComponent } from '../../shared/ui/dialog.component';
+import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PortfolioMonth, currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { apiErrorMessage } from '../../core/http/api-error';
@@ -56,12 +55,12 @@ const MAX_NAME_LENGTH = 60;
 @Component({
   selector: 'app-portfolio-entry-dialog',
   standalone: true,
-  imports: [NgTemplateOutlet, DeleteButtonComponent],
+  imports: [NgTemplateOutlet, DeleteButtonComponent, DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './portfolio-entry-dialog.component.html',
   styleUrl: './portfolio-entry-dialog.component.scss',
 })
-export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnDestroy {
+export class PortfolioEntryDialogComponent implements OnInit, OnDestroy {
   readonly market = input.required<WatchlistMarket>();
   /** Asset type or sub asset type whose field gets focus when the dialog opens. */
   readonly focusCode = input<string | null>(null);
@@ -96,7 +95,6 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
 
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly portfolioEntriesService = inject(PortfolioEntriesService);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   /** yyyy-MM, fixed while the dialog is open so that it saves the month it loaded. */
   private readonly month = currentMonth();
   /** Amounts as loaded, by code. */
@@ -107,10 +105,6 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
 
   ngOnInit(): void {
     this.loadEntries();
-  }
-
-  ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal();
   }
 
   ngOnDestroy(): void {
@@ -244,17 +238,7 @@ export class PortfolioEntryDialogComponent implements OnInit, AfterViewInit, OnD
     });
   }
 
-  /** The browser may close the dialog without a cancelable event; keep the component in step with it. */
-  onNativeClose(): void {
-    if (this.saving()) {
-      this.dialog().nativeElement.showModal();
-    } else {
-      this.closed.emit();
-    }
-  }
-
-  requestClose(event?: Event): void {
-    event?.preventDefault();
+  requestClose(): void {
     if (!this.saving() && this.confirmDiscard()) {
       this.closed.emit();
     }
