@@ -33,9 +33,20 @@ describe('AdminAccountsService', () => {
     change.flush(null, { status: 204, statusText: 'No Content' });
   });
 
+  it('changes an admin with PUT and sends no q without a search', () => {
+    service.updateAdmin(3, { username: 'ops', firstName: 'Ops', lastName: 'One', email: 'ops@example.com' }).subscribe();
+    const change = http.expectOne('http://localhost:8083/api/v1/admin/admins/3');
+    expect(change.request.method).toBe('PUT');
+    expect(change.request.body).toEqual({ username: 'ops', firstName: 'Ops', lastName: 'One', email: 'ops@example.com' });
+    change.flush({});
+    service.getUsers(0, 20).subscribe();
+    expect(http.expectOne((r) => r.url.endsWith('/admin/accounts')).request.params.has('q')).toBe(false);
+  });
+
   it('lists the people by page, unlocks a sign in and gives a temporary password', () => {
-    service.getUsers(1, 20).subscribe();
+    service.getUsers(1, 20, ' wei ').subscribe();
     const list = http.expectOne((r) => r.url === 'http://localhost:8083/api/v1/admin/accounts');
+    expect(list.request.params.get('q')).toBe('wei');
     expect(list.request.params.get('page')).toBe('1');
     expect(list.request.params.get('size')).toBe('20');
     list.flush({ accounts: [], page: 1, size: 20, total: 0 });

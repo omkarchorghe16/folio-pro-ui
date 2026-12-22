@@ -76,11 +76,28 @@ describe('AdminUsersComponent', () => {
     expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('could not be loaded');
   });
 
-  it('finds a person by name or email', () => {
-    component.query.set('wei');
-    fixture.detectChanges();
-    expect(text()).toContain('li@example.com');
-    expect(text()).not.toContain('asha@example.com');
+  it('shows one status per person: Locked, Active, Deleted or Switched off', () => {
+    const [asha, li] = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map((row) => row.textContent ?? '');
+    expect(asha).toContain('Locked');
+    expect(li).toContain('Active');
+    expect(component.statusOf({ ...PERSON, locked: false, status: 'DELETED' })).toEqual({ label: 'Deleted', tone: 'neutral' });
+    expect(component.statusOf({ ...PERSON, locked: false, status: 'DISABLED' }).label).toBe('Switched off');
+  });
+
+  it('asks the service for the search text, after a pause, from the first page', () => {
+    vi.useFakeTimers();
+    try {
+      component.goTo(0);
+      service.getUsers.mockClear();
+      const box = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[type="search"]')!;
+      box.value = 'wei';
+      box.dispatchEvent(new Event('input'));
+      expect(service.getUsers).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(300);
+      expect(service.getUsers).toHaveBeenCalledWith(0, 20, 'wei');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('unlocks a sign in and clears the Locked mark', () => {
@@ -154,12 +171,22 @@ describe('AdminUsersComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('button[aria-label^="Delete the account"]').length).toBe(2);
   });
 
-  it('loads more people on request', () => {
-    service.getUsers.mockReturnValue(of({ accounts: [PERSON], page: 0, size: 1, total: 2 }));
+  it('moves between pages and changes the page size', () => {
+    service.getUsers.mockReturnValue(of({ accounts: [PERSON], page: 0, size: 1, total: 45 }));
     component.load();
-    service.getUsers.mockReturnValue(of({ accounts: [OTHER], page: 1, size: 1, total: 2 }));
-    component.showMore();
-    expect(service.getUsers).toHaveBeenLastCalledWith(1, 20);
-    expect(component.people().map((person) => person.id)).toEqual([7, 8]);
+    fixture.detectChanges();
+    expect(component.pageCount()).toBe(3);
+    expect(component.rangeText()).toBe('Showing 1–1 of 45');
+    component.goTo(1);
+    expect(service.getUsers).toHaveBeenLastCalledWith(1, 20, '');
+    component.goTo(99);
+    expect(component.page()).toBe(2);
+    component.goTo(-5);
+    expect(component.page()).toBe(0);
+    const size = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('.pager select')!;
+    size.value = '50';
+    size.dispatchEvent(new Event('change'));
+    expect(service.getUsers).toHaveBeenLastCalledWith(0, 50, '');
+    expect(component.pageCount()).toBe(1);
   });
 });

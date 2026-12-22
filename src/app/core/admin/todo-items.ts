@@ -51,7 +51,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: 'iOS app architecture diagram',
         detail:
-          "A separate diagram of the iOS app's flow (its sign in, tokens, calls and anonymous mode), next to the web one, linked from the Admin page. The iOS flow differs from the web app's (a 15 minute admin session, and a token on the market feed's admin calls). Not started on purpose; do it when the iOS app work begins (roadmap in the folio-pro-ios repository). Also add it to public/architecture/ and the \"Architecture diagram and API coverage\" rule.",
+          'A separate diagram of the iOS app\'s flow (its sign in, tokens, calls and anonymous mode), next to the web one, linked from the Admin page. The iOS flow differs from the web app\'s (a token on every call of the market feed). Not started on purpose; do it when the iOS app work begins (roadmap in the folio-pro-ios repository). Also add it to public/architecture/ and the "Architecture diagram and API coverage" rule.',
       },
     ],
   },
@@ -292,7 +292,8 @@ export const IOS_TODO: TodoGroup[] = [
       },
       {
         item: 'Page switches',
-        detail: 'Hide the tabs and screens the admin switched off; a role-based version is being built on the web.',
+        detail:
+          'Built for the tabs and Research rows (hidden per role from the accounts service). Still open: the US and India market switches inside a screen.',
       },
       {
         item: 'Save to a watchlist',
@@ -340,7 +341,7 @@ export const IOS_TODO: TodoGroup[] = [
       },
       { item: 'Crypto, web only', detail: 'Adding groups and coins, notes.' },
       { item: 'Mutual Funds, web only', detail: 'Reordering funds inside a category, the fund house filter, top funds, fund houses.' },
-      { item: 'Admin links', detail: 'No links to the log dashboard or Swagger. The admin session on the phone ends after 15 minutes.' },
+      { item: 'Admin links', detail: 'No links to the log dashboard or Swagger.' },
       { item: 'Analyses', detail: 'No charts, PDF, reading speed or industry analyses.' },
       { item: 'Architecture diagram', detail: 'A separate iOS diagram (its sign in, tokens, calls and anonymous mode) is not started.' },
     ],

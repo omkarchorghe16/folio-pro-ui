@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { accountsErrorMessage, fieldErrors } from '../../core/auth/accounts-error';
 import { AdminAccountsService } from '../../core/auth/admin-accounts.service';
 import { AdminAccount } from '../../core/auth/auth.models';
@@ -10,21 +10,31 @@ type Field = 'username' | 'firstName' | 'lastName' | 'email';
 import { DialogComponent } from '../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
-/** Adds an admin from a popup. No password is typed: the new admin gets an email with a link to choose their own. */
+/**
+ * Adds an admin from a popup, or (with `admin`) edits one. All four boxes are required and marked with a star. No password is typed:
+ * a new admin gets an email with a link to choose their own.
+ */
 @Component({
   selector: 'app-add-admin-dialog',
   standalone: true,
   imports: [DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-dialog [heading]="'Add an admin'" [dismissible]="!saving()" (closed)="closed.emit()">
-      <p>We email them their username and a link, valid 24 hours, to choose their own password. No password is sent or shown.</p>
+    <app-dialog [heading]="heading()" [dismissible]="!saving()" (closed)="closed.emit()">
+      @if (admin()) {
+        <p>Change the sign-in name, name or email. The new username works from the next sign in; their password stays.</p>
+      } @else {
+        <p>We email them their username and a link, valid 24 hours, to choose their own password. No password is sent or shown.</p>
+      }
+      <p class="required-note">Boxes marked <span class="required" aria-hidden="true">*</span> are required.</p>
       <form (submit)="save($event)" novalidate>
         <label
-          >Username (used to sign in)
+          >Username (used to sign in) <span class="required" aria-hidden="true">*</span>
           <input
             type="text"
             name="username"
+            required
+            aria-required="true"
             maxlength="40"
             autocomplete="off"
             autocapitalize="none"
@@ -35,10 +45,12 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
           <span class="field-error" role="alert">{{ problem('username') }}</span>
         </label>
         <label
-          >First name
+          >First name <span class="required" aria-hidden="true">*</span>
           <input
             type="text"
             name="firstName"
+            required
+            aria-required="true"
             maxlength="60"
             autocomplete="off"
             [value]="values().firstName"
@@ -48,10 +60,12 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
           <span class="field-error" role="alert">{{ problem('firstName') }}</span>
         </label>
         <label
-          >Last name
+          >Last name <span class="required" aria-hidden="true">*</span>
           <input
             type="text"
             name="lastName"
+            required
+            aria-required="true"
             maxlength="60"
             autocomplete="off"
             [value]="values().lastName"
@@ -61,10 +75,12 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
           <span class="field-error" role="alert">{{ problem('lastName') }}</span>
         </label>
         <label
-          >Email (where the link goes)
+          >Email (where the link goes) <span class="required" aria-hidden="true">*</span>
           <input
             type="email"
             name="email"
+            required
+            aria-required="true"
             maxlength="254"
             autocomplete="off"
             autocapitalize="none"
@@ -78,7 +94,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
         <footer>
           <button type="button" class="research-button" (click)="requestClose()">Cancel</button>
           <button type="submit" class="research-button primary" [disabled]="saving()">
-            {{ saving() ? 'Adding…' : 'Add admin and send the email' }}
+            {{ saving() ? (admin() ? 'Saving…' : 'Adding…') : admin() ? 'Save changes' : 'Add admin and send the email' }}
           </button>
         </footer>
       </form>
@@ -109,6 +125,14 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
       outline: 2px solid var(--color-primary);
       outline-offset: 2px;
     }
+    .required {
+      color: var(--color-danger-text);
+    }
+    .required-note {
+      margin: 0 0 10px;
+      color: var(--color-text-muted);
+      font-size: 12px;
+    }
     .field-error {
       display: block;
       min-height: 14px;
@@ -118,9 +142,13 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
     }
   `,
 })
-export class AddAdminDialogComponent {
+export class AddAdminDialogComponent implements OnInit {
   readonly closed = output<void>();
   readonly added = output<AdminAccount>();
+  /** Set to edit this admin instead of adding one. */
+  readonly admin = input<AdminAccount | null>(null);
+  readonly updated = output<AdminAccount>();
+  readonly heading = computed(() => (this.admin() ? `Edit ${this.admin()!.username}` : 'Add an admin'));
 
   readonly values = signal<Record<Field, string>>({ username: '', firstName: '', lastName: '', email: '' });
   readonly problems = signal<Partial<Record<Field, string>>>({});
@@ -128,6 +156,13 @@ export class AddAdminDialogComponent {
   readonly saving = signal(false);
 
   private readonly service = inject(AdminAccountsService);
+
+  ngOnInit(): void {
+    const admin = this.admin();
+    if (admin) {
+      this.values.set({ username: admin.username, firstName: admin.firstName, lastName: admin.lastName, email: admin.email });
+    }
+  }
 
   problem(field: Field): string {
     return this.problems()[field] ?? '';
@@ -159,21 +194,26 @@ export class AddAdminDialogComponent {
     }
     this.problems.set(problems);
     if (Object.keys(problems).length) {
-      this.error.set('Fill in every box before adding the admin.');
+      this.error.set('Fill in every box marked * before saving.');
       return;
     }
     this.error.set('');
     this.saving.set(true);
-    this.service.createAdmin({ username, firstName, lastName, email }).subscribe({
-      next: (created) => this.added.emit(created),
+    const existing = this.admin();
+    const call = existing
+      ? this.service.updateAdmin(existing.id, { username, firstName, lastName, email })
+      : this.service.createAdmin({ username, firstName, lastName, email });
+    call.subscribe({
+      next: (saved) => (existing ? this.updated.emit(saved) : this.added.emit(saved)),
       error: (failure: unknown) => {
         this.saving.set(false);
         const fields = fieldErrors(failure);
         this.problems.set(fields as Partial<Record<Field, string>>);
+        const what = existing ? 'The changes were not saved.' : 'The admin was not added.';
         this.error.set(
           Object.keys(fields).length
-            ? 'The admin was not added. See the marked boxes.'
-            : accountsErrorMessage(failure, 'The admin could not be added.'),
+            ? `${what} See the marked boxes.`
+            : accountsErrorMessage(failure, existing ? 'The admin could not be changed.' : 'The admin could not be added.'),
         );
       },
     });

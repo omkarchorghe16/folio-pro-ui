@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime } from 'rxjs';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { AdminAccountsService } from '../../core/auth/admin-accounts.service';
 import { AdminUserAccount } from '../../core/auth/auth.models';
@@ -7,7 +9,8 @@ import { BadgeComponent } from '../../shared/ui/badge.component';
 import { DialogComponent } from '../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZES = [10, 20, 50];
+const SEARCH_DELAY_MILLISECONDS = 300;
 
 /**
  * Admin page section: everyone who registered, with who is locked out, who has no recovery code and who still has a temporary
@@ -23,10 +26,10 @@ const PAGE_SIZE = 20;
     <section aria-labelledby="group-users">
       <h2 id="group-users">People</h2>
       <p class="research-note">
-        Everyone who registered, newest first. <strong>Delete</strong> closes an account but keeps its data (the state becomes DELETED) and
-        frees the email. <strong>Unlock</strong> lets a person try again at once after too many wrong passwords or recovery codes.
-        <strong>Temporary password</strong> is for someone who lost both the password and the recovery code: you hand the password over
-        yourself and they must choose their own at the next sign in.
+        Everyone who registered, newest first, a page at a time; find a person by name or email. <strong>Delete</strong> closes an account
+        but keeps its data (the state becomes DELETED) and frees the email. <strong>Unlock</strong> lets a person try again at once after
+        too many wrong passwords or recovery codes. <strong>Temporary password</strong> is for someone who lost both the password and the
+        recovery code: you hand the password over yourself and they must choose their own at the next sign in.
       </p>
       @if (error()) {
         <p class="research-error" role="alert">
@@ -35,7 +38,7 @@ const PAGE_SIZE = 20;
       }
       <label class="filter"
         >Find a person
-        <input type="search" placeholder="Name or email" autocomplete="off" (input)="query.set(value($event))" />
+        <input type="search" placeholder="Name or email" autocomplete="off" (input)="search($event)" />
       </label>
       <table class="users-table">
         <caption class="visually-hidden">
@@ -46,32 +49,30 @@ const PAGE_SIZE = 20;
             <th scope="col">Name</th>
             <th scope="col">Email</th>
             <th scope="col">Registered</th>
-            <th scope="col">State</th>
+            <th scope="col">Needs attention</th>
+            <th scope="col">Status</th>
             <th scope="col">Help</th>
           </tr>
         </thead>
         <tbody>
-          @for (person of visible(); track person.id) {
+          @for (person of people(); track person.id) {
             <tr>
               <th scope="row">{{ person.firstName }} {{ person.lastName }}</th>
               <td>{{ person.email }}</td>
               <td>{{ person.createdAt | appDate }}</td>
               <td>
-                @if (person.locked) {
-                  <app-badge tone="negative">Locked</app-badge>
-                }
                 @if (person.mustChangePassword) {
                   <app-badge tone="warning">Temporary password waiting</app-badge>
                 }
                 @if (person.role === 'USER' && !person.hasRecoveryCode) {
                   <app-badge tone="warning">No recovery code</app-badge>
                 }
-                @if (person.status !== 'ACTIVE') {
-                  <app-badge>{{ person.status }}</app-badge>
-                }
                 @if (isPlain(person)) {
                   —
                 }
+              </td>
+              <td>
+                <app-badge [tone]="statusOf(person).tone">{{ statusOf(person).label }}</app-badge>
               </td>
               <td>
                 @if (canHelp(person)) {
@@ -111,7 +112,7 @@ const PAGE_SIZE = 20;
             </tr>
           } @empty {
             <tr>
-              <td colspan="5">{{ isLoading() ? 'Loading…' : 'No one found.' }}</td>
+              <td colspan="6">{{ isLoading() ? 'Loading…' : 'No one found.' }}</td>
             </tr>
           }
         </tbody>
@@ -119,9 +120,22 @@ const PAGE_SIZE = 20;
       @if (message()) {
         <p class="research-note" role="status">{{ message() }}</p>
       }
-      @if (people().length < total()) {
-        <button type="button" class="research-button" (click)="showMore()">Show more ({{ total() - people().length }} left)</button>
-      }
+      <nav class="pager" aria-label="Pages of people">
+        <span role="status">{{ rangeText() }}</span>
+        <label
+          >Per page
+          <select (change)="setSize($event)">
+            @for (option of pageSizes; track option) {
+              <option [value]="option" [selected]="option === size()">{{ option }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" class="research-button" [disabled]="page() === 0 || isLoading()" (click)="goTo(page() - 1)">Previous</button>
+        <span>Page {{ page() + 1 }} of {{ pageCount() }}</span>
+        <button type="button" class="research-button" [disabled]="page() + 1 >= pageCount() || isLoading()" (click)="goTo(page() + 1)">
+          Next
+        </button>
+      </nav>
 
       @if (confirming(); as person) {
         <app-dialog heading="Give a temporary password?" [dismissible]="busyId() === null" (closed)="confirming.set(null)">
@@ -204,6 +218,22 @@ const PAGE_SIZE = 20;
       border-color: var(--color-danger-text);
       color: var(--color-danger-text);
     }
+    .pager {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin: 8px 0 16px;
+      font-size: 13px;
+    }
+    .pager select {
+      margin-left: 6px;
+      height: 30px;
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--color-surface-sunken);
+      color: var(--color-text-strong);
+    }
     .muted {
       color: var(--color-text-muted);
       font-size: 12px;
@@ -239,31 +269,39 @@ export class AdminUsersComponent implements OnInit {
   readonly error = signal('');
   readonly dialogError = signal('');
   readonly message = signal('');
+  /** What the search box holds; the list asks the service for it, so it finds people on every page. */
   readonly query = signal('');
+  readonly page = signal(0);
+  readonly size = signal(20);
+  readonly pageSizes = PAGE_SIZES;
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.size())));
+  readonly rangeText = computed(() => {
+    if (!this.total()) {
+      return this.query().trim() ? 'No one matches.' : 'No one yet.';
+    }
+    const first = this.page() * this.size() + 1;
+    return `Showing ${first}–${Math.min(this.total(), first + this.people().length - 1)} of ${this.total()}`;
+  });
+  private readonly searches = new Subject<void>();
+  private readonly destroyRef = inject(DestroyRef);
   readonly busyId = signal<number | null>(null);
   readonly confirming = signal<AdminUserAccount | null>(null);
   readonly deleting = signal<AdminUserAccount | null>(null);
   readonly issued = signal<{ person: AdminUserAccount; password: string } | null>(null);
   readonly copied = signal(false);
-  private page = 0;
-
-  /** The loaded people that match the search box (name or email). */
-  readonly visible = computed(() => {
-    const text = this.query().trim().toLowerCase();
-    return text
-      ? this.people().filter((person) => `${person.firstName} ${person.lastName} ${person.email}`.toLowerCase().includes(text))
-      : this.people();
-  });
-
   ngOnInit(): void {
+    this.searches.pipe(debounceTime(SEARCH_DELAY_MILLISECONDS), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.page.set(0);
+      this.load();
+    });
     this.load();
   }
 
+  /** Reads the page asked for (and the search text) from the service. */
   load(): void {
     this.error.set('');
     this.isLoading.set(true);
-    this.page = 0;
-    this.service.getUsers(0, PAGE_SIZE).subscribe({
+    this.service.getUsers(this.page(), this.size(), this.query()).subscribe({
       next: (page) => {
         this.people.set(page.accounts);
         this.total.set(page.total);
@@ -276,15 +314,21 @@ export class AdminUsersComponent implements OnInit {
     });
   }
 
-  showMore(): void {
-    this.service.getUsers(this.page + 1, PAGE_SIZE).subscribe({
-      next: (page) => {
-        this.page += 1;
-        this.people.update((people) => [...people, ...page.accounts]);
-        this.total.set(page.total);
-      },
-      error: (failure: unknown) => this.error.set(accountsErrorMessage(failure, 'More people could not be loaded.')),
-    });
+  /** Typing in the search box: waits a moment after the last key, then starts again from the first page. */
+  search(event: Event): void {
+    this.query.set(this.value(event));
+    this.searches.next();
+  }
+
+  goTo(page: number): void {
+    this.page.set(Math.max(0, Math.min(page, this.pageCount() - 1)));
+    this.load();
+  }
+
+  setSize(event: Event): void {
+    this.size.set(Number(this.value(event)));
+    this.page.set(0);
+    this.load();
   }
 
   value(event: Event): string {
@@ -296,8 +340,20 @@ export class AdminUsersComponent implements OnInit {
     return person.role === 'USER' && person.status === 'ACTIVE';
   }
 
+  /** True when nothing needs the admin's attention (no temporary password waiting, no missing recovery code). */
   isPlain(person: AdminUserAccount): boolean {
-    return !person.locked && !person.mustChangePassword && person.status === 'ACTIVE' && (person.hasRecoveryCode || person.role !== 'USER');
+    return !person.mustChangePassword && (person.hasRecoveryCode || person.role !== 'USER' || person.status !== 'ACTIVE');
+  }
+
+  /** The one status of the account: locked out, deleted, switched off, or active. */
+  statusOf(person: AdminUserAccount): { label: string; tone: 'positive' | 'negative' | 'warning' | 'neutral' } {
+    if (person.status === 'DELETED') {
+      return { label: 'Deleted', tone: 'neutral' };
+    }
+    if (person.status === 'DISABLED') {
+      return { label: 'Switched off', tone: 'warning' };
+    }
+    return person.locked ? { label: 'Locked', tone: 'negative' } : { label: 'Active', tone: 'positive' };
   }
 
   unlock(person: AdminUserAccount): void {

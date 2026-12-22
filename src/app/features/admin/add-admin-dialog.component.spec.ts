@@ -17,6 +17,7 @@ const CREATED: AdminAccount = {
 
 describe('AddAdminDialogComponent', () => {
   const createAdmin = vi.fn();
+  const updateAdmin = vi.fn();
   let fixture: ComponentFixture<AddAdminDialogComponent>;
   let component: AddAdminDialogComponent;
   let page: HTMLElement;
@@ -25,10 +26,11 @@ describe('AddAdminDialogComponent', () => {
 
   beforeEach(() => {
     createAdmin.mockReset();
+    updateAdmin.mockReset();
     HTMLDialogElement.prototype.showModal = vi.fn();
     TestBed.configureTestingModule({
       imports: [AddAdminDialogComponent],
-      providers: [{ provide: AdminAccountsService, useValue: { createAdmin } }],
+      providers: [{ provide: AdminAccountsService, useValue: { createAdmin, updateAdmin } }],
     });
     fixture = TestBed.createComponent(AddAdminDialogComponent);
     component = fixture.componentInstance;
@@ -69,7 +71,7 @@ describe('AddAdminDialogComponent', () => {
     submit();
     expect(createAdmin).not.toHaveBeenCalled();
     expect(page.querySelectorAll('[aria-invalid="true"]').length).toBe(4);
-    expect(page.querySelector('.error-banner')?.textContent).toContain('Fill in every box');
+    expect(page.querySelector('.error-banner')?.textContent).toContain('Fill in every box marked *');
     type('username', 'ops');
     expect(page.querySelectorAll('[aria-invalid="true"]').length).toBe(3);
   });
@@ -114,5 +116,34 @@ describe('AddAdminDialogComponent', () => {
     component.saving.set(true);
     component.requestClose();
     expect(closed).toBe(2);
+  });
+
+  it('marks all four boxes as required with a star', () => {
+    expect(page.querySelectorAll('input[required][aria-required="true"]').length).toBe(4);
+    expect(page.querySelectorAll('label .required').length).toBe(4);
+  });
+
+  it('edits an admin: the boxes start with the details and Save sends the changes', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [AddAdminDialogComponent],
+      providers: [{ provide: AdminAccountsService, useValue: { createAdmin, updateAdmin } }],
+    });
+    const edit = TestBed.createComponent(AddAdminDialogComponent);
+    edit.componentRef.setInput('admin', CREATED);
+    const updated: AdminAccount[] = [];
+    edit.componentInstance.updated.subscribe((admin) => updated.push(admin));
+    edit.detectChanges();
+    const root = edit.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Edit ops');
+    expect(root.querySelector<HTMLInputElement>('input[name="username"]')!.value).toBe('ops');
+    const email = root.querySelector<HTMLInputElement>('input[name="email"]')!;
+    email.value = 'new@example.com';
+    email.dispatchEvent(new Event('input'));
+    updateAdmin.mockReturnValue(of({ ...CREATED, email: 'new@example.com' }));
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(updateAdmin).toHaveBeenCalledWith(2, { username: 'ops', firstName: 'Ops', lastName: 'One', email: 'new@example.com' });
+    expect(createAdmin).not.toHaveBeenCalled();
+    expect(updated[0].email).toBe('new@example.com');
   });
 });

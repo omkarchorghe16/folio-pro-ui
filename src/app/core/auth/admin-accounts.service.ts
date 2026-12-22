@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { accountsUrl } from './accounts-url';
-import { ActivityPage, AdminAccount, AdminUserPage, NewAdmin, SignIn } from './auth.models';
+import { ActivityPage, AdminAccount, AdminDetails, AdminUserPage, NewAdmin, SignIn } from './auth.models';
 
 /** The admin accounts of folio-accounts-api; every call needs the admin token, which the interceptor adds. */
 @Injectable({ providedIn: 'root' })
@@ -22,6 +22,11 @@ export class AdminAccountsService {
     return this.http.post<void>(accountsUrl(`/api/v1/admin/admins/${adminId}/invite`), {});
   }
 
+  /** Changes an admin's username, name and email (all required); 409 on the field when another account has the username or email. */
+  updateAdmin(adminId: number, admin: AdminDetails): Observable<AdminAccount> {
+    return this.http.put<AdminAccount>(accountsUrl(`/api/v1/admin/admins/${adminId}`), admin);
+  }
+
   /** Switches an admin off without deleting it: every sign-in of it ends. Refused for yourself and for the last active admin. */
   disableAdmin(adminId: number): Observable<AdminAccount> {
     return this.http.post<AdminAccount>(accountsUrl(`/api/v1/admin/admins/${adminId}/disable`), {});
@@ -37,8 +42,12 @@ export class AdminAccountsService {
   }
 
   /** The people who registered, newest first, with who is locked or has no recovery code. */
-  getUsers(page: number, size: number): Observable<AdminUserPage> {
-    const params = new HttpParams().set('page', page).set('size', size);
+  /** One page of the people, newest first; with `search`, only those whose email or name contains it. */
+  getUsers(page: number, size: number, search = ''): Observable<AdminUserPage> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (search.trim()) {
+      params = params.set('q', search.trim());
+    }
     return this.http.get<AdminUserPage>(accountsUrl('/api/v1/admin/accounts'), { params });
   }
 

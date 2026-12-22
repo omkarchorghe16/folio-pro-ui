@@ -126,6 +126,14 @@ export interface AdminAccount {
   createdAt: string;
 }
 
+/** What the admin list can change about an admin; all four are required. */
+export interface AdminDetails {
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
 export interface NewAdmin {
   username: string;
   /** Left out, the new admin gets an email with a link to choose their own. */

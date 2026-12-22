@@ -73,6 +73,22 @@ describe('AdminAccountsComponent', () => {
     expect(component.message()).toContain('ops@example.com');
   });
 
+  it('has an Edit button next to Send again that opens the popup with the details, and shows the saved ones', () => {
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    const edit = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[aria-label="Edit admin"]')!;
+    expect(edit.previousElementSibling?.textContent?.trim()).toBe('Send again');
+    edit.click();
+    fixture.detectChanges();
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('app-add-admin-dialog')!;
+    expect(dialog.textContent).toContain('Edit admin');
+    expect(dialog.querySelector<HTMLInputElement>('input[name="email"]')!.value).toBe('admin@folio-pro.local');
+    component.onUpdated({ ...ADMIN, firstName: 'Changed' });
+    fixture.detectChanges();
+    expect(component.admins()[0].firstName).toBe('Changed');
+    expect(component.editing()).toBeNull();
+    expect(component.message()).toContain('Saved the details of admin');
+  });
+
   it('sends an invitation again, or says why it could not', () => {
     service.resendInvite.mockReturnValue(of(undefined));
     component.resendInvite(ADMIN);

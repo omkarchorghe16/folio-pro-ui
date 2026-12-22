@@ -49,6 +49,7 @@ const ACCOUNTS: readonly Row[] = [
   ['DELETE', '/api/v1/admin/sessions/{sessionId}', 'End any sign-in', 'auth/admin-accounts.service.ts', ''],
   ['GET', '/api/v1/admin/admins', 'List the admin accounts', 'auth/admin-accounts.service.ts', ''],
   ['POST', '/api/v1/admin/admins', 'Add an admin', 'auth/admin-accounts.service.ts', ''],
+  ['PUT', '/api/v1/admin/admins/{adminId}', "Change an admin\\'s username, name and email", 'auth/admin-accounts.service.ts', ''],
   ['POST', '/api/v1/admin/admins/{adminId}/invite', "Send the admin\\'s invitation again", 'auth/admin-accounts.service.ts', ''],
   ['GET', '/api/v1/admin/system/status', 'Health, performance and usage of the three services', 'core/admin/system-status.service.ts', ''],
   ['POST', '/api/v1/admin/admins/{adminId}/disable', 'Switch an admin off', 'auth/admin-accounts.service.ts', ''],

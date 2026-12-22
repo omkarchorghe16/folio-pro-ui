@@ -581,7 +581,7 @@ test.describe('flows', () => {
     const popup = page.getByRole('dialog', { name: 'Add an admin' });
     await expect(popup.getByLabel(/Password/)).toHaveCount(0);
     await popup.getByRole('button', { name: /Add admin and send/ }).click();
-    await expect(popup.getByText('Fill in every box before adding the admin.')).toBeVisible();
+    await expect(popup.getByText('Fill in every box marked * before saving.')).toBeVisible();
     await popup.getByLabel('Username').fill('ops.one');
     await popup.getByLabel('First name').fill('Ops');
     await popup.getByLabel('Last name').fill('One');
@@ -1055,7 +1055,7 @@ test.describe('sign in and recovery without email', () => {
     await expect(page.getByText('Nothing is erased')).toBeVisible();
     await page.getByRole('button', { name: 'Delete the account', exact: true }).click();
     await expect(page.getByText('Deleted the account of asha@example.com')).toBeVisible();
-    await expect(page.getByText('DELETED', { exact: true })).toBeVisible();
+    await expect(page.getByText('Deleted', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Delete the account of asha@example.com' })).toHaveCount(0);
     expect(errors).toEqual([]);
   });

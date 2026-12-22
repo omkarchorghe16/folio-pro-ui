@@ -183,7 +183,7 @@ export const FEATURE_PARITY: ParityGroup[] = [
         feature: 'Admin accounts, sign-in activity, page access, website details',
         web: 'Own pages.',
         ios: 'done',
-        iosNote: 'More, Admin (with Switch off for an admin); the admin session lasts 15 minutes.',
+        iosNote: 'More, Admin (with Switch off for an admin).',
       },
       { feature: 'ETF types CSV import', web: 'Admin account only.', ios: 'done', iosNote: 'ETFs, Import, admin account only.' },
       {

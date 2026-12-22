@@ -34,7 +34,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
             <th scope="col">Email</th>
             <th scope="col">Created</th>
             <th scope="col">Password</th>
-            <th scope="col">Invitation</th>
+            <th scope="col">Edit and invitation</th>
             <th scope="col">Status</th>
           </tr>
         </thead>
@@ -57,6 +57,9 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
                   (click)="resendInvite(admin)"
                 >
                   Send again
+                </button>
+                <button type="button" class="research-button" [attr.aria-label]="'Edit ' + admin.username" (click)="editing.set(admin)">
+                  Edit
                 </button>
               </td>
               <td>
@@ -85,6 +88,9 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
       <button type="button" class="research-button primary add-admin-button" (click)="dialogOpen.set(true)">Add an admin</button>
       @if (dialogOpen()) {
         <app-add-admin-dialog (closed)="dialogOpen.set(false)" (added)="onAdded($event)" />
+      }
+      @if (editing(); as admin) {
+        <app-add-admin-dialog [admin]="admin" (closed)="editing.set(null)" (updated)="onUpdated($event)" />
       }
     </section>
   `,
@@ -130,6 +136,15 @@ export class AdminAccountsComponent implements OnInit {
   readonly error = signal('');
   readonly message = signal('');
   readonly dialogOpen = signal(false);
+  /** The admin whose details are open in the edit popup. */
+  readonly editing = signal<AdminAccount | null>(null);
+
+  /** The popup saved: the row shows the new details at once. */
+  onUpdated(saved: AdminAccount): void {
+    this.admins.update((admins) => admins.map((admin) => (admin.id === saved.id ? saved : admin)));
+    this.editing.set(null);
+    this.message.set(`Saved the details of ${saved.username}.`);
+  }
 
   ngOnInit(): void {
     this.load();
