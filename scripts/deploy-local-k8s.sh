@@ -117,8 +117,10 @@ done
 for path in / /api/v1/watchlists?market=USA /api/digest/health /api/v1/registration/options; do
   passed=false
   for _ in {1..15}; do
-    if curl --connect-timeout 2 --max-time 10 --fail --silent --output /dev/null \
-      --header 'Origin: http://127.0.0.1:18090' "http://127.0.0.1:18090${path}"; then
+    # Without a token the portfolio API answers 401 (ALLOW_ANONYMOUS=false): that proves nginx reached it.
+    code=$(curl --connect-timeout 2 --max-time 10 --silent --output /dev/null --write-out '%{http_code}' \
+      --header 'Origin: http://127.0.0.1:18090' "http://127.0.0.1:18090${path}" || true)
+    if [[ $code =~ ^2 || ( $path == /api/v1/watchlists* && $code == 401 ) ]]; then
       passed=true
       break
     fi
