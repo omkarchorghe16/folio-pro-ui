@@ -237,14 +237,16 @@ jobs:
 
       # The same requests as scripts/deploy-local-k8s.sh: the UI, then one read-only call through nginx to each
       # backend, with the Origin header a browser sends. The retries cover a backend that is being redeployed.
+      # The watchlists call is not signed in, so 401 also shows that the API answered.
       - name: Check the app through the UI
         run: |
           base=http://localhost:8090
           for path in / '/api/v1/watchlists?market=USA' /api/digest/health; do
             passed=false
             for _ in {1..36}; do
-              if curl --connect-timeout 2 --max-time 10 --fail --silent --output /dev/null \
-                --header "Origin: ${base}" "${base}${path}"; then
+              code="$(curl --connect-timeout 2 --max-time 10 --silent --output /dev/null --write-out '%{http_code}' \
+                --header "Origin: ${base}" "${base}${path}" || true)"
+              if [[ $code =~ ^2 || ( $path == /api/v1/watchlists* && $code == 401 ) ]]; then
                 passed=true
                 break
               fi
