@@ -95,6 +95,13 @@ sed "s|folio-pro-ui:REPLACE_WITH_LOCAL_TAG|${image}|" "${ui_root}/k8s/deployment
 kubectl rollout restart --namespace dev deployment/folio-pro-ui
 kubectl rollout status --namespace dev deployment/folio-pro-ui
 
+# Keep the Mac's disk in check: the image just deployed and the one before it stay (images in use are kept too).
+{ docker images "${image%:*}" --format '{{.CreatedAt}}|{{.Tag}}' | sort -r | cut -d'|' -f2 \
+    | grep -vxE "<none>|local|previous|${image##*:}" | tail -n +2 || true; } \
+  | while read -r old_tag; do docker rmi "${image%:*}:${old_tag}" >/dev/null 2>&1 || true; done
+# Build cache: drop the least recently used beyond 10 GB, so recent builds are still reused.
+docker builder prune --all --force --max-used-space 10GB >/dev/null 2>&1 || true
+
 port_forward_log="$(mktemp)"
 kubectl port-forward --address 127.0.0.1 --namespace dev \
   service/folio-pro-ui 18090:8090 >"$port_forward_log" 2>&1 &
@@ -136,9 +143,15 @@ done
 # Only after every smoke test passed. Timestamps newer than this run's belong to a run that started later.
 printf '==> Removing older local images\n'
 for repository in folio-pro-api folio-market-feed-svc folio-accounts-api folio-pro-ui; do
+  kept_previous=false
   while read -r old_tag; do
     [[ $old_tag =~ ^local-[0-9]{14}$ && $old_tag != "$tag" ]] || continue
     if [[ $tag =~ ^local-[0-9]{14}$ && $old_tag > $tag ]]; then
+      continue
+    fi
+    # The newest of the older builds stays, to go back to.
+    if [[ $kept_previous == false ]]; then
+      kept_previous=true
       continue
     fi
     if docker rmi "${repository}:${old_tag}" >/dev/null 2>&1; then
@@ -146,7 +159,7 @@ for repository in folio-pro-api folio-market-feed-svc folio-accounts-api folio-p
     else
       printf 'Could not remove %s:%s; it may still be in use.\n' "$repository" "$old_tag"
     fi
-  done < <(docker images "$repository" --format '{{.Tag}}')
+  done < <(docker images "$repository" --format '{{.Tag}}' | sort -r)
 done
 
 printf 'Folio Pro is running on Docker Desktop Kubernetes: http://localhost:8090\n'
