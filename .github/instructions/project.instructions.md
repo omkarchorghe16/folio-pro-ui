@@ -7,6 +7,12 @@ applyTo: "**"
 Repository-specific rules. The shared rules in the other `.github/instructions/` files (managed by
 dev-standards) also apply; where this file is more specific, it wins. Edit this file here.
 
+## Database
+
+Local and dev (Docker, and Kubernetes namespace `dev`) use one database: `folio_pro` on the Mac's PostgreSQL.
+Never create another one in Docker or Kubernetes (no database service, StatefulSet or volume). Tests keep their
+throwaway databases.
+
 ## Backends
 
 - `folio-portfolio-api` (8081): monthly portfolio entries, stock holdings, watchlists (and the order of the watchlist dropdown, `watchlists_*.sort_order`), favorites (stocks, lists and research sectors), the research sector order, CSV import,
