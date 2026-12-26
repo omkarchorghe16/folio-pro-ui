@@ -1,6 +1,6 @@
 # Pending work on the web app
 
-What is not done yet, as of 2026-12-19, grouped by what is needed to start it. Nothing in the first three sections is
+What is not done yet, as of 2026-12-26, grouped by what is needed to start it. Nothing in the first three sections is
 built; when one starts, move it to the docs of the screen or service it becomes (`docs/screens.md`, `docs/code-map.md`)
 and delete it from here. Update this file in the same commit that finishes or adds an item, and mirror the change in `src/app/core/admin/todo-items.ts`, which shows these lists (and the iOS ones) on Admin > Architecture.
 
@@ -33,6 +33,23 @@ and delete it from here. Update this file in the same commit that finishes or ad
 | Mail provider choice | SMTP is only the protocol; the provider is what may cost money. Gmail with an app password is free (about 500 emails a day, needs 2-step verification) and quickest for a first setup. Brevo has a free tier (about 300 a day); Amazon SES is about $0.10 per 1,000 emails and fits if the app moves to AWS. Limits change, so check each provider's pricing page. Settings: `MAIL_MODE=smtp`, `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT` (587), `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` (keep in `.env` or a Kubernetes secret). | Also set a `From` address the provider allows and `APP_PUBLIC_URL` to an address people can open (the links in emails start with it). A sending domain (about $10 to $15 a year) keeps mail out of spam. |
 | Admin account details | Account 1 still has placeholder personal details; edit them on the Profile page. |
 | Legal text review | The Disclaimer, Privacy policy and Terms are starter text in `core/site/site-info.ts`. Have them reviewed before a public launch. |
+
+## Architecture review
+
+From the review of 2026-12-26 (standards, diagrams, code and the dev cluster), in the order worth doing. Items 1, 3 to 6 overlap the list of platform gaps below and come first.
+
+| Item | State |
+|---|---|
+| 1. Backups and a tested restore | No backup job was found; the newest dump is from 2026-12-23. Add a nightly dump of folio_pro with a few days kept, one copy off the Mac, and a restore into a throwaway database as the proof. |
+| 2. Spring Boot upgrade | All three services are on 3.5, whose free support ended on 2026-06-30. First the last patch (3.5.16) in accounts and portfolio, which market feed already has; then Spring Boot 4 in all three, one service at a time, starting with accounts. |
+| 3. Update build packages, then automate it | npm audit lists 2 critical and 2 high findings in the web build tools (vite, @angular/build, domutils, ws), all with a fix; none in what is shipped. Then Dependabot in the five repositories and an image scan in the pipelines. |
+| 4. Security headers and gzip in nginx | No header is sent today. Add Content-Security-Policy, X-Content-Type-Options, X-Frame-Options (the architecture page needs same-origin framing, Admin > Metrics frames Grafana) and Referrer-Policy, and compress JS, CSS and JSON. |
+| 5. Containers: no root, memory limits | The three services run as root and have no requests or limits. Add a user in each Dockerfile and requests, a memory limit and a securityContext in each deployment. |
+| 6. Alerts and a last-success metric for jobs | A service down, 5xx above 1%, a job with no success for a day, no backup for a day. Nothing tells the owner today. |
+| 7. Flyway for the market feed | The only service whose tables Hibernate changes by itself. Postponed by the owner; needed before any hosted environment. Move its tables out of the schema public, which it shares with portfolio, in the same step. |
+| 8. Safe with two instances | Database locks for the scheduled jobs (for example ShedLock) before a second replica of the market feed. Rate limits and caches in memory then need a decision too. |
+| 9. Ending a session everywhere | An access token of an ended session works in portfolio and market feed until it expires, at most 15 minutes. Decide whether that is acceptable, and end the session when a refresh token is used twice. |
+| 10. Smaller clean-ups | The digest marks articles as sent before sending, so a failed notice loses them; unused spring-retry and gson in the market feed; anonymous access off by default in portfolio; one image build per pipeline instead of three; pages for long lists; files over 300 lines (watchlists.component.ts 630); then the web app without zone.js. |
 
 ## Platform and security
 

@@ -16,9 +16,9 @@ applyTo: "src/**/*.ts"
 - File names are kebab-case with a type suffix: `watchlists.component.ts`,
   `fmp-profiles.service.ts`. Classes are `<Name>Component` / `<Name>Service`; selectors use the
   `app-` prefix.
-- Follow the style of the file you are editing (decorator inputs vs signal inputs, `*ngIf` vs
-  `@if`, constructor vs `inject()`). New files may use the current Angular APIs (`input()`,
-  `signal()`, `@if`/`@for` with `track`, `inject()`).
+- Write current Angular: `input()`, `output()`, `model()`, `signal()`, `computed()`, `inject()`, `@if`/`@for` with
+  `track`, `@defer`. No `*ngIf`, `*ngFor`, NgModules or `[ngClass]` in new code. An older file that still has `@Input()` or
+  constructor injection is moved as a whole when it is changed for another reason, not half of it.
 
 ## Readable files
 
@@ -55,10 +55,11 @@ applyTo: "src/**/*.ts"
 
 ## Change detection
 
-- Angular 22 makes components `OnPush` by default. A component that updates plain fields from
-  HTTP/RxJS callbacks must use signals, call `ChangeDetectorRef.markForCheck()`, or set
-  `changeDetection: ChangeDetectionStrategy.Eager`. Otherwise the view refreshes only after the
-  next user event.
+- Components are `OnPush` (the default since Angular 22). Whatever changes after an HTTP call, a timer or a pointer move
+  lives in a `signal`; derived values are `computed()`, not a second field kept in step by hand.
+- `ChangeDetectionStrategy.Eager` and `markForCheck()` hide a missing signal: do not add them. No code relies on zone.js
+  (`NgZone.onStable`, a `setTimeout` to force a refresh), so an app can go zoneless.
+- `effect()` is for the outside world (storage, a chart library, the document title), never to copy one signal to another.
 
 ## Verifying changes
 

@@ -16,8 +16,8 @@ applyTo: "src/**/*.{ts,html,scss}"
 
 ## Styles
 
-- Use the global theme variables (`var(--muted)`, `var(--primary)` and similar) instead of new
-  hard-coded colors.
+- Use the names in the app's `src/styles/_tokens.scss` (`var(--color-text-muted)`, `var(--color-primary)` and similar;
+  `angular-styling-and-typography`) instead of new hard-coded colors.
 - Keep component styles small: the `anyComponentStyle` budget in `angular.json` applies. Move
   shared rules to the global stylesheet instead of copying them between components.
 - Layouts must work from phone width up; avoid fixed widths that cause horizontal page scroll.

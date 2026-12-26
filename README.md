@@ -53,7 +53,8 @@ question; `docs/code-map.md` lists, for every screen, its route, files, service 
 | Dashboards and metrics | [docs/monitoring.md](docs/monitoring.md) |
 | What the product says about itself | [docs/brand-and-content.md](docs/brand-and-content.md) |
 | What is still to do | [docs/long-term-todo.md](docs/long-term-todo.md) |
-| Architecture plan and decision log | [docs/architecture.md](docs/architecture.md) |
+| Architecture: the system, its flows and its weak points | [docs/architecture.md](docs/architecture.md) |
+| Architecture decisions | [docs/architecture-decisions.md](docs/architecture-decisions.md) |
 
 ## Build
 

@@ -8,8 +8,8 @@ description: Add or run unit tests for Angular components and services (TestBed,
 # Angular testing and verification workflow
 
 Use this skill when adding tests, fixing a regression, or verifying a change before handing it
-off. Whether this repository has a working test runner yet is stated in
-`.github/instructions/project.instructions.md`.
+off. Unit tests run with Vitest (`npm test`), screens with Playwright (`npm run e2e`); anything special to this repository
+is in `.github/instructions/project.instructions.md`.
 
 ## Conventions
 
@@ -32,7 +32,7 @@ off. Whether this repository has a working test runner yet is stated in
 1. Find nearby specs and follow their setup.
 2. Test the service contract (URL, method, payload, error propagation) and the component's visible
    behavior.
-3. Run the tests if the runner works (`npm test`); otherwise say so in the handoff.
+3. Run `npm test`, and `npm run e2e` when a screen, route or stubbed answer changed.
 4. Always run `npx ng build` (no errors or budget warnings) and
    `npx tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters`.
 5. For UI changes, load the affected page with the required backends running.

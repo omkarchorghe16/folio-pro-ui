@@ -12,7 +12,8 @@ Open the one file that answers your question; do not read the whole README.
 | How do I run it locally, in Docker or in Kubernetes, or how does CI/CD deploy? | `docs/running-and-deploy.md` |
 | A request returned no data. Where are the logs? | `docs/logs.md` |
 | Is something slow or failing? Which dashboards are there? | `docs/monitoring.md` |
-| Why is it built this way, and what was decided? | `docs/architecture.md` (decision log in section 10) |
+| I am new: what are the parts, technologies, main flows, data owners and weak points? | `docs/architecture.md` (Mermaid diagrams) |
+| Why is it built this way, and what was decided? | `docs/architecture-decisions.md` |
 | What rules must code follow? | `.github/instructions/*.instructions.md` and `.github/skills/*/SKILL.md` |
 | What is known to be missing? | `README.md` (Known gaps) |
 | What does the product say about itself (sign in page, About, store listings), and what may it claim? | `docs/brand-and-content.md` |
@@ -34,7 +35,8 @@ commit:
 | New folder or shared helper | `docs/project-structure.md`, `docs/code-map.md` (Shared code) |
 | Commands, URLs, ports | `README.md` Quick start, `docs/running-and-deploy.md` |
 | Metric, dashboard or scrape target | `docs/monitoring.md`, `k8s/logging/` |
-| Design decision | `docs/architecture.md` decision log |
+| Design decision | `docs/architecture-decisions.md` (a new row at the end) |
+| Service, technology, main flow or data owner | `docs/architecture.md` |
 | Any feature, flow, token rule, retry, job, database or deploy change | `public/architecture/index.html` (and set its "Last reviewed" date) |
 | Any backend endpoint added, removed, or called or no longer called by the web app | `src/app/core/admin/api-coverage.ts` |
 

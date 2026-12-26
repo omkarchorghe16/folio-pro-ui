@@ -70,7 +70,8 @@
 <header>
   <h1>Folio Pro architecture</h1>
   <p class="muted">The web app, its three backends, the database, the providers, and how sign in, tokens, retries and scheduled jobs fit together.
-    Last reviewed: <strong>2026-12-25</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
+    The short version for someone new, with the technologies and known weak points, is <code>docs/architecture.md</code> in this repository; each service has its own.
+    Last reviewed: <strong>2026-12-26</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
 </header>
 <nav aria-label="Sections"><ul>
   <li><a href="#overview">1. System overview</a></li>
@@ -129,7 +130,7 @@
         <tr><td><code>/api/v1/registration</code>, <code>/registration/options</code>, <code>GET /api/v1/site</code></td><td>accounts 8083</td><td class="no">No</td><td>Open: sign-up form and the public About page details.</td></tr>
         <tr><td><code>/api/v1/accounts/**</code> (profile, preferences, sessions, activity, features)</td><td>accounts 8083</td><td class="yes">Yes</td><td>Account id and session come from the token; a token whose session ended gets 401.</td></tr>
         <tr><td><code>/api/v1/admin/**</code> (admins, activity, sessions, features, site)</td><td>accounts 8083</td><td class="yes">Yes</td><td>Role must be ADMIN, else 403. An admin can be switched off (<code>POST …/admins/{id}/disable</code>, then <code>/enable</code>): all their sessions end and they cannot sign in; never your own account and never the last active admin.</td></tr>
-        <tr><td><code>/api/v1/**</code> portfolio, holdings, watchlists, favorites, sector order, CSV, ETF, crypto, IPO and fund preferences, notes</td><td>portfolio 8081</td><td class="yes">Yes</td><td><code>UserScopeFilter</code> verifies the signature with the public key from <code>/api/v1/auth/jwks</code>; the user id is the token's account id; another user's id is 403 (admin may name anyone). Without a token it still answers while <code>ALLOW_ANONYMOUS</code> is true (the iOS app).</td></tr>
+        <tr><td><code>/api/v1/**</code> portfolio, holdings, watchlists, favorites, sector order, CSV, ETF, crypto, IPO and fund preferences, notes</td><td>portfolio 8081</td><td class="yes">Yes</td><td><code>UserScopeFilter</code> verifies the signature with the public key from <code>/api/v1/auth/jwks</code>; the user id is the token's account id; another user's id is 403 (admin may name anyone). Without a token it answers 401: Docker and Kubernetes set <code>ALLOW_ANONYMOUS=false</code> (<code>true</code> is only the default for tests and local runs). The iPhone app signs in and sends a token too.</td></tr>
         <tr><td>Every <code>/api/**</code> call of the market data service: market data, symbol search, AI analyses, news, IPO, screener, mutual funds, sectors</td><td>market feed 8082</td><td class="yes">Yes</td><td><code>SignedInFilter</code>: 401 without a valid token of any role. The data is shared by all users; no per-user data lives here. Only <code>GET /api/digest/health</code> (read by the deploy scripts) is open.</td></tr>
         <tr><td>Adding or removing a sector, adding an industry, every <code>/api/prompts</code> call, and <code>POST</code> to <code>/api/digest/run</code>, <code>/api/india/nse/sync</code>, <code>/api/us/nasdaq/sync</code> and <code>/api/mutual-funds/sync</code></td><td>market feed 8082</td><td class="yes">Yes, admin</td><td><code>AdminOnlyFilter</code> as well: 403 for a person who is not an admin. The status reads (<code>GET …/sync</code>) need only a token.</td></tr>
       </tbody>
@@ -202,8 +203,8 @@
       <thead><tr><th>Owner</th><th>Schema</th><th>Managed by</th><th>Holds</th></tr></thead>
       <tbody>
         <tr><td>folio-accounts-api 8083</td><td><code>accounts</code></td><td>Flyway, <code>ddl-auto: validate</code></td><td>Accounts, admins, sessions and refresh tokens, sign-in activity, page access by role (<code>feature_flags</code>), preferences, professions, industries, site settings</td></tr>
-        <tr><td>folio-portfolio-api 8081</td><td><code>folio</code></td><td>Flyway (test schema mirrored in <code>test-schema.sql</code>)</td><td>Monthly portfolio entries, stock holdings, watchlists and items (US and India tables), favorites, sector order, column preferences, ETF, crypto and mutual fund preferences, each person's notes (<code>user_notes</code>)</td></tr>
-        <tr><td>folio-market-feed-svc 8082</td><td><code>public</code> (+ prompts)</td><td>Hibernate <code>ddl-auto</code></td><td>Cached provider JSON, symbols, news history, sectors and AI analyses (<code>stock_ai_analyses</code>, <code>etf_fund_analyses</code>, <code>screener_results</code>), <code>mf_*</code>, editable prompts</td></tr>
+        <tr><td>folio-portfolio-api 8081</td><td><code>public</code>, shared with the market feed</td><td>Flyway (test schema mirrored in <code>test-schema.sql</code>)</td><td>Monthly portfolio entries, stock holdings, watchlists and items (US and India tables), favorites, sector order, column preferences, ETF, crypto and mutual fund preferences, each person's notes (<code>user_notes</code>)</td></tr>
+        <tr><td>folio-market-feed-svc 8082</td><td><code>public</code>, shared with portfolio (prompts in <code>ai_prompts</code>)</td><td>Hibernate <code>ddl-auto</code></td><td>Cached provider JSON, symbols, news history, sectors and AI analyses (<code>stock_ai_analyses</code>, <code>etf_fund_analyses</code>, <code>screener_results</code>), <code>mf_*</code>, editable prompts</td></tr>
       </tbody>
     </table>
   </div>
@@ -240,6 +241,7 @@
       <li>a database, schema or table owner (section 8);</li>
       <li>a port, proxy rule, deploy step or the logging stack (section 9).</li>
     </ul>
+    <p>A new or removed service, technology, main flow or data owner also changes <code>docs/architecture.md</code>, here and in the service; a decision is a new row in <code>docs/architecture-decisions.md</code>.</p>
     <p>Also keep <code>src/app/core/admin/feature-parity.ts</code> (Admin &gt; Feature comparison, <code>/admin/features</code>: web features next to the iOS app's status) in step when a feature ships on either side.</p>
     <p>Also set "Last reviewed" at the top and, for any backend endpoint, <code>src/app/core/admin/api-coverage.ts</code> (the Architecture page's list of endpoints the web app does not call) and <code>src/app/core/admin/ios-endpoint-usage.ts</code> (the iOS app's callers; both feed Admin &gt; Endpoints, <code>/admin/endpoints</code>, and <code>docs/endpoint-usage.md</code>, which <code>node scripts/generate-endpoint-usage-doc.mjs</code> rewrites) and, when work is added, started or finished, <code>src/app/core/admin/todo-items.ts</code> (the pending-work lists shown under the diagram, mirrored from <code>docs/long-term-todo.md</code> and the iOS repository's <code>docs/roadmap.md</code>).</p>
   </div>

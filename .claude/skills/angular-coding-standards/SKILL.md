@@ -16,8 +16,8 @@ Read these before writing code:
 
 - `.github/copilot-instructions.md`: product context and repository overview.
 - Every `.github/instructions/*.instructions.md` file whose `applyTo` matches the files you will
-  change: at least `change-hygiene`, `angular-coding-standards`, `angular-ui-and-accessibility` and
-  `project`. `project.instructions.md` holds this app's backends, models and page rules, and wins
+  change: at least `change-hygiene`, `angular-coding-standards`, `angular-ui-and-accessibility`,
+  `angular-styling-and-typography`, `angular-html-templates`, `angular-app-patterns`, `design-language` and `project`. `project.instructions.md` holds this app's backends, models and page rules, and wins
   where it is more specific.
 
 Then read the task-specific workflow from `.github/skills/`:
@@ -32,11 +32,13 @@ Also read any other skill in `.github/skills/` whose description matches the tas
 
 ## 2. Look at nearby code
 
-Open the closest existing component or service and match its style.
+Open the closest existing component or service and match its style. For anything on screen, also open
+`src/styles/_tokens.scss` and `_buttons.scss` and use their sizes and button classes.
 
 ## 3. Check before finishing
 
 - [ ] No URLs or `HttpClient` in components; services are typed.
+- [ ] Buttons use shared classes, sizes use tokens, titles keep the global size, and `npm run lint:all` passes.
 - [ ] Async data renders without an extra click (change detection handled).
 - [ ] Missing values show `—`; failures show a message to the user.
 - [ ] Labelled, keyboard-operable controls; visible focus.

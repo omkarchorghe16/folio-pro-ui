@@ -13,7 +13,7 @@ export interface TodoGroup {
   items: TodoItem[];
 }
 
-/** Pending work on this web app, as of 2026-12-20 (`docs/long-term-todo.md`). */
+/** Pending work on this web app, as of 2026-12-26 (`docs/long-term-todo.md`). */
 export const WEB_TODO: TodoGroup[] = [
   {
     title: 'Planned features (decided, to build later)',
@@ -98,6 +98,60 @@ export const WEB_TODO: TodoGroup[] = [
         item: 'Legal text review',
         detail:
           'The Disclaimer, Privacy policy and Terms are starter text in core/site/site-info.ts. Have them reviewed before a public launch.',
+      },
+    ],
+  },
+  {
+    title: 'Architecture review (2026-12-26), in this order',
+    items: [
+      {
+        item: '1. Backups and a tested restore',
+        detail:
+          'No backup job was found; the newest dump is from 2026-12-23. Add a nightly dump of folio_pro with a few days kept, one copy off the Mac, and a restore into a throwaway database as the proof.',
+      },
+      {
+        item: '2. Spring Boot upgrade',
+        detail:
+          'All three services are on 3.5, whose free support ended on 2026-06-30. First the last patch (3.5.16) in accounts and portfolio, which market feed already has; then Spring Boot 4 in all three, one service at a time, starting with accounts.',
+      },
+      {
+        item: '3. Update build packages, then automate it',
+        detail:
+          'npm audit lists 2 critical and 2 high findings in the web build tools (vite, @angular/build, domutils, ws), all with a fix; none in what is shipped. Then Dependabot in the five repositories and an image scan in the pipelines.',
+      },
+      {
+        item: '4. Security headers and gzip in nginx',
+        detail:
+          'No header is sent today. Add Content-Security-Policy, X-Content-Type-Options, X-Frame-Options (the architecture page needs same-origin framing, Admin > Metrics frames Grafana) and Referrer-Policy, and compress JS, CSS and JSON.',
+      },
+      {
+        item: '5. Containers: no root, memory limits',
+        detail:
+          'The three services run as root and have no requests or limits. Add a user in each Dockerfile and requests, a memory limit and a securityContext in each deployment.',
+      },
+      {
+        item: '6. Alerts and a last-success metric for jobs',
+        detail: 'A service down, 5xx above 1%, a job with no success for a day, no backup for a day. Nothing tells the owner today.',
+      },
+      {
+        item: '7. Flyway for the market feed',
+        detail:
+          'The only service whose tables Hibernate changes by itself. Postponed by the owner; needed before any hosted environment. Move its tables out of the schema public, which it shares with portfolio, in the same step.',
+      },
+      {
+        item: '8. Safe with two instances',
+        detail:
+          'Database locks for the scheduled jobs (for example ShedLock) before a second replica of the market feed. Rate limits and caches in memory then need a decision too.',
+      },
+      {
+        item: '9. Ending a session everywhere',
+        detail:
+          'An access token of an ended session works in portfolio and market feed until it expires, at most 15 minutes. Decide whether that is acceptable, and end the session when a refresh token is used twice.',
+      },
+      {
+        item: '10. Smaller clean-ups',
+        detail:
+          'The digest marks articles as sent before sending, so a failed notice loses them; unused spring-retry and gson in the market feed; anonymous access off by default in portfolio; one image build per pipeline instead of three; pages for long lists; files over 300 lines (watchlists.component.ts 630); then the web app without zone.js.',
       },
     ],
   },

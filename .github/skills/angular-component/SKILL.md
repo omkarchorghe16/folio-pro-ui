@@ -21,9 +21,8 @@ are in `.github/instructions/project.instructions.md`.
   store; rules that need no Angular go in pure functions beside it.
 - Keep raw values in component state and format in the template or a small formatting method; show
   missing values as `—`.
-- Change detection: components are `OnPush` by default. If the component sets plain fields inside
-  `subscribe` callbacks, use signals, `markForCheck()` or `ChangeDetectionStrategy.Eager`.
-- Lists use a stable identity (`track item.id` with `@for`, or `trackBy` with `*ngFor`).
+- Change detection: components are `OnPush`; anything set inside a `subscribe` callback is a signal.
+- Lists use a stable identity (`track item.id` with `@for`).
 - Every loading path has a visible loading, empty and error state.
 
 ## Splitting a large component

@@ -190,9 +190,10 @@ the scrape list. A backend feature that needs a panel changes it in this reposit
   changes after an HTTP call, a timer or a pointer drag lives in a `signal`, and a `Set`, `Map` or array in a
   signal or an `@Input` is replaced with a new one, never changed in place (`WatchlistsComponent` shows both).
 - A template over about 40 lines goes in `<name>.component.html`, styles over about 6 lines in
-  `<name>.component.scss`; shorter ones stay inline. Keep `@Input()` decorators, `*ngIf`/`*ngFor` and constructor
-  injection in existing files.
-- The `core/<area>/` folders are watchlists, market, portfolio, sectors, etf, crypto, ipo, mutual-funds, admin and http.
+  `<name>.component.scss`; shorter ones stay inline. Templates use `@if`/`@for` only (no `*ngIf`/`*ngFor` is left). New code uses
+  `input()`, `output()` and `inject()`; the remaining `@Input()` and constructor injection change when their file changes.
+- The `core/<area>/` folders are account, admin, ai, auth, crypto, etf, features, format, http, ipo, market, mutual-funds,
+  notes, portfolio, preferences, screener, sectors, site and watchlists.
 - `src/styles.scss` loads the `src/styles/_<area>.scss` files in order; the order decides which rule wins.
 - The "Update portfolio" dialog's row rules (what is summed, hidden, deleted, rejected and saved) are in
   `portfolio-entry-rows.ts`; `portfolio-entry-dialog.component.ts` keeps loading, focus and the dialog.
@@ -268,4 +269,4 @@ Start from `docs/INDEX.md`: it says which file answers which question, so read o
 When behavior, routes, services or setup change, update the matching file in the same commit (the table at the end of
 `docs/INDEX.md` lists which): `docs/code-map.md` for any route, service or endpoint, `docs/screens.md` for what a
 screen does, `README.md` Quick start for commands and URLs, and for architecture or data-flow changes also
-`docs/architecture.md` (section "What is built today" and the decision log).
+`docs/architecture.md` (what runs today, with Mermaid diagrams) and `docs/architecture-decisions.md` (a new row at the end).

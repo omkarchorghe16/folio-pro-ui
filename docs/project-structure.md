@@ -53,6 +53,7 @@ scripts/folio-pro.sh      one-click start/stop of all three services (Kubernetes
 .github/workflows/ci-cd.yml  build, image, GHCR publish and dev deploy (self-hosted runner on the Mac)
 scripts/start-local-db.sh starts PostgreSQL, checks the login and opens pgAdmin
 .run/                     shared IntelliJ run configurations
-docs/architecture.md      architecture plan and what is built so far
+docs/architecture.md      the system today: parts, technologies, flows, data owners, weak points
+docs/architecture-decisions.md  what was decided, when and why
 WealthManagement.drawio   system diagram
 ```
