@@ -74,7 +74,7 @@
                   <p class="ai-note">No AI analysis was written in this range.</p>
                 } @else {
                   <div class="ai-tables">
-                    <div class="card slo-table">
+                    <div class="card slo-table" tabindex="0" role="group" aria-label="By provider table">
                       <table>
                         <caption>
                           By provider
@@ -107,7 +107,12 @@
                         </tbody>
                       </table>
                     </div>
-                    <div class="card slo-table">
+                    <div
+                      class="card slo-table"
+                      tabindex="0"
+                      role="group"
+                      aria-label="By kind of analysis (the whole analysis, from the request to the saved result) table"
+                    >
                       <table>
                         <caption>
                           By kind of analysis (the whole analysis, from the request to the saved result)
@@ -180,7 +185,7 @@
           <h2 [id]="'slo-' + $index">{{ group.title }}</h2>
           <p>{{ group.note }}</p>
         </div>
-        <div class="card slo-table">
+        <div class="card slo-table" tabindex="0" role="group" [attr.aria-label]="group.title + ' table'">
           <table>
             <caption class="visually-hidden">
               {{

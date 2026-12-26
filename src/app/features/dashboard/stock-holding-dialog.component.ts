@@ -38,7 +38,7 @@ import { StockHoldingsService } from '../../core/portfolio/stock-holdings.servic
 import { UsSymbolsService } from '../../core/market/us-symbols.service';
 import { DialogComponent } from '../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
-import { currencySymbol, parseDecimal } from './dashboard-format';
+import { currencySymbol, formatMoney, formatQuantity, parseDecimal } from './dashboard-format';
 import { currentUserId } from '../../core/auth/current-user';
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -50,7 +50,7 @@ const MAX_COST_DECIMALS = 6;
 const PRICEABLE_US_SYMBOL = /^[A-Z0-9][A-Z0-9.-]{0,19}$/;
 const SECTOR_LOOKUP_TIMEOUT_MS = 10_000;
 
-interface SymbolChoice {
+export interface SymbolChoice {
   symbol: string;
   name: string;
   assetType: StockHoldingAssetType;
@@ -69,6 +69,10 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
   readonly market = input.required<WatchlistMarket>();
   /** The holding to edit; null to add one. */
   readonly holding = input<StockHolding | null>(null);
+  /** A stock chosen elsewhere, such as a watchlist row, to buy: there is then no search. */
+  readonly preset = input<SymbolChoice | null>(null);
+  /** The latest price of that stock; it fills the buy price of a new holding. */
+  readonly currentPrice = input<number | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
 
@@ -102,6 +106,21 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
   readonly error = signal('');
   readonly saving = signal(false);
 
+  readonly heading = computed(() => {
+    const holding = this.holding();
+    if (this.preset()) {
+      return holding ? `Update ${holding.symbol} in your portfolio` : 'Add to portfolio';
+    }
+    return holding ? `Edit ${holding.symbol}` : 'Add stock or ETF';
+  });
+  readonly saveLabel = computed(() => (!this.preset() ? 'Save' : this.holding() ? 'Update portfolio' : 'Add to portfolio'));
+  /** Quantity times buy price as typed; null until both are numbers. */
+  readonly totalInvestment = computed(() => {
+    const quantity = parseDecimal(this.quantity(), MAX_INTEGER_DIGITS, MAX_QUANTITY_DECIMALS);
+    const cost = parseDecimal(this.averageCost(), MAX_INTEGER_DIGITS, MAX_COST_DECIMALS);
+    return quantity === null || cost === null ? null : quantity * cost;
+  });
+
   private readonly stockHoldingsService = inject(StockHoldingsService);
   private readonly nseSymbolsService = inject(NseSymbolsService);
   private readonly usSymbolsService = inject(UsSymbolsService);
@@ -123,6 +142,14 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
       this.quantity.set(holding.quantity === null || holding.quantity === undefined ? '' : plainNumber(holding.quantity));
       this.loadSuggestedSectors(holding.symbol, holding.assetType);
       this.averageCost.set(plainNumber(holding.averageCost));
+    } else {
+      const preset = this.preset();
+      if (preset) {
+        this.choice.set(preset);
+        const price = this.currentPrice();
+        this.averageCost.set(price === null ? '' : plainNumber(price));
+        this.loadSuggestedSectors(preset.symbol, preset.assetType);
+      }
     }
     this.watchSearch();
     this.loadSectors();
@@ -222,6 +249,11 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
       this.error.set('Pick a stock or ETF from the search results.');
       return;
     }
+    // Buying from a watchlist is about a number of shares; the Portfolio page also keeps holdings without one.
+    if (this.preset() && !this.holding() && !hasQuantity) {
+      this.error.set('Enter how many shares you are buying.');
+      return;
+    }
     if (hasQuantity && !quantity) {
       this.error.set('Quantity must be a number above 0, with at most 8 decimals, or blank.');
       return;
@@ -253,6 +285,14 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
     return holding
       ? this.stockHoldingsService.updateHoldingPosition(currentUserId(), this.market(), holding.id, { quantity, averageCost, sector })
       : this.stockHoldingsService.createHolding(currentUserId(), this.market(), { ...choice, quantity, averageCost, sector });
+  }
+
+  quantityText(value: number): string {
+    return formatQuantity(value);
+  }
+
+  money(value: number): string {
+    return formatMoney(value, this.currency());
   }
 
   private moveTo(index: number): void {

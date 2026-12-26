@@ -24,3 +24,31 @@
   opacity: 1;
   color: var(--color-accent);
 }
+
+/* The rows of every table scroll under a header that stays. The box around the table is the scrolling one, at most as tall
+   as the window below the top bar, so this holds for a new table with no change. A box with its own height keeps it. */
+div:has(> table) {
+  /* Leaves room for the top bar and for what follows the table (card edge and footer), so that scrolling the page to the
+     end does not push the header under the bar. Small windows keep a usable height. */
+  max-height: max(320px, calc(100vh - 240px));
+  overflow: auto;
+}
+/* The whole head, so that a head of two rows stays together. */
+div:has(> table) > table > thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+div:has(> table) > table > thead th {
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 -1px 0 var(--color-border);
+}
+@media print {
+  div:has(> table) {
+    max-height: none;
+    overflow: visible;
+  }
+  div:has(> table) > table > thead {
+    position: static;
+  }
+}

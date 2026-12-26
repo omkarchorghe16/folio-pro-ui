@@ -134,6 +134,16 @@
         </div>
       }
 
+      @if (buyItem(); as item) {
+        <app-buy-stock-dialog
+          [market]="selectedMarket"
+          [item]="item"
+          [isEtf]="isEtf(item)"
+          (closed)="buyItem.set(null)"
+          (saved)="onBought($event)"
+        />
+      }
+
       @if (aiDialogSubject(); as subject) {
         <div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && closeAiDialog()">
           <section
@@ -215,6 +225,9 @@
         </p>
       }
 
+      @if (buyNotice()) {
+        <p class="status-message" role="status">{{ buyNotice() }} <a routerLink="/portfolio">Open portfolio</a></p>
+      }
       <app-watchlist-table
         [market]="selectedMarket"
         [watchlist]="selectedWatchlist()"
@@ -225,6 +238,8 @@
         [sortDirection]="sortDirection()"
         [favorites]="favoriteSymbols()"
         [canDelete]="canDeleteStocks()"
+        [canBuy]="canBuy"
+        (buyOpened)="buyItem.set($event)"
         [deletingSymbols]="deletingSymbols()"
         [isEtf]="isEtf"
         [usExchanges]="usExchanges()"

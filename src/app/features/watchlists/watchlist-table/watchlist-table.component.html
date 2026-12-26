@@ -1,4 +1,4 @@
-<div class="table-wrap">
+<div class="table-wrap" role="region" tabindex="0" [attr.aria-label]="watchlist.name + ' stocks'">
   <table>
     <thead>
       <tr>
@@ -42,6 +42,17 @@
                 @case ('symbol') {
                   <span class="symbol-cell">
                     <strong>{{ item.symbol }}</strong>
+                    @if (canBuy) {
+                      <button
+                        type="button"
+                        class="buy-symbol-button"
+                        title="Buy"
+                        [attr.aria-label]="'Buy ' + item.symbol"
+                        (click)="buyOpened.emit(item)"
+                      >
+                        B
+                      </button>
+                    }
                     @if (isEtf(item)) {
                       <span class="etf-tag" title="Exchange-traded fund">ETF</span>
                     }

@@ -29,6 +29,8 @@ export class WatchlistTableComponent {
   /** Symbols the user starred. */
   @Input() favorites: ReadonlySet<string> = new Set();
   @Input() canDelete = false;
+  /** False where the Portfolio page is off for the person. */
+  @Input() canBuy = false;
   @Input() deletingSymbols: ReadonlySet<string> = new Set();
   @Input({ required: true }) isEtf!: (item: WatchlistItem) => boolean;
   /** Listing exchange by US ticker; empty until the symbol directory has answered. */
@@ -36,6 +38,7 @@ export class WatchlistTableComponent {
 
   @Output() readonly sortToggled = new EventEmitter<WatchlistColumnKey>();
   @Output() readonly favoriteToggled = new EventEmitter<WatchlistItem>();
+  @Output() readonly buyOpened = new EventEmitter<WatchlistItem>();
   @Output() readonly removed = new EventEmitter<WatchlistItem>();
   @Output() readonly descriptionOpened = new EventEmitter<WatchlistItem>();
   @Output() readonly analysisOpened = new EventEmitter<WatchlistItem>();

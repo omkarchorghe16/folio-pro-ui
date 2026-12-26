@@ -46,7 +46,7 @@
     @for (group of groups(); track group.title) {
       <section [attr.aria-labelledby]="'g-' + $index">
         <h2 [id]="'g-' + $index">{{ group.title }}</h2>
-        <div class="card table-wrap">
+        <div class="card table-wrap" tabindex="0" role="group" [attr.aria-label]="group.title + ' endpoints table'">
           <table>
             <caption class="visually-hidden">
               {{

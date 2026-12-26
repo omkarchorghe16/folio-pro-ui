@@ -13,7 +13,7 @@ export interface DataColumn {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="card scroll">
+    <div class="card scroll" tabindex="0" role="group" [attr.aria-label]="caption()">
       <table>
         <caption class="visually-hidden">
           {{

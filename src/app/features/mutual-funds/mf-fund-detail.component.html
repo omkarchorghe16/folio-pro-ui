@@ -60,7 +60,7 @@
     <div class="ipo-cards">
       <section class="card research-card">
         <h4>Returns</h4>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="group" aria-label="Returns table">
           <table>
             <thead>
               <tr>
@@ -223,7 +223,7 @@
     @if (f.plans.length) {
       <section class="card research-card">
         <h4>Plans</h4>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="group" aria-label="Plans table">
           <table>
             <thead>
               <tr>
@@ -273,7 +273,7 @@
             <span class="tile-note"> as of {{ f.portfolioDate | appDate }}</span>
           }
         </h4>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="group" aria-label="Sector allocation table">
           <table>
             <thead>
               <tr>

@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription, forkJoin } from 'rxjs';
 import { StockSubject } from '../../core/watchlists/stock-analysis.models';
 import { analysisSubject } from './analysis-subject';
@@ -57,6 +57,8 @@ import { WatchlistMarketData } from './watchlist-market-data';
 import { withMember } from './with-member';
 import { currentUserId } from '../../core/auth/current-user';
 import { rememberMarket } from '../../shared/state/market-memory';
+import { FeatureFlagsService } from '../../core/features/feature-flags.service';
+import { BuyStockDialogComponent } from './buy-stock-dialog.component';
 import { EtfResearchLinksComponent } from '../etf/etf-research-links.component';
 import { ResearchLinksComponent } from '../../shared/components/research-links/research-links.component';
 
@@ -68,6 +70,8 @@ const DEFAULT_SORT_DIRECTION: 'asc' | 'desc' = 'desc';
   selector: 'app-watchlists',
   standalone: true,
   imports: [
+    BuyStockDialogComponent,
+    RouterLink,
     EtfResearchLinksComponent,
     ResearchLinksComponent,
     AddStocksDialogComponent,
@@ -137,6 +141,9 @@ export class WatchlistsComponent implements OnDestroy {
   protected readonly selectedWatchlistId = signal('');
   protected readonly watchlistDropdownOpen = signal(false);
   protected readonly descriptionDialogItem = signal<WatchlistItem | null>(null);
+  private readonly featureFlags = inject(FeatureFlagsService);
+  protected readonly buyItem = signal<WatchlistItem | null>(null);
+  protected readonly buyNotice = signal('');
   /** The stock whose AI analysis popup is open; built once on open so the popup does not reload on a price refresh. */
   protected readonly aiDialogSubject = signal<StockSubject | null>(null);
   /** The ETF whose analysis popup is open; it shares the saved analyses of the ETFs page. */
@@ -470,6 +477,16 @@ export class WatchlistsComponent implements OnDestroy {
 
   private dropItemFromWatchlist(watchlistId: string, symbol: string): void {
     this.watchlists.set(withoutItem(this.watchlists(), watchlistId, symbol));
+  }
+
+  /** The B button adds to the portfolio, so it needs that page and market. */
+  protected get canBuy(): boolean {
+    return this.featureFlags.isEnabled('portfolio') && this.featureFlags.allowsMarket('portfolio', this.selectedMarket);
+  }
+
+  protected onBought(message: string): void {
+    this.buyItem.set(null);
+    this.buyNotice.set(message);
   }
 
   openDescriptionDialog(item: WatchlistItem): void {

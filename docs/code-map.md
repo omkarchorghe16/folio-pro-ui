@@ -40,6 +40,8 @@ is added, moved or removed, change its row here in the same commit.
 | Admin's Raw response button on every AI analysis | `shared/components/raw-response`, `core/ai/ai-providers.service.ts`, `GET /api/ai/raw` |
 | Listen with highlighting (sector, ETF, ETF type, stock, crypto, IPO, mutual fund) | `features/sectors/sector-audio.component.ts`, `sector-reading.ts`, `reading-highlight.ts` |
 | Order book card of a stock analysis; bars in AI tables | `features/watchlists/stock-analysis/order-book-card.component.ts`, `shared/components/analysis-sections/column-bars.ts` |
+| B (buy) on a watchlist row: add or update a portfolio holding | `features/watchlists/buy-stock-dialog.component.ts`, `features/dashboard/stock-holding-dialog.component.ts`, `/api/v1/users/{userId}/stock-holdings/{market}` |
+| Fixed table headers (every table) | `styles/_tables.scss` |
 | Research-site icons for a ticker | `shared/components/research-links`, `shared/utils/research-links.ts` |
 | Favorites plus dragging and saving a list (Sectors, IPO) | `shared/state/favorite-ordered-list.ts` |
 | Row dragging and arrow-key moves (ETF, Crypto, Mutual Funds) | `shared/state/row-reorder.ts`, `shared/state/save-queue.ts` |

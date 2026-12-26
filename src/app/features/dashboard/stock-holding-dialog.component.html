@@ -1,4 +1,4 @@
-<app-dialog [heading]="holding() ? 'Edit ' + holding()?.symbol : 'Add stock or ETF'" [dismissible]="!saving()" (closed)="requestClose()">
+<app-dialog [heading]="heading()" [dismissible]="!saving()" (closed)="requestClose()">
   <p class="dialog-hint">{{ market() }} · {{ currency() }}</p>
   <form class="holding-form" (submit)="save($event)" novalidate>
     @if (choice(); as chosen) {
@@ -6,7 +6,7 @@
         <span
           ><strong>{{ chosen.symbol }}</strong> {{ chosen.name }} · {{ chosen.assetType === 'ETF' ? 'ETF' : 'Stock' }}</span
         >
-        @if (!holding()) {
+        @if (!holding() && !preset()) {
           <button type="button" class="secondary-button" (click)="clearChoice()">Change</button>
         }
       </p>
@@ -59,6 +59,25 @@
         <p class="dialog-note" role="status">{{ searchStatus() }}</p>
       </div>
     }
+    @if (preset()) {
+      @if (currentPrice() !== null) {
+        <p class="dialog-note">
+          Current price: <strong>{{ money(currentPrice()!) }}</strong>
+        </p>
+      }
+      @if (holding(); as held) {
+        <p class="held" role="status">
+          You already hold
+          @if (held.quantity !== null && held.quantity !== undefined) {
+            <strong>{{ quantityText(held.quantity) }} shares</strong> at an average of <strong>{{ money(held.averageCost) }}</strong>,
+            invested <strong>{{ money(held.quantity * held.averageCost) }}</strong>.
+          } @else {
+            this at an average of <strong>{{ money(held.averageCost) }}</strong>, with no number of shares saved.
+          }
+          Change the numbers below to your new total and average price.
+        </p>
+      }
+    }
     <label
       >Sector
       <select (change)="pickSector($event)">
@@ -84,7 +103,7 @@
       </p>
     }
     <label
-      >Quantity (optional)
+      >{{ preset() && !holding() ? 'Number of shares' : 'Quantity (optional)' }}
       <input type="text" inputmode="decimal" autocomplete="off" [value]="quantity()" (input)="quantity.set(textOf($event))" />
     </label>
     <label
@@ -94,6 +113,11 @@
         <input type="text" inputmode="decimal" autocomplete="off" [value]="averageCost()" (input)="averageCost.set(textOf($event))"
       /></span>
     </label>
+    @if (totalInvestment(); as total) {
+      <p class="total">
+        Total investment: <strong>{{ money(total) }}</strong>
+      </p>
+    }
     <p class="dialog-hint">
       For several purchases, enter the total quantity and the average price. Without a quantity, value and profit are shown as —.
     </p>
@@ -102,7 +126,9 @@
     }
     <footer class="dialog-actions">
       <button type="button" class="secondary-button" (click)="requestClose()">Cancel</button>
-      <button type="submit" class="primary-button" [disabled]="saving() || lookingUpSector()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      <button type="submit" class="primary-button" [disabled]="saving() || lookingUpSector()">
+        {{ saving() ? 'Saving…' : saveLabel() }}
+      </button>
     </footer>
   </form>
 </app-dialog>

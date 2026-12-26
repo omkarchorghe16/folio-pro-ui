@@ -8,7 +8,7 @@ import { API_COVERAGE, unusedEndpoints } from '../../core/admin/api-coverage';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (entry of coverage; track entry.label) {
-      <div class="card unused-endpoints">
+      <div class="card unused-endpoints" tabindex="0" role="group" [attr.aria-label]="entry.label + ' unused endpoints table'">
         <h3>{{ entry.label }}: {{ entry.unused.length }} of {{ entry.endpoints.length }} not called</h3>
         <table>
           <caption class="visually-hidden">

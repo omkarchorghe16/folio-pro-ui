@@ -29,84 +29,88 @@ const PAGE_SIZE = 20;
       }
 
       <h3 class="group-title">Active sign-ins</h3>
-      <table class="activity-table">
-        <caption class="visually-hidden">
-          Active sign-ins
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Account</th>
-            <th scope="col">Device</th>
-            <th scope="col">Address</th>
-            <th scope="col">Last active</th>
-            <th scope="col">End</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (signIn of signIns(); track signIn.id) {
+      <div class="table-wrap" tabindex="0" role="group" aria-label="Active sign-ins table">
+        <table class="activity-table">
+          <caption class="visually-hidden">
+            Active sign-ins
+          </caption>
+          <thead>
             <tr>
-              <td>{{ signIn.accountId }}</td>
-              <td>{{ deviceLabel(signIn.userAgent) }}</td>
-              <td>{{ signIn.ipAddress ?? '—' }}</td>
-              <td>{{ signIn.lastActiveAt | appDate: 'dateTime' }}</td>
-              <td>
-                <button
-                  type="button"
-                  class="research-button"
-                  (click)="end(signIn)"
-                  [attr.aria-label]="'End the sign-in of account ' + signIn.accountId + ' on ' + deviceLabel(signIn.userAgent)"
-                >
-                  End
-                </button>
-              </td>
+              <th scope="col">Account</th>
+              <th scope="col">Device</th>
+              <th scope="col">Address</th>
+              <th scope="col">Last active</th>
+              <th scope="col">End</th>
             </tr>
-          } @empty {
-            <tr>
-              <td colspan="5">—</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (signIn of signIns(); track signIn.id) {
+              <tr>
+                <td>{{ signIn.accountId }}</td>
+                <td>{{ deviceLabel(signIn.userAgent) }}</td>
+                <td>{{ signIn.ipAddress ?? '—' }}</td>
+                <td>{{ signIn.lastActiveAt | appDate: 'dateTime' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="research-button"
+                    (click)="end(signIn)"
+                    [attr.aria-label]="'End the sign-in of account ' + signIn.accountId + ' on ' + deviceLabel(signIn.userAgent)"
+                  >
+                    End
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">—</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
 
       <h3 class="group-title">Activity</h3>
       <form class="filter" (submit)="filter($event, accountInput.value)">
         <label>Account id <input #accountInput type="number" min="1" inputmode="numeric" placeholder="all accounts" /></label>
         <button type="submit" class="research-button">Show</button>
       </form>
-      <table class="activity-table">
-        <caption class="visually-hidden">
-          Sign-in activity
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">When</th>
-            <th scope="col">Account</th>
-            <th scope="col">What</th>
-            <th scope="col">Device</th>
-            <th scope="col">Address</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (line of activity(); track line.id) {
+      <div class="table-wrap" tabindex="0" role="group" aria-label="Sign-in activity table">
+        <table class="activity-table">
+          <caption class="visually-hidden">
+            Sign-in activity
+          </caption>
+          <thead>
             <tr>
-              <td>{{ line.occurredAt | appDate: 'dateTime' }}</td>
-              <td>{{ line.accountId ?? '—' }}</td>
-              <td>
-                {{ label(line) }}
-                @if (line.detail) {
-                  · {{ line.detail }}
-                }
-              </td>
-              <td>{{ deviceLabel(line.userAgent) }}</td>
-              <td>{{ line.ipAddress ?? '—' }}</td>
+              <th scope="col">When</th>
+              <th scope="col">Account</th>
+              <th scope="col">What</th>
+              <th scope="col">Device</th>
+              <th scope="col">Address</th>
             </tr>
-          } @empty {
-            <tr>
-              <td colspan="5">—</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (line of activity(); track line.id) {
+              <tr>
+                <td>{{ line.occurredAt | appDate: 'dateTime' }}</td>
+                <td>{{ line.accountId ?? '—' }}</td>
+                <td>
+                  {{ label(line) }}
+                  @if (line.detail) {
+                    · {{ line.detail }}
+                  }
+                </td>
+                <td>{{ deviceLabel(line.userAgent) }}</td>
+                <td>{{ line.ipAddress ?? '—' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">—</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
       @if (activity().length < total()) {
         <button type="button" class="research-button" (click)="showMore()">Show more</button>
       }

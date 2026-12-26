@@ -40,83 +40,85 @@ const SEARCH_DELAY_MILLISECONDS = 300;
         >Find a person
         <input type="search" placeholder="Name or email" autocomplete="off" (input)="search($event)" />
       </label>
-      <table class="users-table">
-        <caption class="visually-hidden">
-          People who registered
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Email</th>
-            <th scope="col">Registered</th>
-            <th scope="col">Needs attention</th>
-            <th scope="col">Status</th>
-            <th scope="col">Help</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (person of people(); track person.id) {
+      <div class="table-wrap" tabindex="0" role="group" aria-label="People who registered table">
+        <table class="users-table">
+          <caption class="visually-hidden">
+            People who registered
+          </caption>
+          <thead>
             <tr>
-              <th scope="row">{{ person.firstName }} {{ person.lastName }}</th>
-              <td>{{ person.email }}</td>
-              <td>{{ person.createdAt | appDate }}</td>
-              <td>
-                @if (person.mustChangePassword) {
-                  <app-badge tone="warning">Temporary password waiting</app-badge>
-                }
-                @if (person.role === 'USER' && !person.hasRecoveryCode) {
-                  <app-badge tone="warning">No recovery code</app-badge>
-                }
-                @if (isPlain(person)) {
-                  —
-                }
-              </td>
-              <td>
-                <app-badge [tone]="statusOf(person).tone">{{ statusOf(person).label }}</app-badge>
-              </td>
-              <td>
-                @if (canHelp(person)) {
-                  <button
-                    type="button"
-                    class="research-button"
-                    [attr.aria-label]="'Unlock ' + person.email"
-                    [disabled]="busyId() === person.id"
-                    (click)="unlock(person)"
-                  >
-                    Unlock
-                  </button>
-                  <button
-                    type="button"
-                    class="research-button"
-                    [attr.aria-label]="'Give ' + person.email + ' a temporary password'"
-                    [disabled]="busyId() === person.id"
-                    (click)="confirming.set(person)"
-                  >
-                    Temporary password
-                  </button>
-                  <button
-                    type="button"
-                    class="research-button danger"
-                    [attr.aria-label]="'Delete the account of ' + person.email"
-                    [disabled]="busyId() === person.id"
-                    (click)="deleting.set(person)"
-                  >
-                    Delete
-                  </button>
-                } @else if (person.status === 'DELETED') {
-                  <span class="muted">Deleted. The data is kept; the email can register again.</span>
-                } @else {
-                  <span class="muted">Admin: set the password on Admin accounts</span>
-                }
-              </td>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Registered</th>
+              <th scope="col">Needs attention</th>
+              <th scope="col">Status</th>
+              <th scope="col">Help</th>
             </tr>
-          } @empty {
-            <tr>
-              <td colspan="6">{{ isLoading() ? 'Loading…' : 'No one found.' }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (person of people(); track person.id) {
+              <tr>
+                <th scope="row">{{ person.firstName }} {{ person.lastName }}</th>
+                <td>{{ person.email }}</td>
+                <td>{{ person.createdAt | appDate }}</td>
+                <td>
+                  @if (person.mustChangePassword) {
+                    <app-badge tone="warning">Temporary password waiting</app-badge>
+                  }
+                  @if (person.role === 'USER' && !person.hasRecoveryCode) {
+                    <app-badge tone="warning">No recovery code</app-badge>
+                  }
+                  @if (isPlain(person)) {
+                    —
+                  }
+                </td>
+                <td>
+                  <app-badge [tone]="statusOf(person).tone">{{ statusOf(person).label }}</app-badge>
+                </td>
+                <td>
+                  @if (canHelp(person)) {
+                    <button
+                      type="button"
+                      class="research-button"
+                      [attr.aria-label]="'Unlock ' + person.email"
+                      [disabled]="busyId() === person.id"
+                      (click)="unlock(person)"
+                    >
+                      Unlock
+                    </button>
+                    <button
+                      type="button"
+                      class="research-button"
+                      [attr.aria-label]="'Give ' + person.email + ' a temporary password'"
+                      [disabled]="busyId() === person.id"
+                      (click)="confirming.set(person)"
+                    >
+                      Temporary password
+                    </button>
+                    <button
+                      type="button"
+                      class="research-button danger"
+                      [attr.aria-label]="'Delete the account of ' + person.email"
+                      [disabled]="busyId() === person.id"
+                      (click)="deleting.set(person)"
+                    >
+                      Delete
+                    </button>
+                  } @else if (person.status === 'DELETED') {
+                    <span class="muted">Deleted. The data is kept; the email can register again.</span>
+                  } @else {
+                    <span class="muted">Admin: set the password on Admin accounts</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">{{ isLoading() ? 'Loading…' : 'No one found.' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
       @if (message()) {
         <p class="research-note" role="status">{{ message() }}</p>
       }

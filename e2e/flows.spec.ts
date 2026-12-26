@@ -997,6 +997,75 @@ test.describe('raw AI response', () => {
   });
 });
 
+test.describe('buying from a watchlist', () => {
+  const items = Array.from({ length: 40 }, (_, index) => ({
+    id: index + 1,
+    symbol: index === 0 ? 'AAPL' : `T${index}`,
+    name: index === 0 ? 'Apple' : `Company ${index}`,
+    isFavorite: false,
+  }));
+  const list = { id: 1, name: 'Core', market: 'US', currency: 'USD', userId: 7, isFavorite: false, items };
+
+  test('the header stays while rows scroll, and B opens a held stock with its numbers and updates it', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const sent: unknown[] = [];
+    const holding = { id: 5, userId: 7, country: 'US', currency: 'USD', symbol: 'AAPL', name: 'Apple', assetType: 'STOCK' };
+    await stubBackends(page, [
+      { url: /\/api\/v1\/watchlists\?.*market=US/, body: [list] },
+      { url: /\/stock-holdings\/US$/, body: [{ ...holding, quantity: 10, averageCost: 150, sector: null }] },
+    ]);
+    await page.route(/\/stock-holdings\/US\/5$/, (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ json: holding });
+    });
+    await page.goto('/watchlists/us');
+
+    const table = page.getByRole('region', { name: 'Core stocks' });
+    const header = table.locator('thead');
+    await table.scrollIntoViewIfNeeded();
+    const before = (await header.boundingBox())!.y;
+    await table.evaluate((box) => (box.scrollTop = 600));
+    expect((await header.boundingBox())!.y).toBeCloseTo(before, 0);
+    // With the page scrolled to its end, the header is still below the top bar.
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+    const bar = (await page.getByRole('banner').boundingBox())!;
+    expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+    await table.evaluate((box) => (box.scrollTop = 0));
+
+    await page.getByRole('button', { name: 'Buy AAPL', exact: true }).click();
+    const popup = page.getByRole('dialog', { name: 'Update AAPL in your portfolio' });
+    await expect(popup).toContainText('You already hold 10 shares');
+    await popup.getByLabel('Quantity (optional)').fill('12');
+    await expect(popup).toContainText('Total investment: $1,800');
+    await popup.getByRole('button', { name: 'Update portfolio' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'AAPL was updated in your US portfolio.' })).toBeVisible();
+    expect(sent).toEqual([{ quantity: 12, averageCost: 150, sector: null }]);
+    expect(errors).toEqual([]);
+  });
+
+  test('a stock that is not held is added with the number of shares', async ({ page }) => {
+    const sent: unknown[] = [];
+    await stubBackends(page, [{ url: /\/api\/v1\/watchlists\?.*market=US/, body: [list] }]);
+    await page.route(/\/stock-holdings\/US$/, (route) => {
+      if (route.request().method() !== 'POST') {
+        return route.fulfill({ json: [] });
+      }
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ json: {} });
+    });
+    await page.goto('/watchlists/us');
+    await page.getByRole('button', { name: 'Buy AAPL', exact: true }).click();
+    const popup = page.getByRole('dialog', { name: 'Add to portfolio' });
+    await popup.getByLabel(/Average buy price/).fill('200');
+    await popup.getByRole('button', { name: 'Add to portfolio' }).click();
+    await expect(popup.getByText('Enter how many shares you are buying.')).toBeVisible();
+    await popup.getByLabel('Number of shares').fill('3');
+    await popup.getByRole('button', { name: 'Add to portfolio' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(sent).toEqual([{ symbol: 'AAPL', name: 'Apple', assetType: 'STOCK', quantity: 3, averageCost: 200, sector: null }]);
+  });
+});
+
 test.describe('sign in and recovery without email', () => {
   test('registering needs only names, email, password and country', async ({ page }) => {
     const errors = collectScriptErrors(page);

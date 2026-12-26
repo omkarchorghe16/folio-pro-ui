@@ -20,7 +20,7 @@
     @if (error()) {
       <p class="research-error" role="alert">{{ error() }}</p>
     }
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="group" aria-label="Top funds by size table">
       <table>
         <thead>
           <tr>
@@ -50,7 +50,7 @@
   </section>
   <section class="card research-card" aria-labelledby="mf-top-amcs-title">
     <h3 id="mf-top-amcs-title">Top fund houses</h3>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="group" aria-label="Top fund houses table">
       <table>
         <thead>
           <tr>

@@ -18,7 +18,7 @@
     @if (data().globalComparison) {
       <p>{{ data().globalComparison }}</p>
     }
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="group" aria-label="Global landscape table">
       <table>
         <thead>
           <tr>
@@ -80,7 +80,7 @@
 @if (data().competitors.length) {
   <section class="card research-card wide">
     <h3>Competitive positions</h3>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="group" aria-label="Competitive positions table">
       <table>
         <thead>
           <tr>

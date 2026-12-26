@@ -26,7 +26,7 @@ import { columnBars } from './column-bars';
           </ul>
         }
         @if (section.rows.length) {
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0" role="group" [attr.aria-label]="section.title + ' table'">
             <table class="data-table">
               @if (section.columns.length) {
                 <thead>

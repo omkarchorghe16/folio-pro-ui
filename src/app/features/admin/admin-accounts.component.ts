@@ -23,64 +23,66 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
           {{ error() }} <button type="button" class="research-button" (click)="load()">Retry</button>
         </p>
       }
-      <table class="admins-table">
-        <caption class="visually-hidden">
-          Admin accounts
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Username</th>
-            <th scope="col">Name</th>
-            <th scope="col">Email</th>
-            <th scope="col">Created</th>
-            <th scope="col">Password</th>
-            <th scope="col">Edit and invitation</th>
-            <th scope="col">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (admin of admins(); track admin.id) {
+      <div class="table-wrap" tabindex="0" role="group" aria-label="Admin accounts table">
+        <table class="admins-table">
+          <caption class="visually-hidden">
+            Admin accounts
+          </caption>
+          <thead>
             <tr>
-              <th scope="row">{{ admin.username }}</th>
-              <td>{{ admin.firstName }} {{ admin.lastName }}</td>
-              <td>{{ admin.email }}</td>
-              <td>{{ admin.createdAt | appDate }}</td>
-              <td>
-                <input #reset type="password" autocomplete="new-password" [attr.aria-label]="'New password for ' + admin.username" />
-                <button type="button" class="research-button" (click)="resetPassword(admin, reset)">Set</button>
-              </td>
-              <td>
-                <button
-                  type="button"
-                  class="research-button"
-                  [attr.aria-label]="'Send the invitation to ' + admin.username + ' again'"
-                  (click)="resendInvite(admin)"
-                >
-                  Send again
-                </button>
-                <button type="button" class="research-button" [attr.aria-label]="'Edit ' + admin.username" (click)="editing.set(admin)">
-                  Edit
-                </button>
-              </td>
-              <td>
-                {{ admin.status === 'ACTIVE' ? 'Active' : 'Switched off' }}
-                <button
-                  type="button"
-                  class="research-button"
-                  [attr.aria-label]="(admin.status === 'ACTIVE' ? 'Switch off ' : 'Switch on ') + admin.username"
-                  (click)="toggle(admin)"
-                >
-                  {{ admin.status === 'ACTIVE' ? 'Switch off' : 'Switch on' }}
-                </button>
-              </td>
+              <th scope="col">Username</th>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Created</th>
+              <th scope="col">Password</th>
+              <th scope="col">Edit and invitation</th>
+              <th scope="col">Status</th>
             </tr>
-          } @empty {
-            <tr>
-              <td colspan="7">{{ isLoading() ? 'Loading…' : '—' }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (admin of admins(); track admin.id) {
+              <tr>
+                <th scope="row">{{ admin.username }}</th>
+                <td>{{ admin.firstName }} {{ admin.lastName }}</td>
+                <td>{{ admin.email }}</td>
+                <td>{{ admin.createdAt | appDate }}</td>
+                <td>
+                  <input #reset type="password" autocomplete="new-password" [attr.aria-label]="'New password for ' + admin.username" />
+                  <button type="button" class="research-button" (click)="resetPassword(admin, reset)">Set</button>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="research-button"
+                    [attr.aria-label]="'Send the invitation to ' + admin.username + ' again'"
+                    (click)="resendInvite(admin)"
+                  >
+                    Send again
+                  </button>
+                  <button type="button" class="research-button" [attr.aria-label]="'Edit ' + admin.username" (click)="editing.set(admin)">
+                    Edit
+                  </button>
+                </td>
+                <td>
+                  {{ admin.status === 'ACTIVE' ? 'Active' : 'Switched off' }}
+                  <button
+                    type="button"
+                    class="research-button"
+                    [attr.aria-label]="(admin.status === 'ACTIVE' ? 'Switch off ' : 'Switch on ') + admin.username"
+                    (click)="toggle(admin)"
+                  >
+                    {{ admin.status === 'ACTIVE' ? 'Switch off' : 'Switch on' }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">{{ isLoading() ? 'Loading…' : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
       @if (message()) {
         <p class="research-note" role="status">{{ message() }}</p>
       }

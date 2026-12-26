@@ -401,3 +401,15 @@ browser reads the report and highlights the card, sentence and word. Charts are 
 2026-12-25 has an **Order book** card (US$ billion, or ₹ crore for India) with its history, the years of revenue it covers
 and its size against the market value; the figures are the AI's estimates from training data, and a business without an
 order book says so. A table column of the AI's free sections that holds amounts in one unit is drawn with bars.
+
+## Buying from a watchlist
+
+Each row of the US and India watchlists has a green **B** (tooltip "Buy") beside the ticker, where the Portfolio page and
+that market are on for the person. It opens the portfolio's holding popup for that stock: current price, sector, number of
+shares, buy price and the total investment. A stock not yet held is added (the number of shares is required); one already
+held opens with its shares and average price, and saving updates it. Removing a holding stays on the Portfolio page.
+
+## Tables
+
+The header of every table stays while its rows scroll. The box around a table is at most as tall as the window below the
+top bar and scrolls on its own (`div:has(> table)` in `styles/_tables.scss`), so a new table needs only its own `div`.

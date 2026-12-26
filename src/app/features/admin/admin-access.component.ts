@@ -30,7 +30,7 @@ const SWITCHES: readonly Switch[] = ['page', 'US', 'INDIA'];
     @if (error()) {
       <app-error-banner [message]="error()" />
     }
-    <div class="card table-card">
+    <div class="card table-card" tabindex="0" role="group" aria-label="Which role may open which page, and use which market table">
       <table>
         <caption class="sr-only">
           Which role may open which page, and use which market
