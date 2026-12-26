@@ -134,6 +134,15 @@
 .tool-rail a:hover {
   color: var(--c-f3ce68);
 }
+/* Every menu link and the header buttons fit a 1280px screen. */
+@media (max-width: 1360px) {
+  .topbar {
+    gap: 16px;
+  }
+  .primary-nav {
+    gap: 14px;
+  }
+}
 @media (max-width: 900px) {
   .topbar {
     gap: 12px;

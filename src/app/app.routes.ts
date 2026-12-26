@@ -95,6 +95,13 @@ export const routes: Routes = [
         title: 'Mutual Funds',
       },
       {
+        // Loaded on demand to keep the initial bundle within its budget.
+        path: 'notes',
+        canActivate: [featureGuard('notes')],
+        loadComponent: () => import('./features/notes/notes.component').then((module) => module.NotesComponent),
+        title: 'Notes',
+      },
+      {
         // The bare address opens the watchlist last used in this session (US until one was chosen).
         path: 'watchlists',
         pathMatch: 'full',

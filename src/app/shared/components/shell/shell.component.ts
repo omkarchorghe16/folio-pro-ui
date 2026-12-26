@@ -54,6 +54,9 @@ interface NavMenu {
           @if (features.isEnabled('mutual-funds')) {
             <a routerLink="/mutual-funds" routerLinkActive="active">Mutual Funds</a>
           }
+          @if (features.isEnabled('notes')) {
+            <a routerLink="/notes" routerLinkActive="active">Notes</a>
+          }
           <ng-container [ngTemplateOutlet]="menuTemplate" [ngTemplateOutletContext]="{ $implicit: menu('watchlists') }" />
           <ng-template #menuTemplate let-menu>
             @if (menu && menu.items.length > 1) {

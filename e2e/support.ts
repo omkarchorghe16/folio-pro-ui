@@ -103,6 +103,7 @@ export const SHAPED_ANSWERS: Stub[] = [
   },
   { url: /\/portfolio-entries\/\w+\/summary/, body: { userId: 1, country: 'US', currency: 'USD', totals: null, assets: [], history: [] } },
   { url: /\/portfolio-value-sources\/\w+/, body: { userId: 1, country: 'US', manualAssetTypes: [] } },
+  { url: /\/api\/v1\/notes$/, body: [] },
   { url: /\/mutual-fund-preferences/, body: { favoriteFunds: [], favoriteCategories: [], categoryOrder: [], fundOrders: {} } },
   { url: /\/api\/mutual-funds\/groups/, body: { groups: [], fundCount: 0, dataAsOf: null } },
   { url: /\/api\/mutual-funds\/funds(\?|$)/, body: { funds: [], page: 0, size: 0, total: 0 } },

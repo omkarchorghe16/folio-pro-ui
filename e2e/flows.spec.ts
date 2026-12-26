@@ -20,6 +20,7 @@ test.describe('flows', () => {
       ['ETFs', 'US ETFs', /\/etfs\/us$/],
       ['ETFs', 'India ETFs', /\/etfs\/india$/],
       [null, 'Mutual Funds', /\/mutual-funds$/],
+      [null, 'Notes', /\/notes$/],
       ['Watchlists', 'US Watchlist', /\/watchlists\/us$/],
       ['Watchlists', 'India Watchlist', /\/watchlists\/india$/],
       [null, 'Dashboard', /\/dashboard$/],

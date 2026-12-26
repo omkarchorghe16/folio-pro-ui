@@ -251,6 +251,10 @@ const PORTFOLIO: readonly Row[] = [
     'sectors/favorite-sectors.service.ts',
     '',
   ],
+  ['GET', '/api/v1/notes', 'List my notes', 'notes/notes.service.ts', ''],
+  ['POST', '/api/v1/notes', 'Add a note', 'notes/notes.service.ts', ''],
+  ['PUT', '/api/v1/notes/{id}', 'Change a note', 'notes/notes.service.ts', ''],
+  ['DELETE', '/api/v1/notes/{id}', 'Delete a note', 'notes/notes.service.ts', ''],
   ['GET', '/api/v1/users/{userId}/favorite-ipos/{market}', 'List favorite IPOs', 'ipo/ipo-preferences.service.ts', ''],
   [
     'PUT',
