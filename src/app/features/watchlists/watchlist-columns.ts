@@ -74,8 +74,6 @@ export const WATCHLIST_COLUMNS: readonly WatchlistColumn[] = [
   { key: 'freeCashFlow', label: 'Free cash flow', group: 'Fundamentals' },
   { key: 'analystTarget', label: 'Analyst target', group: 'Fundamentals' },
   { key: 'week52Range', label: '52-week range', group: 'Technical' },
-  { key: 'week52High', label: '52-week high', group: 'Technical' },
-  { key: 'week52Low', label: '52-week low', group: 'Technical' },
   { key: 'movingAverage50', label: '50-day moving average', group: 'Technical' },
   { key: 'movingAverage200', label: '200-day moving average', group: 'Technical' },
   { key: 'rsi14', label: 'RSI (14)', group: 'Technical' },

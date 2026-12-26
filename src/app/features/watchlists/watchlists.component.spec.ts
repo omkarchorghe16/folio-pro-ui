@@ -399,9 +399,19 @@ describe('WatchlistsComponent', () => {
       expect(range.querySelector('.range-end.low')).not.toBeNull();
       expect(range.querySelector('.range-end.high')).not.toBeNull();
       expect(range.querySelector<HTMLElement>('.range-dot')!.style.left).toBe('50%');
+      expect(range.querySelector('.range-price')!.textContent).toContain('150.00');
       expect(range.querySelector('.range-values .low')!.textContent).toContain('100.00');
       expect(range.querySelector('.range-values .high')!.textContent).toContain('200.00');
       expect(range.getAttribute('aria-label')).toContain('52-week range');
+    });
+
+    it('draws the one range column for a person who saved the 52-week high and low', () => {
+      const page = render(lists, {}, ['symbol', 'week52High', 'week52Low']);
+
+      const headers = page.querySelector('thead')!.textContent!;
+      expect(headers).toContain('52-week range');
+      expect(headers).not.toContain('52-week high');
+      expect(page.querySelectorAll('.week-range').length).toBe(1);
     });
   });
 });

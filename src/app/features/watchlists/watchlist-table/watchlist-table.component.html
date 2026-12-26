@@ -108,6 +108,11 @@
                 @case ('week52Range') {
                   @if (weekRange(item); as range) {
                     <span class="week-range" role="img" [attr.aria-label]="range.description" [title]="range.description">
+                      <span class="range-price" aria-hidden="true">
+                        <span [style.left.%]="range.percent" [style.transform]="'translateX(-' + range.percent + '%)'">{{
+                          range.price | appNumber: '1.2-2'
+                        }}</span>
+                      </span>
                       <span class="range-bar">
                         <span class="range-end low"></span><span class="range-end high"></span>
                         <span class="range-dot" [style.left.%]="range.percent"></span>

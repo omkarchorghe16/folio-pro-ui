@@ -9,6 +9,11 @@ describe('column keys', () => {
     expect(validColumnKeys(['price', 'nope', 'symbol', 'price'])).toEqual(['price', 'symbol']);
   });
 
+  it('shows a saved 52-week high and low as one range column, in the place of the first', () => {
+    expect(validColumnKeys(['price', 'week52High', 'week52Low', 'sector'])).toEqual(['price', 'week52Range', 'sector']);
+    expect(validColumnKeys(['week52Low', 'price', 'week52Range'])).toEqual(['week52Range', 'price']);
+  });
+
   it('sorts saved columns by displayOrder', () => {
     const response = {
       columns: [

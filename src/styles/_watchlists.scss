@@ -181,12 +181,28 @@
     gap: 4px;
     white-space: nowrap;
   }
-  /* 52-week range: a line from the low (red dot) to the high (green dot); the white dot is today's price. */
+  /* 52-week range: a line from the low (red dot) to the high (green dot); the white dot is today's price, written above it. */
   .week-range {
     display: inline-grid;
     gap: 3px;
     width: 124px;
     vertical-align: middle;
+  }
+  .range-price {
+    position: relative;
+    display: block;
+    height: 0.7rem;
+    color: var(--color-text);
+    font-size: 0.68rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  /* Shifted left by the same share as its place, so the price never leaves the cell. */
+  .range-price > span {
+    position: absolute;
+    top: 0;
+    white-space: nowrap;
   }
   .range-bar {
     position: relative;

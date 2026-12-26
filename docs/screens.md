@@ -303,8 +303,9 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   The analysis has a **Fundamentals: the numbers** section (`FundamentalsCardComponent`: groups such as Growth, Profitability, Balance sheet, Cash flow and Valuation, each with a Strong, Average or Weak chip and its figures against peers) and a **Peers** list that puts small and mid-sized companies first (a Large, Mid or Small badge and the market cap on each). An analysis saved before these were added shows neither section until **Fetch AI**. The ETF analysis (ETFs page and the popup on an ETF row) has the same two: **Fundamentals of the holdings** and **Similar ETFs** with a size badge and the fund's assets.
 - **52-week range** (Technical group in **Edit columns**, US and India, stocks and ETFs) is one line instead of two
   numbers: a red dot at the left end is the 52-week low, a green dot at the right end the high, and the white dot is today's
-  price; the low and high figures are written under the ends in red and green. Hover for the sentence; screen readers read it. It sorts by where the price sits in the range, and shows — when the low, the high or
-  the price is missing. The **52-week high** and **52-week low** number columns are still available.
+  price, written above it; the low and high figures are written under the ends in red and green. Hover for the sentence; screen readers read it. It sorts by where the price sits in the range, and shows — when the low, the high or
+  the price is missing. There are no separate 52-week high and low
+  columns: the services still send both values, and a saved choice of either shows this column in its place (`column-keys.ts`).
 - **IPO Screen** (`/ipo`) is laid out like the Sectors page: **US** or **India**, the IPOs of the picked status on the left
   (US: Expected, Priced, Filed, Withdrawn from Finnhub's calendar; India: Upcoming, Open now, Closed, Listed from Upstox,
   filterable to Mainboard or SME), the picked IPO on the right. It opens on the first status that has IPOs, and a filter
