@@ -35,6 +35,7 @@ import { printAs, toPdfFileName } from './sector-pdf';
 import { listSections } from './sector-sections';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { PreferencesService } from '../../core/preferences/preferences.service';
+import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
 
 /**
  * One sector or industry: shows the saved Gemini or Groq analysis. Opening it never calls an AI provider; one is called
@@ -45,6 +46,7 @@ import { PreferencesService } from '../../core/preferences/preferences.service';
   selector: 'app-sector-detail',
   standalone: true,
   imports: [
+    RawResponseComponent,
     AiProviderNameComponent,
     AppDatePipe,
     SectorAnalysisViewComponent,
@@ -76,7 +78,11 @@ export class SectorDetailComponent implements OnInit {
 
   /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
   readonly shownProvider = computed<AiProvider>(
-    () => this.picked() ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.defaultProvider(),
+    () =>
+      this.picked() ??
+      this.state()?.analyses.find((analysis) => this.providers().includes(analysis.provider))?.provider ??
+      this.state()?.pending[0] ??
+      this.preferences.defaultProvider(),
   );
   readonly shown = computed(() => this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
   readonly subject = computed(() => this.industry() ?? this.sector());

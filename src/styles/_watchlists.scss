@@ -108,6 +108,20 @@
   .ai-analysis-modal .modal-header h2 {
     overflow-wrap: anywhere;
   }
+  .ai-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .ai-title h2 {
+    margin: 0 6px 0 0;
+  }
+  /* The popup's headline already has the ETF's research sites. */
+  .ai-analysis-body app-etf-research-links {
+    display: none;
+  }
   .ai-analysis-body {
     min-height: 0;
     overflow: auto;

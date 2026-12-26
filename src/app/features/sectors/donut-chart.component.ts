@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SectorSegment } from '../../core/sectors/sector-research.models';
-import { toDonutSlices } from './sector-charts';
+import { toDonutLegend, toDonutSlices } from './sector-charts';
 
 /** Shares of a whole as a donut with a legend that carries the figures. */
 @Component({
@@ -30,10 +30,10 @@ import { toDonutSlices } from './sector-charts';
       }
     </svg>
     <ul>
-      @for (slice of slices(); track $index) {
+      @for (item of legend(); track $index) {
         <li>
-          <span class="swatch" [style.background]="slice.color"></span>{{ slice.name }}
-          <strong>{{ slice.sharePercent | number: '1.0-1' }}%</strong>
+          <span class="swatch" [style.background]="item.color"></span>{{ item.name }}
+          <strong>{{ item.sharePercent === null ? '—' : (item.sharePercent | number: '1.0-1') + '%' }}</strong>
         </li>
       }
     </ul>
@@ -43,6 +43,7 @@ import { toDonutSlices } from './sector-charts';
 export class DonutChartComponent {
   readonly segments = input.required<SectorSegment[]>();
   readonly slices = computed(() => toDonutSlices(this.segments()));
+  readonly legend = computed(() => toDonutLegend(this.segments()));
   /** Shown in the middle of the ring. */
   readonly largest = computed(() => [...this.slices()].sort((first, second) => second.sharePercent - first.sharePercent)[0]);
 }

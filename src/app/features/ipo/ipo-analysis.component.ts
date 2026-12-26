@@ -1,4 +1,5 @@
 import { AiProvidersService } from '../../core/ai/ai-providers.service';
+import { AnalysisSectionsComponent } from '../../shared/components/analysis-sections/analysis-sections.component';
 import { AiProviderNameComponent } from '../../shared/ui/ai-provider-name.component';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
@@ -14,6 +15,7 @@ import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { PreferencesService } from '../../core/preferences/preferences.service';
+import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
 
 interface Action {
   call: Observable<IpoAnalyses>;
@@ -27,7 +29,16 @@ interface Action {
 @Component({
   selector: 'app-ipo-analysis',
   standalone: true,
-  imports: [AiProviderNameComponent, StockLinkComponent, AddToWatchlistComponent, AppDatePipe, SectorAudioComponent, AiProgressComponent],
+  imports: [
+    RawResponseComponent,
+    AnalysisSectionsComponent,
+    AiProviderNameComponent,
+    StockLinkComponent,
+    AddToWatchlistComponent,
+    AppDatePipe,
+    SectorAudioComponent,
+    AiProgressComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ipo-analysis.component.html',
 })
@@ -47,7 +58,11 @@ export class IpoAnalysisComponent {
 
   /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
   readonly shownProvider = computed<AiProvider>(
-    () => this.picked() ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.defaultProvider(),
+    () =>
+      this.picked() ??
+      this.state()?.analyses.find((analysis) => this.providers().includes(analysis.provider))?.provider ??
+      this.state()?.pending[0] ??
+      this.preferences.defaultProvider(),
   );
   readonly shown = computed<IpoAnalysis | undefined>(() =>
     this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()),

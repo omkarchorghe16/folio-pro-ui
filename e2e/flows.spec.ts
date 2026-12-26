@@ -935,39 +935,64 @@ test.describe('metrics page', () => {
 });
 
 test.describe('AI providers page', () => {
-  test('an admin turns Claude on with a model, and the page says it costs money', async ({ page }) => {
+  test('an admin switches a provider off; Claude is marked as paid and off', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const saved: unknown[] = [];
+    const list = (groq: boolean) => [
+      { provider: 'GEMINI', name: 'Gemini', paid: false, enabled: true, configured: true },
+      { provider: 'GROQ', name: 'Groq', paid: false, enabled: groq, configured: true },
+      { provider: 'CLAUDE', name: 'Claude', paid: true, enabled: false, configured: true },
+    ];
     await stubBackends(page, [], { role: 'ADMIN' });
-    await page.route(/\/api\/ai\/providers\/claude$/, (route) => {
+    await page.route(/\/api\/ai\/providers\/switches(\/GROQ)?$/, (route) => {
       if (route.request().method() !== 'PUT') {
-        return route.fallback();
+        return route.fulfill({ json: list(true) });
       }
       saved.push(route.request().postDataJSON());
-      return route.fulfill({
-        json: {
-          enabled: true,
-          configured: true,
-          paid: true,
-          model: 'claude-haiku-5-5',
-          models: [
-            { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5', note: 'Best quality for analyses' },
-            { id: 'claude-haiku-5-5', label: 'Haiku 5.5', note: 'Faster and cheaper' },
-          ],
-        },
-      });
+      return route.fulfill({ json: list(false) });
     });
     await page.goto('/admin');
     await page.getByRole('link', { name: /^AI providers/ }).click();
     await expect(page).toHaveURL(/\/admin\/ai-providers$/);
     await expect(page.getByRole('heading', { level: 1, name: 'AI providers' })).toBeVisible();
-    await expect(page.getByText('costs money for every analysis')).toBeVisible();
-    await expect(page.getByLabel('Turn Claude on for admins')).not.toBeChecked();
-    await page.getByLabel(/Haiku 5.5/).check();
+    await expect(page.getByRole('checkbox', { name: /^Claude/ })).not.toBeChecked();
+    await expect(page.getByText('costs money for every analysis')).toHaveCount(0);
+    await page.getByRole('checkbox', { name: /^Groq/ }).uncheck();
     await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
-    expect(saved).toEqual([{ enabled: false, model: 'claude-haiku-5-5' }]);
+    expect(saved).toEqual([{ enabled: false }]);
     await page.goBack();
     await expect(page).toHaveURL(/\/admin$/);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('raw AI response', () => {
+  test('an admin opens what the provider returned behind an analysis', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [], { role: 'ADMIN' });
+    await page.route(/\/api\/screener\/saved/, (route) =>
+      route.fulfill({
+        json: [
+          {
+            market: 'US',
+            provider: 'GEMINI',
+            model: 'gemini-x',
+            generatedAt: '2026-12-25T10:00:00.123456Z',
+            content: { summary: 'A short list', stocks: [], notes: '' },
+          },
+        ],
+      }),
+    );
+    await page.route(/\/api\/ai\/raw\?/, (route) =>
+      route.fulfill({
+        json: { provider: 'GEMINI', generatedAt: 'x', parts: [{ part: 'ANSWER', model: 'gemini-x', text: '{"surprise":1}' }] },
+      }),
+    );
+    await page.goto('/stocks');
+    await page.getByRole('button', { name: 'Raw response' }).click();
+    await expect(page.getByRole('dialog', { name: 'Raw response from Gemini' })).toContainText('"surprise": 1');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

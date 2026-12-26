@@ -21,6 +21,7 @@ import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { ScreenerTableComponent } from './screener-table.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
+import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
 
 type TextFilter = Exclude<keyof ScreenerFilters, 'market'>;
 
@@ -46,7 +47,7 @@ const NO_FILTERS: ScreenerFilters = {
 @Component({
   selector: 'app-stocks',
   standalone: true,
-  imports: [AiProviderNameComponent, AppDatePipe, ShellComponent, AiProgressComponent, ScreenerTableComponent],
+  imports: [RawResponseComponent, AiProviderNameComponent, AppDatePipe, ShellComponent, AiProgressComponent, ScreenerTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stocks.component.html',
   styleUrl: './stocks.component.scss',
@@ -70,9 +71,10 @@ export class StocksComponent {
   readonly catalogError = signal('');
   readonly loadingSaved = signal(false);
 
-  readonly result = computed<ScreenerResult | undefined>(
-    () => this.results().find((candidate) => candidate.provider === this.picked()) ?? this.results()[0],
-  );
+  readonly result = computed<ScreenerResult | undefined>(() => {
+    const offered = this.results().filter((candidate) => this.providers().includes(candidate.provider));
+    return offered.find((candidate) => candidate.provider === this.picked()) ?? offered[0];
+  });
   readonly chosenCount = computed(() => {
     const { market: _market, ...rest } = this.filters();
     return Object.values(rest).filter((value) => value.trim()).length;

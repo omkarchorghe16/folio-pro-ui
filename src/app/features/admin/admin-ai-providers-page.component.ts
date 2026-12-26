@@ -1,15 +1,15 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AiProvidersService, ClaudeSettings } from '../../core/ai/ai-providers.service';
+import { AiProviderSwitch, AiProvidersService, ClaudeSettings } from '../../core/ai/ai-providers.service';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
 /**
- * AI providers (admin only): the switch and the model of Claude, the paid provider. Claude is off until it is switched on here,
- * only an admin can use it, and it needs an API key in the market feed service (the page says when the key is missing).
+ * AI providers (admin only): an on and off switch for each provider, and the model of Claude, the paid one. Gemini and Groq are
+ * on until switched off; Claude is off until switched on. A provider without an API key in the market feed service cannot answer.
  */
 @Component({
   selector: 'app-admin-ai-providers-page',
@@ -23,66 +23,75 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
         <div class="page-header">
           <div>
             <h1>AI providers</h1>
-            <p>Gemini and Groq are free and open to everyone. Claude is paid and for admins only.</p>
+            <p>
+              Switch each provider on or off. Gemini is asked first, then Groq. Claude is paid, for admins only, and never asked unless
+              chosen.
+            </p>
           </div>
         </div>
         @if (error()) {
           <app-error-banner [message]="error()" />
         }
-        @if (settings(); as claude) {
-          <section class="card claude" aria-labelledby="claude-heading">
-            <h2 id="claude-heading">Claude <app-badge tone="warning">Paid</app-badge></h2>
-            <p class="cost" role="note">
-              Claude costs money for every analysis, charged by Anthropic to the API key of the Claude Console account. Set a monthly
-              spending limit there. Free Gemini and Groq quotas are not touched while Claude answers.
-            </p>
-            @if (!claude.configured) {
-              <p class="warn" role="alert">
-                No API key is set in the market feed service, so Claude cannot answer yet. Add <code>claude.api-key</code> to its
-                <code>application-secrets.yml</code> (or <code>CLAUDE_API_KEY</code>) and restart it.
-              </p>
-            }
-            <label class="switch" for="claude-enabled">
-              <span class="switch-row">
-                <input
-                  id="claude-enabled"
-                  type="checkbox"
-                  [ngModel]="claude.enabled"
-                  (ngModelChange)="save($event, claude.model)"
-                  [disabled]="busy()"
-                />
-                Turn Claude on for admins
-              </span>
-              <small>
-                On: an admin sees a Claude button on every analysis page, and "Analyse" asks Claude first, then Gemini, then Groq. Everyone
-                else keeps Gemini, then Groq. Off: nobody can use Claude.
-              </small>
-            </label>
-            <fieldset [disabled]="busy()">
-              <legend>Model</legend>
-              @for (option of claude.models; track option.id) {
-                <label class="model" [attr.for]="'claude-model-' + option.id">
+        @if (switches(); as list) {
+          <section class="card claude" aria-labelledby="providers-heading">
+            <h2 id="providers-heading">Providers</h2>
+            @for (item of list; track item.provider) {
+              <label class="switch" [attr.for]="'provider-' + item.provider">
+                <span class="switch-row">
                   <input
-                    type="radio"
-                    name="claude-model"
-                    [id]="'claude-model-' + option.id"
-                    [value]="option.id"
-                    [ngModel]="claude.model"
-                    (ngModelChange)="save(claude.enabled, $event)"
+                    type="checkbox"
+                    [id]="'provider-' + item.provider"
+                    [ngModel]="item.enabled"
+                    (ngModelChange)="toggle(item, $event)"
+                    [disabled]="busy()"
                   />
-                  <span>
-                    <strong>{{ option.label }}</strong>
-                    <small>{{ option.note }}</small>
-                  </span>
-                </label>
-              }
-            </fieldset>
+                  {{ item.name }}
+                  @if (item.paid) {
+                    <app-badge tone="warning">Paid</app-badge>
+                  }
+                </span>
+                <small>{{ describe(item) }}</small>
+                @if (!item.configured) {
+                  <small class="warn">No API key is set in the market feed service, so {{ item.name }} cannot answer.</small>
+                }
+              </label>
+            }
             @if (saved()) {
               <p class="saved" role="status">Saved.</p>
             }
           </section>
         } @else if (!error()) {
           <p role="status">Loading…</p>
+        }
+        @if (settings(); as claude) {
+          @if (claudeOn()) {
+            <section class="card claude model-card" aria-labelledby="claude-heading">
+              <h2 id="claude-heading">Claude <app-badge tone="warning">Paid</app-badge></h2>
+              <p class="cost" role="note">
+                Claude costs money for every analysis, charged by Anthropic to the API key of the Claude Console account. Set a monthly
+                spending limit there. It is asked only when an admin picks the Claude button.
+              </p>
+              <fieldset [disabled]="busy()">
+                <legend>Model</legend>
+                @for (option of claude.models; track option.id) {
+                  <label class="model" [attr.for]="'claude-model-' + option.id">
+                    <input
+                      type="radio"
+                      name="claude-model"
+                      [id]="'claude-model-' + option.id"
+                      [value]="option.id"
+                      [ngModel]="claude.model"
+                      (ngModelChange)="chooseModel($event)"
+                    />
+                    <span>
+                      <strong>{{ option.label }}</strong>
+                      <small>{{ option.note }}</small>
+                    </span>
+                  </label>
+                }
+              </fieldset>
+            </section>
+          }
         }
       </div>
     </app-shell>
@@ -99,6 +108,9 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
       gap: 14px;
       padding: 22px;
       max-width: 680px;
+    }
+    .model-card {
+      margin-top: 16px;
     }
     h2 {
       display: flex;
@@ -161,33 +173,71 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 export class AdminAiProvidersPageComponent implements OnInit {
   private readonly providers = inject(AiProvidersService);
 
+  protected readonly switches = signal<AiProviderSwitch[] | null>(null);
   protected readonly settings = signal<ClaudeSettings | null>(null);
+  protected readonly claudeOn = computed(() => !!this.switches()?.some((item) => item.provider === 'CLAUDE' && item.enabled));
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);
   protected readonly error = signal('');
 
   ngOnInit(): void {
-    this.providers.getClaude().subscribe({
-      next: (settings) => this.settings.set(settings),
-      error: (failure: unknown) => this.error.set(accountsErrorMessage(failure, 'The Claude settings could not be loaded.')),
-    });
+    this.load();
   }
 
-  protected save(enabled: boolean, model: string): void {
+  protected describe(item: AiProviderSwitch): string {
+    if (item.provider === 'CLAUDE') {
+      return 'On: admins get a Claude button on every analysis page. Off: nobody can use it and the button is hidden.';
+    }
+    return `On: everyone can use ${item.name}. Off: its button is hidden and no new analysis asks it.`;
+  }
+
+  protected toggle(item: AiProviderSwitch, enabled: boolean): void {
     this.busy.set(true);
     this.saved.set(false);
     this.error.set('');
-    this.providers.updateClaude(enabled, model).subscribe({
+    this.providers.setSwitch(item.provider, enabled).subscribe({
+      next: (switches) => {
+        this.switches.set(switches);
+        this.busy.set(false);
+        this.saved.set(true);
+        this.loadClaude();
+      },
+      error: (failure: unknown) => this.failed(failure),
+    });
+  }
+
+  protected chooseModel(model: string): void {
+    this.busy.set(true);
+    this.saved.set(false);
+    this.error.set('');
+    this.providers.updateClaude(true, model).subscribe({
       next: (settings) => {
         this.settings.set(settings);
         this.busy.set(false);
         this.saved.set(true);
       },
-      error: (failure: unknown) => {
-        this.busy.set(false);
-        this.error.set(accountsErrorMessage(failure, 'The Claude settings could not be saved. Try again.'));
-        this.providers.getClaude().subscribe((settings) => this.settings.set(settings));
-      },
+      error: (failure: unknown) => this.failed(failure),
+    });
+  }
+
+  private failed(failure: unknown): void {
+    this.busy.set(false);
+    this.error.set(accountsErrorMessage(failure, 'The change could not be saved. Try again.'));
+    this.load();
+  }
+
+  private load(): void {
+    this.providers.getSwitches().subscribe({
+      next: (switches) => this.switches.set(switches),
+      error: (failure: unknown) => this.error.set(accountsErrorMessage(failure, 'The AI providers could not be loaded.')),
+    });
+    this.loadClaude();
+  }
+
+  private loadClaude(): void {
+    this.providers.getClaude().subscribe({
+      next: (settings) => this.settings.set(settings),
+      error: (failure: unknown) => this.error.set(accountsErrorMessage(failure, 'The Claude settings could not be loaded.')),
     });
   }
 }

@@ -10,6 +10,13 @@ export interface ChartBar {
   size: number;
 }
 
+/** One line of the donut's legend: every segment, also those without a slice of their own. */
+export interface DonutLegendItem {
+  name: string;
+  sharePercent: number | null;
+  color: string;
+}
+
 export interface DonutSlice {
   name: string;
   sharePercent: number;
@@ -51,9 +58,24 @@ export function toCostSegments(costs: readonly SectorCost[]): SectorSegment[] {
   return costs.map((cost) => ({ name: cost.item, sharePercent: cost.sharePercent }));
 }
 
+/** A segment that can be drawn: one with a share above zero. */
+function hasShare(segment: SectorSegment): segment is SectorSegment & { sharePercent: number } {
+  return (segment.sharePercent ?? 0) > 0;
+}
+
+/** Every segment by name, in the colour of its slice; one that is folded into "Other" takes that slice's colour. */
+export function toDonutLegend(segments: readonly SectorSegment[]): DonutLegendItem[] {
+  let drawn = 0;
+  return segments.map((segment) => ({
+    name: segment.name,
+    sharePercent: segment.sharePercent,
+    color: hasShare(segment) ? SEGMENT_COLORS[Math.min(drawn++, SEGMENT_COLORS.length - 1)] : 'transparent',
+  }));
+}
+
 /** Slices fill the whole circle in proportion, also when the shares do not add up to 100. */
 export function toDonutSlices(segments: readonly SectorSegment[]): DonutSlice[] {
-  const shown = foldSmallest(segments.filter((segment) => segment.sharePercent > 0));
+  const shown = foldSmallest(segments.filter(hasShare));
   const total = shown.reduce((sum, segment) => sum + segment.sharePercent, 0);
   let start = 0;
   return shown.map((segment, index) => {
@@ -72,7 +94,7 @@ export function toDonutSlices(segments: readonly SectorSegment[]): DonutSlice[] 
 }
 
 /** A ninth color would not be tellable apart, so the segments after the seventh become "Other". */
-function foldSmallest(segments: SectorSegment[]): SectorSegment[] {
+function foldSmallest(segments: (SectorSegment & { sharePercent: number })[]): (SectorSegment & { sharePercent: number })[] {
   const limit = SEGMENT_COLORS.length;
   if (segments.length <= limit) {
     return segments;

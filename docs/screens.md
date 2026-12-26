@@ -55,7 +55,7 @@ prompt and job endpoints themselves are not protected until the services check t
 
 **Metrics** (`/admin/metrics`, admin only, with a link back) lists the service level objectives (availability 99.5%, latency, provider success; see `docs/slos.md`), what each indicator means and links, per indicator and per time range, into the Grafana dashboard **Folio Pro SLOs and SLIs**; the indicators that are not measured yet are marked.
 
-**AI providers** (`/admin/ai-providers`, admin only, with a link back) controls **Claude**, the paid third AI provider (Paid badge): a switch "Turn Claude on for admins" (off until an admin turns it on) and the model, Sonnet 5.5 (best quality, the default) or Haiku 5.5 (cheaper). It says Claude costs money for every analysis and warns when the market feed service has no API key (`claude.api-key`). Reads and saves `GET`/`PUT /api/ai/providers/claude` (`AiProvidersService`). While the switch is on, an admin sees a **Claude** button with a **Paid** badge beside Gemini and Groq on the sector, industry, stock, ETF, ETF type, crypto, IPO and mutual fund analyses and the stock screener's "Ask … only" buttons, and **Analyse**/**Fetch new** ask Claude first, then Gemini, then Groq. Everyone else never sees Claude and keeps Gemini then Groq; the market feed refuses `provider=CLAUDE` from a non-admin (403) even on a direct call. The page asks `GET /api/ai/providers` (only for an admin) to know whether to show the button.
+**AI providers** (`/admin/ai-providers`, admin only, with a link back) has an on and off switch for **Gemini**, **Groq** and **Claude** (Paid badge). Gemini and Groq are on until switched off; Claude is off until switched on. A provider that is off has no button on any analysis page or in Settings, no new analysis asks it, and its saved analyses are kept but not shown. The page names any provider without an API key. While Claude is on it also offers the model, Sonnet 5.5 (default) or Haiku 5.5. **Analyse** and **Fetch new** ask Gemini, then Groq, and never Claude: Claude is asked only when an admin picks its button. Reads and saves `GET`/`PUT /api/ai/providers/switches` and `/api/ai/providers/claude` (`AiProvidersService`); every signed-in page asks `GET /api/ai/providers` for the providers to offer.
 
 **Architecture** (`/admin/architecture`, admin only, with a link back) shows the architecture diagram page inside the app (so Back works; it follows the light or dark theme), then the **pending work** of the web app and the iOS app (the same lists as `docs/long-term-todo.md` and the iOS `docs/roadmap.md`) and the endpoints of the three backends this web app does not call.
 
@@ -386,3 +386,10 @@ The UI reads the role of the signed-in account (`AuthService.isAdmin`, from the 
 
 A normal user does not see the buttons, and the services refuse the calls too: folio-portfolio-api answers 403 to a signed-in non-admin for adding or deleting ETF groups and ETFs, putting an ETF in a group and the CSV import; folio-market-feed-svc answers 401 or 403 unless the call carries an admin token for adding a sector or an industry (the UI sends the token on those two calls only). A call to folio-portfolio-api with no token is still let through while `ALLOW_ANONYMOUS` is true (the iOS app).
 
+## Checking an AI answer (admins)
+
+Every saved AI analysis (sector and industry, stock, ETF, ETF type, crypto, IPO, mutual fund and the stock screener's list)
+has a **Raw response** button for admins beside Fetch new. It shows the text the provider returned, one block for each
+request, indented for reading or exactly as received. It is kept from the first analysis written after the button was
+added; for an older one the popup says to press Fetch new. The stock and ETF analysis popups of the watchlists also show
+the research-site icons beside the name.

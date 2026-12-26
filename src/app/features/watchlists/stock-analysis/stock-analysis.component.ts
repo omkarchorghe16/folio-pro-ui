@@ -18,6 +18,7 @@ import { FundamentalsCardComponent } from '../../../shared/components/fundamenta
 import { ScaleBadgeComponent } from '../../../shared/components/scale-badge/scale-badge.component';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { PreferencesService } from '../../../core/preferences/preferences.service';
+import { RawResponseComponent } from '../../../shared/components/raw-response/raw-response.component';
 
 interface Action {
   call: Observable<StockAnalyses>;
@@ -34,6 +35,7 @@ interface Action {
   selector: 'app-stock-analysis',
   standalone: true,
   imports: [
+    RawResponseComponent,
     AiProviderNameComponent,
     StockLinkComponent,
     AddToWatchlistComponent,
@@ -65,7 +67,11 @@ export class StockAnalysisComponent {
 
   /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
   readonly shownProvider = computed<AiProvider>(
-    () => this.picked() ?? this.state()?.analyses[0]?.provider ?? this.state()?.pending[0] ?? this.preferences.defaultProvider(),
+    () =>
+      this.picked() ??
+      this.state()?.analyses.find((analysis) => this.providers().includes(analysis.provider))?.provider ??
+      this.state()?.pending[0] ??
+      this.preferences.defaultProvider(),
   );
   readonly shown = computed<StockAnalysis | undefined>(() =>
     this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()),

@@ -148,6 +148,7 @@
           {{ names[shown.provider] }} ({{ shown.model }}) · {{ shown.generatedAt | appDate: 'dateTime' }}. AI estimates from training data,
           with no live prices or filings: check every figure before acting. Not investment advice.
         </p>
+        <app-raw-response kind="screener" [provider]="shown.provider" [generatedAt]="shown.generatedAt" />
         @if (shown.content.summary) {
           <p class="summary">{{ shown.content.summary }}</p>
         }

@@ -152,6 +152,16 @@
     @if (costSegments().length) {
       <app-donut-chart [segments]="costSegments()" />
     }
+    @if (volatileCosts().length) {
+      <dl class="range-list">
+        @for (cost of volatileCosts(); track $index) {
+          <div>
+            <dt>{{ cost.item }}</dt>
+            <dd>{{ levelNames[cost.volatility!] }} price volatility</dd>
+          </div>
+        }
+      </dl>
+    }
     @if (data().pricingPower) {
       <p class="pricing">{{ data().pricingPower }}</p>
     }

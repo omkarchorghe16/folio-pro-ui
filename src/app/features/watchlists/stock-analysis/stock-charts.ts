@@ -17,11 +17,9 @@ export function returnBars(returns: readonly { period: string; percent: number |
   }));
 }
 
-/** The revenue shares that have a figure, for the donut. */
+/** The revenue shares for the donut; one without a figure keeps its name in the legend. */
 export function revenueShares(segments: StockAnalysisContent['segments']): SectorSegment[] {
-  return segments.flatMap((segment) =>
-    segment.percent !== null && segment.percent > 0 ? [{ name: segment.name, sharePercent: segment.percent }] : [],
-  );
+  return segments.map((segment) => ({ name: segment.name, sharePercent: segment.percent }));
 }
 
 const STEPS: Readonly<Record<string, number>> = {

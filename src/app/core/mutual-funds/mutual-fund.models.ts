@@ -1,4 +1,4 @@
-import { AiProvider } from '../sectors/sector-research.models';
+import { AnalysisSection, AiProvider } from '../sectors/sector-research.models';
 
 // ---- Catalog (folio-market-feed-svc, /api/mutual-funds; synced from Groww into the mf_* tables) ----
 // Amounts are in crores of rupees; returns, ratios and weights in percent. Any value can be null.
@@ -257,6 +257,8 @@ export interface MfAnalysisContent {
     reasoning: string | null;
   } | null;
   notes: string | null;
+  /** The parts the prompt asked for beyond the cards; missing in older analyses. */
+  sections?: AnalysisSection[];
 }
 
 export interface MfAnalysis {

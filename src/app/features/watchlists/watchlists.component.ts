@@ -57,6 +57,8 @@ import { WatchlistMarketData } from './watchlist-market-data';
 import { withMember } from './with-member';
 import { currentUserId } from '../../core/auth/current-user';
 import { rememberMarket } from '../../shared/state/market-memory';
+import { EtfResearchLinksComponent } from '../etf/etf-research-links.component';
+import { ResearchLinksComponent } from '../../shared/components/research-links/research-links.component';
 
 /** Default table order whenever a watchlist is opened: market capitalization, highest first. */
 const DEFAULT_SORT_COLUMN: WatchlistColumnKey = 'marketCap';
@@ -66,6 +68,8 @@ const DEFAULT_SORT_DIRECTION: 'asc' | 'desc' = 'desc';
   selector: 'app-watchlists',
   standalone: true,
   imports: [
+    EtfResearchLinksComponent,
+    ResearchLinksComponent,
     AddStocksDialogComponent,
     ColumnEditorComponent,
     CreateWatchlistDialogComponent,

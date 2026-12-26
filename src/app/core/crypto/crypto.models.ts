@@ -1,4 +1,4 @@
-import { AiProvider } from '../sectors/sector-research.models';
+import { AnalysisSection, AiProvider } from '../sectors/sector-research.models';
 
 /** A group of coins on the Crypto page (Layer 1, DeFi, Meme coins…). It is the user's own. */
 export interface CryptoGroup {
@@ -80,6 +80,8 @@ export interface CryptoAnalysisContent {
     reasoning: string | null;
   } | null;
   notes: string | null;
+  /** The parts the prompt asked for beyond the cards; missing in older analyses. */
+  sections?: AnalysisSection[];
 }
 
 export interface CryptoAnalysis {

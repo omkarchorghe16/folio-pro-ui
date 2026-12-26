@@ -140,12 +140,13 @@ export class PreferencesService {
   }
 
   /**
-   * The provider a page shows first when nothing is saved: the one chosen in Settings. Claude counts only while this person
-   * may use it (an admin, switched on); otherwise, for example after the admin switched it off, it is Gemini.
+   * The provider a page shows first when nothing is saved: the one chosen in Settings. When it is switched off, or is Claude
+   * and this person may not use it, the first provider on offer (Gemini before Groq).
    */
   defaultProvider(): AiProvider {
     const chosen = this.preferences().aiProvider;
-    return chosen === 'CLAUDE' && !this.injector.get(AiProvidersService).providers().includes('CLAUDE') ? 'GEMINI' : chosen;
+    const offered = this.injector.get(AiProvidersService).providers();
+    return offered.includes(chosen) ? chosen : (offered[0] ?? 'GEMINI');
   }
 
   /**

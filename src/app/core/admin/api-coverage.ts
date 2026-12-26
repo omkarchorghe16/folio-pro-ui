@@ -466,13 +466,7 @@ const PORTFOLIO: readonly Row[] = [
 ];
 
 const MARKET_FEED: readonly Row[] = [
-  [
-    'GET',
-    '/api/ai/providers',
-    'Whether the paid AI provider (Claude) may be used by the signed-in person',
-    'ai/ai-providers.service.ts',
-    '',
-  ],
+  ['GET', '/api/ai/providers', 'Which AI providers the signed-in person may use', 'ai/ai-providers.service.ts', ''],
   [
     'GET',
     '/api/ai/providers/claude',
@@ -481,6 +475,9 @@ const MARKET_FEED: readonly Row[] = [
     '',
   ],
   ['PUT', '/api/ai/providers/claude', 'Admin: switch Claude on or off and choose its model', 'ai/ai-providers.service.ts', ''],
+  ['GET', '/api/ai/providers/switches', "Admin: every AI provider's on and off switch", 'ai/ai-providers.service.ts', ''],
+  ['PUT', '/api/ai/providers/switches/{provider}', 'Admin: switch one AI provider on or off', 'ai/ai-providers.service.ts', ''],
+  ['GET', '/api/ai/raw', "Admin: the provider's own answer behind a saved analysis", 'ai/ai-providers.service.ts', ''],
   ['GET', '/api/prompts', 'List the editable prompts', 'admin/prompt.service.ts', ''],
   ['GET', '/api/prompts/{key}', 'Get the prompt in use', 'admin/prompt.service.ts', ''],
   ['PUT', '/api/prompts/{key}', 'Create or replace the saved prompt, in the database and in its text file', 'admin/prompt.service.ts', ''],

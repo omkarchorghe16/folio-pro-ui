@@ -43,7 +43,8 @@ export interface MarketSizePoint {
 
 export interface SectorSegment {
   name: string;
-  sharePercent: number;
+  /** Null when the AI gave no figure. */
+  sharePercent: number | null;
 }
 
 export interface SectorIndustry {
@@ -139,7 +140,7 @@ export interface SectorCountry {
 
 export interface SectorCost {
   item: string;
-  sharePercent: number;
+  sharePercent: number | null;
   volatility: Level | null;
 }
 

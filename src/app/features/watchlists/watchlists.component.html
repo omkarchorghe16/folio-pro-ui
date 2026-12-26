@@ -152,9 +152,17 @@
                   {{ subject.market === 'India' ? 'India' : 'United States' }}
                   · AI analysis</span
                 >
-                <h2 id="stock-ai-title">
-                  {{ subject.name || subject.symbol }}
-                </h2>
+                <div class="ai-title">
+                  <h2 id="stock-ai-title">
+                    {{ subject.name || subject.symbol }}
+                  </h2>
+                  <app-research-links
+                    [market]="subject.market"
+                    [symbol]="subject.symbol"
+                    [name]="subject.name"
+                    [exchange]="subject.market === 'US' ? (usExchanges().get(subject.symbol) ?? null) : null"
+                  />
+                </div>
               </div>
               <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
             </header>
@@ -179,9 +187,12 @@
             <header class="modal-header">
               <div>
                 <span class="eyebrow">{{ etf.symbol }} · {{ etf.market === 'India' ? 'India' : 'United States' }} · ETF AI analysis</span>
-                <h2 id="watchlist-etf-ai-title">
-                  {{ etf.name || etf.symbol }}
-                </h2>
+                <div class="ai-title">
+                  <h2 id="watchlist-etf-ai-title">
+                    {{ etf.name || etf.symbol }}
+                  </h2>
+                  <app-etf-research-links [market]="etf.market" [symbol]="etf.symbol" [name]="etf.name" />
+                </div>
               </div>
               <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
             </header>

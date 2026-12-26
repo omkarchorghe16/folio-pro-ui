@@ -11,13 +11,16 @@ describe('stock charts', () => {
     ).toEqual([25, 100, 0]);
   });
 
-  it('draws only the revenue shares that have a figure', () => {
+  it('keeps every revenue share by name, also one without a figure', () => {
     expect(
       revenueShares([
         { name: 'Chips', percent: 80 },
         { name: 'Other', percent: null },
       ]),
-    ).toEqual([{ name: 'Chips', sharePercent: 80 }]);
+    ).toEqual([
+      { name: 'Chips', sharePercent: 80 },
+      { name: 'Other', sharePercent: null },
+    ]);
   });
 
   it('fills a gauge by the level of the verdict', () => {

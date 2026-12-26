@@ -17,6 +17,16 @@ const SETTINGS = {
   ],
 };
 
+const FREE_ONLY = { providers: ['GEMINI', 'GROQ'], claude: { available: false, paid: true, model: null } };
+
+function switches(claude: boolean, configured = true) {
+  return [
+    { provider: 'GEMINI', name: 'Gemini', paid: false, enabled: true, configured: true },
+    { provider: 'GROQ', name: 'Groq', paid: false, enabled: true, configured: true },
+    { provider: 'CLAUDE', name: 'Claude', paid: true, enabled: claude, configured },
+  ];
+}
+
 describe('AdminAiProvidersPageComponent', () => {
   let http: HttpTestingController;
   let page: HTMLElement;
@@ -30,7 +40,7 @@ describe('AdminAiProvidersPageComponent', () => {
     fixture.detectChanges();
     page = fixture.nativeElement as HTMLElement;
     // The service asks once at the start, because an admin is signed in.
-    http.expectOne({ method: 'GET', url: '/api/ai/providers' }).flush({ claude: { available: false, paid: true, model: null } });
+    http.expectOne({ method: 'GET', url: '/api/ai/providers' }).flush(FREE_ONLY);
   });
 
   afterEach(() => {
@@ -39,53 +49,55 @@ describe('AdminAiProvidersPageComponent', () => {
     sessionStorage.clear();
   });
 
-  async function load(settings = SETTINGS): Promise<void> {
-    http.expectOne({ method: 'GET', url: '/api/ai/providers/claude' }).flush(settings);
+  async function load(claude = false, configured = true): Promise<void> {
+    http.expectOne({ method: 'GET', url: '/api/ai/providers/switches' }).flush(switches(claude, configured));
+    http.expectOne({ method: 'GET', url: '/api/ai/providers/claude' }).flush(SETTINGS);
     await fixture.whenStable();
     fixture.detectChanges();
   }
 
-  it('says Claude is paid and shows the switch and both models', async () => {
+  const box = (id: string) => page.querySelector(id) as HTMLInputElement;
+
+  it('shows a switch for each provider, Claude off and marked as paid, and no model choice', async () => {
     await load();
 
-    expect(page.querySelector('h2')?.textContent).toContain('Paid');
-    expect(page.textContent).toContain('costs money for every analysis');
-    expect((page.querySelector('#claude-enabled') as HTMLInputElement).checked).toBe(false);
-    expect(page.textContent).toContain('Sonnet 5.5');
-    expect(page.textContent).toContain('Haiku 5.5');
-    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect(box('#provider-GEMINI').checked).toBe(true);
+    expect(box('#provider-GROQ').checked).toBe(true);
+    expect(box('#provider-CLAUDE').checked).toBe(false);
+    expect(page.textContent).toContain('Paid');
+    expect(page.textContent).not.toContain('Sonnet 5.5');
   });
 
-  it('says what is missing when no API key is set', async () => {
-    await load({ ...SETTINGS, configured: false });
+  it('says which provider has no API key', async () => {
+    await load(false, false);
 
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('claude.api-key');
+    expect(page.textContent).toContain('so Claude cannot answer');
   });
 
-  it('saves the switch with the chosen model, then asks whether Claude is available', async () => {
+  it('switches a provider off and asks again what is on offer', async () => {
     await load();
 
-    (page.querySelector('#claude-enabled') as HTMLInputElement).click();
-    const put = http.expectOne({ method: 'PUT', url: '/api/ai/providers/claude' });
-    expect(put.request.body).toEqual({ enabled: true, model: 'claude-sonnet-5-5' });
-    put.flush({ ...SETTINGS, enabled: true });
-    http
-      .expectOne({ method: 'GET', url: '/api/ai/providers' })
-      .flush({ claude: { available: true, paid: true, model: 'claude-sonnet-5-5' } });
+    box('#provider-GROQ').click();
+    const put = http.expectOne({ method: 'PUT', url: '/api/ai/providers/switches/GROQ' });
+    expect(put.request.body).toEqual({ enabled: false });
+    put.flush(switches(false));
+    http.expectOne({ method: 'GET', url: '/api/ai/providers' }).flush(FREE_ONLY);
+    http.expectOne({ method: 'GET', url: '/api/ai/providers/claude' }).flush(SETTINGS);
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(page.querySelector('.saved')?.textContent).toContain('Saved');
   });
 
-  it('saves the other model when it is picked', async () => {
-    await load();
+  it('offers the Claude model choice while Claude is on, and saves it', async () => {
+    await load(true);
+    expect(page.textContent).toContain('costs money for every analysis');
 
-    (page.querySelector('#claude-model-claude-haiku-5-5') as HTMLInputElement).click();
+    box('#claude-model-claude-haiku-5-5').click();
 
     const put = http.expectOne({ method: 'PUT', url: '/api/ai/providers/claude' });
-    expect(put.request.body).toEqual({ enabled: false, model: 'claude-haiku-5-5' });
-    put.flush({ ...SETTINGS, model: 'claude-haiku-5-5' });
-    http.expectOne({ method: 'GET', url: '/api/ai/providers' }).flush({ claude: { available: false, paid: true, model: null } });
+    expect(put.request.body).toEqual({ enabled: true, model: 'claude-haiku-5-5' });
+    put.flush({ ...SETTINGS, enabled: true, model: 'claude-haiku-5-5' });
+    http.expectOne({ method: 'GET', url: '/api/ai/providers' }).flush(FREE_ONLY);
   });
 });

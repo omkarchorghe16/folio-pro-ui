@@ -79,7 +79,15 @@ export const PROFILE_ANSWER = {
 
 /** Empty but correctly shaped answers for calls whose page reads fields from an object; every other call gets []. */
 export const SHAPED_ANSWERS: Stub[] = [
-  { url: /\/api\/ai\/providers$/, body: { claude: { available: false, paid: true, model: null } } },
+  { url: /\/api\/ai\/providers$/, body: { providers: ['GEMINI', 'GROQ'], claude: { available: false, paid: true, model: null } } },
+  {
+    url: /\/api\/ai\/providers\/switches$/,
+    body: [
+      { provider: 'GEMINI', name: 'Gemini', paid: false, enabled: true, configured: true },
+      { provider: 'GROQ', name: 'Groq', paid: false, enabled: true, configured: true },
+      { provider: 'CLAUDE', name: 'Claude', paid: true, enabled: false, configured: true },
+    ],
+  },
   {
     url: /\/api\/ai\/providers\/claude$/,
     body: {

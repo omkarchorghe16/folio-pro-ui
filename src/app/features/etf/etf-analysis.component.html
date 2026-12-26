@@ -53,6 +53,9 @@
       <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">
         {{ shown() ? '↻ Fetch new' : 'Analyse with ' + names[shownProvider()] }}
       </button>
+      @if (shown(); as written) {
+        <app-raw-response kind="etf" [provider]="written.provider" [generatedAt]="written.generatedAt" />
+      }
     </div>
   </header>
   @if (!state() && !error()) {
@@ -326,7 +329,7 @@
   } @else if (state() && !busy()) {
     <p class="research-note">
       No {{ names[shownProvider()] }} analysis is saved for this ETF. Choose {{ names[shownProvider()] }} or the button to write one; it
-      uses the provider's quota (Claude costs money for every request).
+      uses the provider's quota.
     </p>
   }
 </section>

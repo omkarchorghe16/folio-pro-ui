@@ -28,4 +28,5 @@ export class SectorCompetitionComponent {
   readonly positionNames = POSITION_NAMES;
   readonly countryBars = computed(() => toCountryBars(this.data().countries));
   readonly costSegments = computed(() => toCostSegments(this.data().costStructure));
+  readonly volatileCosts = computed(() => this.data().costStructure.filter((cost) => cost.volatility));
 }

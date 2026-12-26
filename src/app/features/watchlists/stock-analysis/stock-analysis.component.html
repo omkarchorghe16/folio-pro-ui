@@ -33,6 +33,9 @@
         <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">
           {{ shown() ? '↻ Fetch new' : 'Analyse with ' + names[shownProvider()] }}
         </button>
+        @if (shown(); as written) {
+          <app-raw-response kind="stock" [provider]="written.provider" [generatedAt]="written.generatedAt" />
+        }
       </div>
     </div>
     @if (!state() && !error()) {
@@ -54,7 +57,9 @@
       <p class="research-error" role="alert">{{ failure.message }}.</p>
     }
     @if (noProvider()) {
-      <p class="research-error" role="alert">No AI provider is set up: add a Gemini or Groq API key to folio-market-feed-svc.</p>
+      <p class="research-error" role="alert">
+        No AI provider is available: an admin switches them on under Admin > AI providers, and each needs an API key.
+      </p>
     }
     @if (error()) {
       <p class="research-error" role="alert">
@@ -140,18 +145,7 @@
         @if (c.segments.length) {
           <section class="card research-card">
             <h4>Revenue split</h4>
-            @let shares = revenueShares(c.segments);
-            @if (shares.length) {
-              <app-donut-chart [segments]="shares" />
-            } @else {
-              <ul class="ipo-ai-list">
-                @for (item of c.segments; track item.name) {
-                  <li>
-                    <div class="head">{{ item.name }}<span class="tile-note">—</span></div>
-                  </li>
-                }
-              </ul>
-            }
+            <app-donut-chart [segments]="revenueShares(c.segments)" />
           </section>
         }
         @if (c.performance; as performance) {
@@ -289,7 +283,7 @@
     } @else if (state() && !busy() && !noProvider()) {
       <p class="research-note">
         No {{ names[shownProvider()] }} analysis is saved for this stock. Choose {{ names[shownProvider()] }} or the button to write one; it
-        uses the provider's quota (Claude costs money for every request).
+        uses the provider's quota.
       </p>
     }
   </section>

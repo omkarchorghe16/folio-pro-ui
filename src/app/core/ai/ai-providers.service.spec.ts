@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { signInAs } from '../auth/sign-in-as.testing';
 import { AiProvidersService } from './ai-providers.service';
 
-const AVAILABLE = { claude: { available: true, paid: true, model: 'claude-sonnet-5-5' } };
+const FREE_ONLY = { providers: ['GEMINI', 'GROQ'], claude: { available: false, paid: true, model: null } };
+const AVAILABLE = { providers: ['GEMINI', 'GROQ', 'CLAUDE'], claude: { available: true, paid: true, model: 'claude-sonnet-5-5' } };
 
 describe('AiProvidersService', () => {
   let http: HttpTestingController;
@@ -25,11 +26,25 @@ describe('AiProvidersService', () => {
     sessionStorage.clear();
   });
 
-  it('offers only Gemini and Groq to someone who is not an admin, and does not even ask', () => {
+  it('offers a signed-in person only the providers the backend says are on', () => {
     const service = create('USER');
 
-    http.expectNone('/api/ai/providers');
-    expect(service.providers()).toEqual(['GEMINI', 'GROQ']);
+    http.expectOne('/api/ai/providers').flush({ ...FREE_ONLY, providers: ['GEMINI'] });
+
+    expect(service.providers()).toEqual(['GEMINI']);
+  });
+
+  it('switches one provider and asks again what is on offer', () => {
+    const service = create('ADMIN');
+    http.expectOne('/api/ai/providers').flush(FREE_ONLY);
+
+    service.setSwitch('GROQ', false).subscribe();
+    const put = http.expectOne({ method: 'PUT', url: '/api/ai/providers/switches/GROQ' });
+    expect(put.request.body).toEqual({ enabled: false });
+    put.flush([]);
+    http.expectOne('/api/ai/providers').flush({ ...FREE_ONLY, providers: ['GEMINI'] });
+
+    expect(service.providers()).toEqual(['GEMINI']);
   });
 
   it('adds Claude last for an admin while the backend says it is available', () => {
@@ -42,7 +57,7 @@ describe('AiProvidersService', () => {
 
   it('leaves Claude out when the switch is off or the answer fails', () => {
     const service = create('ADMIN');
-    http.expectOne('/api/ai/providers').flush({ claude: { available: false, paid: true, model: null } });
+    http.expectOne('/api/ai/providers').flush(FREE_ONLY);
     expect(service.providers()).toEqual(['GEMINI', 'GROQ']);
 
     service.refresh();
@@ -52,7 +67,7 @@ describe('AiProvidersService', () => {
 
   it('reads and changes the settings, then asks again whether Claude is available', () => {
     const service = create('ADMIN');
-    http.expectOne('/api/ai/providers').flush({ claude: { available: false, paid: true, model: null } });
+    http.expectOne('/api/ai/providers').flush(FREE_ONLY);
     const settings = { enabled: true, configured: true, paid: true, model: 'claude-haiku-5-5', models: [] };
 
     service.getClaude().subscribe();

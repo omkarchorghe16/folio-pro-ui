@@ -53,6 +53,9 @@
     <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">
       {{ shown() ? '↻ Fetch new' : 'Analyse with ' + names[shownProvider()] }}
     </button>
+    @if (shown(); as written) {
+      <app-raw-response kind="sector" [provider]="written.provider" [generatedAt]="written.generatedAt" />
+    }
   </div>
 </header>
 @if (!state() && !error()) {
@@ -105,7 +108,6 @@
 } @else if (state() && !isWriting()) {
   <p class="research-note">
     No {{ names[shownProvider()] }} analysis is saved for this {{ industry() ? 'industry' : 'sector' }}. Press Analyse with
-    {{ names[shownProvider()] }} to write one; it uses the provider's quota (Claude costs money for every request) and nothing is asked
-    until you do.
+    {{ names[shownProvider()] }} to write one; it uses the provider's quota and nothing is asked until you do.
   </p>
 }

@@ -70,7 +70,7 @@
 <header>
   <h1>Folio Pro architecture</h1>
   <p class="muted">The web app, its three backends, the database, the providers, and how sign in, tokens, retries and scheduled jobs fit together.
-    Last reviewed: <strong>2026-12-22</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
+    Last reviewed: <strong>2026-12-25</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
 </header>
 <nav aria-label="Sections"><ul>
   <li><a href="#overview">1. System overview</a></li>
@@ -158,7 +158,8 @@
         <tr><td>Web app: order and favorite saves</td><td>One at a time (<code>createSaveQueue</code>); the last move wins; a failed order save reloads, a failed star is put back.</td><td>The list returns to what is saved.</td></tr>
         <tr><td>Tapetide (India data)</td><td>On "plan used up", <code>429</code> or a rejected token the service <strong>pauses Tapetide</strong> for <code>TAPETIDE_PAUSE_MINUTES</code> (180; a <code>Retry-After</code> wins). Cached rows keep serving.</td><td>Stale data labelled with its time.</td></tr>
         <tr><td>Groww (mutual funds)</td><td><strong>A 429 is never retried</strong>: the run stops (<code>RATE_LIMITED</code>), saved data is kept, every sync is refused until <code>pausedUntil</code>.</td><td>"Paused until" message; no way around it.</td></tr>
-        <tr><td>Gemini then Groq (Claude first for an admin)</td><td><code>AUTO</code> asks Gemini, then Groq if Gemini gives nothing; for an admin while Claude is switched on (paid, Admin &gt; AI providers) it asks Claude first. <code>provider=CLAUDE</code> from anyone but an admin is a 403. Groq retries once after <code>GROQ_RETRY_DELAY_SECONDS</code> (60) when its answer does not fit the format. 429 or 503 pass to the caller.</td><td>Provider buttons disabled while busy; an error message.</td></tr>
+        <tr><td>Raw AI answer (admin check)</td><td>Each new analysis also saves the text the provider returned in <code>ai_raw_answers</code>. <strong>Raw response</strong>, beside Fetch new, is for admins only (<code>GET /api/ai/raw</code>; 403 for anyone else).</td><td>An older analysis says it has none; Fetch new writes one.</td></tr>
+        <tr><td>Gemini then Groq (Claude only when chosen)</td><td>An admin switches each provider on or off under Admin &gt; AI providers; one that is off is skipped and has no button. <code>AUTO</code> asks Gemini, then Groq if Gemini gives nothing, and <strong>never asks Claude</strong> (paid, off by default, admins only). <code>provider=CLAUDE</code> from anyone but an admin is a 403. Groq retries once after <code>GROQ_RETRY_DELAY_SECONDS</code> (60) when its answer does not fit the format. 429 or 503 pass to the caller.</td><td>Provider buttons disabled while busy; an error message.</td></tr>
         <tr><td>IPO lists</td><td>Reused for 15 minutes (<code>ipo.cache-minutes</code>).</td><td>Fresh enough, quota safe.</td></tr>
         <tr><td>Any provider that keeps failing</td><td>The market feed keeps one <strong>circuit breaker per provider host</strong>: when about half of the last 10 calls failed (network error, timeout or HTTP 5xx; never a 429), calls fail at once for 30 seconds instead of each waiting for its timeout, then two test calls decide. A GET is also tried once more after a failed connection or 502/503/504 (never after a 429, so no quota is spent twice).</td><td>Saved data or a quick error instead of a long wait; state on the providers dashboard.</td></tr>
         <tr><td>Rarely changing lists (in memory, Caffeine)</td><td>Each API keeps them in memory and drops them when the data is written: page switches per role (accounts, 5 minutes), ETF types, ETFs and their places per market (portfolio, 10 minutes; favorites are read fresh), sector and stock-symbol lists (market feed, 10 minutes). The expiry covers writes that bypass the API. One instance only: other replicas would wait for the expiry.</td><td>Fewer database reads; changes show at once on the instance that took them. Hit ratio on the overview dashboard.</td></tr>
@@ -383,7 +384,7 @@
   /* ---------- 5. AI ---------- */
   sequence('d-ai', [
     { id: 'b', title: 'Angular app', sub: 'analysis component', kind: 'ui' }, { id: 'm', title: 'market feed 8082', sub: 'no token', kind: 'feed' },
-    { id: 'd', title: 'PostgreSQL', sub: 'saved analyses', kind: 'db' }, { id: 'g', title: 'Gemini', sub: 'then Groq (admin: Claude first)', kind: 'ext' }
+    { id: 'd', title: 'PostgreSQL', sub: 'saved analyses', kind: 'db' }, { id: 'g', title: 'Gemini', sub: 'then Groq (Claude only when chosen)', kind: 'ext' }
   ], [
     { from: 'b', to: 'm', text: 'GET analysis (opening a page)' },
     { from: 'm', to: 'd', text: 'read saved rows' },

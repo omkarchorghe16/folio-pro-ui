@@ -1,4 +1,4 @@
-import { AiProvider } from '../sectors/sector-research.models';
+import { AnalysisSection, AiProvider } from '../sectors/sector-research.models';
 
 /** IPOs of folio-market-feed-svc (`/api/ipo`): the US calendar from Finnhub and the India lists from Upstox. */
 
@@ -101,6 +101,8 @@ export interface IpoAnalysisContent {
   checklist: string[];
   verdict: { riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'VERY_HIGH'; suitedFor: string | null; reasoning: string | null } | null;
   notes: string | null;
+  /** The parts the prompt asked for beyond the cards; missing in older analyses. */
+  sections?: AnalysisSection[];
 }
 
 export interface IpoAnalysis {

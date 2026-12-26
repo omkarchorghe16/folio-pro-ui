@@ -77,7 +77,7 @@ describe('StockAnalysisComponent', () => {
     expect(text(page)).toContain('01 Dec 2026');
     expect(text(page)).toContain('by Gemini');
     expect(text(page)).toContain('Apple sells iPhones and services.');
-    expect(text(page)).toContain('iPhone—');
+    expect(text(page)).toContain('iPhone —');
     expect(text(page)).toContain('Estimates only.');
   });
 
@@ -165,6 +165,6 @@ describe('StockAnalysisComponent', () => {
     const page = render();
 
     expect(requestAnalysis).not.toHaveBeenCalled();
-    expect(text(page)).toContain('No AI provider is set up');
+    expect(text(page)).toContain('No AI provider is available');
   });
 });
