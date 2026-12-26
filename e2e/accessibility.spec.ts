@@ -31,6 +31,8 @@ const SCREENS: { route: string; admin?: boolean }[] = [
   { route: '/admin/metrics', admin: true },
   { route: '/admin/ai-providers', admin: true },
   { route: '/admin/status', admin: true },
+  { route: '/admin/alerts', admin: true },
+  { route: '/admin/jobs', admin: true },
   { route: '/admin/design', admin: true },
   { route: '/admin/features', admin: true },
   { route: '/admin/endpoints', admin: true },

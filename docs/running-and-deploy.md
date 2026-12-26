@@ -108,7 +108,7 @@ because two copies of folio-market-feed-svc would both send the scheduled digest
 
 - After the first **Start All (Docker Compose)**, the **Containers** view lists a `folio-pro` group with
   `folio-pro-ui`, `folio-pro-api` and `news-scheduler`. Start and stop the whole group (or one service) with its
-  ▶ / ■ buttons, open logs by clicking a container, and click `8080:80` to open the app. Code changes need another
+  ▶ / ■ buttons, open logs by clicking a container, and click `8080:8080` to open the app. Code changes need another
   **Start All (Docker Compose)**, which rebuilds the images.
 - Containers that were running when Docker Desktop quit start again when it opens. To have everything come up after a
   restart, turn on **Settings → General → Start Docker Desktop when you sign in to your computer** and the PostgreSQL
@@ -233,3 +233,22 @@ starts, so that API is briefly unavailable during its deploy.
 
 An always-on dev cluster in the cloud would need a database it can reach instead of `host.docker.internal`, an
 ingress host, and a deploy job that pulls the GHCR image; the manifests and nginx routing stay the same.
+
+## Database backups
+
+`scripts/backup-db.sh` writes `folio_pro` to `../folio-db-backups` (about 16 MB each) and keeps 7 days. launchd runs it every
+evening at 20:00, or when the Mac wakes; the log is `backup.log` in that folder. Admin > **Alerts** shows the last good one.
+
+```bash
+bash scripts/backup-db.sh             # back up now
+bash scripts/backup-db.sh check       # restore the newest one into a temporary database and count its tables
+bash scripts/backup-db.sh install     # switch the evening run on (uninstall switches it off; the backups stay)
+```
+
+To put a backup back, stop the services first (`bash scripts/folio-pro.sh stop k8s`), back up the present state, then:
+
+```bash
+pg_restore --clean --if-exists --single-transaction -h localhost -U folio_pro -d folio_pro ../folio-db-backups/<file>.dump
+```
+
+`--single-transaction` changes everything or nothing. The files hold everybody's data: do not commit or share them.

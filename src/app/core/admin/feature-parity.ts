@@ -27,7 +27,7 @@ export const IOS_STATUS_LABEL: Record<IosStatus, string> = {
   skip: 'Not planned',
 };
 
-/** As of 2026-12-21. */
+/** As of 2026-12-26. */
 export const FEATURE_PARITY: ParityGroup[] = [
   {
     title: 'Account and security',
@@ -184,6 +184,8 @@ export const FEATURE_PARITY: ParityGroup[] = [
         ios: 'done',
         iosNote: 'More, Admin, AI providers (switch and model). Generate and Find stocks list Claude (paid) for an admin while it is on.',
       },
+      { feature: 'Alerts for admins', web: 'A bell with the new ones, and Admin > Alerts.', ios: 'none', iosNote: '' },
+      { feature: 'Scheduled job switches', web: 'Admin > Scheduled jobs.', ios: 'none', iosNote: '' },
       {
         feature: 'People and recovery (unlock, temporary password, delete)',
         web: '/admin/users.',

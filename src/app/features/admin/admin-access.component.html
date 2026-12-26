@@ -1,0 +1,71 @@
+@if (error()) {
+  <app-error-banner [message]="error()" />
+}
+<div class="card table-card" tabindex="0" role="group" aria-label="Which role may open which page, and use which market table">
+  <table>
+    <caption class="sr-only">
+      Which role may open which page, and use which market
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" rowspan="2" class="page-col">Page</th>
+        @for (role of roles; track role) {
+          <th scope="colgroup" colspan="3" class="group">{{ roleName(role) }}</th>
+        }
+      </tr>
+      <tr>
+        @for (role of roles; track role) {
+          <th scope="col" class="sub first">Open</th>
+          <th scope="col" class="sub">US</th>
+          <th scope="col" class="sub">India</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (page of draft(); track page.key) {
+        <tr>
+          <th scope="row">{{ page.label }}</th>
+          @for (role of roles; track role) {
+            @for (sw of switches; track sw) {
+              <td class="cell" [class.first]="sw === 'page'" [class.changed]="differs(page.key, role, sw)">
+                @if (has(page, sw)) {
+                  <input
+                    type="checkbox"
+                    [checked]="value(page, role, sw)"
+                    [disabled]="saving()"
+                    [class.dim]="sw !== 'page' && !value(page, role, 'page')"
+                    [attr.aria-label]="label(page, role, sw)"
+                    (change)="set(page.key, role, sw, $event)"
+                  />
+                } @else {
+                  <span class="none" aria-hidden="true">–</span>
+                }
+              </td>
+            }
+          }
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7">{{ loaded() ? '—' : 'Loading…' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<div class="actions">
+  <button class="primary-button" type="button" [disabled]="saving() || !changes().length" (click)="submit()">
+    {{ saving() ? 'Saving…' : 'Submit' }}
+  </button>
+  <button class="secondary-button" type="button" [disabled]="saving() || !changes().length" (click)="discard()">Discard</button>
+  <span class="count" role="status">{{ status() }}</span>
+</div>
+<p class="note">
+  <strong>Open</strong> is the page itself. <strong>US</strong> and <strong>India</strong> are the markets a page shows; a market that is
+  off is hidden on that page for the role, and a page whose markets are all off is closed. Mutual Funds is India only; Crypto and the two
+  watchlist pages have no markets. A highlighted box is a change not saved yet: nothing reaches the database until you press Submit, and
+  only the boxes you changed are updated.
+</p>
+<p class="note">
+  Profile, Admin, Logs and Page access are always open to admins, and Profile to everyone. Turning a page off for a role hides it from the
+  menus and sends a direct visit to the dashboard.
+</p>

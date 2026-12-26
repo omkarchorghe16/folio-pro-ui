@@ -1,0 +1,136 @@
+<app-shell>
+  <div class="page-shell">
+    <div class="page-header">
+      <div>
+        <h1>Settings</h1>
+        <p>
+          Choose what Folio Pro shows first and how it formats numbers. You always start on the Dashboard (Admin for an admin). Saved with
+          your account, so it follows you to every device.
+        </p>
+      </div>
+    </div>
+
+    <div class="list-grid">
+      <form class="card panel-block prefs" (ngSubmit)="save()">
+        <div class="panel-header">
+          <span class="eyebrow">Preferences</span>
+          <h3>Start and defaults</h3>
+        </div>
+        <label for="default-market">Market to show first on Sectors, IPO and ETFs</label>
+        <select
+          id="default-market"
+          name="defaultMarket"
+          [ngModel]="draft().defaultMarket"
+          (ngModelChange)="change({ defaultMarket: $event })"
+        >
+          <option value="US">US</option>
+          <option value="INDIA">India</option>
+        </select>
+
+        <label for="theme">Theme</label>
+        <select id="theme" name="theme" [ngModel]="draft().theme" (ngModelChange)="change({ theme: $event })">
+          <option value="DARK">Dark (default)</option>
+          <option value="LIGHT">Light</option>
+        </select>
+
+        <label for="date-format">Date format</label>
+        <select id="date-format" name="dateFormat" [ngModel]="draft().dateFormat" (ngModelChange)="change({ dateFormat: $event })">
+          <option value="DMY">19 Dec 2026</option>
+          <option value="MDY">Dec 19, 2026</option>
+          <option value="ISO">2026-12-19</option>
+        </select>
+
+        <label for="number-format">Number format</label>
+        <select id="number-format" name="numberFormat" [ngModel]="draft().numberFormat" (ngModelChange)="change({ numberFormat: $event })">
+          <option value="AUTO">Automatic: 12,34,567 for rupees, 1,234,567 for dollars</option>
+          <option value="INTERNATIONAL">Always 1,234,567</option>
+          <option value="INDIAN">Always 12,34,567</option>
+        </select>
+        <p class="hint">
+          Saved analyses are never replaced: this only decides which one is shown first and which provider writes a new one.
+        </p>
+
+        <label class="check" for="compact-tables">
+          <input
+            id="compact-tables"
+            name="compactTables"
+            type="checkbox"
+            [ngModel]="draft().compactTables"
+            (ngModelChange)="change({ compactTables: $event })"
+          />
+          Compact tables (tighter rows and smaller text)
+        </label>
+
+        <label class="check" for="hide-amounts">
+          <input
+            id="hide-amounts"
+            name="hideAmounts"
+            type="checkbox"
+            [ngModel]="draft().hideAmounts"
+            (ngModelChange)="change({ hideAmounts: $event })"
+          />
+          Hide money amounts on the Dashboard and Portfolio when they open
+        </label>
+        <p class="hint">The eye button on those pages still shows or hides amounts at any time.</p>
+
+        @if (error()) {
+          <app-error-banner [message]="error()" />
+        }
+        @if (saved()) {
+          <p class="saved" role="status">Saved.</p>
+        }
+        <div>
+          <button class="primary-button" type="submit" [disabled]="busy() || !changed()">{{ busy() ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </form>
+
+      <section class="card panel-block">
+        <div class="panel-header">
+          <span class="eyebrow">Account</span>
+          <h3>Security and profile</h3>
+        </div>
+        <ul class="setting-list">
+          <li><a routerLink="/profile">Edit your profile</a>: name, location, income and investment goals</li>
+          <li><a routerLink="/profile">Change your password</a>: also ends your other sign-ins</li>
+          <li><a routerLink="/profile">See where you are signed in</a> and your recent activity</li>
+        </ul>
+      </section>
+
+      <section class="card panel-block">
+        <div class="panel-header">
+          <span class="eyebrow">Your data</span>
+          <h3>Download my data</h3>
+        </div>
+        <p class="hint">
+          A JSON file with your profile, settings, portfolio entries, stock holdings, watchlists and crypto list. It is built in your
+          browser from your own account, and nothing is sent anywhere.
+        </p>
+        @if (exportError()) {
+          <app-error-banner [message]="exportError()" />
+        }
+        @if (exportNote()) {
+          <p class="hint" role="status">{{ exportNote() }}</p>
+        }
+        <div>
+          <button class="secondary-button" type="button" [disabled]="exporting()" (click)="download()">
+            {{ exporting() ? 'Preparing…' : 'Download my data' }}
+          </button>
+        </div>
+      </section>
+
+      <section class="card panel-block">
+        <div class="panel-header">
+          <span class="eyebrow">Help</span>
+          <h3>About Folio Pro</h3>
+        </div>
+        <ul class="setting-list">
+          <li><a routerLink="/about">About and contact</a></li>
+          <li>
+            <a routerLink="/disclaimer">Disclaimer</a>, <a routerLink="/privacy">Privacy policy</a> and
+            <a routerLink="/terms">Terms of use</a>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</app-shell>

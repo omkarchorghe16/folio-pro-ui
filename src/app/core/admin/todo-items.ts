@@ -107,7 +107,7 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: '1. Backups and a tested restore',
         detail:
-          'No backup job was found; the newest dump is from 2026-12-23. Add a nightly dump of folio_pro with a few days kept, one copy off the Mac, and a restore into a throwaway database as the proof.',
+          'Done 2026-12-26: scripts/backup-db.sh runs every evening at 20:00 (launchd), keeps 7 days, and "check" restores the newest backup into a temporary database. Left for the owner: now and then copy one backup off the Mac, because a broken disk loses both.',
       },
       {
         item: '2. Spring Boot upgrade',
@@ -127,16 +127,17 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: '5. Containers: no root, memory limits',
         detail:
-          'The three services run as root and have no requests or limits. Add a user in each Dockerfile and requests, a memory limit and a securityContext in each deployment.',
+          'Done 2026-12-26: every container runs as a normal user with a read-only file system and no extra rights. Each Java service has 512 MB reserved and at most 1 GB (half of it heap), the web app 64 and 128 MB. No CPU limit.',
       },
       {
         item: '6. Alerts and a last-success metric for jobs',
-        detail: 'A service down, 5xx above 1%, a job with no success for a day, no backup for a day. Nothing tells the owner today.',
+        detail:
+          'Done 2026-12-26: five rules in Prometheus (a service down, many errors, no backup for 30 hours, a failed job, a provider that keeps failing), shown to admins on the bell and Admin > Alerts. Messages outside the app (mail or Slack) are not built.',
       },
       {
         item: '7. Flyway for the market feed',
         detail:
-          'The only service whose tables Hibernate changes by itself. Postponed by the owner; needed before any hosted environment. Move its tables out of the schema public, which it shares with portfolio, in the same step.',
+          'The only service whose tables Hibernate changes by itself. On hold until the cloud migration (owner, 2026-12-26), and needed before it. Move its tables out of the schema public, which it shares with portfolio, in the same step.',
       },
       {
         item: '8. Safe with two instances',
@@ -146,12 +147,12 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: '9. Ending a session everywhere',
         detail:
-          'An access token of an ended session works in portfolio and market feed until it expires, at most 15 minutes. Decide whether that is acceptable, and end the session when a refresh token is used twice.',
+          'Shortened 2026-12-26 (owner): an access token lives 5 minutes, so an ended session works in portfolio and market feed for at most that long. Left: end the session when a refresh token is used twice.',
       },
       {
         item: '10. Smaller clean-ups',
         detail:
-          'The digest marks articles as sent before sending, so a failed notice loses them; anonymous access off by default in portfolio; one image build per pipeline instead of three; pages for long lists; files over 300 lines (watchlists.component.ts 630); then the web app without zone.js.',
+          'Done 2026-12-26: the digest marks news as sent only after a channel accepted it, portfolio refuses calls without a token by default, a pipeline on main builds the image once on GitHub (the Mac still builds its own, for its processor), and the longest files are split. No list needs pages today (the longest, the funds, have them). Left: the AI analysis services of the market feed (300 to 450 lines, almost the same steps in each) could share one class, checked with real AI calls; then the web app without zone.js.',
       },
     ],
   },
@@ -391,7 +392,7 @@ export const IOS_TODO: TodoGroup[] = [
       {
         item: 'Sign in and registration',
         detail:
-          'Against folio-accounts-api: tokens in the Keychain, renewed before the 15 minute expiry (one renewal at a time, a refresh token works once), a Bearer token on every call, the user id from the account id, and a 401 sends the person to Sign in. Then set ALLOW_ANONYMOUS=false in folio-portfolio-api.',
+          'Against folio-accounts-api: tokens in the Keychain, renewed before the 5 minute expiry (one renewal at a time, a refresh token works once), a Bearer token on every call, the user id from the account id, and a 401 sends the person to Sign in. Then set ALLOW_ANONYMOUS=false in folio-portfolio-api.',
       },
       {
         item: 'Page switches',

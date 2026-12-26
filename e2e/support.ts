@@ -121,6 +121,24 @@ export const SHAPED_ANSWERS: Stub[] = [
       kinds: [],
     },
   },
+  {
+    url: /\/api\/v1\/admin\/alerts$/,
+    body: { checkedAt: '2026-12-26T10:00:00Z', available: true, unread: 0, lastBackup: null, alerts: [] },
+  },
+  {
+    url: /\/api\/jobs$/,
+    body: [
+      {
+        job: 'DIGEST',
+        title: 'News digest',
+        schedule: 'Weekdays 09:00 (Chicago)',
+        description: 'Sends the news.',
+        enabled: false,
+        lastRunAt: null,
+        lastRunOk: null,
+      },
+    ],
+  },
   { url: /\/api\/v1\/accounts\/me$/, body: PROFILE_ANSWER },
   { url: /\/api\/v1\/accounts\/me\/activity/, body: { activity: [], page: 0, size: 10, total: 0 } },
   {

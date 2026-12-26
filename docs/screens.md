@@ -58,6 +58,10 @@ prompt and job endpoints themselves are not protected until the services check t
 
 **AI providers** (`/admin/ai-providers`, admin only, with a link back) has an on and off switch for **Gemini**, **Groq** and **Claude** (Paid badge). Gemini and Groq are on until switched off; Claude is off until switched on. A provider that is off has no button on any analysis page or in Settings, no new analysis asks it, and its saved analyses are kept but not shown. The page names any provider without an API key. While Claude is on it also offers the model, Sonnet 5.5 (default) or Haiku 5.5. **Analyse** and **Fetch AI** ask Gemini, then Groq, and never Claude: Claude is asked only when an admin picks its button. Reads and saves `GET`/`PUT /api/ai/providers/switches` and `/api/ai/providers/claude` (`AiProvidersService`); every signed-in page asks `GET /api/ai/providers` for the providers to offer.
 
+**Alerts** (`/admin/alerts`, admin only, and the bell in the top bar of an admin) lists what went wrong in the last 7 days, the ones going on first, with what to do, and when the last database backup was made. The bell shows how many are new, opens the latest five and then counts them as seen, on every device of that admin. The app asks when a page opens and every minute in a visible tab. When Prometheus does not answer the page says so instead of "No alerts". The rules are in [monitoring.md](monitoring.md).
+
+**Scheduled jobs** (`/admin/jobs`, admin only, with a link back) has an on and off switch for each job, its times and its last scheduled run. Every job is off until switched on; the Run now buttons work either way.
+
 **Architecture** (`/admin/architecture`, admin only, with a link back) shows the architecture diagram page inside the app (so Back works; it follows the light or dark theme), then the **pending work** of the web app and the iOS app (the same lists as `docs/long-term-todo.md` and the iOS `docs/roadmap.md`) and the endpoints of the three backends this web app does not call.
 
 **Endpoints** (`/admin/endpoints`, admin only, with a link back) lists every endpoint of folio-accounts-api, folio-portfolio-api and folio-market-feed-svc (one table per backend and area): the method and path, what it does (the backend's own summary and description), the parameters, body and answer codes, whether the web app calls it (and from which service file) and whether the iOS app calls it (and from which file), and a **Your decision** box (Undecided, Keep or Delete) kept in this browser. Filters: backend, a search box and **Called by** (All, Neither, Web only, iOS only, Web and iOS). The summary line counts the endpoints each way. Nothing is deleted by the page: it is a list to decide from. The same table is written in `docs/endpoint-usage.md`.
@@ -80,7 +84,7 @@ the right service. The links are in `API_DOCS` (`src/app/core/admin/api-docs.ts`
 use `environment.apiBaseUrl` and `environment.devDocsBaseUrl`.
 
 Below that, each card runs one backend call and shows the HTTP status, time
-and response body. Scheduled jobs (all in folio-market-feed-svc; folio-portfolio-api has none): daily news
+and response body. Scheduled jobs (all in folio-market-feed-svc; they run by themselves only while switched on under **Scheduled jobs**): daily news
 digest (`POST /api/digest/run`, asks for confirmation), NSE symbol sync (`POST /api/india/nse/sync`), US symbol
 sync (`POST /api/us/nasdaq/sync`), mutual fund sync from Groww (`POST /api/mutual-funds/sync`, asks for
 confirmation). Other actions: mutual fund sync status, health checks for both services. To add a call, add an entry

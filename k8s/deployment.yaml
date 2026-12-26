@@ -13,13 +13,20 @@ spec:
       labels:
         app: folio-pro-ui
     spec:
+      # A normal user, never root.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: app
           image: folio-pro-ui:REPLACE_WITH_LOCAL_TAG
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
-              containerPort: 80
+              containerPort: 8080
           env:
             # Fully qualified: nginx resolves these per request and does not use resolv.conf search domains.
             - name: PORTFOLIO_API_URL
@@ -28,6 +35,17 @@ spec:
               value: http://folio-market-feed-svc.dev.svc.cluster.local
             - name: ACCOUNTS_API_URL
               value: http://folio-accounts-api.dev.svc.cluster.local
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            # The only places it may write to: its settings, written at the start, and temporary files.
+            - { name: tmp, mountPath: /tmp }
+            - { name: conf, mountPath: /etc/nginx/conf.d }
+            - { name: cache, mountPath: /var/cache/nginx }
+            - { name: run, mountPath: /run }
           readinessProbe:
             httpGet:
               path: /healthz
@@ -43,6 +61,11 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 16Mi
+              memory: 64Mi
             limits:
               memory: 128Mi
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - { name: conf, emptyDir: {} }
+        - { name: cache, emptyDir: {} }
+        - { name: run, emptyDir: {} }

@@ -100,7 +100,7 @@
 
 <section id="auth">
   <h2>2. Sign in, token renewal and sign out</h2>
-  <p class="muted">Access token: RSA-signed, 15 minutes. Refresh token: 30 days, works once (a renewal returns a new pair). The session lives in <code>sessionStorage</code>, so a reload keeps it and closing the tab ends it.</p>
+  <p class="muted">Access token: RSA-signed, 5 minutes. Refresh token: 30 days, works once (a renewal returns a new pair). The session lives in <code>sessionStorage</code>, so a reload keeps it and closing the tab ends it.</p>
   <svg id="d-auth" viewBox="0 0 1120 640" role="img" aria-label="Sequence: sign in, renew and sign out"></svg>
   <div class="card" style="margin-top:12px">
     <h3 style="margin-top:0">Rules to remember</h3>
@@ -183,18 +183,20 @@
 
 <section id="jobs">
   <h2>7. Scheduled jobs and syncs</h2>
-  <p class="muted">All in folio-market-feed-svc. Each can also be run now from the Admin page ("Scheduled jobs"). Times are the defaults; an environment variable can change them.</p>
+  <p class="muted">All in folio-market-feed-svc, and <strong>each is off until an admin switches it on</strong> (Admin &gt; Scheduled jobs, <code>/api/jobs</code>, table <code>job_switch</code>). Each can also be run now from the Admin page, on or off. Times are the defaults; an environment variable can change them.</p>
   <div class="card scroll">
     <table>
       <thead><tr><th>Job</th><th>When</th><th>Reads</th><th>Writes</th></tr></thead>
       <tbody>
-        <tr><td>Daily news digest</td><td>Weekdays 09:00 America/Chicago</td><td>Finnhub, NewsAPI</td><td>Dedup history (3 days) in PostgreSQL; Slack, Telegram or WhatsApp notices</td></tr>
+        <tr><td>Daily news digest</td><td>Weekdays 09:00 America/Chicago</td><td>Finnhub, NewsAPI</td><td>News sent in the last 3 days (marked only after a channel accepted it) in PostgreSQL; Slack, Telegram or WhatsApp notices</td></tr>
         <tr><td>US symbol list sync</td><td>Daily 06:00 America/New_York</td><td>Nasdaq Trader directory</td><td>US symbols (search)</td></tr>
         <tr><td>NSE symbol list sync</td><td>Sundays 06:00 Asia/Kolkata</td><td>NSE</td><td>NSE symbols (search)</td></tr>
         <tr><td>Mutual fund sync</td><td>List daily 06:30, details Sundays 02:00 Asia/Kolkata</td><td>Groww (internal API)</td><td><code>mf_*</code> tables; paused after a 429</td></tr>
+        <tr><td>Database backup (on the Mac, not in a service)</td><td>Every evening 20:00, launchd; at wake-up after sleep</td><td><code>folio_pro</code></td><td><code>../folio-db-backups</code>, 7 days kept; each success in <code>accounts.backup_runs</code> (<code>scripts/backup-db.sh</code>)</td></tr>
       </tbody>
     </table>
   </div>
+  <p class="muted">Alerts: Prometheus checks five rules (a service down, many errors, no recent backup, a failed job, a provider that keeps failing). folio-accounts-api reads which were true in the last 7 days (<code>GET /api/v1/admin/alerts</code>) and keeps when each admin last looked (<code>accounts.alert_views</code>); the web app shows them to admins on the bell and on Admin &gt; Alerts.</p>
 </section>
 
 <section id="data">
@@ -357,7 +359,7 @@
     { from: 'u', to: 'b', text: 'email + password (admin: name)' },
     { from: 'b', to: 'a', text: 'POST /auth/login | /auth/admin/login' },
     { from: 'a', to: 'd', text: 'check password, lock after 5 fails, write session + activity' },
-    { from: 'a', to: 'b', text: 'access token (15 min) + refresh token (30 days)', dashed: true },
+    { from: 'a', to: 'b', text: 'access token (5 min) + refresh token (30 days)', dashed: true },
     { note: 'Stored in sessionStorage. Preferences loaded. Open /admin (admin) or /dashboard (everyone else).', over: ['u', 'a'] },
     { from: 'b', to: 'p', text: 'GET /api/v1/... Authorization: Bearer <access>' },
     { from: 'p', to: 'a', text: 'GET /auth/jwks (public key, kept)', dashed: true },

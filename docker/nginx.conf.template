@@ -31,7 +31,8 @@ map $uri $content_security_policy {
 }
 
 server {
-    listen 80;
+    # Not 80: ports below 1024 can need root.
+    listen 8080;
     server_name _;
     root /usr/share/nginx/html;
     index index.html;

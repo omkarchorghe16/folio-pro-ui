@@ -7,6 +7,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { SITE_INFO } from '../../../core/site/site-info';
 import { PreferencesService } from '../../../core/preferences/preferences.service';
 import { FeatureFlagsService } from '../../../core/features/feature-flags.service';
+import { AlertBellComponent } from '../alert-bell/alert-bell.component';
 import { LegalLinksComponent } from '../legal-links/legal-links.component';
 import { StockSearchComponent } from '../stock-search/stock-search.component';
 
@@ -26,7 +27,7 @@ interface NavMenu {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, StockSearchComponent, LegalLinksComponent],
+  imports: [AlertBellComponent, NgTemplateOutlet, RouterLink, RouterLinkActive, StockSearchComponent, LegalLinksComponent],
   template: `
     <div class="shell-layout">
       <header class="topbar">
@@ -92,9 +93,12 @@ interface NavMenu {
             [title]="preferences.theme() === 'DARK' ? 'Light theme' : 'Dark theme'"
             (click)="preferences.toggleTheme()"
           >
-            {{ preferences.theme() === 'DARK' ? '☀' : '☾' }}</button
-          ><button class="icon-btn" aria-label="Notifications">♧</button
-          ><a class="avatar" routerLink="/profile" aria-label="Profile">{{ userInitial.initial() || '•' }}</a>
+            {{ preferences.theme() === 'DARK' ? '☀' : '☾' }}
+          </button>
+          @if (auth.isAdmin()) {
+            <app-alert-bell />
+          }
+          <a class="avatar" routerLink="/profile" aria-label="Profile">{{ userInitial.initial() || '•' }}</a>
         </div>
       </header>
       <div class="workspace" [class.workspace-wide-rail]="wideRail">
@@ -121,6 +125,7 @@ interface NavMenu {
           @if (auth.isAdmin()) {
             <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" aria-label="Admin (side menu)"
               >⚒<small>Admin</small></a
+            ><a routerLink="/admin/alerts" routerLinkActive="active" aria-label="Alerts (side menu)">⚑<small>Alerts</small></a
             ><a routerLink="/admin/logs" routerLinkActive="active" aria-label="Logs (side menu)">☰<small>Logs</small></a>
           }
           <button type="button" class="rail-signout" aria-label="Sign out" title="Sign out" (click)="signOut()">

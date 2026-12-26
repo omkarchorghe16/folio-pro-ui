@@ -27,8 +27,24 @@ run a version that serves `/actuator/prometheus`. Prometheus keeps 30 days. Dock
   Grafana, export the JSON (Share, Export) into the file and redeploy; changes left only in Grafana are lost.
 - Provider series are labelled by host only (`client_name`), never by URL, because URLs can hold secrets.
 
+## Alerts
+
+Prometheus checks the rules in `k8s/logging/prometheus.yaml` (`alerts.yml`) every 15 seconds and remembers when each was
+true. folio-accounts-api reads that memory for the bell and Admin > **Alerts**, so there is no Alertmanager, no message is
+sent outside the app, and an alert that ended is still listed for 7 days.
+
+| Alert | When |
+|---|---|
+| ServiceDown | one of the three services has not answered Prometheus for 2 minutes |
+| ManyErrors | at least 5 answers with status 500 in 10 minutes, and more than 5% of all answers |
+| BackupMissing | the last good backup is more than 30 hours old (`accounts.backup_runs`, written by `scripts/backup-db.sh`) |
+| JobFailed | a scheduled job failed in the last hour (`folio_job_runs_total`) |
+| ProviderFailing | calls to one provider keep being paused by the circuit breaker for 15 minutes |
+
+Limits: when folio-accounts-api or the whole Mac is down there is no page to show the alert on, and when Prometheus is down
+nothing is checked (the page says so). A new rule needs its words in `AlertKind.java` of folio-accounts-api.
+
 ## Not measured yet
 
-Scheduled jobs (digest, mutual fund sync) have no last-success metric, AI calls have no cost or fallback count, data
-age is not exposed, the browser reports no errors, and there are no alerts. Add each with the next change to that
+AI calls have no cost count, data age is not exposed and the browser reports no errors. Add each with the next change to that
 feature (`.github/instructions/observability.instructions.md`).

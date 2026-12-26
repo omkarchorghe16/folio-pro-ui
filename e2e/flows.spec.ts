@@ -827,7 +827,7 @@ test.describe('flows', () => {
     await expect(menu.getByRole('link', { name: 'Crypto' })).toHaveCount(0);
   });
 
-  test('the admin chooses page access per role, and the side menu has Admin, Logs, then Sign out', async ({ page }) => {
+  test('the admin chooses page access per role, and the side menu has Admin, Alerts, Logs, then Sign out', async ({ page }) => {
     const features = [
       { key: 'ipo', label: 'IPO', isEnabled: true },
       { key: 'crypto', label: 'Crypto', isEnabled: true },
@@ -865,7 +865,8 @@ test.describe('flows', () => {
     expect(sent).toEqual([{ changes: [{ key: 'crypto', role: 'USER', isEnabled: false }] }]);
 
     const rail = page.getByRole('complementary', { name: 'Tracking tools' });
-    await expect(rail.getByRole('link').nth(-2)).toHaveText(/Admin/);
+    await expect(rail.getByRole('link').nth(-3)).toHaveText(/Admin/);
+    await expect(rail.getByRole('link').nth(-2)).toHaveText(/Alerts/);
     await expect(rail.getByRole('link').last()).toHaveText(/Logs/);
     await rail.getByRole('link', { name: /Logs/ }).click();
     await expect(page).toHaveURL(/\/admin\/logs$/);
@@ -1309,6 +1310,52 @@ test.describe('sign in and recovery without email', () => {
     await email.getByRole('button', { name: 'Change email' }).click();
     await expect(page.getByText('Your email is now new@example.com')).toBeVisible();
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe('alerts', () => {
+  const alert = {
+    kind: 'ServiceDown',
+    severity: 'critical',
+    subject: 'folio-pro-api',
+    title: 'folio-pro-api is down',
+    advice: 'Open System status.',
+    startedAt: '2026-12-26T09:00:00Z',
+    endedAt: null,
+    unread: true,
+  };
+
+  test('an admin sees new alerts on the bell, opens them and goes to the Alerts page', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    let seen = 0;
+    await stubBackends(page, [], { role: 'ADMIN' });
+    await page.route('**/api/v1/admin/alerts', (route) =>
+      route.fulfill({ json: { checkedAt: '2026-12-26T10:00:00Z', available: true, unread: 1, lastBackup: null, alerts: [alert] } }),
+    );
+    await page.route('**/api/v1/admin/alerts/seen', (route) => {
+      seen++;
+      return route.fulfill({ status: 204 });
+    });
+    await page.goto('/admin');
+    await page.getByRole('button', { name: 'Alerts, 1 new' }).click();
+    const menu = page.getByRole('group', { name: 'Alerts' });
+    await expect(menu).toContainText('folio-pro-api is down');
+    await expect(page.getByRole('button', { name: 'Alerts', exact: true })).toBeVisible();
+    expect(seen).toBe(1);
+    await menu.getByRole('link', { name: 'See all alerts' }).click();
+    await expect(page).toHaveURL(/\/admin\/alerts$/);
+    await expect(page.getByRole('heading', { name: /folio-pro-api is down/ })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('a normal user has no bell and asks for no alerts', async ({ page }) => {
+    let asked = 0;
+    await stubBackends(page);
+    page.on('request', (request) => (asked += request.url().includes('/admin/alerts') ? 1 : 0));
+    await page.goto('/dashboard');
+    await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Alerts/ })).toHaveCount(0);
+    expect(asked).toBe(0);
   });
 });
 

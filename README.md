@@ -76,8 +76,7 @@ Spec files sit next to the code. The pipeline runs them on every push and pull r
 ## Known gaps
 
 - Unit tests cover the main pages and their rules; several dialogs and dashboard parts have none.
-- `watchlists.component.ts` is still ~800 lines: loading lists and market data, favorites, sorting and saving.
-- folio-portfolio-api checks the token and answers each person's own data, but still answers a call with no token as the admin (`ALLOW_ANONYMOUS=true`, kept for the iOS app); folio-market-feed-svc does not check tokens (it holds no personal data). Ports 8090 and 3000 are open to the local network.
+- Both data services refuse a call without a valid token (`ALLOW_ANONYMOUS=true` on folio-portfolio-api would answer it as the admin; it is off by default). Ports 8090 and 3000 are open to the local network.
 - No production environment yet. The dev environment is Docker Desktop Kubernetes on one Mac (deployed by the
   self-hosted runner); there is no always-on cluster, shared database or ingress host.
 

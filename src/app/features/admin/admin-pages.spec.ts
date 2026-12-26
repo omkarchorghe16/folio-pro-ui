@@ -76,6 +76,8 @@ describe('Admin sub pages', () => {
       '/admin/activity',
       '/admin/logs',
       '/admin/status',
+      '/admin/alerts',
+      '/admin/jobs',
       '/admin/metrics',
       '/admin/ai-providers',
       '/admin/access',

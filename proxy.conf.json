@@ -69,6 +69,11 @@
     "secure": false,
     "changeOrigin": true
   },
+  "/api/jobs": {
+    "target": "http://localhost:8082",
+    "secure": false,
+    "changeOrigin": true
+  },
   "/api/mutual-funds": {
     "target": "http://localhost:8082",
     "secure": false,

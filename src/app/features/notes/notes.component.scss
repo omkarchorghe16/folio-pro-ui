@@ -1,0 +1,64 @@
+.squares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+}
+article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  aspect-ratio: 1;
+  padding: var(--space-4);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.status {
+  flex: 1;
+  font-size: var(--text-xs);
+}
+.failed {
+  color: var(--color-negative);
+}
+.lines {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  cursor: text;
+}
+li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 2px 0;
+  border-bottom: 1px solid transparent;
+}
+/* A line under what is being written shows where you are, without a box around it. */
+li:focus-within {
+  border-bottom-color: var(--color-primary);
+}
+li input {
+  margin-top: 4px;
+}
+textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--text-md);
+  resize: none;
+  field-sizing: content;
+  outline: none;
+}
+.done textarea {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}

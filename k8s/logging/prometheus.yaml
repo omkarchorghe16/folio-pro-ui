@@ -9,6 +9,9 @@ data:
   prometheus.yml: |
     global:
       scrape_interval: 15s
+      evaluation_interval: 15s
+    rule_files:
+      - /etc/prometheus/alerts.yml
     scrape_configs:
       # One target per app: each runs a single replica.
       - job_name: folio-pro-api
@@ -26,6 +29,38 @@ data:
         static_configs:
           - targets: ["folio-accounts-api.dev.svc.cluster.local:80"]
             labels: { app: folio-accounts-api }
+  # What counts as an alert. folio-accounts-api reads the firing ones for Admin > Alerts, which also holds their words
+  # (AlertKind.java): a new rule needs an entry there. The label "subject" is what the alert is about.
+  alerts.yml: |
+    groups:
+      - name: folio-pro
+        rules:
+          - alert: ServiceDown
+            expr: up == 0
+            for: 2m
+            labels: { severity: critical, subject: "{{ $labels.app }}" }
+          # Only 500 (a fault of ours): a 502 or 503 is a provider that is away, which ProviderFailing reports.
+          - alert: ManyErrors
+            expr: |
+              sum by (app) (increase(http_server_requests_seconds_count{status="500"}[10m])) >= 5
+              and
+              sum by (app) (rate(http_server_requests_seconds_count{status="500"}[10m]))
+                / sum by (app) (rate(http_server_requests_seconds_count[10m])) > 0.05
+            for: 2m
+            labels: { severity: critical, subject: "{{ $labels.app }}" }
+          # The backup runs every evening at 20:00 (scripts/backup-db.sh); six hours of grace for a sleeping Mac.
+          - alert: BackupMissing
+            expr: time() - max(folio_backup_last_success_timestamp_seconds) > 30 * 3600
+            for: 5m
+            labels: { severity: critical }
+          - alert: JobFailed
+            expr: sum by (exported_job) (increase(folio_job_runs_total{outcome="failed"}[1h])) > 0
+            labels: { severity: warning, subject: "{{ $labels.exported_job }}" }
+          # A breaker opens and tries again every minute or so, so look whether it keeps opening.
+          - alert: ProviderFailing
+            expr: max by (name) (max_over_time(resilience4j_circuitbreaker_state{state="open"}[10m])) == 1
+            for: 15m
+            labels: { severity: warning, subject: "{{ $labels.name }}" }
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

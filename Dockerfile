@@ -21,5 +21,8 @@ ENV PORTFOLIO_API_URL=http://folio-pro-api:8081 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY --from=build /build/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /build/dist/folio-pro-ui/browser /usr/share/nginx/html
-EXPOSE 80
-HEALTHCHECK --interval=15s --timeout=3s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1/healthz || exit 1
+# nginx runs as its own user, not root: it writes its settings at the start, and its temporary files, only here.
+RUN chown -R nginx:nginx /etc/nginx/conf.d /var/cache/nginx /run
+USER 101:101
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=3s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

@@ -40,16 +40,16 @@ From the review of 2026-12-26 (standards, diagrams, code and the dev cluster), i
 
 | Item | State |
 |---|---|
-| 1. Backups and a tested restore | No backup job was found; the newest dump is from 2026-12-23. Add a nightly dump of folio_pro with a few days kept, one copy off the Mac, and a restore into a throwaway database as the proof. |
+| 1. Backups and a tested restore | Done 2026-12-26: scripts/backup-db.sh runs every evening at 20:00 (launchd), keeps 7 days, and "check" restores the newest backup into a temporary database. Left for the owner: now and then copy one backup off the Mac, because a broken disk loses both. |
 | 2. Spring Boot upgrade | Done 2026-12-26: accounts, portfolio and market feed run on Spring Boot 4.2.1 (Spring 7, Hibernate 7, Flyway 12, Jackson 3). Old and new versions gave the same answers on copies of the database, and the tables did not change. |
 | 3. Update build packages, then automate it | Done 2026-12-26: npm audit is at 0. Dependabot opens weekly grouped pull requests in the five repositories and security-scan.yml scans the four images on every push to main, every pull request and every Saturday. Left for the owner: switch on Dependabot security updates in the settings of each repository. |
 | 4. Security headers and gzip in nginx | Done 2026-12-26: Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy and gzip (docker/nginx.conf.template). Strict-Transport-Security waits for https. |
-| 5. Containers: no root, memory limits | The three services run as root and have no requests or limits. Add a user in each Dockerfile and requests, a memory limit and a securityContext in each deployment. |
-| 6. Alerts and a last-success metric for jobs | A service down, 5xx above 1%, a job with no success for a day, no backup for a day. Nothing tells the owner today. |
-| 7. Flyway for the market feed | The only service whose tables Hibernate changes by itself. Postponed by the owner; needed before any hosted environment. Move its tables out of the schema public, which it shares with portfolio, in the same step. |
+| 5. Containers: no root, memory limits | Done 2026-12-26: every container runs as a normal user with a read-only file system and no extra rights. Each Java service has 512 MB reserved and at most 1 GB (half of it heap), the web app 64 and 128 MB. No CPU limit. |
+| 6. Alerts and a last-success metric for jobs | Done 2026-12-26: five rules in Prometheus (a service down, many errors, no backup for 30 hours, a failed job, a provider that keeps failing), shown to admins on the bell and Admin > Alerts. Messages outside the app (mail or Slack) are not built. |
+| 7. Flyway for the market feed | The only service whose tables Hibernate changes by itself. On hold until the cloud migration (owner, 2026-12-26), and needed before it. Move its tables out of the schema public, which it shares with portfolio, in the same step. |
 | 8. Safe with two instances | Database locks for the scheduled jobs (for example ShedLock) before a second replica of the market feed. Rate limits and caches in memory then need a decision too. |
-| 9. Ending a session everywhere | An access token of an ended session works in portfolio and market feed until it expires, at most 15 minutes. Decide whether that is acceptable, and end the session when a refresh token is used twice. |
-| 10. Smaller clean-ups | The digest marks articles as sent before sending, so a failed notice loses them; anonymous access off by default in portfolio; one image build per pipeline instead of three; pages for long lists; files over 300 lines (watchlists.component.ts 630); then the web app without zone.js. |
+| 9. Ending a session everywhere | Shortened 2026-12-26 (owner): an access token lives 5 minutes, so an ended session works in portfolio and market feed for at most that long. Left: end the session when a refresh token is used twice. |
+| 10. Smaller clean-ups | Done 2026-12-26: the digest marks news as sent only after a channel accepted it, portfolio refuses calls without a token by default, a pipeline on main builds the image once on GitHub (the Mac still builds its own, for its processor), and the longest files are split. No list needs pages today (the longest, the funds, have them). Left: the AI analysis services of the market feed (300 to 450 lines, almost the same steps in each) could share one class, checked with real AI calls; then the web app without zone.js. |
 
 ## Cloud hosting (later)
 

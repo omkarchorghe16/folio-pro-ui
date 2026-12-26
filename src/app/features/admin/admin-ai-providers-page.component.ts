@@ -192,6 +192,9 @@ export class AdminAiProvidersPageComponent implements OnInit {
   }
 
   protected toggle(item: AiProviderSwitch, enabled: boolean): void {
+    // Follow the box at once, so putting the old value back after a failure is a change that Angular shows.
+    const before = this.switches();
+    this.switches.update((switches) => switches && switches.map((other) => (other === item ? { ...other, enabled } : other)));
     this.busy.set(true);
     this.saved.set(false);
     this.error.set('');
@@ -202,7 +205,10 @@ export class AdminAiProvidersPageComponent implements OnInit {
         this.saved.set(true);
         this.loadClaude();
       },
-      error: (failure: unknown) => this.failed(failure),
+      error: (failure: unknown) => {
+        this.switches.set(before);
+        this.failed(failure);
+      },
     });
   }
 

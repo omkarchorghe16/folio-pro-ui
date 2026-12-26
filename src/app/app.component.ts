@@ -1,5 +1,6 @@
 import { Component, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { AlertsService } from './core/admin/alerts.service';
 import { AnalysisWindows } from './core/ai/analysis-windows.service';
 import { AuthService } from './core/auth/auth.service';
 import { SessionWatcher } from './core/auth/session-watcher';
@@ -33,5 +34,7 @@ export class AppComponent {
     });
     // Looks after the sign in of the open page: idle sign out, and a check of the session on the first click after a pause.
     inject(SessionWatcher).start();
+    // The bell of an admin.
+    inject(AlertsService).start();
   }
 }

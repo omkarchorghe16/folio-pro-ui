@@ -1,0 +1,81 @@
+<app-shell>
+  <section class="page-shell">
+    <header class="page-header">
+      <div>
+        <h1>Notes</h1>
+        <p>Your own notes and to-dos, saved as you write. Only you can see them.</p>
+      </div>
+      <button type="button" class="research-button primary" [disabled]="!notes()" (click)="add()">Add note</button>
+    </header>
+    <app-error-banner [message]="deleteError()" />
+    @if (loadError()) {
+      <app-error-banner message="Could not load your notes." />
+      <button type="button" class="research-button" (click)="load()">Try again</button>
+    } @else if (notes(); as list) {
+      <div class="squares">
+        @for (note of list; track note.key) {
+          @let number = $index + 1;
+          <article class="card">
+            <div class="row">
+              <span class="status text-muted" aria-live="polite">
+                @switch (note.state) {
+                  @case ('saving') {
+                    Saving…
+                  }
+                  @case ('failed') {
+                    <span class="failed">Not saved.</span>
+                    <button type="button" class="research-button" (click)="save(note.key)">Try again</button>
+                  }
+                  @case ('too-long') {
+                    <span class="failed">Too long to save. Shorten this note.</span>
+                  }
+                  @default {
+                    @if (isSaved(note)) {
+                      Saved
+                    }
+                  }
+                }
+              </span>
+              <app-delete-button [label]="'Delete note ' + number" (pressed)="askDelete(note.key)" />
+            </div>
+            <ul class="lines" (mousedown)="focusEnd($event, note.key)">
+              @for (line of note.lines; track line.id) {
+                <li [class.done]="line.done">
+                  <input
+                    type="checkbox"
+                    [checked]="line.done"
+                    [disabled]="!line.text.trim()"
+                    [attr.aria-label]="'Done: note ' + number + ', line ' + ($index + 1)"
+                    (change)="toggle(note.key, line.id)"
+                  />
+                  <textarea
+                    rows="1"
+                    maxlength="20000"
+                    [placeholder]="$first && $count === 1 ? 'Type or paste anything' : ''"
+                    [attr.aria-label]="'Note ' + number + ', line ' + ($index + 1)"
+                    [attr.data-line]="line.id"
+                    [value]="line.text"
+                    (input)="edit(note.key, line.id, $event)"
+                    (keydown.backspace)="removeEmpty(note.key, line.id, $event)"
+                    (blur)="save(note.key)"
+                  ></textarea>
+                </li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+    } @else {
+      <p class="text-muted" role="status">Loading your notes…</p>
+    }
+  </section>
+</app-shell>
+@if (toDelete() !== null) {
+  <app-dialog heading="Delete note?" (closed)="toDelete.set(null)">
+    <p>This note is removed for good.</p>
+    <footer>
+      <button type="button" class="research-button" (click)="toDelete.set(null)">Cancel</button>
+      <button type="button" class="research-button primary confirm-delete" (click)="confirmDelete()">Delete</button>
+    </footer>
+  </app-dialog>
+}

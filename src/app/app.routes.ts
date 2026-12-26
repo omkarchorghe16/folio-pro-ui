@@ -216,6 +216,18 @@ export const routes: Routes = [
         canActivate: [adminGuard],
       },
       {
+        path: 'admin/alerts',
+        loadComponent: () => import('./features/admin/admin-alerts-page.component').then((module) => module.AdminAlertsPageComponent),
+        title: 'Alerts',
+        canActivate: [adminGuard],
+      },
+      {
+        path: 'admin/jobs',
+        loadComponent: () => import('./features/admin/admin-jobs-page.component').then((module) => module.AdminJobsPageComponent),
+        title: 'Scheduled jobs',
+        canActivate: [adminGuard],
+      },
+      {
         path: 'admin/metrics',
         loadComponent: () => import('./features/admin/admin-metrics-page.component').then((module) => module.AdminMetricsPageComponent),
         title: 'Metrics',

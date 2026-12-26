@@ -21,12 +21,21 @@ services:
       dockerfile: Dockerfile
     image: folio-pro-ui:local
     restart: unless-stopped
+    mem_limit: 128m
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /etc/nginx/conf.d:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101
+      - /run:uid=101,gid=101
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       - folio-pro-api
       - news-scheduler
       - folio-accounts-api
     ports:
-      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8080:8080"
     environment:
       PORTFOLIO_API_URL: http://folio-pro-api:8081
       MARKET_FEED_URL: http://news-scheduler:8082

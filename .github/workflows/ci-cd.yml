@@ -146,7 +146,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # On main the publish job builds this image, so it is built here only where nothing is published.
       - name: Build Docker image
+        if: github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: docker build --tag "folio-pro-ui:${GITHUB_SHA}" .
 
   publish:

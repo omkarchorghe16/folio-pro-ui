@@ -120,7 +120,7 @@ sequenceDiagram
     participant S as portfolio or market feed
     P->>W: email and password
     W->>A: POST /api/v1/auth/login
-    A-->>W: access token (15 min) + refresh token (30 days, works once)
+    A-->>W: access token (5 min) + refresh token (30 days, works once)
     W->>S: any call, Bearer access token
     S->>S: check signature with the cached public key
     S-->>W: data of the account in the token
@@ -130,7 +130,7 @@ sequenceDiagram
 ```
 
 The accounts service also checks that the session is still active. The other two check only the signature and the expiry, so an
-access token of an ended session keeps working there until it expires, at most 15 minutes. That is the price of not
+access token of an ended session keeps working there until it expires, at most 5 minutes. That is the price of not
 calling accounts on every request.
 
 ### A price on a watchlist
@@ -244,11 +244,10 @@ Checked in the code and on the dev cluster on 2026-12-26. The work is ordered in
 
 | Weak point | Why it matters |
 |---|---|
-| No scheduled database backup and no restore test | One disk holds everybody's portfolio |
-| Service containers run as root, without memory limits | A fault in one can take the whole node |
+| The nightly backups are on the same disk as the database | A lost or broken Mac loses both; copy one elsewhere now and then |
 | The market feed's tables are changed by Hibernate `update`, in the schema `public` that it shares with portfolio | Schema changes are not reviewed, repeatable or reversible, and only names keep the two services' tables apart |
 | Rate limits, caches and scheduled jobs assume one instance | A second replica would run every job twice |
-| No alerts | A failure is noticed by a person, not by the system |
+| Alerts show only inside the app | Nobody is told while the app is closed or the Mac is off |
 
 ## 10. Keeping this current
 
