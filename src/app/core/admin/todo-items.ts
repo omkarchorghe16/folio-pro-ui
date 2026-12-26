@@ -112,17 +112,17 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: '2. Spring Boot upgrade',
         detail:
-          'All three services are on 3.5, whose free support ended on 2026-06-30. First the last patch (3.5.16) in accounts and portfolio, which market feed already has; then Spring Boot 4 in all three, one service at a time, starting with accounts.',
+          'Done 2026-12-26: accounts, portfolio and market feed run on Spring Boot 4.2.1 (Spring 7, Hibernate 7, Flyway 12, Jackson 3). Old and new versions gave the same answers on copies of the database, and the tables did not change.',
       },
       {
         item: '3. Update build packages, then automate it',
         detail:
-          'npm audit lists 2 critical and 2 high findings in the web build tools (vite, @angular/build, domutils, ws), all with a fix; none in what is shipped. Then Dependabot in the five repositories and an image scan in the pipelines.',
+          'Done 2026-12-26: npm audit is at 0. Dependabot opens weekly grouped pull requests in the five repositories and security-scan.yml scans the four images on every push to main, every pull request and every Saturday. Left for the owner: switch on Dependabot security updates in the settings of each repository.',
       },
       {
         item: '4. Security headers and gzip in nginx',
         detail:
-          'No header is sent today. Add Content-Security-Policy, X-Content-Type-Options, X-Frame-Options (the architecture page needs same-origin framing, Admin > Metrics frames Grafana) and Referrer-Policy, and compress JS, CSS and JSON.',
+          'Done 2026-12-26: Content-Security-Policy, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy and gzip (docker/nginx.conf.template). Strict-Transport-Security waits for https.',
       },
       {
         item: '5. Containers: no root, memory limits',
@@ -151,7 +151,57 @@ export const WEB_TODO: TodoGroup[] = [
       {
         item: '10. Smaller clean-ups',
         detail:
-          'The digest marks articles as sent before sending, so a failed notice loses them; unused spring-retry and gson in the market feed; anonymous access off by default in portfolio; one image build per pipeline instead of three; pages for long lists; files over 300 lines (watchlists.component.ts 630); then the web app without zone.js.',
+          'The digest marks articles as sent before sending, so a failed notice loses them; anonymous access off by default in portfolio; one image build per pipeline instead of three; pages for long lists; files over 300 lines (watchlists.component.ts 630); then the web app without zone.js.',
+      },
+    ],
+  },
+  {
+    title: 'Cloud hosting (later; the app stays on the Mac for now), in this order',
+    items: [
+      {
+        item: '1. Choose the place and the budget',
+        detail:
+          'One small virtual machine with Docker Compose is the simplest and cheapest; a managed Kubernetes cluster reuses k8s/ but costs more and needs more care. Choose the region (near the users, and where their data may be kept) and a monthly limit with a billing alert.',
+      },
+      {
+        item: '2. Managed PostgreSQL',
+        detail:
+          "Use the provider's PostgreSQL 16 with daily backups and point-in-time restore, reachable only from the services. One database user per service, not one for all. Move folio_pro with pg_dump and pg_restore, and compare the row counts.",
+      },
+      {
+        item: '3. Finish these first',
+        detail:
+          'Items 1, 5, 6 and 7 above: backups with a tested restore, containers without root and with memory limits, alerts, and Flyway for the market feed in its own schema. Item 8 before a second copy of any service.',
+      },
+      {
+        item: '4. Domain and https',
+        detail:
+          "Buy a domain, point it at the server and use automatic certificates (Let's Encrypt). Then add Strict-Transport-Security, set the public address in CORS, APP_PUBLIC_URL and the iOS app, and look again at the X-Forwarded-Proto rule in docker/nginx.conf.template.",
+      },
+      {
+        item: '5. Secrets',
+        detail:
+          "New passwords, provider keys and token signing keys for the cloud, never the ones from the Mac, kept in the provider's secrets manager. Replace the default admin sign-in and the default database password.",
+      },
+      {
+        item: '6. Close what is open on the Mac',
+        detail:
+          'Portfolio with ALLOW_ANONYMOUS=false, Swagger pages and /actuator not public, Grafana behind a sign-in and with CSP_FRAME_SRC set to its address, only ports 80 and 443 open.',
+      },
+      {
+        item: '7. Deploy from GitHub',
+        detail:
+          'The pipelines already publish images to GHCR. Add a deploy job for the cloud with an approval step, deploy by commit tag, and write down and try the way back to the previous image. Keep the Mac as the dev environment.',
+      },
+      {
+        item: '8. Check the provider terms',
+        detail:
+          'Market data and AI plans can forbid showing data to other people or limit calls per account. Read them, and the privacy page, before anyone outside the household signs in.',
+      },
+      {
+        item: '9. Rehearse, then switch',
+        detail:
+          'Run the cloud copy beside the Mac for a week, restore a backup there once, run the browser tests against it, then move the users. Only one of the two may run the scheduled jobs.',
       },
     ],
   },
@@ -293,14 +343,13 @@ export const WEB_TODO: TodoGroup[] = [
           'Java 21 can run each request on a virtual thread (spring.threads.virtual.enabled=true), which helps folio-market-feed-svc most because it waits on slow providers. Do it with a tuned Hikari pool (a pool of 10 serves many virtual threads; watch hikaricp_connections_pending), and check queries with EXPLAIN and add indexes for the slow ones. Not started: it needs the SLO dashboard to show before and after.',
       },
       {
-        item: 'nginx compression (explained)',
+        item: 'nginx compression',
         detail:
-          'Today nginx sends no gzip or brotli, so JavaScript travels at its raw size (475 kB initial instead of about 125 kB). Enable gzip on with gzip_types for JS, CSS, JSON and SVG, gzip_min_length 1024 and gzip_vary on; brotli needs a module the stock image lacks, so gzip first. Pre-compressed .gz files (gzip_static on) avoid the CPU cost: the build can write them. API JSON is compressed too, which also helps the slow market data lists.',
+          'Done 2026-12-26 with gzip. Left: brotli needs a module the stock image lacks, and pre-compressed files (gzip_static on) would save the CPU time.',
       },
       {
-        item: 'nginx security headers (explained)',
-        detail:
-          "Add to the server block: Content-Security-Policy (default-src 'self'; style-src 'self' 'unsafe-inline' for the component styles; connect-src 'self' and the Grafana origin; frame-src 'self' because the architecture page is embedded; now that the font is self-hosted no Google origin is needed), X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin, Permissions-Policy with the browser features off, X-Frame-Options: SAMEORIGIN and, once there is https, Strict-Transport-Security. Roll out the CSP as Content-Security-Policy-Report-Only first and read the reports before enforcing. Test with e2e on every screen.",
+        item: 'nginx security headers',
+        detail: 'Done 2026-12-26 and checked with the browser tests on every screen. Left: Strict-Transport-Security once there is https.',
       },
       {
         item: 'nginx caching and conditional requests (explained)',

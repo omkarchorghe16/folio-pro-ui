@@ -9,6 +9,27 @@
 # Backend names are resolved per request, so nginx starts before the backends and follows a restarted container.
 # On Kubernetes, use fully qualified service names: nginx's resolver does not apply resolv.conf search domains.
 
+# How long a browser keeps an answer. API answers keep the header their service sent.
+map $uri $cache_control {
+    ~^/(api/|v3/|swagger-ui|market-feed-docs/|accounts-docs/|healthz)  "";
+    ~*\.(js|css|woff2?|ttf|svg|png|jpe?g|gif|ico)$                 "public, max-age=31536000, immutable";
+    default                                                        "no-cache";
+}
+
+# What a page may load. Scripts come from this origin only, so injected code cannot run or send the session elsewhere.
+#   script-src hashes: the inline scripts of the built index.html (the colour theme, and the one the Angular build adds to
+#     load the styles). The image build writes them in place of CSP_SCRIPT_HASHES (docker/csp-hashes.mjs).
+#   style-src 'unsafe-inline': Angular adds component styles at run time.
+#   frame-src: Admin > Metrics shows Grafana panels. CSP_FRAME_SRC names that address.
+# The architecture page and the Swagger pages have large inline scripts of their own, so only they may run inline scripts.
+map $uri $csp_script {
+    ~^/(architecture|api-docs|swagger-ui)/   "'self' 'unsafe-inline'";
+    default                                  "'self' CSP_SCRIPT_HASHES";
+}
+map $uri $content_security_policy {
+    default "default-src 'self'; script-src $csp_script; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' ${CSP_FRAME_SRC}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+}
+
 server {
     listen 80;
     server_name _;
@@ -16,6 +37,24 @@ server {
     index index.html;
 
     resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
+    # Sent with every answer. nginx drops them in a location that has an add_header of its own, so no location
+    # has one: caching comes from the $cache_control map above.
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header Content-Security-Policy $content_security_policy always;
+    add_header Cache-Control $cache_control;
+
+    # Text answers travel compressed. Tokens are never in an answer next to text a visitor chose, except the sign-in calls,
+    # which are left out below.
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript text/javascript application/json application/problem+json image/svg+xml text/plain text/csv;
 
     # Watchlist CSV import allows 5 MB (spring.servlet.multipart in folio-portfolio-api).
     client_max_body_size 6m;
@@ -37,6 +76,7 @@ server {
     # folio-accounts-api: registration, sign in, the signed-in account and the admin lists. These prefixes are longer
     # than /api/v1/, so they win over the rule below.
     location ^~ /api/v1/auth/ {
+        gzip off;
         set $accounts_api "${ACCOUNTS_API_URL}";
         proxy_pass $accounts_api;
     }
@@ -92,16 +132,13 @@ server {
         proxy_pass $market_feed;
     }
 
-    # Hashed build output never changes, so browsers can keep it.
+    # Hashed build output never changes, so browsers can keep it ($cache_control).
     location ~* \.(?:js|css|woff2?|ttf|svg|png|jpe?g|gif|ico)$ {
         try_files $uri =404;
-        expires 1y;
-        add_header Cache-Control "public, immutable";
     }
 
-    # Angular routes (/dashboard, /watchlists/us, ...) all load index.html, which is never cached.
+    # Angular routes (/dashboard, /watchlists/us, ...) all load index.html, which is never cached ($cache_control).
     location / {
         try_files $uri $uri/ /index.html;
-        add_header Cache-Control "no-cache";
     }
 }

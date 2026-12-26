@@ -84,7 +84,7 @@ The routing order matters: the accounts prefixes are longer than `/api/v1/`, so 
 |---|---|---|
 | Web app | Angular 22 (standalone, signals, OnPush), TypeScript 6, RxJS 7, SCSS with design tokens | Vitest, Playwright, axe, ESLint, stylelint, Prettier, bundle budgets |
 | iPhone app | SwiftUI, Swift 6 concurrency, no third-party packages, XcodeGen | Swift Testing, XCUITest, coverage gate |
-| Services | Java 21, Spring Boot 3.5, Spring Data JPA, Caffeine, Bucket4j; Resilience4j in the market feed | JUnit 5, MockMvc, Testcontainers, ArchUnit, SpotBugs, JaCoCo, OpenAPI snapshot |
+| Services | Java 21, Spring Boot 4.2, Spring Data JPA, Caffeine, Bucket4j; Resilience4j in the market feed | JUnit 5, MockMvc, Testcontainers, ArchUnit, SpotBugs, JaCoCo, OpenAPI snapshot |
 | Data | PostgreSQL; Flyway in accounts and portfolio, Hibernate `update` in the market feed | Migrations run on a real PostgreSQL in tests |
 | Delivery | GitHub Actions, GHCR, Docker, Docker Desktop Kubernetes, self-hosted runner on the Mac | Smoke test through nginx after each deploy |
 | Observability | Micrometer, Prometheus, Loki, Alloy, Grafana; `X-Request-ID` on every call | SLO dashboard ([slos.md](slos.md)) |
@@ -231,6 +231,8 @@ flowchart LR
 | Provider trouble | Circuit breaker per host, one retry for a GET, never after a 429. A quota pause is visible with its reason and end. |
 | Overuse | Rate limits per person and per address on AI calls, sign in, recovery and imports. |
 | Caching | Rarely changing lists only, in memory, cleared by every write. One instance per service is assumed. |
+| Browser protection | nginx sends a Content-Security-Policy: scripts only from the app's own origin, plus the hashes of the two inline scripts of `index.html`, which the image build writes. A new outside origin, inline script or frame needs a change in `docker/nginx.conf.template`. |
+| Known vulnerabilities | Dependabot proposes updates weekly; `security-scan.yml` fails on a high or critical finding that has a fix. Nothing merges by itself. |
 | Tracing a problem | Search Grafana for the `X-Request-ID` ([logs.md](logs.md)). |
 | Contracts | Each service commits its OpenAPI document; a test fails when code and document differ. |
 | Structure | ArchUnit fails the build on a layer break or a new package cycle. |
@@ -242,10 +244,7 @@ Checked in the code and on the dev cluster on 2026-12-26. The work is ordered in
 
 | Weak point | Why it matters |
 |---|---|
-| Services on Spring Boot 3.5, whose free support ended on 2026-06-30; accounts and portfolio on 3.5.6, ten patches behind the last one | Security fixes no longer arrive |
 | No scheduled database backup and no restore test | One disk holds everybody's portfolio |
-| nginx sends no security headers | With tokens in `sessionStorage`, one injected script could take a session |
-| No dependency updates or image scanning in the pipelines | Problems like the two above are found by chance |
 | Service containers run as root, without memory limits | A fault in one can take the whole node |
 | The market feed's tables are changed by Hibernate `update`, in the schema `public` that it shares with portfolio | Schema changes are not reviewed, repeatable or reversible, and only names keep the two services' tables apart |
 | Rate limits, caches and scheduled jobs assume one instance | A second replica would run every job twice |

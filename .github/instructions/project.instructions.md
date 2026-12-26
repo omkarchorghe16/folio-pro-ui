@@ -147,6 +147,9 @@ throwaway databases.
 - `Dockerfile` builds with `--configuration production,container` (`environment.container.ts`: `apiBaseUrl` and `marketFeedBaseUrl` are `''`)
   and serves the app with nginx. `docker/nginx.conf.template` does the dev proxy's job: `/api/v1/*` and the Swagger
   paths go to folio-portfolio-api, every other `/api/*` path to folio-market-feed-svc.
+- nginx sends a Content-Security-Policy (own origin only). A new outside origin, inline script or frame is blocked until
+  `docker/nginx.conf.template` allows it; `ng serve` does not show this, so check it on the image. Never put `add_header` in
+  a `location`: nginx then drops the security headers there.
 - A new backend path outside those prefixes must be added to both `proxy.conf.json` and
   `docker/nginx.conf.template`. A new environment field must be added to both environment files.
 - `compose.yaml` includes the backends' own compose files; `scripts/deploy-local-k8s.sh` calls their own

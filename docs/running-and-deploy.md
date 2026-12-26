@@ -58,6 +58,12 @@ The same three services can run as containers instead of `npm start` and `mvn sp
 | every other `/api/*` (`/api/fmp`, `/api/india`, `/api/us`, `/api/digest`, …) | folio-market-feed-svc |
 | everything else | the Angular app (`index.html` for app routes) |
 
+nginx also compresses text answers and sends the security headers. The Content-Security-Policy allows only the app's own
+origin, so a page that must load a script, picture or frame from elsewhere needs a change in the template; the browser
+console names what was blocked. `CSP_FRAME_SRC` (default `http://localhost:3000`) is the Grafana address that Admin >
+Metrics may show. The image build adds the hashes of the inline scripts (`docker/csp-hashes.mjs`). `ng serve` sends none of
+this, so check such a change on the image.
+
 Both setups expect the backends in sibling folders (`../folio-portfolio-api`, `../folio-market-feed-svc`, `../folio-accounts-api`) and keep
 PostgreSQL on the Mac (`folio_pro` on `localhost:5432`, reached from containers as `host.docker.internal`). No
 local Java, Maven or Node is needed: every image builds its own sources. Only Docker Desktop is required.
@@ -159,6 +165,9 @@ The Admin page's folio-market-feed-svc Swagger link opens `http://localhost:8082
 nginx in both setups.
 
 # CI/CD and the dev environment
+
+`.github/workflows/security-scan.yml` looks for known vulnerabilities in each image on every push to main, every pull
+request and every Saturday, apart from the deploy. `.github/dependabot.yml` opens the weekly update pull requests.
 
 All three repositories have the same GitHub Actions pipeline (`.github/workflows/ci-cd.yml`):
 
