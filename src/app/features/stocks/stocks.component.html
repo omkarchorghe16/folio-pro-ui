@@ -23,7 +23,7 @@
       </div>
     </div>
 
-    <form (submit)="$event.preventDefault(); search('AUTO')">
+    <form (submit)="$event.preventDefault(); search()">
       <section class="card panel-block filters" aria-labelledby="screen-filters">
         <div class="panel-header">
           <div>
@@ -103,17 +103,12 @@
           </label>
           <div class="search-actions">
             <button type="submit" class="research-button primary" [disabled]="!!running()">Search with AI</button>
-            @for (provider of providers(); track provider) {
-              <button type="button" class="research-button" [disabled]="!!running()" (click)="search(provider)">
-                Ask <app-ai-provider-name [provider]="provider" /> only
-              </button>
-            }
             <button type="button" class="research-button" [disabled]="!!running() || !chosenCount()" (click)="reset()">
               Clear filters
             </button>
           </div>
         </div>
-        <p class="research-note">Each search uses the free quota of the AI service, so it runs only when you press a button.</p>
+        <p class="research-note">Each search uses the free quota of the AI service, so it runs only when you press Search with AI.</p>
       </section>
     </form>
 
@@ -123,17 +118,6 @@
           <span class="eyebrow">Market screen</span>
           <h3 id="screen-results">Matching stocks</h3>
         </div>
-        @if (results().length > 1) {
-          <div role="group" aria-label="AI provider of the list">
-            @for (provider of providers(); track provider) {
-              @if (hasResult(provider)) {
-                <button type="button" class="research-button" [attr.aria-pressed]="isPicked(provider)" (click)="picked.set(provider)">
-                  <app-ai-provider-name [provider]="provider" />
-                </button>
-              }
-            }
-          </div>
-        }
       </div>
 
       @if (running()) {

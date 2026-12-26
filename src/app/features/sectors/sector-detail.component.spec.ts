@@ -83,11 +83,10 @@ describe('SectorDetailComponent', () => {
     fixture.detectChanges();
 
     // Nothing else is sent: http.verify() in afterEach fails on any request made by itself.
-    expect(fixture.nativeElement.textContent).toContain('Press Analyse with Gemini');
-    expect(fixture.nativeElement.textContent).toContain('nothing is asked until you do');
+    expect(fixture.nativeElement.textContent).toContain('Press Fetch AI to write one');
 
-    click('Analyse with Gemini');
-    const request = http.expectOne(`${URL}?market=US&provider=GEMINI`);
+    click('Fetch AI');
+    const request = http.expectOne(`${URL}?market=US&provider=AUTO`);
     expect(request.request.method).toBe('POST');
     request.flush(state({ pending: ['GEMINI'] }));
 
@@ -98,23 +97,14 @@ describe('SectorDetailComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Banks lend money.');
   });
 
-  it('asks Groq only when it is picked and has nothing saved', () => {
+  it('fetches a new analysis with Fetch AI and keeps the saved one when refused', () => {
     http.expectOne(READ).flush(state({ analyses: [analysis] }));
     fixture.detectChanges();
 
-    click('Groq analysis');
-
-    http.expectOne(`${URL}?market=US&provider=GROQ`).flush(state({ analyses: [analysis] }));
-  });
-
-  it('fetches a new analysis from the shown provider', () => {
-    http.expectOne(READ).flush(state({ analyses: [analysis] }));
-    fixture.detectChanges();
-
-    click('Fetch new');
+    click('Fetch AI');
 
     http
-      .expectOne(`${URL}?market=US&provider=GEMINI`)
+      .expectOne(`${URL}?market=US&provider=AUTO`)
       .flush({ detail: 'Gemini analysis was just fetched; wait a moment.' }, { status: 429, statusText: 'Too Many Requests' });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('wait a moment');
@@ -240,6 +230,6 @@ describe('SectorDetailComponent', () => {
     http.expectOne(READ).flush(state({ failures: [{ provider: 'GEMINI', message: 'Gemini request failed' }] }));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Gemini request failed');
+    expect(fixture.nativeElement.textContent).toContain('The AI service request failed');
   });
 });

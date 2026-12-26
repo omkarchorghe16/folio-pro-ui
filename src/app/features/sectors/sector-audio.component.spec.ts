@@ -42,7 +42,6 @@ describe('SectorAudioComponent', () => {
     document.body.append(report);
     fixture = TestBed.createComponent(SectorAudioComponent);
     fixture.componentRef.setInput('market', 'INDIA');
-    fixture.componentRef.setInput('sectorName', 'Banking');
     fixture.componentRef.setInput('report', report);
     fixture.detectChanges();
   });
@@ -65,7 +64,7 @@ describe('SectorAudioComponent', () => {
     spoken[0].onend!();
 
     expect(spoken.map((utterance) => utterance.lang)).toEqual(['en-IN', 'en-IN']);
-    expect(spoken[1].text).toBe('Overview.');
+    expect(spoken[1].text).toBe('Banks lend money.');
   });
 
   it('resumes with the piece it was paused in and ignores the stopped one', () => {
@@ -77,7 +76,7 @@ describe('SectorAudioComponent', () => {
     click('Resume');
 
     expect(spoken).toHaveLength(3);
-    expect(spoken[2].text).toBe('Overview.');
+    expect(spoken[2].text).toBe('Banks lend money.');
   });
 
   it('starts again from the beginning after Stop', () => {
@@ -127,9 +126,8 @@ describe('SectorAudioComponent', () => {
   it('marks the paragraph being read and highlights each word the voice reports', () => {
     click('Listen');
     spoken[0].onend!();
-    spoken[1].onend!();
 
-    spoken[2].onboundary!({ name: 'word', charIndex: 6 });
+    spoken[1].onboundary!({ name: 'word', charIndex: 6 });
 
     expect(report.querySelector('p')!.classList).toContain(READING_CLASS);
     expect(report.querySelector('h3')!.classList).not.toContain(READING_CLASS);
@@ -138,7 +136,6 @@ describe('SectorAudioComponent', () => {
 
   it('keeps the highlight while paused and removes it on Stop', () => {
     click('Listen');
-    spoken[0].onend!();
     click('Pause');
     expect(report.querySelector('h3')!.classList).toContain(READING_CLASS);
 

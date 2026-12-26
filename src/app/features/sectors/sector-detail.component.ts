@@ -1,5 +1,6 @@
-import { AiProvidersService } from '../../core/ai/ai-providers.service';
-import { AiProviderNameComponent } from '../../shared/ui/ai-provider-name.component';
+import { latestAnalysis } from '../../core/ai/latest-analysis';
+import { withoutProviderNames } from '../../core/ai/ai-failure-text';
+import { AiFailureComponent } from '../../shared/components/ai-failure/ai-failure.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,7 +18,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, of, switchMap, tap } from 'rxjs';
 import {
   AI_PROVIDER_NAMES,
-  AiProvider,
   AiProviderChoice,
   ResearchIndustry,
   ResearchMarket,
@@ -34,20 +34,19 @@ import { SectorMenuComponent } from './sector-menu.component';
 import { printAs, toPdfFileName } from './sector-pdf';
 import { listSections } from './sector-sections';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
-import { PreferencesService } from '../../core/preferences/preferences.service';
 import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
 
 /**
  * One sector or industry: shows the saved Gemini or Groq analysis. Opening it never calls an AI provider; one is called
- * only when the person presses Analyse with it, picks a provider without a saved analysis, or presses Fetch new (each call
+ * only when the person presses Fetch AI (each call
  * uses free quota). The parent creates one per picked sector.
  */
 @Component({
   selector: 'app-sector-detail',
   standalone: true,
   imports: [
+    AiFailureComponent,
     RawResponseComponent,
-    AiProviderNameComponent,
     AppDatePipe,
     SectorAnalysisViewComponent,
     SectorAudioComponent,
@@ -58,7 +57,6 @@ import { RawResponseComponent } from '../../shared/components/raw-response/raw-r
   templateUrl: './sector-detail.component.html',
 })
 export class SectorDetailComponent implements OnInit {
-  private readonly preferences = inject(PreferencesService);
   readonly market = input.required<ResearchMarket>();
   readonly sector = input.required<ResearchSector>();
   /** The industry to report on, inside the sector; null for the sector itself. */
@@ -68,23 +66,14 @@ export class SectorDetailComponent implements OnInit {
   readonly openIndustry = output<string>();
   readonly back = output<void>();
 
-  readonly providers = inject(AiProvidersService).providers;
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<SectorAnalyses | null>(null);
   readonly error = signal('');
   /** True from the click until the backend has answered the request. */
   readonly requesting = signal(false);
-  private readonly picked = signal<AiProvider | null>(null);
 
-  /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
-  readonly shownProvider = computed<AiProvider>(
-    () =>
-      this.picked() ??
-      this.state()?.analyses.find((analysis) => this.providers().includes(analysis.provider))?.provider ??
-      this.state()?.pending[0] ??
-      this.preferences.defaultProvider(),
-  );
-  readonly shown = computed(() => this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()));
+  /** The one analysis of this subject, whichever AI wrote it. */
+  readonly shown = computed(() => latestAnalysis(this.state()?.analyses));
   readonly subject = computed(() => this.industry() ?? this.sector());
   readonly extraSections = computed(() => (this.industry() ? 'competition and stock table' : 'competition, outlook and stock table'));
   /** What the Listen button reads. */
@@ -96,7 +85,6 @@ export class SectorDetailComponent implements OnInit {
   });
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
-  readonly writingNames = computed(() => (this.state()?.pending ?? []).map((provider) => this.names[provider]).join(' and '));
 
   private readonly sectorResearchService = inject(SectorResearchService);
   private readonly destroyRef = inject(DestroyRef);
@@ -115,7 +103,7 @@ export class SectorDetailComponent implements OnInit {
             }),
             catchError((error: unknown) => {
               this.requesting.set(false);
-              this.error.set(researchErrorMessage(error, fallback));
+              this.error.set(withoutProviderNames(researchErrorMessage(error, fallback)));
               return of(null);
             }),
           ),
@@ -126,10 +114,6 @@ export class SectorDetailComponent implements OnInit {
     this.load();
   }
 
-  isSaved(provider: AiProvider): boolean {
-    return !!this.state()?.analyses.some((analysis) => analysis.provider === provider);
-  }
-
   /** Shows the saved analyses; it never asks a provider for one. */
   load(): void {
     this.run(
@@ -138,16 +122,9 @@ export class SectorDetailComponent implements OnInit {
     );
   }
 
-  pick(provider: AiProvider): void {
-    this.picked.set(provider);
-    if (!this.isSaved(provider) && !this.busy()) {
-      this.request(provider);
-    }
-  }
-
-  fetchNew(): void {
-    this.picked.set(this.shownProvider());
-    this.request(this.shownProvider());
+  /** Asks for a new analysis; the backend tries the AI services an admin switched on, in order, and replaces the saved one. */
+  fetchAi(): void {
+    this.request('AUTO');
   }
 
   downloadPdf(analysis: SectorAnalysis): void {

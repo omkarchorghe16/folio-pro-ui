@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AiProvidersService } from '../ai/ai-providers.service';
 import { AuthService } from '../auth/auth.service';
 import { displayFormats } from './display-format';
 import { DEFAULT_PREFERENCES, Preferences, PreferencesService, marketOf } from './preferences.service';
@@ -11,21 +10,14 @@ const CHOSEN: Preferences = { ...DEFAULT_PREFERENCES, startPage: 'sectors', defa
 
 describe('PreferencesService', () => {
   const signedIn = signal(true);
-  const offered = signal<('GEMINI' | 'GROQ' | 'CLAUDE')[]>(['GEMINI', 'GROQ']);
   let service: PreferencesService;
   let http: HttpTestingController;
 
   beforeEach(() => {
     localStorage.clear();
     signedIn.set(true);
-    offered.set(['GEMINI', 'GROQ']);
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: AuthService, useValue: { isSignedIn: signedIn } },
-        { provide: AiProvidersService, useValue: { providers: offered } },
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { isSignedIn: signedIn } }],
     });
     service = TestBed.inject(PreferencesService);
     http = TestBed.inject(HttpTestingController);
@@ -80,23 +72,6 @@ describe('PreferencesService', () => {
     expect(displayFormats.date()).toBe('DMY');
     expect(displayFormats.number()).toBe('AUTO');
     expect(document.body.classList.contains('compact-tables')).toBe(false);
-  });
-
-  it('asks for Gemini with its Groq fallback unless the person chose Groq', () => {
-    expect(service.analysisChoice()).toBe('AUTO');
-    service.preferences.set({ ...DEFAULT_PREFERENCES, aiProvider: 'GROQ' });
-    expect(service.analysisChoice()).toBe('GROQ');
-  });
-
-  it('uses Claude as the first choice only while this person may use it', () => {
-    service.preferences.set({ ...DEFAULT_PREFERENCES, aiProvider: 'CLAUDE' });
-    expect(service.defaultProvider()).toBe('GEMINI');
-    expect(service.analysisChoice()).toBe('AUTO');
-
-    offered.set(['GEMINI', 'GROQ', 'CLAUDE']);
-
-    expect(service.defaultProvider()).toBe('CLAUDE');
-    expect(service.analysisChoice()).toBe('CLAUDE');
   });
 
   it('starts in the last theme used in this browser, applies the saved one, and toggles and saves it', () => {

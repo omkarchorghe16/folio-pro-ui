@@ -17,8 +17,7 @@ describe('reading the report', () => {
       <table><thead><tr><th>Company</th><th>Ticker</th></tr></thead>
         <tbody><tr><td>Sample Bank</td><td>SMP <span class="visually-hidden">Matches</span></td></tr></tbody></table>`);
 
-    expect(collectReading('Banking', report).map((chunk) => chunk.text)).toEqual([
-      'Banking analysis. These are AI-generated estimates and can be wrong.',
+    expect(collectReading(report).map((chunk) => chunk.text)).toEqual([
       'Overview.',
       'Banks lend money.',
       'Positive.',
@@ -29,7 +28,7 @@ describe('reading the report', () => {
   it('knows where on the page each spoken word stands', () => {
     const report = page('<p>  ▲ Strong <strong>growth</strong> ahead</p>');
 
-    const chunk = collectReading('Banking', report)[1];
+    const chunk = collectReading(report)[0];
 
     expect(chunk.text).toBe('Strong growth ahead.');
     expect(chunk.element).toBe(report.querySelector('p'));
@@ -44,7 +43,7 @@ describe('reading the report', () => {
   it('keeps the places when long text is cut into short pieces', () => {
     const long = `${'word '.repeat(60).trim()}. ${'next '.repeat(60).trim()}.`;
 
-    const chunks = collectReading('Banking', page(`<p>${long}</p>`)).slice(1);
+    const chunks = collectReading(page(`<p>${long}</p>`));
 
     expect(chunks.length).toBeGreaterThan(1);
     expect(chunks.every((chunk) => chunk.text.length <= MAX_CHUNK_LENGTH)).toBe(true);

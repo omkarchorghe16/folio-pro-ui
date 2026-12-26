@@ -85,7 +85,7 @@ describe('IpoAnalysisComponent', () => {
     expect(text(page)).toContain('Few customers');
     expect(text(page)).toContain('Kirloskar');
     expect(text(page)).toContain('VERY HIGH');
-    expect(text(page)).toContain('Gemini ✓');
+    expect(text(page)).toContain('by Gemini');
     expect(text(page)).toContain('Not investment advice');
   });
 
@@ -93,7 +93,7 @@ describe('IpoAnalysisComponent', () => {
     const page = render();
 
     expect(requestAnalysis).not.toHaveBeenCalled();
-    expect(text(page)).toContain('No Gemini analysis is saved for this IPO');
+    expect(text(page)).toContain('No analysis is saved for this IPO');
   });
 
   it('asks the picked provider and follows the request until it is written', () => {
@@ -102,10 +102,10 @@ describe('IpoAnalysisComponent', () => {
     watchPending.mockReturnValue(writing);
     const page = render();
 
-    click(page, 'Groq');
+    click(page, 'Fetch AI');
 
-    expect(requestAnalysis).toHaveBeenCalledWith(LISTING, 'GROQ');
-    expect(text(page)).toContain('Groq is writing the analysis');
+    expect(requestAnalysis).toHaveBeenCalledWith(LISTING, 'AUTO');
+    expect(text(page)).toContain('The AI is writing the analysis');
     writing.next(state({ analyses: [analysis('GROQ')] }));
     fixture.detectChanges();
     expect(text(page)).not.toContain('is writing the analysis');
@@ -118,9 +118,9 @@ describe('IpoAnalysisComponent', () => {
     );
     const page = render();
 
-    click(page, 'Analyse with Gemini');
+    click(page, 'Fetch AI');
 
-    expect(text(page)).toContain('A new analysis could not be requested. Gemini reached its free limit.');
+    expect(text(page)).toContain('A new analysis could not be requested. The AI service reached its free limit.');
   });
 
   it('shows why the last request gave nothing and keeps the saved analysis', () => {
@@ -135,7 +135,7 @@ describe('IpoAnalysisComponent', () => {
 
     const page = render();
 
-    expect(text(page)).toContain('Groq is busy.');
+    expect(text(page)).toContain('The AI service is busy.');
     expect(text(page)).toContain('A maker of pumps.');
   });
 

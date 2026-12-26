@@ -134,7 +134,7 @@ describe('EtfAnalysisComponent', () => {
     const page = render();
 
     expect(requestAnalysis).not.toHaveBeenCalled();
-    expect(text(page)).toContain('No Gemini analysis is saved for this ETF');
+    expect(text(page)).toContain('No analysis is saved for this ETF');
   });
 
   it('asks the picked provider with the name and types, and shows progress meanwhile', () => {
@@ -144,15 +144,15 @@ describe('EtfAnalysisComponent', () => {
     watchPending.mockReturnValue(new Subject<EtfAnalyses>());
     const page = render();
 
-    click(page, 'Groq');
+    click(page, 'Fetch AI');
 
-    expect(text(page)).toContain('Asking Groq to write the analysis');
-    expect(requestAnalysis).toHaveBeenCalledWith({ market: 'US', symbol: 'SPY', name: 'SPDR S&P 500', types: ['S&P 500'] }, 'GROQ');
+    expect(text(page)).toContain('Asking the AI to write the analysis');
+    expect(requestAnalysis).toHaveBeenCalledWith({ market: 'US', symbol: 'SPY', name: 'SPDR S&P 500', types: ['S&P 500'] }, 'AUTO');
 
     sent$.next(state({ pending: ['GROQ'] }));
     fixture.detectChanges();
 
-    expect(text(page)).toContain('Groq is writing the analysis');
+    expect(text(page)).toContain('The AI is writing the analysis');
     // The + beside a ticker asks no provider, so it stays usable meanwhile.
     const asking = [...page.querySelectorAll('button')].filter((button) => !button.closest('app-add-to-watchlist'));
     expect(asking.every((button) => button.disabled)).toBe(true);
@@ -162,7 +162,7 @@ describe('EtfAnalysisComponent', () => {
     getAnalyses.mockReturnValue(of(state({ failures: [{ provider: 'GEMINI', message: 'Gemini reached its free limit' }] })));
     const page = render();
 
-    expect(page.querySelector('[role="alert"]')!.textContent).toContain('Gemini reached its free limit');
+    expect(page.querySelector('[role="alert"]')!.textContent).toContain('The AI service reached its free limit');
   });
 
   it('never asks for an analysis by itself when nothing is saved: it waits for the Analyse button', () => {
@@ -172,9 +172,9 @@ describe('EtfAnalysisComponent', () => {
     const page = render();
 
     expect(requestAnalysis).not.toHaveBeenCalled();
-    expect(page.textContent).toContain('No Gemini analysis is saved for this ETF');
+    expect(page.textContent).toContain('No analysis is saved for this ETF');
     const button = [...page.querySelectorAll<HTMLButtonElement>('.detail-actions .primary')].find((candidate) =>
-      candidate.textContent!.includes('Analyse with'),
+      candidate.textContent!.includes('Fetch AI'),
     )!;
     button.click();
     fixture.detectChanges();

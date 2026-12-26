@@ -44,9 +44,8 @@ interface Block {
 }
 
 /** The report's text in reading order, cut into pieces to speak one after the other. */
-export function collectReading(sectorName: string, report: Element): ReadingChunk[] {
-  const opening = `${sectorName} analysis. These are AI-generated estimates and can be wrong.`;
-  return [{ text: opening, element: null, spans: [] }, ...collectBlocks(report).flatMap(toBlockChunks)];
+export function collectReading(report: Element): ReadingChunk[] {
+  return collectBlocks(report).flatMap(toBlockChunks);
 }
 
 function collectBlocks(report: Element): Block[] {

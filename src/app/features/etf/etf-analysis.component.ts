@@ -1,11 +1,12 @@
-import { AiProvidersService } from '../../core/ai/ai-providers.service';
-import { AiProviderNameComponent } from '../../shared/ui/ai-provider-name.component';
+import { latestAnalysis } from '../../core/ai/latest-analysis';
+import { withoutProviderNames } from '../../core/ai/ai-failure-text';
+import { AiFailureComponent } from '../../shared/components/ai-failure/ai-failure.component';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import { EtfAnalyses, EtfAnalysis, EtfMarket, EtfSubject } from '../../core/etf/etf.models';
-import { AI_PROVIDER_NAMES, AiProvider, AiProviderChoice } from '../../core/sectors/sector-research.models';
+import { AI_PROVIDER_NAMES, AiProviderChoice } from '../../core/sectors/sector-research.models';
 import { EtfAnalysisService } from '../../core/etf/etf-analysis.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { StockTableComponent } from '../../shared/components/stock-table/stock-table.component';
@@ -18,7 +19,6 @@ import { AnalysisSectionsComponent } from '../../shared/components/analysis-sect
 import { FundamentalsCardComponent } from '../../shared/components/fundamentals-card/fundamentals-card.component';
 import { ScaleBadgeComponent } from '../../shared/components/scale-badge/scale-badge.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
-import { PreferencesService } from '../../core/preferences/preferences.service';
 import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
 
 interface Action {
@@ -28,15 +28,15 @@ interface Action {
 
 /**
  * The AI analysis of one ETF from Gemini or Groq, built like EtfTypeAnalysisComponent. Saved analyses are shown at
- * once; a provider is called only when the user picks one without a saved analysis or chooses Fetch new, because each
+ * once; a provider is called only when the user picks one without a saved analysis or chooses Fetch AI, because each
  * call uses free quota.
  */
 @Component({
   selector: 'app-etf-analysis',
   standalone: true,
   imports: [
+    AiFailureComponent,
     RawResponseComponent,
-    AiProviderNameComponent,
     StockLinkComponent,
     AddToWatchlistComponent,
     FundamentalsCardComponent,
@@ -52,7 +52,6 @@ interface Action {
   templateUrl: './etf-analysis.component.html',
 })
 export class EtfAnalysisComponent {
-  private readonly preferences = inject(PreferencesService);
   readonly market = input.required<EtfMarket>();
   readonly symbol = input.required<string>();
   readonly name = input<string | null>(null);
@@ -61,29 +60,17 @@ export class EtfAnalysisComponent {
   /** What the Listen button reads. */
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
-  readonly providers = inject(AiProvidersService).providers;
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<EtfAnalyses | null>(null);
   readonly error = signal('');
   /** True from the click until the backend has answered the request. */
   readonly requesting = signal(false);
-  private readonly picked = signal<AiProvider | null>(null);
 
-  /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
-  readonly shownProvider = computed<AiProvider>(
-    () =>
-      this.picked() ??
-      this.state()?.analyses.find((analysis) => this.providers().includes(analysis.provider))?.provider ??
-      this.state()?.pending[0] ??
-      this.preferences.defaultProvider(),
-  );
-  readonly shown = computed<EtfAnalysis | undefined>(() =>
-    this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()),
-  );
+  /** The one analysis of this subject, whichever AI wrote it. */
+  readonly shown = computed<EtfAnalysis | undefined>(() => latestAnalysis(this.state()?.analyses));
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
-  readonly writingNames = computed(() => (this.state()?.pending ?? []).map((provider) => this.names[provider]).join(' and '));
 
   private readonly service = inject(EtfAnalysisService);
   /** A new action replaces the one being followed. */
@@ -96,7 +83,6 @@ export class EtfAnalysisComponent {
         this.state.set(null);
         this.requesting.set(false);
         this.error.set('');
-        this.picked.set(null);
       }),
       map((): Action => ({
         call: this.service.getAnalyses(this.subject()),
@@ -115,7 +101,7 @@ export class EtfAnalysisComponent {
             }),
             catchError((failure: unknown) => {
               this.requesting.set(false);
-              this.error.set(researchErrorMessage(failure, fallback));
+              this.error.set(withoutProviderNames(researchErrorMessage(failure, fallback)));
               return of(null);
             }),
           ),
@@ -133,24 +119,13 @@ export class EtfAnalysisComponent {
     return value === null ? '—' : `${value}%`;
   }
 
-  isSaved(provider: AiProvider): boolean {
-    return !!this.state()?.analyses.some((analysis) => analysis.provider === provider);
-  }
-
   load(): void {
     this.actions$.next({ call: this.service.getAnalyses(this.subject()), fallback: 'The analysis could not be loaded.' });
   }
 
-  pick(provider: AiProvider): void {
-    this.picked.set(provider);
-    if (!this.isSaved(provider) && !this.busy()) {
-      this.request(provider);
-    }
-  }
-
-  fetchNew(): void {
-    this.picked.set(this.shownProvider());
-    this.request(this.shownProvider());
+  /** Asks for a new analysis; the backend tries the AI services an admin switched on, in order, and replaces the saved one. */
+  fetchAi(): void {
+    this.request('AUTO');
   }
 
   private request(choice: AiProviderChoice): void {

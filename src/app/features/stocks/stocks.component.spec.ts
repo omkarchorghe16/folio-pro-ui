@@ -161,9 +161,9 @@ describe('StocksComponent', () => {
     await choose('P/E ratio', 'Under 25');
     await choose('ROE', 'Above 15%');
 
-    click('Ask Groq only');
+    click('Search with AI');
 
-    expect(screen).toHaveBeenCalledWith(expect.objectContaining({ market: 'US', peRatio: 'Under 25', roe: 'Above 15%' }), 'GROQ');
+    expect(screen).toHaveBeenCalledWith(expect.objectContaining({ market: 'US', peRatio: 'Under 25', roe: 'Above 15%' }), 'AUTO');
     expect(text()).toContain('Asking the AI for stocks that fit');
     expect(
       [...page.querySelectorAll<HTMLButtonElement>('button')]
@@ -201,7 +201,7 @@ describe('StocksComponent', () => {
 
     click('Search with AI');
 
-    expect(page.querySelector('[role="alert"]')!.textContent).toContain('Gemini reached its free limit');
+    expect(page.querySelector('[role="alert"]')!.textContent).toContain('The AI service reached its free limit');
     expect(
       [...page.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent!.includes('Search with AI'))!.disabled,
     ).toBe(false);

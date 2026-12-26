@@ -35,7 +35,7 @@ throwaway databases.
   Upstox. It reuses the Sectors page layout (`sectors-page ipo-page` styles). Pure helpers (timing text, sorting,
   formatting) are in `ipo-view.ts`; keep the provider text out of the screen. The AI analysis (`ipo-analysis.component.ts`,
   `IpoService.getAnalyses/requestAnalysis/watchPending`) works like the sector detail: saved analyses show at once, and a
-  provider is called only when the user picks one without a saved analysis or chooses Fetch new (never on opening an IPO,
+  provider is called only when the user presses Fetch AI (never on opening an IPO,
   because each call uses free quota). The prompt is the owner's file in `folio-market-feed-svc`; do not copy or edit it here.
   The Listen button is the Sectors `SectorAudioComponent`, reused with the IPO's name; keep the analysis markup in blocks
   (`h4`, `p`, `li`, `div`, `dt`, `dd`) so `collectReading` reads each as its own sentence. Favorites and the order of the
@@ -93,7 +93,9 @@ throwaway databases.
   owner's files in folio-market-feed-svc.
 - AI analysis waits (Sectors, IPO, ETF types, ETFs, Crypto and Mutual Funds): show `AiProgressComponent` (`features/sectors/ai-progress.component.ts`)
   while the saved analysis loads, while the request is sent (`requesting`) and while a provider writes (`pending`), and keep the
-  provider buttons disabled meanwhile (`busy`).
+  **Fetch AI** button disabled meanwhile (`busy`). Every AI analysis has that one button and sends
+  `provider=AUTO` (never a provider choice; admins switch providers); it shows the newest analysis (`latestAnalysis`) and
+  failures with `app-ai-failure` (no provider names in them).
 - Stock search and page: `shared/components/stock-search` (in `ShellComponent`) searches the US and NSE symbol lists,
   equities only, and opens `/stock/:market/:symbol` (`features/stock-page`). The page fills a watchlist row from
   `/api/market` (`toStockItem`), so values are formatted as on the watchlists, and shows `StockAnalysisComponent`, the
@@ -101,8 +103,7 @@ throwaway databases.
   ticker that no list, watchlist or provider knows is not analysed.
 - Industries belong to a sector: the same `SectorDetailComponent` and service calls take an optional industry.
 - Sectors page: `SectorResearchService` (`/api/research`) and `FavoriteSectorsService` (8081, favorites per user and
-  market). Only a sector without a saved analysis, a provider button
-  without one, or **Fetch new** may call AI. Show analysis values as text, never as HTML, and keep the notice that
+  market). Only the **Fetch AI** button may call AI. Show analysis values as text, never as HTML, and keep the notice that
   figures are AI estimates. Its shared styles are the file `src/styles/_sectors.scss`; keep the order
   of the chart colors in `sector-charts.ts` (checked for color blindness) and never state something by color alone. A new
   report section needs an `id` and an entry in `sector-sections.ts`, and must read well in the print rules.

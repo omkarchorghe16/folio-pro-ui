@@ -1,5 +1,5 @@
-import { AiProvidersService } from '../../core/ai/ai-providers.service';
-import { AiProviderNameComponent } from '../../shared/ui/ai-provider-name.component';
+import { latestAnalysis } from '../../core/ai/latest-analysis';
+import { withoutProviderNames } from '../../core/ai/ai-failure-text';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -9,7 +9,6 @@ import { ScreenerFilters, ScreenerResult } from '../../core/screener/screener.mo
 import { ScreenerService } from '../../core/screener/screener.service';
 import {
   AI_PROVIDER_NAMES,
-  AiProvider,
   AiProviderChoice,
   ResearchIndustry,
   ResearchMarket,
@@ -47,7 +46,7 @@ const NO_FILTERS: ScreenerFilters = {
 @Component({
   selector: 'app-stocks',
   standalone: true,
-  imports: [RawResponseComponent, AiProviderNameComponent, AppDatePipe, ShellComponent, AiProgressComponent, ScreenerTableComponent],
+  imports: [RawResponseComponent, AppDatePipe, ShellComponent, AiProgressComponent, ScreenerTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stocks.component.html',
   styleUrl: './stocks.component.scss',
@@ -56,25 +55,20 @@ export class StocksComponent {
   readonly sizeFilter = SIZE_FILTER;
   readonly fundamentals: readonly ScreenerOptionGroup[] = FUNDAMENTAL_FILTERS;
   readonly ideaMaxLength = IDEA_MAX_LENGTH;
-  readonly providers = inject(AiProvidersService).providers;
   readonly names = AI_PROVIDER_NAMES;
 
   readonly filters = signal<ScreenerFilters>(NO_FILTERS);
   readonly sectors = signal<ResearchSector[]>([]);
   readonly industries = signal<ResearchIndustry[]>([]);
-  /** The saved or fresh lists of the current filters, one per provider. */
+  /** The saved or fresh list of the current filters. */
   readonly results = signal<ScreenerResult[]>([]);
-  readonly picked = signal<AiProvider | null>(null);
   /** Which request is waiting for a provider; null when none is. */
   readonly running = signal<AiProviderChoice | null>(null);
   readonly error = signal('');
   readonly catalogError = signal('');
   readonly loadingSaved = signal(false);
 
-  readonly result = computed<ScreenerResult | undefined>(() => {
-    const offered = this.results().filter((candidate) => this.providers().includes(candidate.provider));
-    return offered.find((candidate) => candidate.provider === this.picked()) ?? offered[0];
-  });
+  readonly result = computed<ScreenerResult | undefined>(() => latestAnalysis(this.results()));
   readonly chosenCount = computed(() => {
     const { market: _market, ...rest } = this.filters();
     return Object.values(rest).filter((value) => value.trim()).length;
@@ -108,16 +102,7 @@ export class StocksComponent {
       .subscribe((saved) => {
         this.loadingSaved.set(false);
         this.results.set(saved);
-        this.picked.set(null);
       });
-  }
-
-  isPicked(provider: AiProvider): boolean {
-    return this.result()?.provider === provider;
-  }
-
-  hasResult(provider: AiProvider): boolean {
-    return this.results().some((candidate) => candidate.provider === provider);
   }
 
   setMarket(market: ResearchMarket): void {
@@ -146,8 +131,9 @@ export class StocksComponent {
     this.error.set('');
   }
 
-  /** Asks the AI; the first provider that answers wins when the choice is AUTO. */
-  search(choice: AiProviderChoice): void {
+  /** Asks the AI services an admin switched on, in order; the new list replaces the saved one. */
+  search(): void {
+    const choice: AiProviderChoice = 'AUTO';
     if (this.running()) {
       return;
     }
@@ -155,12 +141,11 @@ export class StocksComponent {
     this.running.set(choice);
     this.service.screen(this.filters(), choice).subscribe({
       next: (fresh) => {
-        this.results.update((all) => [...all.filter((saved) => saved.provider !== fresh.provider), fresh]);
-        this.picked.set(fresh.provider);
+        this.results.set([fresh]);
         this.running.set(null);
       },
       error: (failure: unknown) => {
-        this.error.set(researchErrorMessage(failure, 'The stocks could not be listed.'));
+        this.error.set(withoutProviderNames(researchErrorMessage(failure, 'The stocks could not be listed.')));
         this.running.set(null);
       },
     });

@@ -19,28 +19,9 @@
     </div>
     <div class="detail-actions">
       @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
-        <app-sector-audio
-          [market]="listing().market === 'US' ? 'US' : 'INDIA'"
-          [sectorName]="listing().name"
-          [report]="reportElement()?.nativeElement"
-        />
+        <app-sector-audio [market]="listing().market === 'US' ? 'US' : 'INDIA'" [report]="reportElement()?.nativeElement" />
       }
-      <div role="group" aria-label="AI provider of the analysis">
-        @for (provider of providers(); track provider) {
-          <button
-            type="button"
-            class="research-button"
-            [attr.aria-pressed]="provider === shownProvider()"
-            [disabled]="!state() || busy()"
-            (click)="pick(provider)"
-          >
-            <app-ai-provider-name [provider]="provider" />{{ isSaved(provider) ? ' ✓' : '' }}
-          </button>
-        }
-      </div>
-      <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchNew()">
-        {{ shown() ? '↻ Fetch new' : 'Analyse with ' + names[shownProvider()] }}
-      </button>
+      <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchAi()">Fetch AI</button>
       @if (shown(); as written) {
         <app-raw-response kind="ipo" [provider]="written.provider" [generatedAt]="written.generatedAt" />
       }
@@ -50,19 +31,16 @@
     <app-ai-progress title="Loading the saved analysis…" />
   }
   @if (requesting() && !isWriting()) {
-    <app-ai-progress
-      [title]="'Asking ' + names[shownProvider()] + ' to write the analysis…'"
-      hint="The request is being sent. Please keep this page open."
-    />
+    <app-ai-progress title="Asking the AI to write the analysis…" hint="The request is being sent. Please keep this page open." />
   }
   @if (isWriting()) {
     <app-ai-progress
-      [title]="writingNames() + ' is writing the analysis…'"
-      hint="Gemini's answer appears below as it is written; Groq's appears when complete. You can open others meanwhile."
+      title="The AI is writing the analysis…"
+      hint="The answer appears below, piece by piece or all at once. You can open others meanwhile."
     />
   }
-  @for (failure of state()?.failures ?? []; track failure.provider) {
-    <p class="research-error" role="alert">{{ failure.message }}.</p>
+  @if (!isWriting()) {
+    <app-ai-failure [failures]="state()?.failures ?? []" [hasSaved]="!!shown()" />
   }
   @if (error()) {
     <p class="research-error" role="alert">
@@ -225,9 +203,6 @@
       }
     </div>
   } @else if (state() && !isWriting()) {
-    <p class="research-note">
-      No {{ names[shownProvider()] }} analysis is saved for this IPO. Choose {{ names[shownProvider()] }} or the button to write one; it
-      uses the provider's quota.
-    </p>
+    <p class="research-note">No analysis is saved for this IPO yet. Press Fetch AI to write one; it uses the AI service's quota.</p>
   }
 </section>

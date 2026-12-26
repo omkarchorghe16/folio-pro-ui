@@ -1,11 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
-import { Injectable, Injector, effect, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { accountsUrl } from '../auth/accounts-url';
-import { AiProvidersService } from '../ai/ai-providers.service';
 import { AuthService } from '../auth/auth.service';
-import { AiProvider, AiProviderChoice } from '../sectors/sector-research.models';
+import { AiProvider } from '../sectors/sector-research.models';
 import { DateFormat, NumberFormat, displayFormats } from './display-format';
 
 /** What the person chose on the Settings page, as folio-accounts-api keeps it for the account. */
@@ -53,7 +52,6 @@ export function marketOf(preferences: Preferences, spelling: 'India' | 'INDIA'):
 export class PreferencesService {
   private readonly http = inject(HttpClient);
   private readonly document = inject(DOCUMENT);
-  private readonly injector = inject(Injector);
   private loaded = false;
 
   readonly preferences = signal<Preferences>(DEFAULT_PREFERENCES);
@@ -128,25 +126,6 @@ export class PreferencesService {
     const next: Theme = previous === 'DARK' ? 'LIGHT' : 'DARK';
     this.theme.set(next);
     this.save({ ...this.preferences(), theme: next }).subscribe({ error: () => this.theme.set(previous) });
-  }
-
-  /**
-   * What to ask for when a person starts a new analysis. Gemini keeps its fallback to Groq (AUTO); Groq, when chosen, is
-   * asked for alone.
-   */
-  analysisChoice(): AiProviderChoice {
-    const chosen = this.defaultProvider();
-    return chosen === 'GROQ' ? 'GROQ' : chosen === 'CLAUDE' ? 'CLAUDE' : 'AUTO';
-  }
-
-  /**
-   * The provider a page shows first when nothing is saved: the one chosen in Settings. When it is switched off, or is Claude
-   * and this person may not use it, the first provider on offer (Gemini before Groq).
-   */
-  defaultProvider(): AiProvider {
-    const chosen = this.preferences().aiProvider;
-    const offered = this.injector.get(AiProvidersService).providers();
-    return offered.includes(chosen) ? chosen : (offered[0] ?? 'GEMINI');
   }
 
   /**

@@ -171,12 +171,12 @@ describe('StockAnalysisComponent', () => {
     page.querySelector<HTMLButtonElement>('.detail-actions .primary')!.click();
     fixture.detectChanges();
     expect(requestAnalysis).toHaveBeenCalledTimes(1);
-    expect(text(page)).toContain('Asking Gemini to write the analysis');
+    expect(text(page)).toContain('Asking the AI to write the analysis');
 
     sent$.next(state({ pending: ['GEMINI'] }));
     fixture.detectChanges();
 
-    expect(text(page)).toContain('Gemini is writing the analysis');
+    expect(text(page)).toContain('The AI is writing the analysis');
     expect(requestAnalysis).toHaveBeenCalledTimes(1);
   });
 
@@ -185,7 +185,7 @@ describe('StockAnalysisComponent', () => {
     const page = render();
 
     expect(requestAnalysis).not.toHaveBeenCalled();
-    expect(page.querySelector('[role="alert"]')!.textContent).toContain('Gemini reached its free limit');
+    expect(page.querySelector('[role="alert"]')!.textContent).toContain('The AI service reached its free limit');
   });
 
   it('says when no provider has an API key instead of asking', () => {

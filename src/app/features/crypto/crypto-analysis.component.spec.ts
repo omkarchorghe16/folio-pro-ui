@@ -97,7 +97,7 @@ describe('CryptoAnalysisComponent', () => {
     const page = render();
 
     expect(requestAnalysis).not.toHaveBeenCalled();
-    expect(text(page)).toContain('No Gemini analysis is saved for this coin');
+    expect(text(page)).toContain('No analysis is saved for this coin');
   });
 
   it('shows progress while the request is sent and while the provider writes, and disables the buttons', () => {
@@ -107,16 +107,16 @@ describe('CryptoAnalysisComponent', () => {
     watchPending.mockReturnValue(new Subject<CryptoAnalyses>());
     const page = render();
 
-    click(page, 'Analyse with Gemini');
+    click(page, 'Fetch AI');
 
-    expect(text(page)).toContain('Asking Gemini to write the analysis');
+    expect(text(page)).toContain('Asking the AI to write the analysis');
     expect([...page.querySelectorAll('button')].filter((button) => button.disabled).length).toBeGreaterThan(0);
-    expect(requestAnalysis).toHaveBeenCalledWith(expect.objectContaining({ kind: 'COIN', symbol: 'SOL' }), 'GEMINI');
+    expect(requestAnalysis).toHaveBeenCalledWith(expect.objectContaining({ kind: 'COIN', symbol: 'SOL' }), 'AUTO');
 
     sent$.next(state({ pending: ['GEMINI'] }));
     fixture.detectChanges();
 
-    expect(text(page)).toContain('Gemini is writing the analysis');
+    expect(text(page)).toContain('The AI is writing the analysis');
     expect(text(page)).not.toContain('Asking Gemini');
   });
 
@@ -124,21 +124,14 @@ describe('CryptoAnalysisComponent', () => {
     getAnalyses.mockReturnValue(of(state({ failures: [{ provider: 'GEMINI', message: 'Gemini reached its free limit' }] })));
     const page = render();
 
-    expect(page.querySelector('[role="alert"]')!.textContent).toContain('Gemini reached its free limit');
+    expect(page.querySelector('[role="alert"]')!.textContent).toContain('The AI service reached its free limit');
   });
 
-  it('offers Claude, with a Paid badge, only when the signed-in person may use it, and asks for it by name', () => {
+  it('has one Fetch AI button and leaves the choice of AI service to the admin', () => {
     getAnalyses.mockReturnValue(of(state()));
-    const without = render();
-    expect([...without.querySelectorAll('button')].some((button) => button.textContent!.includes('Claude'))).toBe(false);
-    TestBed.resetTestingModule();
+    const buttons = [...render().querySelectorAll('button')].map((button) => button.textContent!.trim());
 
-    requestAnalysis.mockReturnValue(new Subject<CryptoAnalyses>());
-    const page = render(['GEMINI', 'GROQ', 'CLAUDE']);
-    const claude = [...page.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent!.includes('Claude'))!;
-
-    expect(claude.querySelector('app-badge')!.textContent!.trim()).toBe('Paid');
-    claude.click();
-    expect(requestAnalysis).toHaveBeenCalledWith(expect.objectContaining({ symbol: 'SOL' }), 'CLAUDE');
+    expect(buttons).toContain('Fetch AI');
+    expect(buttons.some((label) => /Gemini|Groq|Claude/.test(label))).toBe(false);
   });
 });

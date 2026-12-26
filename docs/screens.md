@@ -6,11 +6,11 @@
 | `/register` | Registration: names, email, password and country are required; date of birth, work and money, risk and goals and the investment focus are optional. A hidden field catches robots and a consent line links the Terms and Privacy pages. When it works the page shows the **recovery code** once (Copy, Download, a box to tick) before Go to sign in. When the admin has closed registration the page says so. Lists come from the service; its field messages show beside the fields. | folio-accounts-api (8083) |
 | `/dashboard` | Dashboard: summary cards and Portfolio allocation; every dollar and rupee amount is shown in whole units (no cents or paise), percentages keep their decimals | live: folio-portfolio-api (monthly entries) |
 | `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
-| `/stocks` | **Stock screener**: market (US or India), drop-down filters (sector, industry, market cap, P/E, ROE, debt ratio, dividend yield, revenue growth, net profit margin) and a search box; Gemini or Groq lists the stocks that fit | live: saved and new AI lists from folio-market-feed-svc (`/api/screener`); sectors and industries from the sector catalog |
-| `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new Gemini and Groq analysis; with nothing saved, it waits for the **Analyse with Gemini / Groq** button |
-| `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved Gemini and Groq analyses from folio-market-feed-svc |
+| `/stocks` | **Stock screener**: market (US or India), drop-down filters (sector, industry, market cap, P/E, ROE, debt ratio, dividend yield, revenue growth, net profit margin) and a search box; the AI (Gemini, then Groq) lists the stocks that fit | live: saved and new AI lists from folio-market-feed-svc (`/api/screener`); sectors and industries from the sector catalog |
+| `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new AI analysis; with nothing saved, it waits for the **Fetch AI** button |
+| `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved analyses from folio-market-feed-svc |
 | `/mutual-funds` | **Mutual Funds** (India): every fund Groww lists by type and category, top funds and fund houses, each fund's details, and AI analysis of a category or a fund. The find box on the left filters the types and categories by name and also searches fund names and fund houses (`GET /funds?q=`, the 50 largest matches, a moment after the last key); a category that holds a found fund stays in the type list | live: folio-market-feed-svc's own tables `mf_*` (synced from Groww's internal API; `/api/mutual-funds`) + favorites and order in folio-portfolio-api (`mutual_fund_*`, V23) |
-| `/etfs/us`, `/etfs/india` | **ETFs**: US and India ETFs grouped by type (a favorite type is listed once, under Favorite ETF types, and not again under ETF types), with AI analysis of a type or a single ETF (Gemini or Groq, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved Gemini and Groq analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
+| `/etfs/us`, `/etfs/india` | **ETFs**: US and India ETFs grouped by type (a favorite type is listed once, under Favorite ETF types, and not again under ETF types), with AI analysis of a type or a single ETF (Fetch AI, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
 | `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
 | `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
@@ -20,7 +20,7 @@
 | `/set-password` | After an admin gave a temporary password this is the only page that opens: enter the temporary password and choose your own. Sign out is the other choice. | folio-accounts-api (8083) |
 | `/confirm-email?token=…` | Opened from the link sent to a new email address: confirms the change at once and shows the address the account now uses. | folio-accounts-api (8083) |
 | `/profile` | Profile: the account's details (read from folio-accounts-api), an Edit form with the registration rules, a **Recovery code** section (password asked; makes a new code and the old one stops working; an account without a code is asked to make one, and sign in sends it here), an **Email** section (new address and password; the address changes at once and no email is sent), password change. The list of sign-ins and the activity log are not shown on this page (the Admin page still has everyone's activity). | folio-accounts-api (8083) |
-| `/settings` | Settings: page to open after sign in, market to show first on Sectors, IPO and ETFs, date format (19 Dec 2026, Dec 19, 2026, 2026-12-19), number format (automatic by currency, always 1,234,567 or always 12,34,567), AI provider for new analyses (Gemini by default, Groq, and Claude (paid) for an admin while it is switched on; Claude is Gemini then Groq if it gives nothing), theme (dark by default, or light; also the sun and moon button in the top bar), compact tables, hide money amounts on Dashboard and Portfolio by default; **Download my data** (a JSON file built in the browser); links to Profile and the About pages | real: folio-accounts-api (8083), saved per account |
+| `/settings` | Settings: page to open after sign in, market to show first on Sectors, IPO and ETFs, date format (19 Dec 2026, Dec 19, 2026, 2026-12-19), number format (automatic by currency, always 1,234,567 or always 12,34,567) for an admin while it is switched on; Claude is Gemini then Groq if it gives nothing), theme (dark by default, or light; also the sun and moon button in the top bar), compact tables, hide money amounts on Dashboard and Portfolio by default; **Download my data** (a JSON file built in the browser); links to Profile and the About pages | real: folio-accounts-api (8083), saved per account |
 | `/about` | About: product text, company contact, app store links and their QR codes (drawn in the browser) | text static (`core/site/site-info.ts`); contact and links from folio-accounts-api (8083, edited by the admin on `/admin/site`) |
 | `/disclaimer`, `/privacy`, `/terms` | Disclaimer, Privacy policy, Terms of use (open without signing in; linked from the footer, sign in and register) | static (`core/site/site-info.ts`) |
 | `/admin` | Edit the AI prompts; run scheduled jobs and other backend calls on demand; links to System status (`/admin/status`: each app up or down with its answer time, calls per second, server errors, 95th percentile, memory, database connections and uptime from Prometheus, and the accounts database in numbers; refreshes every 30 seconds), People and recovery, Admin accounts (with a Switch off / Switch on button per admin), Sign-in activity, Logs and monitoring (`/admin/logs`) Page access by role (`/admin/access`) and Website details (`/admin/site`: company contact and store links for the About page, and the **Allow new registrations** switch) | real (8081, 8082, 8083) |
@@ -31,7 +31,7 @@ The search box in the top bar matches a ticker or company name against the US (N
 left out. Pick with the mouse, or the arrow keys and Enter. The page shows the price, today's and the 52-week range, the
 figures saved for the stock, the watchlists that hold it, research links and the AI analysis. The analysis is the one of
 the watchlists' **AI** button (table `stock_ai_analyses`): a saved one is shown without calling any AI; only when none is
-saved, nothing is asked: the person presses **Analyse with Gemini** or **Groq** (an ETF's analysis works the same way). Its prompt is the **Stock** prompt on the Admin page. A ticker that no list,
+saved, nothing is asked: the person presses **Fetch AI** (an ETF's analysis works the same way). Its prompt is the **Stock** prompt on the Admin page. A ticker that no list,
 watchlist or provider knows is not analysed.
 
 ## Adding a stock from an AI analysis
@@ -49,13 +49,13 @@ the save is done)
 or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the
 service runs from its sources, to `src/main/resources/research/prompts/*-prompt.txt`; the database wins. In Docker and
 Kubernetes only the database is written. Delete removes the saved prompt and puts the file's earlier text back. A change
-applies to new analyses; saved ones change with **Fetch new**. Only the admin can open this page (`adminGuard`; the Admin and Logs links are hidden for everyone else), but the
+applies to new analyses; saved ones change with **Fetch AI**. Only the admin can open this page (`adminGuard`; the Admin and Logs links are hidden for everyone else), but the
 prompt and job endpoints themselves are not protected until the services check tokens (phase 3 of folio-accounts-api
 `docs/plan.md`). **Accounts** at the top has three links to their own pages (admin only, with a link back): **People and recovery** (`/admin/users`) lists everyone who registered (newest first) a page at a time (10, 20 or 50 per page, Previous and Next); the search box asks the service, so it finds a person by name or email on every page. Each row has a **Status** (Active, Locked after too many wrong passwords or recovery codes, Switched off or Deleted), a **Needs attention** column (no recovery code, temporary password waiting), and gives each person two buttons: **Unlock** (opens a locked sign in at once) and **Temporary password** (asks first, then shows a 12-character password once, with Copy, to hand over; the person is signed out everywhere and must choose their own at the next sign in); an admin's own password is set on Admin accounts. **Admin accounts** (`/admin/admins`) lists the admins, adds one in a popup, **edits** one (an Edit button next to Send again opens the same popup with the username, first name, last name and email; `PUT /api/v1/admin/admins/{id}`) and sets a password (folio-accounts-api). **Add an admin** asks for username, first name, last name and email (all four required, marked with a star), with no password: the new admin gets an email with their username and a link, valid 24 hours, to choose their own password (**Send again** in the list sends a new link). Until SMTP is set up on the accounts service the email is only in its log, and **Sign-in activity** (`/admin/activity`) shows everyone's sign-ins, failures, sign-outs and password changes (filter by account id) and the active sign-ins, each of which the admin can end. **Architecture** has one button, **Architecture diagram**, which opens `/architecture/index.html` (diagrams and tables kept in step with every feature). **API endpoints this web app does not call** lists, for each of the three backends, the endpoints no screen uses (from `core/admin/api-coverage.ts`), for the owner to decide on. The **API documentation** section has a Swagger card for each of the three services. **Monitoring and access** has two more links: **Design** (`/admin/design`, admin only, with a link back) shows every colour, type, spacing and corner token and every shared component as they look in the current theme, and **Feature comparison** (`/admin/features`, admin only, with a link back) lists every web feature next to what the iOS app has (Working, Partly, Not yet, iOS only, Not planned, with a note) from `core/admin/feature-parity.ts`, with a filter for what iOS lacks, so the owner can decide what to build in iOS next. Change a row in the same commit that ships a feature on either side.
 
 **Metrics** (`/admin/metrics`, admin only, with a link back) lists the service level objectives (availability 99.5%, latency, provider success; see `docs/slos.md`), what each indicator means and links, per indicator and per time range, into the Grafana dashboard **Folio Pro SLOs and SLIs**; the indicators that are not measured yet are marked.
 
-**AI providers** (`/admin/ai-providers`, admin only, with a link back) has an on and off switch for **Gemini**, **Groq** and **Claude** (Paid badge). Gemini and Groq are on until switched off; Claude is off until switched on. A provider that is off has no button on any analysis page or in Settings, no new analysis asks it, and its saved analyses are kept but not shown. The page names any provider without an API key. While Claude is on it also offers the model, Sonnet 5.5 (default) or Haiku 5.5. **Analyse** and **Fetch new** ask Gemini, then Groq, and never Claude: Claude is asked only when an admin picks its button. Reads and saves `GET`/`PUT /api/ai/providers/switches` and `/api/ai/providers/claude` (`AiProvidersService`); every signed-in page asks `GET /api/ai/providers` for the providers to offer.
+**AI providers** (`/admin/ai-providers`, admin only, with a link back) has an on and off switch for **Gemini**, **Groq** and **Claude** (Paid badge). Gemini and Groq are on until switched off; Claude is off until switched on. A provider that is off has no button on any analysis page or in Settings, no new analysis asks it, and its saved analyses are kept but not shown. The page names any provider without an API key. While Claude is on it also offers the model, Sonnet 5.5 (default) or Haiku 5.5. **Analyse** and **Fetch AI** ask Gemini, then Groq, and never Claude: Claude is asked only when an admin picks its button. Reads and saves `GET`/`PUT /api/ai/providers/switches` and `/api/ai/providers/claude` (`AiProvidersService`); every signed-in page asks `GET /api/ai/providers` for the providers to offer.
 
 **Architecture** (`/admin/architecture`, admin only, with a link back) shows the architecture diagram page inside the app (so Back works; it follows the light or dark theme), then the **pending work** of the web app and the iOS app (the same lists as `docs/long-term-todo.md` and the iOS `docs/roadmap.md`) and the endpoints of the three backends this web app does not call.
 
@@ -177,19 +177,21 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
 - Picking a sector also lists its **industries** under it in the left list. An industry opens its own report in the same
   panel, with a *Sector › Industry* line and **← Back**; the sector name goes back too. Industry cards in a sector
   report open it when their name matches a listed industry (new analyses are asked to use those names). Industry reports
-  work like sector reports (saved first, AI only when nothing is saved or on **Fetch new**, separate per market, listen,
+  work like sector reports (saved first, AI only when nothing is saved or on **Fetch AI**, separate per market, listen,
   PDF and age) but are shorter: no outlook sections. **＋ Add industry** adds a missing one; none can be changed or
   removed.
-- Picking a sector or an industry shows its saved analysis and never calls Gemini or Groq by itself. With none saved, it says so and the
-  button reads **Analyse with Gemini** (or Groq, as chosen in Settings); the provider is asked only after that press, as on the ETF page.
-- **Gemini analysis** and **Groq analysis** switch between the two saved versions (✓ means saved). Picking one that has
-  nothing saved asks that provider. **↻ Fetch new** replaces the shown provider's analysis; if it fails, the saved one
-  stays.
+- Picking a sector or an industry shows its saved analysis and never calls an AI service by itself. With none saved, it says
+  so and waits for **Fetch AI**, as on every AI analysis.
+- **Fetch AI** is the one button on every AI analysis (sector, industry, stock, ETF, ETF type, IPO, crypto, mutual fund;
+  US and India). The backend asks Gemini, then Groq if Gemini is over its limit or fails, using only the services switched
+  on under Admin > AI providers. There is one saved analysis per subject: the new one replaces it, whichever service wrote
+  it, and **Last updated … by** names that service. When no service can write one, a message says so, gives the reasons
+  and keeps the saved one.
 - An analysis has an overview, key figures, market size, segment shares and industry growth charts, industries, a value
   chain diagram, companies, growth drivers, risks, SWOT and developments. The service saves it as JSON and the app
   draws it; sections without data are left out.
 - Beside the name of the shown report, the age of its saved analysis is shown (such as *2 weeks old*): green under 7
-  days, amber under 30, red from 30 days with *Fetch new recommended*, with the date it was last updated. The left list
+  days, amber under 30, red from 30 days with *Fetch AI recommended*, with the date it was last updated. The left list
   shows names only.
 - A menu (*Overview*, *Charts*, *Industries*, … *Outlook*) stays on top while the report scrolls, marks the section being
   read and jumps to a picked one. The whole report is always shown, so scrolling alone works too.
@@ -212,7 +214,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   weight in the sector, market cap, P/E, ROE, revenue growth and dividend yield. A single ETF's Gemini analysis has the
   same table with weights in the ETF, and an ETF type's with weights in a typical ETF of the type. These figures are AI estimates, not live data, and the lists are not complete.
   Writing a sector analysis takes four requests and can take several minutes. Groq writes the main sections only, and
-  older saved analyses lack the extra ones until **Fetch new**.
+  older saved analyses lack the extra ones until **Fetch AI**.
 - Buttons look the same on every page (`src/styles/_buttons.scss`): solid blue for the main action, solid grey for the
   rest.
 - The Sectors, ETFs and watchlist pages show the favorites as buttons above the page's content. A button opens its
@@ -287,9 +289,10 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   `/api/stocks/{us|india}/analysis` on folio-market-feed-svc). The ticker, company name, country (from the market), sector
   and industry go to the editable prompt `research/prompts/stock-analysis-prompt.txt`. A saved analysis is read from table
   `stock_ai_analyses` (one row per market, ticker and provider) and shown with its **Last updated** date without calling
-  any AI; when nothing is saved nothing is asked until the person presses **Analyse with Gemini** or **Groq**, and the answer is saved for next time.
-  **↻ Fetch new** runs the prompt again on purpose; the Gemini / Groq buttons switch between the saved analyses.
-  The analysis has a **Fundamentals: the numbers** section (`FundamentalsCardComponent`: groups such as Growth, Profitability, Balance sheet, Cash flow and Valuation, each with a Strong, Average or Weak chip and its figures against peers) and a **Peers** list that puts small and mid-sized companies first (a Large, Mid or Small badge and the market cap on each). An analysis saved before these were added shows neither section until **↻ Fetch new**. The ETF analysis (ETFs page and the popup on an ETF row) has the same two: **Fundamentals of the holdings** and **Similar ETFs** with a size badge and the fund's assets.
+  any AI; when nothing is saved nothing is asked until the person presses **Fetch AI**, and the answer is saved for next time.
+  **Fetch AI** again replaces it. In the watchlist popup the analysis header (Listen, speed, Fetch AI) stays on top while the
+  analysis scrolls.
+  The analysis has a **Fundamentals: the numbers** section (`FundamentalsCardComponent`: groups such as Growth, Profitability, Balance sheet, Cash flow and Valuation, each with a Strong, Average or Weak chip and its figures against peers) and a **Peers** list that puts small and mid-sized companies first (a Large, Mid or Small badge and the market cap on each). An analysis saved before these were added shows neither section until **Fetch AI**. The ETF analysis (ETFs page and the popup on an ETF row) has the same two: **Fundamentals of the holdings** and **Similar ETFs** with a size badge and the fund's assets.
 - **52-week range** (Technical group in **Edit columns**, US and India, stocks and ETFs) is one line instead of two
   numbers: a red dot at the left end is the 52-week low, a green dot at the right end the high, and the white dot is today's
   price; the low and high figures are written under the ends in red and green. Hover for the sentence; screen readers read it. It sorts by where the price sits in the range, and shows — when the low, the high or
@@ -302,10 +305,10 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   latest price of a listed IPO, the bidding and allotment timeline, the registrar, the company profile and latest quote
   (US), and links to the prospectus (RHP and DRHP for India, SEC filings for the US). The calls are
   `GET /api/ipo/us`, `/api/ipo/us/{symbol}`, `/api/ipo/india?status=` and `/api/ipo/india/{id}`; a status that
-  fails to load is named and the others still show. Below the details, **AI analysis** shows the saved Gemini or Groq
+  fails to load is named and the others still show. Below the details, **AI analysis** shows the saved
   analysis of the IPO (summary, how it earns, key numbers, use of proceeds, strengths, risks with levels, listed peers and
-  valuation, red flags, a checklist for the prospectus, and a risk level). It never calls an AI provider by itself: pick
-  Gemini or Groq, or **Fetch new**, to write one, which uses their free quota and takes a minute or two. The wording of the
+  valuation, red flags, a checklist for the prospectus, and a risk level). It never calls an AI provider by itself: press
+  **Fetch AI** to write one, which uses their free quota and takes a minute or two. The wording of the
   question is the owner's file `research/prompts/ipo-analysis-prompt.txt` in `../folio-market-feed-svc`. **Listen** reads the
   saved analysis aloud with the browser's voice, highlighting the sentence and word, with the same speed choice, pause and
   stop as on Sectors (the Sectors audio component is reused).
@@ -326,7 +329,7 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   year return, expense ratio or name, 25 per page, then its **AI analysis**); or a **fund** (NAV, size, expense ratio, returns
   against the category average with rank, risk ratios, exit load, minimum SIP and lumpsum, lock-in, benchmark, managers, fund
   house, Direct and Regular plans, asset and sector allocation donuts added up from the holdings, the holdings table, then its
-  **AI analysis**; **Back** returns). The AI analyses work like the ETF ones (Gemini or Groq, Listen, Fetch new) and their prompt
+  **AI analysis**; **Back** returns). The AI analyses work like the ETF ones (Fetch AI, Listen) and their prompt
   carries the fund's own saved figures. Every view ends with "Data as of" and the market-risk disclaimer. The data is copied
   from Groww into folio-market-feed-svc's database by a background sync (list daily, details weekly; the page never calls
   Groww). A line on top says when a sync is running, when no funds are saved yet, and, after Groww answers **429**, that syncs
@@ -338,14 +341,14 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   End) and a **star** (a starred coin stays under its own group with a filled star); order and favorites are the user's own and are saved at once (put back, with the reason, if saving fails).
   **Add group** and **Add coin** (a ticker, an optional name, and the groups to put it in) are the only ways to add; there is no
   import or export. Clicking a group or a coin shows its **AI analysis** on the right, built like the ETF type analysis: saved
-  Gemini and Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), a spinner and bar show
+  Gemini and Groq analyses show at once, **Fetch AI** writes a new one (it uses free quota), a spinner and bar show
   while the request is sent and while the provider writes, and **Listen** reads it aloud. The starting list (12 groups, 74 coins for
   user 1) was written into the database by migration V22; it is not read from a market API. Prices are not shown.
 - **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India** (chosen from the **ETFs** drop-down; `/etfs/us`, `/etfs/india`), and on the left a filter
   that finds ETFs by symbol or name (and types by name), then the user's **favorite ETF types** (each opens to show all its ETFs), then the **ETF types** (S&P 500, Nasdaq 100,
   Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type
-  it found something in. Clicking a type also opens its **AI analysis** on the right (like the IPO analysis): saved Gemini and
-  Groq analyses show at once, **Fetch new** or the other provider writes one (it uses free quota), and **Listen** reads it aloud. It
+  it found something in. Clicking a type also opens its **AI analysis** on the right (like the IPO analysis): saved
+  analyses show at once, **Fetch AI** writes a new one (it uses free quota), and **Listen** reads it aloud. It
   is saved in the market feed service's table `etf_type_analyses` by market, type name and provider; the prompt is
   `research/prompts/etf-type-analysis-prompt.txt` there. Groq writes the main sections, Gemini also the rest (life cycle, performance,
   costs, tax…). A picked ETF shows on the right with the types it is in and its own AI analysis. On the same line, left of the
@@ -389,9 +392,9 @@ A normal user does not see the buttons, and the services refuse the calls too: f
 ## Checking an AI answer (admins)
 
 Every saved AI analysis (sector and industry, stock, ETF, ETF type, crypto, IPO, mutual fund and the stock screener's list)
-has a **Raw response** button for admins beside Fetch new. It shows the text the provider returned, one block for each
+has a **Raw response** button for admins beside Fetch AI. It shows the text the provider returned, one block for each
 request, indented for reading or exactly as received. It is kept from the first analysis written after the button was
-added; for an older one the popup says to press Fetch new. The stock and ETF analysis popups of the watchlists also show
+added; for an older one the popup says to press Fetch AI. The stock and ETF analysis popups of the watchlists also show
 the research-site icons beside the name.
 
 ## Listening to an analysis, and charts from the answer

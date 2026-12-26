@@ -77,7 +77,6 @@ export const SPEECH_RATE_KEY = 'folio.sector-audio-rate';
 })
 export class SectorAudioComponent {
   readonly market = input.required<ResearchMarket>();
-  readonly sectorName = input.required<string>();
   /** The element that holds the report; its text is what gets read. */
   readonly report = input<Element | undefined>();
 
@@ -120,7 +119,7 @@ export class SectorAudioComponent {
       return;
     }
     if (this.playback() === 'idle') {
-      this.chunks.set(collectReading(this.sectorName(), report));
+      this.chunks.set(collectReading(report));
     }
     this.error.set('');
     this.silence();

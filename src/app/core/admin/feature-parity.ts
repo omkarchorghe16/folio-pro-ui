@@ -126,7 +126,12 @@ export const FEATURE_PARITY: ParityGroup[] = [
         ios: 'done',
         iosNote: 'Search tab.',
       },
-      { feature: 'Stock screener', web: 'Filters, saved screens, Gemini or Groq.', ios: 'done', iosNote: 'Research, Stock screener.' },
+      {
+        feature: 'Stock screener',
+        web: 'Filters, saved screens, one Search with AI button.',
+        ios: 'done',
+        iosNote: 'Research, Stock screener.',
+      },
     ],
   },
   {

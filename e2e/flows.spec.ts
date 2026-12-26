@@ -633,7 +633,6 @@ test.describe('flows', () => {
     await page.getByLabel(/Market to show first/).selectOption('INDIA');
     await page.getByLabel('Date format').selectOption('ISO');
     await page.getByLabel('Number format').selectOption('INDIAN');
-    await page.getByLabel('AI provider for new analyses').selectOption('GROQ');
     await page.getByLabel('Theme', { exact: true }).selectOption('LIGHT');
     await page.getByLabel(/Compact tables/).check();
     await page.getByLabel(/Hide money amounts/).check();
@@ -647,7 +646,7 @@ test.describe('flows', () => {
         dateFormat: 'ISO',
         numberFormat: 'INDIAN',
         compactTables: true,
-        aiProvider: 'GROQ',
+        aiProvider: 'GEMINI',
         theme: 'LIGHT',
       },
     ]);
@@ -1005,6 +1004,44 @@ test.describe('buying from a watchlist', () => {
     isFavorite: false,
   }));
   const list = { id: 1, name: 'Core', market: 'US', currency: 'USD', userId: 7, isFavorite: false, items };
+
+  test('the AI popup keeps its header and Fetch AI on top while a long analysis scrolls', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const content = {
+      summary: 'Apple sells phones. '.repeat(60),
+      business: 'Phones, computers and services. '.repeat(60),
+      keyFacts: [],
+      segments: [],
+      performance: null,
+      strengths: Array.from({ length: 30 }, (_, index) => `Strength ${index}`),
+      weaknesses: [],
+      drivers: [],
+      risks: [],
+      peers: [],
+      valuation: null,
+      outlook: null,
+      verdict: null,
+      notes: null,
+    };
+    const analyses = [{ provider: 'GROQ', model: 'test-model', generatedAt: '2026-12-20T10:00:00Z', content }];
+    await stubBackends(page, [
+      { url: /\/api\/v1\/watchlists\?.*market=US/, body: [list] },
+      { url: /watchlist-column-preferences$/, body: { columns: [{ columnKey: 'description', displayOrder: 1 }] } },
+      { url: /AAPL.*analys|analys.*AAPL/, body: { market: 'US', symbol: 'AAPL', analyses, pending: [], failures: [], providers: [] } },
+    ]);
+    await page.goto('/watchlists/us');
+    await page.getByRole('button', { name: 'AI analysis of Apple' }).click();
+
+    const popup = page.getByRole('dialog');
+    await expect(popup).toContainText('by Groq');
+    const scroller = popup.locator('.ai-analysis-body');
+    await scroller.evaluate((body) => (body.scrollTop = body.scrollHeight));
+    await expect(popup.getByRole('button', { name: 'Fetch AI' })).toBeInViewport();
+    const body = (await scroller.boundingBox())!;
+    expect(Math.abs((await popup.locator('.detail-header').boundingBox())!.y - body.y)).toBeLessThan(2);
+    await page.screenshot({ path: 'test-results/ai-popup.png' });
+    expect(errors).toEqual([]);
+  });
 
   test('the header stays while rows scroll, and B opens a held stock with its numbers and updates it', async ({ page }) => {
     const errors = collectScriptErrors(page);

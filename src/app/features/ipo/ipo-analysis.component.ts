@@ -1,12 +1,13 @@
-import { AiProvidersService } from '../../core/ai/ai-providers.service';
+import { latestAnalysis } from '../../core/ai/latest-analysis';
+import { withoutProviderNames } from '../../core/ai/ai-failure-text';
+import { AiFailureComponent } from '../../shared/components/ai-failure/ai-failure.component';
 import { AnalysisSectionsComponent } from '../../shared/components/analysis-sections/analysis-sections.component';
-import { AiProviderNameComponent } from '../../shared/ui/ai-provider-name.component';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import { IpoAnalyses, IpoAnalysis, IpoListing } from '../../core/ipo/ipo.models';
-import { AI_PROVIDER_NAMES, AiProvider, AiProviderChoice } from '../../core/sectors/sector-research.models';
+import { AI_PROVIDER_NAMES, AiProviderChoice } from '../../core/sectors/sector-research.models';
 import { IpoService } from '../../core/ipo/ipo.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { toAnalysisAge } from '../sectors/analysis-age';
@@ -14,7 +15,6 @@ import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
-import { PreferencesService } from '../../core/preferences/preferences.service';
 import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
 
 interface Action {
@@ -24,15 +24,15 @@ interface Action {
 
 /**
  * The AI analysis of one IPO from Gemini or Groq. Saved analyses are shown at once; a provider is called only when
- * the user picks one without a saved analysis or chooses Fetch new, because each call uses free quota.
+ * the user picks one without a saved analysis or chooses Fetch AI, because each call uses free quota.
  */
 @Component({
   selector: 'app-ipo-analysis',
   standalone: true,
   imports: [
+    AiFailureComponent,
     RawResponseComponent,
     AnalysisSectionsComponent,
-    AiProviderNameComponent,
     StockLinkComponent,
     AddToWatchlistComponent,
     AppDatePipe,
@@ -43,34 +43,21 @@ interface Action {
   templateUrl: './ipo-analysis.component.html',
 })
 export class IpoAnalysisComponent {
-  private readonly preferences = inject(PreferencesService);
   readonly listing = input.required<IpoListing>();
   /** What the Listen button reads. */
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
-  readonly providers = inject(AiProvidersService).providers;
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<IpoAnalyses | null>(null);
   readonly error = signal('');
   /** True from the click until the backend has answered the request. */
   readonly requesting = signal(false);
-  private readonly picked = signal<AiProvider | null>(null);
 
-  /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
-  readonly shownProvider = computed<AiProvider>(
-    () =>
-      this.picked() ??
-      this.state()?.analyses.find((analysis) => this.providers().includes(analysis.provider))?.provider ??
-      this.state()?.pending[0] ??
-      this.preferences.defaultProvider(),
-  );
-  readonly shown = computed<IpoAnalysis | undefined>(() =>
-    this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()),
-  );
+  /** The one analysis of this subject, whichever AI wrote it. */
+  readonly shown = computed<IpoAnalysis | undefined>(() => latestAnalysis(this.state()?.analyses));
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
-  readonly writingNames = computed(() => (this.state()?.pending ?? []).map((provider) => this.names[provider]).join(' and '));
 
   private readonly ipoService = inject(IpoService);
   /** A new action replaces the one being followed. */
@@ -82,7 +69,6 @@ export class IpoAnalysisComponent {
         this.state.set(null);
         this.requesting.set(false);
         this.error.set('');
-        this.picked.set(null);
       }),
       map((ipo): Action => ({ call: this.ipoService.getAnalyses(ipo), fallback: 'The analysis could not be loaded.' })),
     );
@@ -98,7 +84,7 @@ export class IpoAnalysisComponent {
             }),
             catchError((failure: unknown) => {
               this.requesting.set(false);
-              this.error.set(researchErrorMessage(failure, fallback));
+              this.error.set(withoutProviderNames(researchErrorMessage(failure, fallback)));
               return of(null);
             }),
           ),
@@ -108,24 +94,13 @@ export class IpoAnalysisComponent {
       .subscribe();
   }
 
-  isSaved(provider: AiProvider): boolean {
-    return !!this.state()?.analyses.some((analysis) => analysis.provider === provider);
-  }
-
   load(): void {
     this.actions$.next({ call: this.ipoService.getAnalyses(this.listing()), fallback: 'The analysis could not be loaded.' });
   }
 
-  pick(provider: AiProvider): void {
-    this.picked.set(provider);
-    if (!this.isSaved(provider) && !this.busy()) {
-      this.request(provider);
-    }
-  }
-
-  fetchNew(): void {
-    this.picked.set(this.shownProvider());
-    this.request(this.shownProvider());
+  /** Asks for a new analysis; the backend tries the AI services an admin switched on, in order, and replaces the saved one. */
+  fetchAi(): void {
+    this.request('AUTO');
   }
 
   private request(choice: AiProviderChoice): void {

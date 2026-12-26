@@ -1,10 +1,11 @@
-import { AiProvidersService } from '../../../core/ai/ai-providers.service';
-import { AiProviderNameComponent } from '../../../shared/ui/ai-provider-name.component';
+import { latestAnalysis } from '../../../core/ai/latest-analysis';
+import { withoutProviderNames } from '../../../core/ai/ai-failure-text';
+import { AiFailureComponent } from '../../../shared/components/ai-failure/ai-failure.component';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, ElementRef, viewChild } from '@angular/core';
 import { StockLinkComponent } from '../../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
-import { AI_PROVIDER_NAMES, AiProvider, AiProviderChoice } from '../../../core/sectors/sector-research.models';
+import { AI_PROVIDER_NAMES, AiProviderChoice } from '../../../core/sectors/sector-research.models';
 import { StockAnalyses, StockAnalysis, StockSubject } from '../../../core/watchlists/stock-analysis.models';
 import { StockAnalysisService } from '../../../core/watchlists/stock-analysis.service';
 import { researchErrorMessage } from '../../../core/sectors/sector-research.service';
@@ -17,7 +18,6 @@ import { AnalysisSectionsComponent } from '../../../shared/components/analysis-s
 import { FundamentalsCardComponent } from '../../../shared/components/fundamentals-card/fundamentals-card.component';
 import { ScaleBadgeComponent } from '../../../shared/components/scale-badge/scale-badge.component';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
-import { PreferencesService } from '../../../core/preferences/preferences.service';
 import { RawResponseComponent } from '../../../shared/components/raw-response/raw-response.component';
 import { SectorAudioComponent } from '../../sectors/sector-audio.component';
 import { OrderBookCardComponent } from './order-book-card.component';
@@ -30,17 +30,17 @@ interface Action {
 /**
  * The AI analysis of one watchlist stock, in the popup of the Company description column's AI button. A saved
  * analysis is read from the database and shown without calling a provider. When none is saved nothing is asked for: the
- * person presses Analyse with Gemini or Groq (each call uses free quota), and the answer is saved for next time.
- * Fetch new runs the prompt again on purpose.
+ * person presses Fetch AI (each call uses free quota), and the answer is saved for next time.
+ * Fetch AI runs the prompt again on purpose.
  */
 @Component({
   selector: 'app-stock-analysis',
   standalone: true,
   imports: [
+    AiFailureComponent,
     OrderBookCardComponent,
     SectorAudioComponent,
     RawResponseComponent,
-    AiProviderNameComponent,
     StockLinkComponent,
     AddToWatchlistComponent,
     FundamentalsCardComponent,
@@ -55,36 +55,23 @@ interface Action {
   styleUrl: './stock-analysis.component.scss',
 })
 export class StockAnalysisComponent {
-  private readonly preferences = inject(PreferencesService);
   readonly subject = input.required<StockSubject>();
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
   readonly returnBars = returnBars;
   readonly revenueShares = revenueShares;
   readonly verdictGauges = verdictGauges;
-  readonly providers = inject(AiProvidersService).providers;
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<StockAnalyses | null>(null);
   readonly error = signal('');
   /** True from the click until the backend has answered the request. */
   readonly requesting = signal(false);
-  private readonly picked = signal<AiProvider | null>(null);
 
-  /** The picked provider; else the first with a saved analysis, else the one writing, else the provider chosen in Settings (Gemini unless changed). */
-  readonly shownProvider = computed<AiProvider>(
-    () =>
-      this.picked() ??
-      this.state()?.analyses.find((analysis) => this.providers().includes(analysis.provider))?.provider ??
-      this.state()?.pending[0] ??
-      this.preferences.defaultProvider(),
-  );
-  readonly shown = computed<StockAnalysis | undefined>(() =>
-    this.state()?.analyses.find((analysis) => analysis.provider === this.shownProvider()),
-  );
+  /** The one analysis of this subject, whichever AI wrote it. */
+  readonly shown = computed<StockAnalysis | undefined>(() => latestAnalysis(this.state()?.analyses));
   readonly age = computed(() => toAnalysisAge(this.shown()?.generatedAt));
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
-  readonly writingNames = computed(() => (this.state()?.pending ?? []).map((provider) => this.names[provider]).join(' and '));
   readonly noProvider = computed(() => {
     const state = this.state();
     return !!state && !state.analyses.length && !!state.providers.length && state.providers.every((provider) => !provider.configured);
@@ -100,7 +87,6 @@ export class StockAnalysisComponent {
         this.state.set(null);
         this.requesting.set(false);
         this.error.set('');
-        this.picked.set(null);
       }),
       map((subject): Action => ({
         call: this.service.getAnalyses(subject),
@@ -119,7 +105,7 @@ export class StockAnalysisComponent {
             }),
             catchError((failure: unknown) => {
               this.requesting.set(false);
-              this.error.set(researchErrorMessage(failure, fallback));
+              this.error.set(withoutProviderNames(researchErrorMessage(failure, fallback)));
               return of(null);
             }),
           ),
@@ -137,24 +123,13 @@ export class StockAnalysisComponent {
     return value === null ? '—' : `${value}%`;
   }
 
-  isSaved(provider: AiProvider): boolean {
-    return !!this.state()?.analyses.some((analysis) => analysis.provider === provider);
-  }
-
   load(): void {
     this.actions$.next({ call: this.service.getAnalyses(this.subject()), fallback: 'The analysis could not be loaded.' });
   }
 
-  pick(provider: AiProvider): void {
-    this.picked.set(provider);
-    if (!this.isSaved(provider) && !this.busy()) {
-      this.request(provider);
-    }
-  }
-
-  fetchNew(): void {
-    this.picked.set(this.shownProvider());
-    this.request(this.shownProvider());
+  /** Asks for a new analysis; the backend tries the AI services an admin switched on, in order, and replaces the saved one. */
+  fetchAi(): void {
+    this.request('AUTO');
   }
 
   private request(choice: AiProviderChoice): void {

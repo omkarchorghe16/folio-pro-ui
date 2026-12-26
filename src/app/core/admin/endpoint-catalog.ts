@@ -1479,7 +1479,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     area: 'Crypto',
     summary: 'Ask an AI provider for a new crypto analysis',
     description:
-      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces that provider's saved analysis. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. The body gives the kind, the name, the coin's symbol, or for a group the symbols of the coins kept in it. 429 for a limit, 503 without an API key.",
+      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces the saved analysis, whichever provider wrote it. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. The body gives the kind, the name, the coin's symbol, or for a group the symbols of the coins kept in it. 429 for a limit, 503 without an API key.",
     parameters: ['provider (query)'],
     body: 'CryptoAnalysisRequest',
     answers: ['200'],
@@ -1524,7 +1524,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     area: 'ETF types',
     summary: 'Ask an AI provider for a new ETF type analysis',
     description:
-      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces that provider's saved analysis. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. The body gives the type's name and the tickers of the ETFs kept in it. 429 for a limit, 503 without an API key.",
+      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces the saved analysis, whichever provider wrote it. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. The body gives the type's name and the tickers of the ETFs kept in it. 429 for a limit, 503 without an API key.",
     parameters: ['market* (path)', 'provider (query)'],
     body: 'EtfTypeAnalysisRequest',
     answers: ['200'],
@@ -1547,7 +1547,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     area: 'ETFs',
     summary: 'Ask an AI provider for a new ETF analysis',
     description:
-      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces that provider's saved analysis. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. The body gives the ticker, the name and the names of the user's ETF types it is in. 429 for a limit, 503 without an API key.",
+      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces the saved analysis, whichever provider wrote it. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. The body gives the ticker, the name and the names of the user's ETF types it is in. 429 for a limit, 503 without an API key.",
     parameters: ['market* (path)', 'provider (query)'],
     body: 'EtfAnalysisRequest',
     answers: ['200'],
@@ -1798,7 +1798,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     area: 'IPOs',
     summary: 'Ask an AI provider for a new IPO analysis',
     description:
-      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces that provider's saved analysis. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. 404 when the IPO is not in the provider's list, 429 for a limit, 503 without an API key.",
+      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces the saved analysis, whichever provider wrote it. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. 404 when the IPO is not in the provider's list, 429 for a limit, 503 without an API key.",
     parameters: ['market* (path)', 'id* (path)', 'provider (query)'],
     body: '',
     answers: ['200'],
@@ -2037,7 +2037,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     area: 'Sector research',
     summary: 'Ask an AI provider for a new analysis',
     description:
-      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces that provider's saved analysis. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. 429 for a limit, 503 without an API key.",
+      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces the saved analysis, whichever provider wrote it. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. 429 for a limit, 503 without an API key.",
     parameters: ['sectorId* (path)', 'market* (query)', 'provider (query)'],
     body: '',
     answers: ['200'],
@@ -2094,7 +2094,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     area: 'Screener',
     summary: 'Ask an AI provider for stocks that fit the filters',
     description:
-      "Uses the provider's quota and waits for the answer (up to about two minutes). The result replaces that provider's saved screen for the same filters. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. 429 for a limit, 502 for an unusable answer, 503 without an API key.",
+      "Uses the provider's quota and waits for the answer (up to about two minutes). The result replaces the saved screen of the same filters. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. 429 for a limit, 502 for an unusable answer, 503 without an API key.",
     parameters: ['provider (query)'],
     body: 'ScreenerRequest',
     answers: ['200'],
@@ -2105,7 +2105,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     path: '/api/screener/saved',
     area: 'Screener',
     summary: 'Get the saved screens of these filters',
-    description: 'Never calls an AI provider; one screen per provider, empty when none is saved. POST because the filters are many.',
+    description: 'Never calls an AI provider; empty when none is saved. POST because the filters are many.',
     parameters: [],
     body: 'ScreenerRequest',
     answers: ['200'],
@@ -2294,7 +2294,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     area: 'Stocks',
     summary: 'Ask an AI provider for a new stock analysis',
     description:
-      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces that provider's saved analysis. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. The body gives the ticker, the company name, sector and industry. 429 for a limit, 503 without an API key.",
+      "Uses the provider's quota. Answers 202 and writes in the background; read the analyses until pending is empty. The result replaces the saved analysis, whichever provider wrote it. provider: AUTO (default; Gemini, then Groq), GEMINI or GROQ. The body gives the ticker, the company name, sector and industry. 429 for a limit, 503 without an API key.",
     parameters: ['market* (path)', 'provider (query)'],
     body: 'StockAnalysisRequest',
     answers: ['200'],

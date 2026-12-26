@@ -134,17 +134,17 @@ describe('EtfTypeAnalysisComponent', () => {
   it('asks the provider picked without a saved analysis, with the tickers of the type', () => {
     const page = render();
 
-    click(page, 'Groq');
+    click(page, 'Fetch AI');
 
-    expect(requestAnalysis).toHaveBeenCalledWith('US', 'Gold', ['GLD', 'IAU'], 'GROQ');
+    expect(requestAnalysis).toHaveBeenCalledWith('US', 'Gold', ['GLD', 'IAU'], 'AUTO');
   });
 
-  it('asks again with Fetch new for the shown provider', () => {
+  it('asks again with Fetch AI for the shown provider', () => {
     const page = render();
 
-    click(page, 'Fetch new');
+    click(page, 'Fetch AI');
 
-    expect(requestAnalysis).toHaveBeenCalledWith('US', 'Gold', ['GLD', 'IAU'], 'GEMINI');
+    expect(requestAnalysis).toHaveBeenCalledWith('US', 'Gold', ['GLD', 'IAU'], 'AUTO');
   });
 
   it('says which provider is writing and follows it until it is done', () => {
@@ -153,8 +153,8 @@ describe('EtfTypeAnalysisComponent', () => {
     watchPending.mockReturnValue(updates);
     const page = render();
 
-    click(page, 'Groq');
-    expect(text(page)).toContain('Groq is writing the analysis');
+    click(page, 'Fetch AI');
+    expect(text(page)).toContain('The AI is writing the analysis');
 
     updates.next(state({ analyses: [saved('GEMINI'), saved('GROQ')] }));
     fixture.detectChanges();
@@ -163,7 +163,7 @@ describe('EtfTypeAnalysisComponent', () => {
 
   it('shows what a provider reported and when the analysis cannot be loaded', () => {
     getAnalyses.mockReturnValue(of(state({ failures: [{ provider: 'GEMINI', message: 'Gemini reached its free limit' }] })));
-    expect(text(render())).toContain('Gemini reached its free limit.');
+    expect(text(render())).toContain('The AI service reached its free limit.');
 
     TestBed.resetTestingModule();
     getAnalyses.mockReturnValue(throwError(() => ({ status: 0 })));
