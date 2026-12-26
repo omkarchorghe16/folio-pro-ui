@@ -1,0 +1,82 @@
+<div class="tab">
+  <button type="button" class="restore" [attr.data-status]="status()" (click)="windows.restore(window().id)">
+    <span class="tab-title">{{ window().title }}</span>
+    <span class="tab-status" role="status">{{ status() }}</span>
+  </button>
+  <button type="button" class="dismiss" [attr.aria-label]="'Remove ' + window().title" (click)="windows.close(window().id)">×</button>
+</div>
+<!-- The class gives the popup the look of the watchlist popups. -->
+<div class="watchlists-page" [style.display]="isOpen() ? null : 'none'">
+  <div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && windows.hide()">
+    <section
+      #popup
+      class="columns-modal ai-analysis-modal"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-label]="window().title + ', ' + window().about"
+      (keydown.escape)="windows.hide()"
+    >
+      @let target = window();
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">{{ target.about }}</span>
+          <div class="ai-title">
+            <h2>{{ target.title }}</h2>
+            @switch (target.kind) {
+              @case ('stock') {
+                <app-research-links [market]="target.subject.market" [symbol]="target.subject.symbol" [name]="target.subject.name" />
+              }
+              @case ('etf') {
+                <app-etf-research-links [market]="target.subject.market" [symbol]="target.subject.symbol" [name]="target.subject.name" />
+              }
+            }
+          </div>
+        </div>
+        <div class="window-actions">
+          <app-minimize-button (pressed)="windows.hide()" />
+          <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="windows.close(target.id)">×</button>
+        </div>
+      </header>
+      <div class="ai-analysis-body sectors-page">
+        @switch (target.kind) {
+          @case ('stock') {
+            <app-stock-analysis #analysis [subject]="target.subject" [inWindow]="true" />
+          }
+          @case ('etf') {
+            <app-etf-analysis
+              #analysis
+              [market]="target.subject.market"
+              [symbol]="target.subject.symbol"
+              [name]="target.subject.name"
+              [types]="target.subject.types"
+              [inWindow]="true"
+            />
+          }
+          @case ('etf-type') {
+            <app-etf-type-analysis #analysis [market]="target.market" [name]="target.name" [symbols]="target.symbols" [inWindow]="true" />
+          }
+          @case ('sector') {
+            <app-sector-detail #analysis [market]="target.market" [sector]="target.sector" [industry]="target.industry" [inWindow]="true" />
+          }
+          @case ('crypto') {
+            <app-crypto-analysis
+              #analysis
+              [kind]="target.subject.kind"
+              [name]="target.subject.name"
+              [symbol]="target.subject.symbol"
+              [symbols]="target.subject.symbols"
+              [inWindow]="true"
+            />
+          }
+          @case ('mutual-fund') {
+            <app-mf-analysis #analysis [kind]="target.subjectKind" [key]="target.key" [name]="target.name" [inWindow]="true" />
+          }
+          @case ('ipo') {
+            <app-ipo-analysis #analysis [listing]="target.listing" [inWindow]="true" />
+          }
+        }
+      </div>
+    </section>
+  </div>
+</div>

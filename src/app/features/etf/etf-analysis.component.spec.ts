@@ -153,8 +153,8 @@ describe('EtfAnalysisComponent', () => {
     fixture.detectChanges();
 
     expect(text(page)).toContain('The AI is writing the analysis');
-    // The + beside a ticker asks no provider, so it stays usable meanwhile.
-    const asking = [...page.querySelectorAll('button')].filter((button) => !button.closest('app-add-to-watchlist'));
+    // The + beside a ticker asks no provider, and Minimize only puts the report aside, so both stay usable meanwhile.
+    const asking = [...page.querySelectorAll('button')].filter((button) => !button.closest('app-add-to-watchlist, app-minimize-button'));
     expect(asking.every((button) => button.disabled)).toBe(true);
   });
 

@@ -1,7 +1,7 @@
 <p class="print-only">
   Folio Pro {{ industry() ? sector().name + ' industry' : 'sector' }} report · {{ market() === 'INDIA' ? 'India' : 'US' }} market
 </p>
-@if (industry()) {
+@if (industry() && !inWindow()) {
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <button type="button" class="research-button" (click)="back.emit()">← Back</button>
     <span
@@ -40,6 +40,9 @@
     <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchAi()">Fetch AI</button>
     @if (shown(); as written) {
       <app-raw-response kind="sector" [provider]="written.provider" [generatedAt]="written.generatedAt" />
+    }
+    @if (!inWindow()) {
+      <app-minimize-button [disabled]="requesting() && !isWriting()" (pressed)="minimize()" />
     }
   </div>
 </header>

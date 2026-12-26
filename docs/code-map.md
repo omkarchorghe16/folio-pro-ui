@@ -40,6 +40,7 @@ is added, moved or removed, change its row here in the same commit.
 | Focus a popup when it opens (replaces `autofocus`) | `shared/directives/focus-on-open.directive.ts` |
 | Admin's Raw response button on every AI analysis | `shared/components/raw-response`, `core/ai/ai-providers.service.ts`, `GET /api/ai/raw` |
 | Listen with highlighting (sector, ETF, ETF type, stock, crypto, IPO, mutual fund) | `features/sectors/sector-audio.component.ts`, `sector-reading.ts`, `reading-highlight.ts` |
+| Minimized AI analyses (the tabs on every page) | `core/ai/analysis-windows.service.ts`, `features/analysis-dock/`, `shared/components/minimize-button/` |
 | Order book card of a stock analysis; bars in AI tables | `features/watchlists/stock-analysis/order-book-card.component.ts`, `shared/components/analysis-sections/column-bars.ts` |
 | B (buy) on a watchlist row: add or update a portfolio holding | `features/watchlists/buy-stock-dialog.component.ts`, `features/dashboard/stock-holding-dialog.component.ts`, `/api/v1/users/{userId}/stock-holdings/{market}` |
 | Fixed table headers (every table) | `styles/_tables.scss` |

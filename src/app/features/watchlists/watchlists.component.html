@@ -174,10 +174,16 @@
                   />
                 </div>
               </div>
-              <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
+              <div class="window-actions">
+                <app-minimize-button
+                  [disabled]="stockAi.requesting() && !stockAi.isWriting()"
+                  (pressed)="stockAi.minimize(); closeAiDialog()"
+                />
+                <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
+              </div>
             </header>
             <div class="ai-analysis-body sectors-page">
-              <app-stock-analysis [subject]="subject" />
+              <app-stock-analysis #stockAi [subject]="subject" [inWindow]="true" />
             </div>
           </section>
         </div>
@@ -204,11 +210,14 @@
                   <app-etf-research-links [market]="etf.market" [symbol]="etf.symbol" [name]="etf.name" />
                 </div>
               </div>
-              <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
+              <div class="window-actions">
+                <app-minimize-button [disabled]="etfAi.requesting() && !etfAi.isWriting()" (pressed)="etfAi.minimize(); closeAiDialog()" />
+                <button type="button" class="modal-close" aria-label="Close AI analysis" (click)="closeAiDialog()">×</button>
+              </div>
             </header>
             <!-- The ETF analysis is styled for the ETFs page, so its styles apply here through the same class. -->
             <div class="ai-analysis-body sectors-page">
-              <app-etf-analysis [market]="etf.market" [symbol]="etf.symbol" [name]="etf.name" />
+              <app-etf-analysis #etfAi [market]="etf.market" [symbol]="etf.symbol" [name]="etf.name" [inWindow]="true" />
             </div>
           </section>
         </div>

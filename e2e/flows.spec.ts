@@ -1044,6 +1044,47 @@ test.describe('buying from a watchlist', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a minimized analysis follows the person to another page and says when it is ready', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const content = { summary: 'Apple sells phones.', keyFacts: [], segments: [], strengths: [], weaknesses: [], drivers: [] };
+    const analysis = { provider: 'GROQ', model: 'test-model', generatedAt: '2026-12-20T10:00:00Z', content };
+    let written = false;
+    const state = () => ({
+      market: 'US',
+      symbol: 'AAPL',
+      analyses: written ? [{ ...analysis, content: { ...content, risks: [], peers: [] } }] : [],
+      pending: written ? [] : ['GROQ'],
+      failures: [],
+      providers: [],
+    });
+    await stubBackends(page, [
+      { url: /\/api\/v1\/watchlists\?.*market=US/, body: [list] },
+      { url: /watchlist-column-preferences$/, body: { columns: [{ columnKey: 'description', displayOrder: 1 }] } },
+    ]);
+    await page.route(/\/api\/stocks\/us\/analysis/, (route) => route.fulfill({ json: state() }));
+    await page.goto('/watchlists/us');
+    await page.getByRole('button', { name: 'AI analysis of Apple' }).click();
+    const popup = page.getByRole('dialog');
+    await expect(popup).toContainText('The AI is writing the analysis');
+    await popup.getByRole('button', { name: 'Minimize AI analysis' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Notes' }).click();
+    const tab = page.getByRole('region', { name: 'Minimized AI analyses' }).getByRole('button', { name: /^Apple/ });
+    await expect(tab).toContainText('Writing…');
+    written = true;
+    await expect(tab).toContainText('Ready', { timeout: 15_000 });
+
+    await tab.click();
+    await expect(page.getByRole('dialog', { name: /Apple/ })).toContainText('Apple sells phones.');
+    await page.screenshot({ path: 'test-results/ai-dock.png' });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Remove Apple' }).click();
+    await expect(tab).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('the header stays while rows scroll, and B opens a held stock with its numbers and updates it', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const sent: unknown[] = [];

@@ -23,6 +23,9 @@
         @if (shown(); as written) {
           <app-raw-response kind="stock" [provider]="written.provider" [generatedAt]="written.generatedAt" />
         }
+        @if (!inWindow()) {
+          <app-minimize-button [disabled]="requesting() && !isWriting()" (pressed)="minimize()" />
+        }
       </div>
     </div>
     @if (!state() && !error()) {

@@ -1,3 +1,5 @@
+import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
+import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
 import { latestAnalysis } from '../../core/ai/latest-analysis';
 import { withoutProviderNames } from '../../core/ai/ai-failure-text';
 import { AiFailureComponent } from '../../shared/components/ai-failure/ai-failure.component';
@@ -29,7 +31,15 @@ const label = (value: string): string => value.replace(/_/g, ' ');
 @Component({
   selector: 'app-mf-analysis',
   standalone: true,
-  imports: [AiFailureComponent, RawResponseComponent, AnalysisSectionsComponent, AppDatePipe, SectorAudioComponent, AiProgressComponent],
+  imports: [
+    MinimizeButtonComponent,
+    AiFailureComponent,
+    RawResponseComponent,
+    AnalysisSectionsComponent,
+    AppDatePipe,
+    SectorAudioComponent,
+    AiProgressComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mf-analysis.component.html',
 })
@@ -41,6 +51,8 @@ export class MfAnalysisComponent {
   /** What the Listen button reads. */
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
+  /** True when shown in the analysis dock, whose window has its own minimize and close buttons. */
+  readonly inWindow = input(false);
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<MfAnalyses | null>(null);
   readonly error = signal('');
@@ -53,6 +65,7 @@ export class MfAnalysisComponent {
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
 
+  private readonly windows = inject(AnalysisWindows);
   private readonly service = inject(MutualFundAnalysisService);
   /** A new action replaces the one being followed. */
   private readonly actions$ = new Subject<Action>();
@@ -110,5 +123,18 @@ export class MfAnalysisComponent {
   /** The state, followed by newer ones while a provider is writing. */
   private follow(state: MfAnalyses): Observable<MfAnalyses> {
     return state.pending.length ? concat(of(state), this.service.watchPending(this.kind(), this.key())) : of(state);
+  }
+
+  /** Puts the analysis aside; it keeps checking for the answer on whatever page the person goes to. */
+  minimize(): void {
+    this.windows.minimize({
+      kind: 'mutual-fund',
+      subjectKind: this.kind(),
+      key: this.key(),
+      name: this.name(),
+      id: `mutual-fund:${this.kind()}:${this.key()}`,
+      title: this.name(),
+      about: 'Mutual funds · AI analysis',
+    });
   }
 }

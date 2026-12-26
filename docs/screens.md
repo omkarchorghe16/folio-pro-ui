@@ -183,6 +183,13 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   removed.
 - Picking a sector or an industry shows its saved analysis and never calls an AI service by itself. With none saved, it says
   so and waits for **Fetch AI**, as on every AI analysis.
+- **Minimize** (the dash button) is on every AI analysis: beside × in the watchlist popups, and among the header buttons
+  of the sector, industry, ETF, ETF type, IPO, crypto and mutual fund analyses (also on the stock page). The analysis becomes
+  a tab at the bottom left of every page that says **Writing…**, then **Ready** (or **Needs a look**, **Not written**). Click
+  it to read the analysis in a popup without leaving the page; × on the tab removes it. The AI keeps writing whether or not
+  anything is open, because folio-market-feed-svc does the work in the background. The tabs are kept in memory only: a
+  reload or a sign out clears them, and the saved analysis is still on its page. It is disabled for the moment between
+  pressing Fetch AI and the service accepting the request.
 - **Fetch AI** is the one button on every AI analysis (sector, industry, stock, ETF, ETF type, IPO, crypto, mutual fund;
   US and India). The backend asks Gemini, then Groq if Gemini is over its limit or fails, using only the services switched
   on under Admin > AI providers. There is one saved analysis per subject: the new one replaces it, whichever service wrote

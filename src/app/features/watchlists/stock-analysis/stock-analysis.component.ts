@@ -1,3 +1,5 @@
+import { AnalysisWindows } from '../../../core/ai/analysis-windows.service';
+import { MinimizeButtonComponent } from '../../../shared/components/minimize-button/minimize-button.component';
 import { latestAnalysis } from '../../../core/ai/latest-analysis';
 import { withoutProviderNames } from '../../../core/ai/ai-failure-text';
 import { AiFailureComponent } from '../../../shared/components/ai-failure/ai-failure.component';
@@ -37,6 +39,7 @@ interface Action {
   selector: 'app-stock-analysis',
   standalone: true,
   imports: [
+    MinimizeButtonComponent,
     AiFailureComponent,
     OrderBookCardComponent,
     SectorAudioComponent,
@@ -61,6 +64,8 @@ export class StockAnalysisComponent {
   readonly returnBars = returnBars;
   readonly revenueShares = revenueShares;
   readonly verdictGauges = verdictGauges;
+  /** True when shown in the analysis dock, whose window has its own minimize and close buttons. */
+  readonly inWindow = input(false);
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<StockAnalyses | null>(null);
   readonly error = signal('');
@@ -77,6 +82,7 @@ export class StockAnalysisComponent {
     return !!state && !state.analyses.length && !!state.providers.length && state.providers.every((provider) => !provider.configured);
   });
 
+  private readonly windows = inject(AnalysisWindows);
   private readonly service = inject(StockAnalysisService);
   /** A new action replaces the one being followed. */
   private readonly actions$ = new Subject<Action>();
@@ -143,5 +149,17 @@ export class StockAnalysisComponent {
   /** The state, followed by newer ones while a provider is writing. */
   private follow(state: StockAnalyses): Observable<StockAnalyses> {
     return state.pending.length ? concat(of(state), this.service.watchPending(this.subject())) : of(state);
+  }
+
+  /** Puts the analysis aside; it keeps checking for the answer on whatever page the person goes to. */
+  minimize(): void {
+    const subject = this.subject();
+    this.windows.minimize({
+      kind: 'stock',
+      subject,
+      id: `stock:${subject.market}:${subject.symbol}`,
+      title: subject.name || subject.symbol,
+      about: `${subject.symbol} · AI analysis`,
+    });
   }
 }

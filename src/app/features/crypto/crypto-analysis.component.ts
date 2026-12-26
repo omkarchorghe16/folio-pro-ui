@@ -1,3 +1,5 @@
+import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
+import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
 import { latestAnalysis } from '../../core/ai/latest-analysis';
 import { withoutProviderNames } from '../../core/ai/ai-failure-text';
 import { AiFailureComponent } from '../../shared/components/ai-failure/ai-failure.component';
@@ -29,7 +31,15 @@ const label = (value: string): string => value.replace(/_/g, ' ');
 @Component({
   selector: 'app-crypto-analysis',
   standalone: true,
-  imports: [AiFailureComponent, RawResponseComponent, AnalysisSectionsComponent, AppDatePipe, SectorAudioComponent, AiProgressComponent],
+  imports: [
+    MinimizeButtonComponent,
+    AiFailureComponent,
+    RawResponseComponent,
+    AnalysisSectionsComponent,
+    AppDatePipe,
+    SectorAudioComponent,
+    AiProgressComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './crypto-analysis.component.html',
 })
@@ -43,6 +53,8 @@ export class CryptoAnalysisComponent {
   /** What the Listen button reads. */
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
+  /** True when shown in the analysis dock, whose window has its own minimize and close buttons. */
+  readonly inWindow = input(false);
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<CryptoAnalyses | null>(null);
   readonly error = signal('');
@@ -55,6 +67,7 @@ export class CryptoAnalysisComponent {
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
 
+  private readonly windows = inject(AnalysisWindows);
   private readonly service = inject(CryptoAnalysisService);
   /** A new action replaces the one being followed. */
   private readonly actions$ = new Subject<Action>();
@@ -121,5 +134,17 @@ export class CryptoAnalysisComponent {
   /** The state, followed by newer ones while a provider is writing. */
   private follow(state: CryptoAnalyses): Observable<CryptoAnalyses> {
     return state.pending.length ? concat(of(state), this.service.watchPending(this.subject())) : of(state);
+  }
+
+  /** Puts the analysis aside; it keeps checking for the answer on whatever page the person goes to. */
+  minimize(): void {
+    const subject = this.subject();
+    this.windows.minimize({
+      kind: 'crypto',
+      subject,
+      id: `crypto:${subject.kind}:${subject.symbol ?? subject.name}`,
+      title: subject.name,
+      about: 'Crypto · AI analysis',
+    });
   }
 }

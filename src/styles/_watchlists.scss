@@ -105,6 +105,11 @@
     width: min(1100px, 100%);
     max-height: min(90vh, 900px);
   }
+  .window-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
   .ai-analysis-modal .modal-header h2 {
     overflow-wrap: anywhere;
   }

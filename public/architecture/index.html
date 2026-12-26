@@ -112,6 +112,7 @@
       <li>Sectors, ETFs and Watchlists have one route per market (<code>/sectors/us</code>, <code>/sectors/india</code>, <code>/etfs/us</code>, <code>/etfs/india</code>, <code>/watchlists/us</code>, <code>/watchlists/india</code>); the address is the market. A market switched off for the role redirects to the other; the bare <code>/sectors</code> and <code>/etfs</code> open the side last used. No API change: every call already carries <code>market</code>.</li>
       <li>Mutual Funds: the find box on the left also calls the existing <code>GET /api/mutual-funds/funds?q=</code> (fund names and fund houses, 300 ms after the last key). ETFs: a favorite type is listed once, under Favorite ETF types, and not again below.</li>
       <li>Notes (<code>/notes</code>, page switch <code>notes</code>): <code>GET</code>/<code>POST /api/v1/notes</code> and <code>PUT</code>/<code>DELETE /api/v1/notes/{id}</code> on 8081. The owner is always the token's account, so the admin cannot read other people's notes.</li>
+      <li>AI analyses can be minimized: the web app keeps them in a dock that stays across pages and polls the same <code>GET …/analysis</code> calls until ready. folio-market-feed-svc writes in the background either way, so no call changed.</li>
       <li>Emails (reset and confirm links, admin invitations) are written to the accounts service log (<code>MAIL_MODE=log</code>) or sent over SMTP.</li>
     </ul>
   </div>

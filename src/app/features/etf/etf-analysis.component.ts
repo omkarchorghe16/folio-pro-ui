@@ -1,3 +1,5 @@
+import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
+import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
 import { latestAnalysis } from '../../core/ai/latest-analysis';
 import { withoutProviderNames } from '../../core/ai/ai-failure-text';
 import { AiFailureComponent } from '../../shared/components/ai-failure/ai-failure.component';
@@ -35,6 +37,7 @@ interface Action {
   selector: 'app-etf-analysis',
   standalone: true,
   imports: [
+    MinimizeButtonComponent,
     AiFailureComponent,
     RawResponseComponent,
     StockLinkComponent,
@@ -60,6 +63,8 @@ export class EtfAnalysisComponent {
   /** What the Listen button reads. */
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
+  /** True when shown in the analysis dock, whose window has its own minimize and close buttons. */
+  readonly inWindow = input(false);
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<EtfAnalyses | null>(null);
   readonly error = signal('');
@@ -72,6 +77,7 @@ export class EtfAnalysisComponent {
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
 
+  private readonly windows = inject(AnalysisWindows);
   private readonly service = inject(EtfAnalysisService);
   /** A new action replaces the one being followed. */
   private readonly actions$ = new Subject<Action>();
@@ -143,5 +149,17 @@ export class EtfAnalysisComponent {
   /** The state, followed by newer ones while a provider is writing. */
   private follow(state: EtfAnalyses): Observable<EtfAnalyses> {
     return state.pending.length ? concat(of(state), this.service.watchPending(this.subject())) : of(state);
+  }
+
+  /** Puts the analysis aside; it keeps checking for the answer on whatever page the person goes to. */
+  minimize(): void {
+    const subject = this.subject();
+    this.windows.minimize({
+      kind: 'etf',
+      subject,
+      id: `etf:${subject.market}:${subject.symbol}`,
+      title: subject.name || subject.symbol,
+      about: `${subject.symbol} · ETF AI analysis`,
+    });
   }
 }

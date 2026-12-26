@@ -1,3 +1,5 @@
+import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
+import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
 import { latestAnalysis } from '../../core/ai/latest-analysis';
 import { withoutProviderNames } from '../../core/ai/ai-failure-text';
 import { AiFailureComponent } from '../../shared/components/ai-failure/ai-failure.component';
@@ -45,6 +47,7 @@ import { RawResponseComponent } from '../../shared/components/raw-response/raw-r
   selector: 'app-sector-detail',
   standalone: true,
   imports: [
+    MinimizeButtonComponent,
     AiFailureComponent,
     RawResponseComponent,
     AppDatePipe,
@@ -66,6 +69,8 @@ export class SectorDetailComponent implements OnInit {
   readonly openIndustry = output<string>();
   readonly back = output<void>();
 
+  /** True when shown in the analysis dock, whose window has its own minimize and close buttons. */
+  readonly inWindow = input(false);
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<SectorAnalyses | null>(null);
   readonly error = signal('');
@@ -86,6 +91,7 @@ export class SectorDetailComponent implements OnInit {
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
 
+  private readonly windows = inject(AnalysisWindows);
   private readonly sectorResearchService = inject(SectorResearchService);
   private readonly destroyRef = inject(DestroyRef);
   /** A new action replaces the one being followed. */
@@ -163,5 +169,18 @@ export class SectorDetailComponent implements OnInit {
 
   private show(state: SectorAnalyses): void {
     this.state.set(state);
+  }
+
+  /** Puts the analysis aside; it keeps checking for the answer on whatever page the person goes to. */
+  minimize(): void {
+    this.windows.minimize({
+      kind: 'sector',
+      market: this.market(),
+      sector: this.sector(),
+      industry: this.industry(),
+      id: `sector:${this.market()}:${this.sector().id}:${this.industryId() ?? ''}`,
+      title: this.subject().name,
+      about: `${this.industry() ? 'Industry' : 'Sector'} · AI analysis`,
+    });
   }
 }

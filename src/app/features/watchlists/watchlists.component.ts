@@ -1,3 +1,4 @@
+import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -80,6 +81,7 @@ const DEFAULT_SORT_DIRECTION: 'asc' | 'desc' = 'desc';
     EtfAnalysisComponent,
     FavoriteBarComponent,
     FocusOnOpenDirective,
+    MinimizeButtonComponent,
     ShellComponent,
     StockAnalysisComponent,
     WatchlistCsvActionsComponent,

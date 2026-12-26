@@ -27,6 +27,9 @@
       @if (shown(); as written) {
         <app-raw-response kind="mutual-fund" [provider]="written.provider" [generatedAt]="written.generatedAt" />
       }
+      @if (!inWindow()) {
+        <app-minimize-button [disabled]="requesting() && !isWriting()" (pressed)="minimize()" />
+      }
     </div>
   </header>
   @if (!state() && !error()) {

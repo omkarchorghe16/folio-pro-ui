@@ -1,0 +1,45 @@
+:host {
+  display: contents;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  max-width: 280px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: 0 6px 24px var(--c-0009);
+  pointer-events: auto;
+}
+.tab button {
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.restore {
+  display: grid;
+  min-width: 0;
+  padding: 6px 4px 6px 12px;
+  text-align: left;
+}
+.tab-title {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-status {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.restore[data-status='Ready'] .tab-status {
+  color: var(--color-positive-text);
+}
+.tab .dismiss {
+  padding: 6px 10px;
+  font-size: var(--text-md);
+}
+.watchlists-page {
+  pointer-events: auto;
+}

@@ -1,3 +1,5 @@
+import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
+import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
 import { latestAnalysis } from '../../core/ai/latest-analysis';
 import { withoutProviderNames } from '../../core/ai/ai-failure-text';
 import { AiFailureComponent } from '../../shared/components/ai-failure/ai-failure.component';
@@ -41,6 +43,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
   selector: 'app-etf-type-analysis',
   standalone: true,
   imports: [
+    MinimizeButtonComponent,
     AiFailureComponent,
     RawResponseComponent,
     AnalysisSectionsComponent,
@@ -63,6 +66,8 @@ export class EtfTypeAnalysisComponent {
   /** What the Listen button reads. */
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
+  /** True when shown in the analysis dock, whose window has its own minimize and close buttons. */
+  readonly inWindow = input(false);
   readonly names = AI_PROVIDER_NAMES;
   readonly state = signal<EtfTypeAnalyses | null>(null);
   readonly error = signal('');
@@ -75,6 +80,7 @@ export class EtfTypeAnalysisComponent {
   readonly isWriting = computed(() => !!this.state()?.pending.length);
   readonly busy = computed(() => this.requesting() || this.isWriting());
 
+  private readonly windows = inject(AnalysisWindows);
   private readonly service = inject(EtfTypeAnalysisService);
   /** A new action replaces the one being followed. */
   private readonly actions$ = new Subject<Action>();
@@ -143,5 +149,18 @@ export class EtfTypeAnalysisComponent {
   /** The state, followed by newer ones while a provider is writing. */
   private follow(state: EtfTypeAnalyses): Observable<EtfTypeAnalyses> {
     return state.pending.length ? concat(of(state), this.service.watchPending(this.market(), this.name())) : of(state);
+  }
+
+  /** Puts the analysis aside; it keeps checking for the answer on whatever page the person goes to. */
+  minimize(): void {
+    this.windows.minimize({
+      kind: 'etf-type',
+      market: this.market(),
+      name: this.name(),
+      symbols: this.symbols(),
+      id: `etf-type:${this.market()}:${this.name()}`,
+      title: this.name(),
+      about: 'ETF type · AI analysis',
+    });
   }
 }
