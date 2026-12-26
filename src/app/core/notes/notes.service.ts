@@ -3,7 +3,11 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
+/** The half of the Notes page something belongs to. */
+export type NoteKind = 'NOTE' | 'TODO';
+
 export interface NoteDraft {
+  kind: NoteKind;
   title: string;
   body: string;
   done: boolean;
@@ -15,7 +19,7 @@ export interface Note extends NoteDraft {
   updatedAt: string;
 }
 
-/** The signed-in person's own notes. folio-portfolio-api takes the owner from the access token, so no user ID is sent. */
+/** The signed-in person's own notes and to-do lists. folio-portfolio-api takes the owner from the access token, so no user ID is sent. */
 @Injectable({ providedIn: 'root' })
 export class NotesService {
   private readonly http = inject(HttpClient);

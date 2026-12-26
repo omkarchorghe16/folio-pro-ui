@@ -10,7 +10,7 @@
 | `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new AI analysis; with nothing saved, it waits for the **Fetch AI** button |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved analyses from folio-market-feed-svc |
 | `/mutual-funds` | **Mutual Funds** (India): every fund Groww lists by type and category, top funds and fund houses, each fund's details, and AI analysis of a category or a fund. The find box on the left filters the types and categories by name and also searches fund names and fund houses (`GET /funds?q=`, the 50 largest matches, a moment after the last key); a category that holds a found fund stays in the type list | live: folio-market-feed-svc's own tables `mf_*` (synced from Groww's internal API; `/api/mutual-funds`) + favorites and order in folio-portfolio-api (`mutual_fund_*`, V23) |
-| `/notes` | **Notes**: each person's own short notes and to-dos, for admins and users, saved as they are written | folio-portfolio-api (`user_notes`, V28; `/api/v1/notes`) |
+| `/notes` | **Notes**: each person's own notes and to-do lists, typed or spoken, for admins and users, saved as they are written | folio-portfolio-api (`user_notes`, V28 and V29; `/api/v1/notes`) |
 | `/etfs/us`, `/etfs/india` | **ETFs**: US and India ETFs grouped by type (a favorite type is listed once, under Favorite ETF types, and not again under ETF types), with AI analysis of a type or a single ETF (Fetch AI, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
 | `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
 | `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
@@ -331,11 +331,20 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   and `/ipo-order/{us|india}`, V19), by the IPO's id, so they apply in every status tab. Without a saved order the list is
   by date. The order cannot be changed while a text filter is typed or while a status failed to load, and **Reset to date
   order** removes it.
-- **Notes** (`/notes`, **Notes** in the top bar) holds a person's own notes and to-dos in square cards; six are always
-  there to write in and **Add note** gives more. Each line has its own checkbox (ticked lines are struck through); Enter or
-  pasting several lines makes a line each, Backspace in an empty line removes it. A note saves after a second's pause, on
-  leaving a line and on leaving the page, shows **Saving…**, **Saved** or **Not saved** with **Try again**, and holds up to
-  20,000 characters. Deleting a written note asks first. Only its owner sees a note, the admin included.
+- **Notes** (`/notes`, **Notes** in the side menu on the right) has two halves: a person's own notes on the left and to-do
+  lists on the right (stacked on a narrow screen; `kind` `NOTE` or `TODO` in the database). Both are square cards with a
+  title; four are always there to write in and **Add note** or **Add to-do list** gives more. Each line has its own checkbox
+  (ticked lines are struck through); Enter or pasting several lines makes a line each, Backspace in an empty line removes it.
+  The icons on the top right of a card:
+  - **Record** writes what is said while it is spoken (`DictationService`, the browser's own speech recognition: Chrome,
+    Edge and Safari; Chrome and Edge send the sound to their online service). A note goes on in its last line; in a to-do
+    list every phrase, ended by a short pause, is its own item. One card records at a time; typing in it, leaving the page or a
+    minute of silence stops it. Only the text is saved, never the sound.
+  - **Copy** copies the title and the lines (a ticked line keeps its `[x] `); **Delete** asks first when something is written.
+
+  A card saves after a second's pause, at the end of a spoken phrase, on leaving a line and on leaving the page, shows
+  **Saving…**, **Saved** or **Not saved** with **Try again**, and holds up to 20,000 characters. Only its owner sees it, the
+  admin included.
 - **Mutual Funds** (`/mutual-funds`, **Mutual Funds** in the top bar) is India only and laid out like the Crypto page. On the
   left: a filter (category or type name), **Top funds and fund houses** (the landing view), the user's **favorite categories**
   and **favorite funds**, then the **fund types** (Equity, Debt, Hybrid, Commodities, Other), each opening its **categories**,

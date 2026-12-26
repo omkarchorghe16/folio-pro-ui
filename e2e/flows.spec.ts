@@ -20,7 +20,6 @@ test.describe('flows', () => {
       ['ETFs', 'US ETFs', /\/etfs\/us$/],
       ['ETFs', 'India ETFs', /\/etfs\/india$/],
       [null, 'Mutual Funds', /\/mutual-funds$/],
-      [null, 'Notes', /\/notes$/],
       ['Watchlists', 'US Watchlist', /\/watchlists\/us$/],
       ['Watchlists', 'India Watchlist', /\/watchlists\/india$/],
       [null, 'Dashboard', /\/dashboard$/],
@@ -549,9 +548,9 @@ test.describe('flows', () => {
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /^Admin/ })).toHaveCount(0);
-    // The side menu keeps Dashboard, Portfolio, Sectors, Screener and Settings, each linking to its page, with no list shortcuts.
+    // The side menu keeps Dashboard, Portfolio, Sectors, Screener, Notes and Settings, each linking to its page, with no list shortcuts.
     const rail = page.getByRole('complementary', { name: 'Tracking tools' });
-    await expect(rail.getByRole('link')).toHaveText([/Dashboard/, /Portfolio/, /Sectors/, /Screener/, /Settings/]);
+    await expect(rail.getByRole('link')).toHaveText([/Dashboard/, /Portfolio/, /Sectors/, /Screener/, /Notes/, /Settings/]);
     await expect(rail.getByRole('link', { name: /Screener/ })).toHaveAttribute('href', '/stocks');
 
     // The admin sees the page and the list, and adding one posts the form.
@@ -1070,7 +1069,7 @@ test.describe('buying from a watchlist', () => {
     await popup.getByRole('button', { name: 'Minimize AI analysis' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Notes' }).click();
+    await page.getByRole('complementary', { name: 'Tracking tools' }).getByRole('link', { name: 'Notes' }).click();
     const tab = page.getByRole('region', { name: 'Minimized AI analyses' }).getByRole('button', { name: /^Apple/ });
     await expect(tab).toContainText('Writing…');
     written = true;
@@ -1406,6 +1405,70 @@ test.describe('system status page', () => {
     await expect(page.getByText('1 of 3 services are down')).toBeVisible();
     await expect(page.getByRole('cell', { name: '120 of 512 MB' })).toBeVisible();
     await expect(page.getByText('sessions open now')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('notes', () => {
+  test('speech is typed into a to-do list and saved, and a note can be copied', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const errors = collectScriptErrors(page);
+    const sent: unknown[] = [];
+    // Stands in for the browser's speech recognition: the test says the words.
+    await page.addInitScript(() => {
+      class FakeRecognition {
+        onresult?: (event: unknown) => void;
+        onend?: () => void;
+        start() {
+          (window as unknown as Record<string, unknown>)['say'] = (transcript: string, isFinal: boolean) =>
+            this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript }], { isFinal })] });
+        }
+        stop() {
+          this.onend?.();
+        }
+        abort() {}
+      }
+      Object.assign(window, { SpeechRecognition: FakeRecognition, webkitSpeechRecognition: FakeRecognition });
+    });
+    const say = (text: string, final: boolean) =>
+      page.evaluate(([words, done]) => (window as unknown as { say(a: unknown, b: unknown): void }).say(words, done), [text, final]);
+    await stubBackends(page);
+    await page.route(/\/api\/v1\/notes(\/\d+)?$/, (route) => {
+      const stored = { id: 1, kind: 'NOTE', title: 'Ideas', body: 'Look at gold ETFs', done: false, createdAt: '', updatedAt: '' };
+      if (route.request().method() === 'GET') {
+        return route.fulfill({ json: [stored] });
+      }
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ json: { ...stored, ...route.request().postDataJSON(), id: 2 } });
+    });
+    await page.goto('/dashboard');
+    await page.getByRole('complementary', { name: 'Tracking tools' }).getByRole('link', { name: 'Notes' }).click();
+
+    const notes = page.getByRole('region', { name: 'Notes', exact: true });
+    const lists = page.getByRole('region', { name: 'To-do lists' });
+    await expect(notes.getByLabel('Title of note 1')).toHaveValue('Ideas');
+    const [left, right] = [(await notes.boundingBox())!, (await lists.boundingBox())!];
+    expect(left.y).toBeCloseTo(right.y, 0);
+    expect(left.width).toBeCloseTo(right.width, 0);
+
+    await lists.getByLabel('Title of to-do list 1').fill('Today');
+    const record = lists.getByRole('button', { name: 'Record to-do list 1' });
+    await record.click();
+    await say('call the', false);
+    await expect(lists.getByRole('textbox', { name: 'to-do list 1, line 1' })).toHaveValue('call the');
+    await say('Call the bank', true);
+    await say('Pay rent', true);
+    await expect(record).toHaveAttribute('aria-pressed', 'true');
+    await page.screenshot({ path: 'test-results/notes.png' });
+    await record.click();
+    await expect(record).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => sent.at(-1)).toEqual({ kind: 'TODO', title: 'Today', body: 'Call the bank\nPay rent', done: false });
+
+    await notes.getByRole('button', { name: 'Copy note 1' }).click();
+    await expect(notes.getByText('Copied')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Ideas\nLook at gold ETFs');
+    await page.setViewportSize({ width: 600, height: 900 });
+    await page.screenshot({ path: 'test-results/notes-narrow.png' });
     expect(errors).toEqual([]);
   });
 });

@@ -188,7 +188,7 @@ The same table is on the Admin > **Endpoints** page (`/admin/endpoints`), where 
 
 | Method | Path | What it does | Takes | Answers | Web | iOS | Called by |
 |---|---|---|---|---|---|---|---|
-| GET | `/api/v1/notes` | List my notes. Newest first. Only the caller's own notes. | — | 200 | notes/notes.service.ts | not called | Web only |
+| GET | `/api/v1/notes` | List my notes. Newest first, notes and to-do lists together. Only the caller's own. | — | 200 | notes/notes.service.ts | not called | Web only |
 | POST | `/api/v1/notes` | Add a note | body NoteRequest | 201 | notes/notes.service.ts | not called | Web only |
 | PUT | `/api/v1/notes/{id}` | Change a note. 404 for a note that is not the caller's. | id* (path); body NoteRequest | 200 | notes/notes.service.ts | not called | Web only |
 | DELETE | `/api/v1/notes/{id}` | Delete a note. 404 for a note that is not the caller's. | id* (path) | 204 | notes/notes.service.ts | not called | Web only |

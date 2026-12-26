@@ -897,7 +897,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     path: '/api/v1/notes',
     area: 'My notes',
     summary: 'List my notes',
-    description: "Newest first. Only the caller's own notes.",
+    description: "Newest first, notes and to-do lists together. Only the caller's own.",
     parameters: [],
     body: '',
     answers: ['200'],

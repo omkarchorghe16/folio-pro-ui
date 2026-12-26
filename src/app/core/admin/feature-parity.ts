@@ -71,6 +71,7 @@ export const FEATURE_PARITY: ParityGroup[] = [
         iosNote:
           'More, Settings: market, hide amounts, formats and AI provider, saved with the account. No theme or compact tables yet; Environment is separate.',
       },
+      { feature: 'Notes and to-do lists', web: 'Typed or spoken, with titles and copy.', ios: 'none', iosNote: '' },
       { feature: 'Download my data', web: 'A JSON file built in the browser.', ios: 'skip', iosNote: 'Left out on purpose.' },
       {
         feature: 'About, Disclaimer, Privacy, Terms',

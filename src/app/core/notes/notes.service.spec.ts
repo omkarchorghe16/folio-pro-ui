@@ -11,7 +11,7 @@ describe('NotesService', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const service = TestBed.inject(NotesService);
     const http = TestBed.inject(HttpTestingController);
-    const draft = { title: '', body: 'Milk', done: false };
+    const draft = { kind: 'NOTE' as const, title: '', body: 'Milk', done: false };
 
     service.listNotes().subscribe();
     service.createNote(draft).subscribe();

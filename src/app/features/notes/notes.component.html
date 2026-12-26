@@ -3,66 +3,129 @@
     <header class="page-header">
       <div>
         <h1>Notes</h1>
-        <p>Your own notes and to-dos, saved as you write. Only you can see them.</p>
+        <p>Your own notes and to-do lists, saved as you write. Only you can see them.</p>
+        <p class="text-muted">
+          @if (canRecord) {
+            Press a microphone and speak: your browser turns it into text (Chrome and Edge use their own online service for that). Only the
+            text is saved, not the sound.
+          } @else {
+            This browser cannot write down speech. Chrome, Edge and Safari can.
+          }
+        </p>
       </div>
-      <button type="button" class="research-button primary" [disabled]="!notes()" (click)="add()">Add note</button>
     </header>
-    <app-error-banner [message]="deleteError()" />
+    <app-error-banner [message]="actionError()" />
     @if (loadError()) {
       <app-error-banner message="Could not load your notes." />
       <button type="button" class="research-button" (click)="load()">Try again</button>
     } @else if (notes(); as list) {
-      <div class="squares">
-        @for (note of list; track note.key) {
-          @let number = $index + 1;
-          <article class="card">
+      <div class="halves">
+        @for (half of halves; track half.kind) {
+          <section [attr.aria-label]="half.heading">
             <div class="row">
-              <span class="status text-muted" aria-live="polite">
-                @switch (note.state) {
-                  @case ('saving') {
-                    Saving…
-                  }
-                  @case ('failed') {
-                    <span class="failed">Not saved.</span>
-                    <button type="button" class="research-button" (click)="save(note.key)">Try again</button>
-                  }
-                  @case ('too-long') {
-                    <span class="failed">Too long to save. Shorten this note.</span>
-                  }
-                  @default {
-                    @if (isSaved(note)) {
-                      Saved
-                    }
-                  }
-                }
-              </span>
-              <app-delete-button [label]="'Delete note ' + number" (pressed)="askDelete(note.key)" />
+              <h2>{{ half.heading }}</h2>
+              <button type="button" class="research-button primary" (click)="add(half.kind)">{{ half.add }}</button>
             </div>
-            <ul class="lines" (mousedown)="focusEnd($event, note.key)">
-              @for (line of note.lines; track line.id) {
-                <li [class.done]="line.done">
+            <div class="squares">
+              @for (note of cardsOf(list, half.kind); track note.key) {
+                @let name = half.name + ' ' + ($index + 1);
+                @let isRecording = recording()?.key === note.key;
+                <article class="card">
+                  <div class="row">
+                    <span class="status text-muted" aria-live="polite">
+                      @if (isRecording) {
+                        <span class="listening">Listening…</span>
+                      }
+                      @switch (note.state) {
+                        @case ('saving') {
+                          Saving…
+                        }
+                        @case ('failed') {
+                          <span class="failed">Not saved.</span>
+                          <button type="button" class="research-button" (click)="save(note.key)">Try again</button>
+                        }
+                        @case ('too-long') {
+                          <span class="failed">Too long to save. Shorten this note.</span>
+                        }
+                        @default {
+                          @if (copied() === note.key) {
+                            Copied
+                          } @else if (isSaved(note) && !isRecording) {
+                            Saved
+                          }
+                        }
+                      }
+                    </span>
+                    <button
+                      type="button"
+                      class="research-button icon-only"
+                      [disabled]="!canRecord"
+                      [attr.aria-pressed]="isRecording"
+                      [attr.aria-label]="'Record ' + name"
+                      [title]="isRecording ? 'Stop recording' : 'Record'"
+                      (click)="record(note.key)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        @if (isRecording) {
+                          <path class="stop" d="M7 7h10v10H7z" />
+                        } @else {
+                          <path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3M5 11a7 7 0 0 0 14 0M12 18v3" />
+                        }
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="research-button icon-only"
+                      [disabled]="isEmpty(note)"
+                      [attr.aria-label]="'Copy ' + name"
+                      title="Copy"
+                      (click)="copy(note.key)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 9h11v12H9zM5 15H4V3h11v2" />
+                      </svg>
+                    </button>
+                    <app-delete-button [label]="'Delete ' + name" (pressed)="askDelete(note.key)" />
+                  </div>
                   <input
-                    type="checkbox"
-                    [checked]="line.done"
-                    [disabled]="!line.text.trim()"
-                    [attr.aria-label]="'Done: note ' + number + ', line ' + ($index + 1)"
-                    (change)="toggle(note.key, line.id)"
-                  />
-                  <textarea
-                    rows="1"
-                    maxlength="20000"
-                    [placeholder]="$first && $count === 1 ? 'Type or paste anything' : ''"
-                    [attr.aria-label]="'Note ' + number + ', line ' + ($index + 1)"
-                    [attr.data-line]="line.id"
-                    [value]="line.text"
-                    (input)="edit(note.key, line.id, $event)"
-                    (keydown.backspace)="removeEmpty(note.key, line.id, $event)"
+                    class="title"
+                    type="text"
+                    placeholder="Title"
+                    [maxLength]="maxTitle"
+                    [attr.aria-label]="'Title of ' + name"
+                    [value]="note.title"
+                    (input)="editTitle(note.key, $event)"
+                    (keydown.enter)="leaveTitle(note.key, $event)"
                     (blur)="save(note.key)"
-                  ></textarea>
-                </li>
+                  />
+                  <ul class="lines" [attr.data-note]="note.key" (mousedown)="focusEnd($event, note.key)">
+                    @for (line of note.lines; track line.id) {
+                      <li [class.done]="line.done">
+                        <input
+                          type="checkbox"
+                          [checked]="line.done"
+                          [disabled]="!line.text.trim()"
+                          [attr.aria-label]="'Done: ' + name + ', line ' + ($index + 1)"
+                          (change)="toggle(note.key, line.id)"
+                        />
+                        <textarea
+                          rows="1"
+                          maxlength="20000"
+                          [placeholder]="$first && $count === 1 ? half.hint : ''"
+                          [attr.aria-label]="name + ', line ' + ($index + 1)"
+                          [attr.data-line]="line.id"
+                          [value]="line.text"
+                          (input)="edit(note.key, line.id, $event)"
+                          (keydown.backspace)="removeEmpty(note.key, line.id, $event)"
+                          (blur)="save(note.key)"
+                        ></textarea>
+                      </li>
+                    }
+                  </ul>
+                </article>
               }
-            </ul>
-          </article>
+            </div>
+          </section>
         }
       </div>
     } @else {
@@ -71,8 +134,8 @@
   </section>
 </app-shell>
 @if (toDelete() !== null) {
-  <app-dialog heading="Delete note?" (closed)="toDelete.set(null)">
-    <p>This note is removed for good.</p>
+  <app-dialog heading="Delete it?" (closed)="toDelete.set(null)">
+    <p>It is removed for good.</p>
     <footer>
       <button type="button" class="research-button" (click)="toDelete.set(null)">Cancel</button>
       <button type="button" class="research-button primary confirm-delete" (click)="confirmDelete()">Delete</button>

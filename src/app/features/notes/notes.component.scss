@@ -1,6 +1,24 @@
+.halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+@media (max-width: 900px) {
+  .halves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.halves .squares {
+  margin-top: var(--space-3);
+}
 .squares {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: var(--space-3);
 }
 article {
@@ -18,6 +36,41 @@ article {
 .status {
   flex: 1;
   font-size: var(--text-xs);
+}
+.listening::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--color-negative);
+}
+svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stop {
+  fill: currentColor;
+}
+.title {
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-strong);
+  font-family: inherit;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  outline: none;
+}
+.title:focus {
+  border-bottom-color: var(--color-primary);
 }
 .failed {
   color: var(--color-negative);
