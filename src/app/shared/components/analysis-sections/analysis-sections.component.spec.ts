@@ -28,7 +28,7 @@ describe('AnalysisSectionsComponent', () => {
     expect(root.textContent).toContain('Steel and coal.');
     expect(root.querySelectorAll('li')).toHaveLength(1);
     expect(Array.from(root.querySelectorAll('th')).map((cell) => cell.textContent)).toEqual(['Material', 'Share']);
-    expect(Array.from(root.querySelectorAll('tbody td')).map((cell) => cell.textContent)).toEqual(['Steel', '40%', 'Coal', '—']);
+    expect(Array.from(root.querySelectorAll('tbody td')).map((cell) => cell.textContent!.trim())).toEqual(['Steel', '40%', 'Coal', '—']);
   });
 
   it('shows news as plain text with its publisher and date, and no link', () => {

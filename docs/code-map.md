@@ -38,6 +38,8 @@ is added, moved or removed, change its row here in the same commit.
 | Fundamentals scorecard and size badge of an AI analysis | `shared/components/fundamentals-card` (groups of figures with a Strong, Average or Weak chip), `shared/components/scale-badge` (Large, Mid or Small; Small and Mid are highlighted); used by `watchlists/stock-analysis` and `etf/etf-analysis` |
 | Focus a popup when it opens (replaces `autofocus`) | `shared/directives/focus-on-open.directive.ts` |
 | Admin's Raw response button on every AI analysis | `shared/components/raw-response`, `core/ai/ai-providers.service.ts`, `GET /api/ai/raw` |
+| Listen with highlighting (sector, ETF, ETF type, stock, crypto, IPO, mutual fund) | `features/sectors/sector-audio.component.ts`, `sector-reading.ts`, `reading-highlight.ts` |
+| Order book card of a stock analysis; bars in AI tables | `features/watchlists/stock-analysis/order-book-card.component.ts`, `shared/components/analysis-sections/column-bars.ts` |
 | Research-site icons for a ticker | `shared/components/research-links`, `shared/utils/research-links.ts` |
 | Favorites plus dragging and saving a list (Sectors, IPO) | `shared/state/favorite-ordered-list.ts` |
 | Row dragging and arrow-key moves (ETF, Crypto, Mutual Funds) | `shared/state/row-reorder.ts`, `shared/state/save-queue.ts` |

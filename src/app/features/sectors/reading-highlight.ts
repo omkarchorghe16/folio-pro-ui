@@ -62,7 +62,9 @@ export class ReadingHighlight {
 
   private scrollIntoView(): void {
     const box = this.element?.getBoundingClientRect();
-    if (box && (box.top < TOP_BARS_PIXELS || box.bottom > globalThis.innerHeight)) {
+    // In a popup the report scrolls inside the popup's body, which is smaller than the window.
+    const popup = this.element?.closest('.ai-analysis-body')?.getBoundingClientRect();
+    if (box && (box.top < (popup?.top ?? TOP_BARS_PIXELS) || box.bottom > (popup?.bottom ?? globalThis.innerHeight))) {
       this.element?.scrollIntoView?.({ block: 'center' });
     }
   }

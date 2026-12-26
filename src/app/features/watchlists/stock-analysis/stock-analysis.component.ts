@@ -1,6 +1,6 @@
 import { AiProvidersService } from '../../../core/ai/ai-providers.service';
 import { AiProviderNameComponent } from '../../../shared/ui/ai-provider-name.component';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal, ElementRef, viewChild } from '@angular/core';
 import { StockLinkComponent } from '../../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
@@ -19,6 +19,8 @@ import { ScaleBadgeComponent } from '../../../shared/components/scale-badge/scal
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { PreferencesService } from '../../../core/preferences/preferences.service';
 import { RawResponseComponent } from '../../../shared/components/raw-response/raw-response.component';
+import { SectorAudioComponent } from '../../sectors/sector-audio.component';
+import { OrderBookCardComponent } from './order-book-card.component';
 
 interface Action {
   call: Observable<StockAnalyses>;
@@ -35,6 +37,8 @@ interface Action {
   selector: 'app-stock-analysis',
   standalone: true,
   imports: [
+    OrderBookCardComponent,
+    SectorAudioComponent,
     RawResponseComponent,
     AiProviderNameComponent,
     StockLinkComponent,
@@ -53,6 +57,7 @@ interface Action {
 export class StockAnalysisComponent {
   private readonly preferences = inject(PreferencesService);
   readonly subject = input.required<StockSubject>();
+  readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
   readonly returnBars = returnBars;
   readonly revenueShares = revenueShares;

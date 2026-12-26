@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-research.models';
+import { columnBars } from './column-bars';
 
 /**
  * The parts of an AI analysis that the editable prompt asks for and the fixed cards cannot hold (a title with text,
@@ -11,7 +12,7 @@ import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @for (section of sections(); track $index) {
+    @for (section of charted(); track $index) {
       <section class="card research-card extra-section">
         <h4>{{ section.title }}</h4>
         @if (section.text) {
@@ -37,10 +38,15 @@ import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-
                 </thead>
               }
               <tbody>
-                @for (row of section.rows; track $index) {
+                @for (row of section.rows; track $index; let line = $index) {
                   <tr>
-                    @for (cell of row.cells; track $index) {
-                      <td>{{ cell || '—' }}</td>
+                    @for (cell of row.cells; track $index; let column = $index) {
+                      <td>
+                        {{ cell || '—' }}
+                        @if (section.bars[line]?.[column]; as bar) {
+                          <span class="cell-bar" aria-hidden="true"><i [class.loss]="bar.isNegative" [style.width.%]="bar.size"></i></span>
+                        }
+                      </td>
                     }
                   </tr>
                 }
@@ -95,6 +101,21 @@ import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-
       .headline {
         margin-right: 6px;
       }
+      .cell-bar {
+        display: block;
+        min-width: 60px;
+        height: 6px;
+        margin-top: 3px;
+      }
+      .cell-bar i {
+        display: block;
+        height: 100%;
+        border-radius: var(--radius-sm);
+        background: var(--color-primary);
+      }
+      .cell-bar i.loss {
+        background: var(--color-negative);
+      }
       .table-scroll {
         overflow-x: auto;
       }
@@ -105,4 +126,7 @@ export class AnalysisSectionsComponent {
   readonly sections = input<AnalysisSection[]>([]);
   readonly news = input<AnalysisNewsItem[]>([]);
   readonly newsTitle = input('Latest news');
+
+  /** Each section with the bars of its numeric table columns. */
+  readonly charted = computed(() => this.sections().map((section) => ({ ...section, bars: columnBars(section) })));
 }

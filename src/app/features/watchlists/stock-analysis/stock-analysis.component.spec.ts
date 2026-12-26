@@ -120,6 +120,34 @@ describe('StockAnalysisComponent', () => {
     expect(page.querySelectorAll('app-scale-badge .badge')).toHaveLength(2);
   });
 
+  it('offers to read the report aloud and shows the order book with its history as bars', () => {
+    const orderBook = {
+      amount: 475000,
+      asOf: 'FY2026',
+      history: [
+        { period: 'FY2025', amount: 237500 },
+        { period: 'FY2026', amount: 475000 },
+      ],
+      yearsOfRevenue: 1.5,
+      percentOfMarketValue: 90,
+      note: '',
+    };
+    getAnalyses.mockReturnValue(
+      of(
+        state({
+          analyses: [{ provider: 'GEMINI', model: 'm', generatedAt: '2026-12-01T10:00:00Z', content: { ...content, orderBook } }],
+        }),
+      ),
+    );
+    const page = render();
+
+    expect(page.querySelector('app-sector-audio')).not.toBeNull();
+    const card = page.querySelector('app-order-book-card')!;
+    expect(card.textContent).toContain('billion');
+    expect(card.textContent).toContain('1.5×');
+    expect([...card.querySelectorAll<HTMLElement>('.history .meter span')].map((bar) => bar.style.width)).toEqual(['50%', '100%']);
+  });
+
   it('shows an analysis saved before fundamentals existed without that section', () => {
     getAnalyses.mockReturnValue(
       of(state({ analyses: [{ provider: 'GEMINI', model: 'm', generatedAt: '2026-12-01T10:00:00Z', content }] })),

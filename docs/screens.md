@@ -393,3 +393,11 @@ has a **Raw response** button for admins beside Fetch new. It shows the text the
 request, indented for reading or exactly as received. It is kept from the first analysis written after the button was
 added; for an older one the popup says to press Fetch new. The stock and ETF analysis popups of the watchlists also show
 the research-site icons beside the name.
+
+## Listening to an analysis, and charts from the answer
+
+The stock analysis (popup and stock page) has **Listen**, like the sector, ETF, crypto, IPO and mutual fund analyses: the
+browser reads the report and highlights the card, sentence and word. Charts are not read. A stock analysis written from
+2026-12-25 has an **Order book** card (US$ billion, or ₹ crore for India) with its history, the years of revenue it covers
+and its size against the market value; the figures are the AI's estimates from training data, and a business without an
+order book says so. A table column of the AI's free sections that holds amounts in one unit is drawn with bars.

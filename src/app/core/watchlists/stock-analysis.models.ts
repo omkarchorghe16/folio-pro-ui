@@ -8,7 +8,20 @@ export interface StockMetric {
 }
 
 /** An AI analysis of one company's stock (folio-market-feed-svc StockAnalysisContent); figures are estimates. */
+/** Work ordered and not yet delivered, in US$ billion for a US stock and ₹ crore for an Indian one. */
+export interface StockOrderBook {
+  amount: number | null;
+  asOf: string;
+  history: { period: string; amount: number | null }[];
+  /** The order book over a year's revenue. */
+  yearsOfRevenue: number | null;
+  /** The order book over the market value. */
+  percentOfMarketValue: number | null;
+  note: string;
+}
+
 export interface StockAnalysisContent {
+  orderBook?: StockOrderBook | null;
   summary: string;
   business: string | null;
   keyFacts: StockMetric[];
