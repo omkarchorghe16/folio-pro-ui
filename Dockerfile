@@ -10,7 +10,7 @@ RUN npx ng build --configuration production,container
 # The security policy names the inline scripts of the page just built.
 RUN node docker/csp-hashes.mjs dist/folio-pro-ui/browser/index.html docker/nginx.conf.template > nginx.conf.template
 
-FROM nginx:1.30-alpine
+FROM nginx:1.31-alpine
 # Security fixes of the system packages that are newer than the base image.
 RUN apk upgrade --no-cache
 # Defaults match the Compose service names and ports; k8s/deployment.yaml overrides them.
