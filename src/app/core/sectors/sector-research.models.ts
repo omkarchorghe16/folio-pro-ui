@@ -155,6 +155,8 @@ export interface SectorCompetition {
     symbol: string | null;
     position: CompetitorPosition | null;
     marketSharePercent: number | null;
+    /** Trailing P/E as the model wrote it; missing in older analyses. */
+    peRatio?: string | null;
     businessModel: string | null;
     advantage: string | null;
     positive: string | null;

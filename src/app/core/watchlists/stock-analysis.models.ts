@@ -38,8 +38,18 @@ export interface StockAnalysisContent {
   weaknesses: string[];
   drivers: { title: string; effect: 'TAILWIND' | 'HEADWIND' | 'NEUTRAL'; impact: 'LOW' | 'MEDIUM' | 'HIGH'; detail: string | null }[];
   risks: { title: string; level: 'LOW' | 'MEDIUM' | 'HIGH'; detail: string | null }[];
-  /** Small and mid-sized companies come first; scale and marketCap are missing in older analyses. */
-  peers: { name: string; symbol: string | null; scale?: SizeClass; marketCap?: string | null; comparison: string | null }[];
+  /** Small and mid-sized companies come first; everything optional is missing in older analyses. */
+  peers: {
+    name: string;
+    symbol: string | null;
+    scale?: SizeClass;
+    marketCap?: string | null;
+    /** The narrow business it shares with the company. */
+    niche?: string | null;
+    /** Trailing P/E as the model wrote it: a number, "Loss-making" or "Not available". */
+    peRatio?: string | null;
+    comparison: string | null;
+  }[];
   valuation: string | null;
   outlook: string | null;
   verdict: {
@@ -83,4 +93,6 @@ export interface StockSubject {
   name: string | null;
   sector: string | null;
   industry: string | null;
+  /** Names of the watchlists that hold it, a hint of its niche for the peers. */
+  watchlists: string | null;
 }

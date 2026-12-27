@@ -326,7 +326,14 @@ describe('WatchlistsComponent', () => {
       expect(dialog.querySelector('app-stock-analysis')).not.toBeNull();
       const sites = [...dialog.querySelectorAll('.ai-title a')].map((link) => link.getAttribute('aria-label'));
       expect(sites).toContain('Open AAPL on TradingView in a new tab');
-      expect(getStockAnalyses).toHaveBeenCalledWith({ market: 'US', symbol: 'AAPL', name: 'Apple', sector: null, industry: null });
+      expect(getStockAnalyses).toHaveBeenCalledWith({
+        market: 'US',
+        symbol: 'AAPL',
+        name: 'Apple',
+        sector: null,
+        industry: null,
+        watchlists: 'TOP',
+      });
 
       dialog.querySelector<HTMLButtonElement>('button[aria-label="Close AI analysis"]')!.click();
       page.detectChanges();

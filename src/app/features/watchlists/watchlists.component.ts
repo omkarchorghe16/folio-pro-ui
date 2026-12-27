@@ -329,7 +329,14 @@ export class WatchlistsComponent implements OnDestroy {
       this.etfDialogSubject.set({ market, symbol, name });
       return;
     }
-    this.aiDialogSubject.set(analysisSubject(market, item));
+    const holding = this.watchlists().filter((list) => list.items.some((held) => held.symbol === item.symbol));
+    this.aiDialogSubject.set(
+      analysisSubject(
+        market,
+        item,
+        holding.map((list) => list.name),
+      ),
+    );
   }
 
   closeAiDialog(): void {

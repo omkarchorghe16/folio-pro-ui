@@ -106,6 +106,7 @@ export class StockPageComponent {
             name: toPromptText(this.item()?.name),
             sector: toPromptText(row?.sector?.value),
             industry: toPromptText(row?.industry?.value),
+            watchlists: toPromptText(listing.watchlists?.join(', ')),
           });
         }
       });

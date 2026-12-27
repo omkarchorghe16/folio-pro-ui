@@ -231,7 +231,7 @@
           @if (c.peers.length) {
             <section class="card research-card">
               <h4>Peers</h4>
-              <p class="tile-note">Small and mid-sized companies first: ideas beyond the big names.</p>
+              <p class="tile-note">Companies in the same niche, small and mid-sized first. P/E is an AI estimate.</p>
               <ul class="ipo-ai-list">
                 @for (item of c.peers; track item.name) {
                   <li>
@@ -247,6 +247,14 @@
                         <app-add-to-watchlist [market]="subject().market" [symbol]="item.symbol" [name]="item.name" />
                       }
                     </div>
+                    @if (item.niche || item.peRatio) {
+                      <div class="tile-note">
+                        P/E <strong>{{ item.peRatio || '—' }}</strong>
+                        @if (item.niche) {
+                          · {{ item.niche }}
+                        }
+                      </div>
+                    }
                     @if (item.comparison) {
                       <div class="note">{{ item.comparison }}</div>
                     }

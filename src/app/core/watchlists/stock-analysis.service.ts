@@ -20,7 +20,13 @@ export class StockAnalysisService {
   requestAnalysis(subject: StockSubject, choice: AiProviderChoice): Observable<StockAnalyses> {
     return this.http.post<StockAnalyses>(
       analysisUrl(subject.market),
-      { symbol: subject.symbol, name: subject.name, sector: subject.sector, industry: subject.industry },
+      {
+        symbol: subject.symbol,
+        name: subject.name,
+        sector: subject.sector,
+        industry: subject.industry,
+        watchlists: subject.watchlists,
+      },
       { params: new HttpParams().set('provider', choice) },
     );
   }

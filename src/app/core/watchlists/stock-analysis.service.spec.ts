@@ -5,8 +5,15 @@ import { StockAnalyses, StockSubject } from './stock-analysis.models';
 import { StockAnalysisService } from './stock-analysis.service';
 
 describe('StockAnalysisService', () => {
-  const india: StockSubject = { market: 'India', symbol: 'RELIANCE', name: 'Reliance Industries', sector: 'Energy', industry: null };
-  const us: StockSubject = { market: 'US', symbol: 'AAPL', name: null, sector: null, industry: null };
+  const india: StockSubject = {
+    market: 'India',
+    symbol: 'RELIANCE',
+    name: 'Reliance Industries',
+    sector: 'Energy',
+    industry: null,
+    watchlists: null,
+  };
+  const us: StockSubject = { market: 'US', symbol: 'AAPL', name: null, sector: null, industry: null, watchlists: null };
   let service: StockAnalysisService;
   let http: HttpTestingController;
 
@@ -37,7 +44,13 @@ describe('StockAnalysisService', () => {
     const request = http.expectOne((candidate) => candidate.url === '/api/stocks/india/analysis');
     expect(request.request.method).toBe('POST');
     expect(request.request.params.get('provider')).toBe('AUTO');
-    expect(request.request.body).toEqual({ symbol: 'RELIANCE', name: 'Reliance Industries', sector: 'Energy', industry: null });
+    expect(request.request.body).toEqual({
+      symbol: 'RELIANCE',
+      name: 'Reliance Industries',
+      sector: 'Energy',
+      industry: null,
+      watchlists: null,
+    });
     request.flush(state());
   });
 });

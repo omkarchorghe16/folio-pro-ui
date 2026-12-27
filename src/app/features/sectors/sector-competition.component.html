@@ -87,6 +87,7 @@
             <th scope="col">Company</th>
             <th scope="col">Position</th>
             <th scope="col">Share</th>
+            <th scope="col">P/E</th>
             <th scope="col">Business model</th>
             <th scope="col">Advantage</th>
             <th scope="col">Positive</th>
@@ -120,6 +121,7 @@
                   —
                 }
               </td>
+              <td>{{ company.peRatio || '—' }}</td>
               <td>{{ company.businessModel || '—' }}</td>
               <td>{{ company.advantage || '—' }}</td>
               <td>{{ company.positive || '—' }}</td>

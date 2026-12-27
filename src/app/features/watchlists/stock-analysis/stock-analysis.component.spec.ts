@@ -21,7 +21,7 @@ const content: StockAnalysisContent = {
   verdict: null,
   notes: 'Estimates only.',
 };
-const subject: StockSubject = { market: 'US', symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology', industry: null };
+const subject: StockSubject = { market: 'US', symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology', industry: null, watchlists: null };
 
 function state(extra: Partial<StockAnalyses> = {}): StockAnalyses {
   return {
@@ -98,7 +98,15 @@ describe('StockAnalysisComponent', () => {
                   groups: [{ name: 'Profitability', rating: 'STRONG', metrics: [{ label: 'ROE', value: '150%', note: 'peers 20%' }] }],
                 },
                 peers: [
-                  { name: 'Small Co', symbol: 'SMC', scale: 'SMALL', marketCap: '$1.2B', comparison: 'Faster growth.' },
+                  {
+                    name: 'Small Co',
+                    symbol: 'SMC',
+                    scale: 'SMALL',
+                    marketCap: '$1.2B',
+                    niche: 'wearable health',
+                    peRatio: '18.4',
+                    comparison: 'Faster growth.',
+                  },
                   { name: 'Big Co', symbol: 'BIG', scale: 'LARGE', marketCap: '$300B', comparison: null },
                   { name: 'Old Peer', symbol: null, comparison: null },
                 ],
@@ -113,7 +121,9 @@ describe('StockAnalysisComponent', () => {
     expect(text(page)).toContain('Fundamentals: the numbers');
     expect(text(page)).toContain('Profitability');
     expect(text(page)).toMatch(/ROE\s*150%\s*·\s*peers 20%/);
-    expect(text(page)).toContain('Small and mid-sized companies first');
+    expect(text(page)).toContain('Companies in the same niche');
+    expect(text(page)).toMatch(/P\/E 18\.4\s*· wearable health/);
+    expect(text(page).match(/P\/E 18/g)).toHaveLength(1);
     expect(text(page)).toContain('Small · $1.2B');
     expect(text(page)).toContain('Large · $300B');
     expect(page.querySelectorAll('app-scale-badge .badge.highlight')).toHaveLength(1);
