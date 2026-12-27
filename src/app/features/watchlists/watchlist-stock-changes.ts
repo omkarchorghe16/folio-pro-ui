@@ -22,6 +22,8 @@ export class WatchlistStockChanges {
   readonly isSaving = signal(false);
   /** Stocks with a delete request in flight, so a double click cannot send two deletes. */
   readonly deleting = signal<ReadonlySet<string>>(new Set());
+  /** The stock or ETF the popup asks about, with its list; null while the popup is closed. */
+  readonly toRemove = signal<{ item: WatchlistItem; watchlist: WatchlistGroup } | null>(null);
 
   constructor(
     private readonly service: WatchlistsService,
@@ -95,12 +97,25 @@ export class WatchlistStockChanges {
   /** Delete is offered only on saved watchlists (not Favorites, which mixes lists, nor session-only lists). */
   readonly canDelete = computed(() => !this.page.isFavoritesList() && isSavedListId(this.page.selected().id));
 
-  /** Asks for confirmation, deletes the stock from the selected watchlist in the database, then from the table. */
-  remove(item: WatchlistItem): void {
-    const watchlist = this.page.selected();
-    if (!this.canDelete() || this.deleting().has(item.symbol) || !window.confirm(`Remove ${item.symbol} from ${watchlist.name}?`)) {
+  /** Opens the popup that asks before the stock is deleted. */
+  askRemove(item: WatchlistItem): void {
+    if (this.canDelete() && !this.deleting().has(item.symbol)) {
+      this.toRemove.set({ item, watchlist: this.page.selected() });
+    }
+  }
+
+  cancelRemove(): void {
+    this.toRemove.set(null);
+  }
+
+  /** The person confirmed: deletes the stock from the watchlist in the database, then from the table. */
+  confirmRemove(): void {
+    const target = this.toRemove();
+    if (!target) {
       return;
     }
+    this.toRemove.set(null);
+    const { item, watchlist } = target;
     this.deleting.update((symbols) => withMember(symbols, item.symbol, true));
     const market = this.page.market();
     this.service.removeItem(market, watchlist.id, item.symbol, currentUserId()).subscribe({

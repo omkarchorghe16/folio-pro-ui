@@ -8,6 +8,7 @@ import { apiErrorMessage } from '../../core/http/api-error';
 import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { HoldingPricesService } from '../../core/portfolio/holding-prices.service';
 import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
+import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
 import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
 import { toHoldingRow, totalHoldings } from './holding-calculations';
 import { HoldingsState } from './sector-allocation-calculations';
@@ -20,7 +21,7 @@ const INDIA_REFRESH_MS = 60_000;
 @Component({
   selector: 'app-stock-holdings-panel',
   standalone: true,
-  imports: [StockHoldingDialogComponent],
+  imports: [ConfirmDialogComponent, StockHoldingDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-holdings-panel.component.html',
   styleUrl: './stock-holdings-panel.component.scss',
@@ -35,6 +36,8 @@ export class StockHoldingsPanelComponent implements OnInit {
   readonly error = signal('');
   readonly priceError = signal('');
   readonly removingId = signal<number | null>(null);
+  /** The holding the popup asks about; null while it is closed. */
+  readonly holdingToRemove = signal<StockHolding | null>(null);
   readonly dialogOpen = signal(false);
   readonly editedHolding = signal<StockHolding | null>(null);
   private readonly pricesBySymbol = signal<ReadonlyMap<string, HoldingPrice>>(new Map());
@@ -104,10 +107,13 @@ export class StockHoldingsPanelComponent implements OnInit {
     this.loadHoldings();
   }
 
-  remove(holding: StockHolding): void {
-    if (!window.confirm(`Remove ${holding.symbol} from your ${this.market()} holdings?`)) {
+  /** The person confirmed in the popup. */
+  confirmRemove(): void {
+    const holding = this.holdingToRemove();
+    if (!holding) {
       return;
     }
+    this.holdingToRemove.set(null);
     this.removingId.set(holding.id);
     this.stockHoldingsService.deleteHolding(currentUserId(), this.market(), holding.id).subscribe({
       next: () => {

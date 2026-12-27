@@ -31,6 +31,20 @@ describe('AnalysisSectionsComponent', () => {
     expect(Array.from(root.querySelectorAll('tbody td')).map((cell) => cell.textContent!.trim())).toEqual(['Steel', '40%', 'Coal', '—']);
   });
 
+  it('colours strengths, weaknesses and the rating words of a table', () => {
+    const root = render(
+      [
+        { ...SECTION, title: 'Strengths' },
+        { title: 'News effect', text: '', bullets: [], columns: ['Item', 'Effect'], rows: [{ cells: ['Tariffs', 'NEGATIVE'] }] },
+      ],
+      [],
+    );
+
+    expect(root.querySelector('ul')?.dataset['tone']).toBe('good');
+    expect(root.querySelector<HTMLElement>('.tone-chip')?.dataset['tone']).toBe('bad');
+    expect(root.querySelectorAll('.tone-chip')).toHaveLength(1);
+  });
+
   it('shows news as plain text with its publisher and date, and no link', () => {
     const root = render([], [NEWS]);
 

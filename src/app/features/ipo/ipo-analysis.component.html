@@ -152,7 +152,7 @@
             <h4>Strengths</h4>
             <ul class="ipo-ai-list">
               @for (item of analysis.content.strengths; track item.title) {
-                <li>
+                <li data-tone="good">
                   <div class="head">{{ item.title }}</div>
                   @if (item.detail) {
                     <div class="note">{{ item.detail }}</div>
@@ -181,12 +181,14 @@
         }
         @if (analysis.content.redFlags.length) {
           <section class="card research-card">
-            <h4>Red flags to look for</h4>
-            <ul class="ipo-ai-check">
-              @for (flag of analysis.content.redFlags; track flag) {
-                <li>{{ flag }}</li>
-              }
-            </ul>
+            <div class="tone-block" data-tone="bad">
+              <h4>Red flags to look for</h4>
+              <ul class="ipo-ai-check">
+                @for (flag of analysis.content.redFlags; track flag) {
+                  <li>{{ flag }}</li>
+                }
+              </ul>
+            </div>
           </section>
         }
         @if (analysis.content.checklist.length) {

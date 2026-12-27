@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-research.models';
+import { toneOfTitle, toneOfWord } from '../../utils/analysis-tone';
 import { columnBars } from './column-bars';
 
 /**
@@ -19,7 +20,7 @@ import { columnBars } from './column-bars';
           <p>{{ section.text }}</p>
         }
         @if (section.bullets.length) {
-          <ul class="plain">
+          <ul class="plain" [class.tone-block]="section.tone" [attr.data-tone]="section.tone">
             @for (bullet of section.bullets; track $index) {
               <li>{{ bullet }}</li>
             }
@@ -42,7 +43,11 @@ import { columnBars } from './column-bars';
                   <tr>
                     @for (cell of row.cells; track $index; let column = $index) {
                       <td>
-                        {{ cell || '—' }}
+                        @if (toneOf(cell); as tone) {
+                          <span class="tone-chip" [attr.data-tone]="tone">{{ cell }}</span>
+                        } @else {
+                          {{ cell || '—' }}
+                        }
                         @if (section.bars[line]?.[column]; as bar) {
                           <span class="cell-bar" aria-hidden="true"><i [class.loss]="bar.isNegative" [style.width.%]="bar.size"></i></span>
                         }
@@ -87,6 +92,9 @@ import { columnBars } from './column-bars';
         margin: 0;
         padding-left: 18px;
       }
+      .plain.tone-block {
+        padding-left: 28px;
+      }
       .news {
         list-style: none;
         padding-left: 0;
@@ -128,5 +136,9 @@ export class AnalysisSectionsComponent {
   readonly newsTitle = input('Latest news');
 
   /** Each section with the bars of its numeric table columns. */
-  readonly charted = computed(() => this.sections().map((section) => ({ ...section, bars: columnBars(section) })));
+  readonly charted = computed(() =>
+    this.sections().map((section) => ({ ...section, bars: columnBars(section), tone: toneOfTitle(section.title) })),
+  );
+
+  protected readonly toneOf = toneOfWord;
 }

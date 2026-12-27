@@ -84,7 +84,7 @@
                     class="secondary-button"
                     [attr.aria-label]="'Remove ' + row.holding.symbol"
                     [disabled]="removingId() === row.holding.id"
-                    (click)="remove(row.holding)"
+                    (click)="holdingToRemove.set(row.holding)"
                   >
                     Remove
                   </button>
@@ -137,4 +137,9 @@
     (closed)="dialogOpen.set(false)"
     (saved)="onSaved()"
   ></app-stock-holding-dialog>
+}
+@if (holdingToRemove(); as holding) {
+  <app-confirm-dialog [heading]="'Delete ' + holding.symbol + '?'" (cancelled)="holdingToRemove.set(null)" (confirmed)="confirmRemove()">
+    <p>{{ holding.symbol }} will be deleted from your {{ market() }} holdings. This cannot be undone.</p>
+  </app-confirm-dialog>
 }

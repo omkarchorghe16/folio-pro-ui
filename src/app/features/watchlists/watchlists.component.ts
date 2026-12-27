@@ -18,6 +18,7 @@ import { ApiWatchlist, WatchlistsService } from '../../core/watchlists/watchlist
 import { FocusOnOpenDirective } from '../../shared/directives/focus-on-open.directive';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AddStocksDialogComponent } from './add-stocks-dialog/add-stocks-dialog.component';
+import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
 import { ColumnEditorComponent } from './column-editor/column-editor.component';
 import { columnValue } from './column-values';
 import { CreateWatchlistDialogComponent } from './create-watchlist-dialog/create-watchlist-dialog.component';
@@ -61,6 +62,7 @@ const DEFAULT_SORT_DIRECTION: 'asc' | 'desc' = 'desc';
     ResearchLinksComponent,
     AddStocksDialogComponent,
     ColumnEditorComponent,
+    ConfirmDialogComponent,
     CreateWatchlistDialogComponent,
     EtfAnalysisComponent,
     FavoriteBarComponent,
@@ -138,6 +140,7 @@ export class WatchlistsComponent implements OnDestroy {
   protected readonly addStocksMessage = this.stockChanges.message;
   protected readonly isSavingStocks = this.stockChanges.isSaving;
   protected readonly deletingSymbols = this.stockChanges.deleting;
+  protected readonly stockToRemove = this.stockChanges.toRemove;
   protected readonly canDeleteStocks = this.stockChanges.canDelete;
   selectedMarket: WatchlistMarket = 'US';
   protected readonly selectedWatchlistId = signal('');
@@ -304,7 +307,15 @@ export class WatchlistsComponent implements OnDestroy {
   }
 
   removeStock(item: WatchlistItem): void {
-    this.stockChanges.remove(item);
+    this.stockChanges.askRemove(item);
+  }
+
+  cancelRemoveStock(): void {
+    this.stockChanges.cancelRemove();
+  }
+
+  confirmRemoveStock(): void {
+    this.stockChanges.confirmRemove();
   }
 
   /** The B button adds to the portfolio, so it needs that page and market. */

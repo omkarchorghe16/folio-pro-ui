@@ -1,3 +1,4 @@
+import { AnalysisDriversComponent } from '../../shared/components/analysis-drivers/analysis-drivers.component';
 import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
 import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
 import { latestAnalysis } from '../../core/ai/latest-analysis';
@@ -32,6 +33,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
   selector: 'app-crypto-analysis',
   standalone: true,
   imports: [
+    AnalysisDriversComponent,
     MinimizeButtonComponent,
     AiFailureComponent,
     RawResponseComponent,

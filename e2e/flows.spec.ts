@@ -140,10 +140,19 @@ test.describe('flows', () => {
     await expect(page.getByRole('button', { name: 'Remove AAPL from favorites' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('status').filter({ hasText: 'AAPL added to favorites.' })).toBeVisible();
 
-    // A removed stock leaves the table when the server confirms.
-    page.once('dialog', (dialog) => dialog.accept());
+    // The app's own popup asks first; Cancel keeps the stock. Once confirmed, it leaves the table when the server answers.
     const removed = page.waitForRequest((request) => request.method() === 'DELETE' && /items\/MSFT/.test(request.url()));
+    let deletes = 0;
+    page.on('request', (request) => (deletes += request.method() === 'DELETE' ? 1 : 0));
+    const confirm = page.getByRole('dialog', { name: 'Delete MSFT?' });
     await page.getByRole('button', { name: 'Remove MSFT from Tech leaders' }).click();
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(page.getByRole('row', { name: /MSFT/ })).toBeVisible();
+    expect(deletes).toBe(0);
+
+    await page.getByRole('button', { name: 'Remove MSFT from Tech leaders' }).click();
+    await confirm.getByRole('button', { name: 'Delete' }).click();
     await removed;
     await expect(page.getByRole('row', { name: /MSFT/ })).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'MSFT removed from Tech leaders.' })).toBeVisible();

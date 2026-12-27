@@ -1,3 +1,4 @@
+import { AnalysisDriversComponent } from '../../shared/components/analysis-drivers/analysis-drivers.component';
 import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
 import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
 import { latestAnalysis } from '../../core/ai/latest-analysis';
@@ -37,6 +38,7 @@ interface Action {
   selector: 'app-etf-analysis',
   standalone: true,
   imports: [
+    AnalysisDriversComponent,
     MinimizeButtonComponent,
     AiFailureComponent,
     RawResponseComponent,

@@ -429,7 +429,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   writes them to the selected watchlist for user 1, all or none
   (`POST /api/v1/watchlists/{us|india}/{id}/items?userId=1` → `watchlist_items_usa` / `watchlist_items_india`).
 - The trash icon next to a ticker's star removes that stock from the selected watchlist in the database
-  after a confirm (`DELETE /api/v1/watchlists/{us|india}/{id}/items/{symbol}?userId=1`). It is hidden on
+  after the app's own popup is confirmed; Cancel or Escape keeps it (`DELETE /api/v1/watchlists/{us|india}/{id}/items/{symbol}?userId=1`). It is hidden on
   the Favorites view.
 - **Import CSV** adds to the current market: a column named like one of your existing watchlists adds its new symbols there (symbols already in it are skipped), and other columns create new watchlists. Nothing is deleted. **Export CSV** downloads all of the user's watchlists for the current market, whichever list is selected, in the same format (every watchlist name in row 1, each list's ticker symbols in its column from row 2; cells that would start a spreadsheet formula, such as `=HYPERLINK(...)`, are written as plain text) from `GET /api/v1/watchlists/export?market=…&userId=1` (8081), so the file can be imported again.
 
@@ -443,6 +443,12 @@ The UI reads the role of the signed-in account (`AuthService.isAdmin`, from the 
 | ETFs | Filter, read, favorite, drag to reorder, **Export CSV** | **Import CSV** and **Add ETF type** |
 
 A normal user does not see the buttons, and the services refuse the calls too: folio-portfolio-api answers 403 to a signed-in non-admin for adding or deleting ETF groups and ETFs, putting an ETF in a group and the CSV import; folio-market-feed-svc answers 401 or 403 unless the call carries an admin token for adding a sector or an industry (the UI sends the token on those two calls only). A call to folio-portfolio-api with no token is still let through while `ALLOW_ANONYMOUS` is true (the iOS app).
+
+## Colours in an AI analysis
+
+In every AI analysis (sector, stock, ETF, ETF type, IPO, crypto, mutual fund) a tailwind, strength or positive effect is green,
+a headwind, weakness, red flag or negative effect is red, and neutral or average is yellow. The word is always shown with it.
+A table cell of the free sections that holds only such a word becomes a coloured chip.
 
 ## Checking an AI answer (admins)
 
@@ -459,6 +465,10 @@ browser reads the report and highlights the card, sentence and word. Charts are 
 2026-12-25 has an **Order book** card (US$ billion, or ₹ crore for India) with its history, the years of revenue it covers
 and its size against the market value; the figures are the AI's estimates from training data, and a business without an
 order book says so. A table column of the AI's free sections that holds amounts in one unit is drawn with bars.
+
+A stock analysis written from 2026-12-27 also has **Clients and revenue** (each disclosed client or client group with its share),
+**Partners**, and **How the business works, start to end** (the numbered steps from winning a client to collecting the money).
+Its news covers the last 28 days only, for US and Indian stocks; press Fetch AI to get these on an older analysis.
 
 ## Buying from a watchlist
 

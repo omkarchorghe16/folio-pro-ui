@@ -261,3 +261,11 @@
     </section>
   </div>
 </app-shell>
+@if (stockToRemove(); as target) {
+  <app-confirm-dialog [heading]="'Delete ' + target.item.symbol + '?'" (cancelled)="cancelRemoveStock()" (confirmed)="confirmRemoveStock()">
+    <p>
+      {{ target.item.symbol }} will be deleted from the watchlist <strong>{{ target.watchlist.name }}</strong>. Your other watchlists stay
+      as they are.
+    </p>
+  </app-confirm-dialog>
+}

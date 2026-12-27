@@ -124,8 +124,8 @@
               <td>{{ company.peRatio || '—' }}</td>
               <td>{{ company.businessModel || '—' }}</td>
               <td>{{ company.advantage || '—' }}</td>
-              <td>{{ company.positive || '—' }}</td>
-              <td>{{ company.negative || '—' }}</td>
+              <td [attr.data-tone]="company.positive ? 'good' : null">{{ company.positive || '—' }}</td>
+              <td [attr.data-tone]="company.negative ? 'bad' : null">{{ company.negative || '—' }}</td>
             </tr>
           }
         </tbody>

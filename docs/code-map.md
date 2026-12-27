@@ -37,6 +37,8 @@ is added, moved or removed, change its row here in the same commit.
 | Top bar, rail, search box, auth shell, metric card | `shared/components/` (`ShellComponent` first) |
 | Card, dialog, badge, data table, empty state, error banner, password field (eye button inside the input) | `shared/ui/` (`docs/design-system.md`) |
 | Fundamentals scorecard and size badge of an AI analysis | `shared/components/fundamentals-card` (groups of figures with a Strong, Average or Weak chip), `shared/components/scale-badge` (Large, Mid or Small; Small and Mid are highlighted); used by `watchlists/stock-analysis` and `etf/etf-analysis` |
+| Green, yellow and red findings of an AI analysis | `shared/components/analysis-drivers` (tailwinds and headwinds), `shared/utils/analysis-tone.ts`, `styles/_analysis-tone.scss` (`data-tone` good, mid, bad) |
+| Asking before a delete, in the app's own popup | `shared/ui/confirm-dialog.component.ts` (watchlist rows, portfolio holdings) |
 | Focus a popup when it opens (replaces `autofocus`) | `shared/directives/focus-on-open.directive.ts` |
 | Admin's Raw response button on every AI analysis | `shared/components/raw-response`, `core/ai/ai-providers.service.ts`, `GET /api/ai/raw` |
 | Listen with highlighting (sector, ETF, ETF type, stock, crypto, IPO, mutual fund) | `features/sectors/sector-audio.component.ts`, `sector-reading.ts`, `reading-highlight.ts` |

@@ -1,0 +1,59 @@
+/* Good, middling and bad findings of every AI analysis: tailwind, strength and positive are green; headwind, weakness and
+   negative are red. The word is always there too, never the colour alone. */
+.sectors-page {
+  .ipo-ai-list li[data-tone],
+  .tone-block,
+  .tone-chip,
+  .item-grid li[data-effect] {
+    &[data-tone='good'],
+    &[data-effect='TAILWIND'] {
+      --tone: var(--color-positive);
+    }
+    &[data-tone='mid'],
+    &[data-effect='MIXED'] {
+      --tone: var(--color-accent);
+    }
+    &[data-tone='bad'],
+    &[data-effect='HEADWIND'] {
+      --tone: var(--color-negative);
+    }
+  }
+  .ipo-ai-list li[data-tone],
+  .tone-block,
+  .item-grid li[data-effect] {
+    border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+    border-left: 3px solid var(--tone);
+    background: color-mix(in srgb, var(--tone) 9%, var(--color-surface-raised));
+  }
+  td[data-tone='good'] {
+    box-shadow: inset 3px 0 var(--color-positive);
+    background: var(--color-positive-tint);
+  }
+  td[data-tone='bad'] {
+    box-shadow: inset 3px 0 var(--color-negative);
+    background: var(--color-negative-tint);
+  }
+  .tone-block {
+    padding: 12px;
+    border-radius: var(--radius-md);
+  }
+  .tone-block + .tone-block {
+    margin-top: 12px;
+  }
+  .tone-block h4 {
+    margin-top: 0;
+    color: var(--tone);
+  }
+  .tone-block li::marker {
+    color: var(--tone);
+  }
+  .tone-chip {
+    padding: 2px 8px;
+    border: 1px solid currentColor;
+    border-radius: var(--radius-pill);
+    color: var(--tone);
+    font-size: 0.66rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}

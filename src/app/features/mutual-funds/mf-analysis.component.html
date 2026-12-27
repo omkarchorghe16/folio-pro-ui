@@ -182,21 +182,7 @@
           </section>
         }
         @if (c.drivers.length) {
-          <section class="card research-card">
-            <h4>What helps or hurts it</h4>
-            <ul class="ipo-ai-list">
-              @for (item of c.drivers; track item.title) {
-                <li>
-                  <div class="head">
-                    {{ item.title }}<span class="tile-note">{{ item.effect.toLowerCase() }} · {{ item.impact.toLowerCase() }} impact</span>
-                  </div>
-                  @if (item.detail) {
-                    <div class="note">{{ item.detail }}</div>
-                  }
-                </li>
-              }
-            </ul>
-          </section>
+          <app-analysis-drivers [drivers]="c.drivers" heading="What helps or hurts it" />
         }
         @if (c.risks.length) {
           <section class="card research-card">
