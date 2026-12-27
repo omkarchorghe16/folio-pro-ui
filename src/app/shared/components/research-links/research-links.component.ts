@@ -30,7 +30,7 @@ export class ResearchLinksComponent {
   readonly symbol = input.required<string>();
   readonly name = input<string | null | undefined>(null);
   readonly isEtf = input(false);
-  /** The US listing exchange as the symbol directory names it, when known. */
+  /** The listing exchange as the symbol list names it, when known. */
   readonly exchange = input<string | null>(null);
 
   readonly links = computed(() =>

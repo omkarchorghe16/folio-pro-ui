@@ -10,8 +10,7 @@
   <form (submit)="add($event)">
     @if (isNotListed()) {
       <p class="dialog-error" role="status">
-        {{ symbol() }} is not in the {{ market() === 'India' ? 'NSE' : 'US' }} symbol list. The AI may have written it wrongly: check it
-        before adding.
+        {{ symbol() }} is not in the {{ market() }} symbol list. The AI may have written it wrongly: check it before adding.
       </p>
     }
     @if (loadFailed()) {

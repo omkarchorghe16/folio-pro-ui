@@ -28,7 +28,15 @@ const MAX_CHARACTERS = 100_000;
           }
         </p>
         <form (submit)="save($event)" novalidate>
-          <label for="prompt-content">Prompt</label>
+          <div class="prompt-head">
+            <label for="prompt-content">Prompt</label>
+            <span class="research-note" role="status">{{ copied() ? 'Copied' : '' }}</span>
+            <button type="button" class="research-button icon-only" aria-label="Copy the prompt" title="Copy the prompt" (click)="copy()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 9h11v12H9zM5 15H4V3h11v2" />
+              </svg>
+            </button>
+          </div>
           <textarea
             id="prompt-content"
             spellcheck="false"
@@ -85,6 +93,24 @@ const MAX_CHARACTERS = 100_000;
           0.78rem/1.5 ui-monospace,
           monospace;
       }
+      .prompt-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .prompt-head label {
+        margin-right: auto;
+      }
+      .prompt-head .research-note {
+        margin: 0;
+      }
+      .prompt-head svg {
+        width: 17px;
+        height: 17px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+      }
       code {
         overflow-wrap: anywhere;
         color: var(--color-text);
@@ -113,6 +139,8 @@ export class PromptDialogComponent implements OnInit {
   readonly content = signal('');
   readonly busy = signal(false);
   readonly message = signal('');
+  /** The text on screen is the text last copied. */
+  readonly copied = signal(false);
   readonly error = signal('');
   private readonly edited = computed(() => this.prompt() !== null && this.content().trim() !== this.prompt()!.content);
 
@@ -125,7 +153,23 @@ export class PromptDialogComponent implements OnInit {
     });
   }
 
+  /** Copies the whole text as it stands in the box, with edits not saved yet. */
+  copy(): void {
+    const failed = () => {
+      this.copied.set(false);
+      this.error.set('Could not copy the prompt. Select the text and copy it by hand.');
+    };
+    this.error.set('');
+    if (!navigator.clipboard) {
+      failed();
+      return;
+    }
+    const text = this.content();
+    navigator.clipboard.writeText(text).then(() => this.copied.set(text === this.content()), failed);
+  }
+
   edit(event: Event): void {
+    this.copied.set(false);
     this.content.set((event.target as HTMLTextAreaElement).value);
     this.message.set('');
   }
@@ -168,6 +212,7 @@ export class PromptDialogComponent implements OnInit {
   }
 
   private show(prompt: PromptDetail): void {
+    this.copied.set(false);
     this.prompt.set(prompt);
     this.content.set(prompt.content);
   }

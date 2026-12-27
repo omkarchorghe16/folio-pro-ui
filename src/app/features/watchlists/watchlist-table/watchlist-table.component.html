@@ -185,7 +185,7 @@
                       [symbol]="item.symbol"
                       [name]="item.name"
                       [isEtf]="isEtf(item)"
-                      [exchange]="usExchanges.get(item.symbol.toUpperCase()) ?? null"
+                      [exchange]="exchanges.get(item.symbol.toUpperCase()) ?? null"
                     />
                   </span>
                 }

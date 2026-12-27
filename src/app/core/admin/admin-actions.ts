@@ -40,10 +40,10 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
     id: 'nse-symbol-sync',
     group: 'Scheduled jobs',
     service: 'folio-market-feed-svc',
-    name: 'NSE symbol list sync',
+    name: 'India symbol list sync',
     description:
-      'Downloads NSE\'s equity and ETF lists used by the India "Add stocks" search. ' +
-      'If the download fails, the previous lists are kept.',
+      'Downloads the NSE lists (companies, small companies, ETFs, trusts) and the companies only on BSE, used by the India ' +
+      '"Add stocks" search. If the download fails, the previous lists are kept.',
     method: 'POST',
     url: '/api/india/nse/sync',
     schedule: 'Sundays 06:00 Asia/Kolkata (NSE_SCHEDULE_CRON_EXPRESSION)',

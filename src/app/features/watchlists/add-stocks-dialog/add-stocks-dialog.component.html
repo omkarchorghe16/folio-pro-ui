@@ -1,4 +1,4 @@
-<div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && closed.emit()">
+<div class="modal-backdrop" role="presentation" (appBackdropClick)="closed.emit()">
   <section
     class="columns-modal add-stocks-modal"
     role="dialog"
@@ -48,20 +48,33 @@
     @if (stockSuggestions.length) {
       <div class="stock-suggestions">
         <span class="suggestion-label">Matching {{ symbolListLabel }} symbols</span>
-        @for (suggestion of stockSuggestions; track suggestion) {
-          <button type="button" class="suggestion-item" (click)="stageStock(suggestion)">
-            <span>
-              <strong>{{ suggestion.symbol }}</strong>
-              <small
-                >{{ suggestion.name }}
-                @if (suggestion.assetType === 'ETF') {
-                  · ETF
-                }
-              </small>
-            </span>
-            <span class="suggestion-add">＋ Add</span>
-          </button>
+        @for (suggestion of stockSuggestions; track suggestion.item.symbol) {
+          @if (suggestion.added) {
+            <div class="suggestion-item added">
+              <ng-container [ngTemplateOutlet]="stockName" [ngTemplateOutletContext]="{ $implicit: suggestion.item }" />
+              <span class="suggestion-added"><span aria-hidden="true">✓</span> {{ suggestion.added }}</span>
+            </div>
+          } @else {
+            <button type="button" class="suggestion-item" (click)="stageStock(suggestion.item)">
+              <ng-container [ngTemplateOutlet]="stockName" [ngTemplateOutletContext]="{ $implicit: suggestion.item }" />
+              <span class="suggestion-add">＋ Add</span>
+            </button>
+          }
         }
+        <ng-template #stockName let-item>
+          <span>
+            <strong>{{ item.symbol }}</strong>
+            <small
+              >{{ item.name }}
+              @if (item.assetType === 'ETF') {
+                · ETF
+              }
+              @if (item.onlyOnBse) {
+                · BSE
+              }
+            </small>
+          </span>
+        </ng-template>
       </div>
     }
     <p class="sample-warning">

@@ -16,7 +16,7 @@ export interface ResearchSite {
 const ICONS = 'site-icons/';
 const TRADINGVIEW_INDIA: ResearchSite = {
   name: 'TradingView',
-  urlTemplate: 'https://in.tradingview.com/symbols/NSE-{symbol}/',
+  urlTemplate: 'https://in.tradingview.com/symbols/{exchange}-{symbol}/',
   icon: `${ICONS}tradingview.png`,
 };
 const SCREENER: ResearchSite = {
@@ -78,8 +78,8 @@ export function researchSites(market: WatchlistMarket, isEtf: boolean): readonly
 /**
  * Research link for a row, using the ticker from the Symbol column (e.g. NVDA, RELIANCE) and, where the template
  * has {name}, the Asset name column (e.g. the IMG search becomes "NVDA NVIDIA Corporation business products …").
- * India tickers lose any .NS/.BO suffix; special characters such as & are URL-encoded. {exchange} is the US listing
- * exchange; NASDAQ is assumed when it is not known.
+ * India tickers lose any .NS/.BO suffix; special characters such as & are URL-encoded. {exchange} is the listing
+ * exchange; NSE (India) or NASDAQ (US) is assumed when it is not known.
  */
 export function researchUrl(
   market: WatchlistMarket,
@@ -91,7 +91,7 @@ export function researchUrl(
   const name = item.name?.trim().replace(/\s+/g, ' ') ?? '';
   const url = site.urlTemplate
     .replace('{symbol}', encodeURIComponent(symbol))
-    .replace('{exchange}', GOOGLE_EXCHANGES[exchange ?? ''] ?? 'NASDAQ');
+    .replace('{exchange}', market === 'India' ? (exchange ?? 'NSE') : (GOOGLE_EXCHANGES[exchange ?? ''] ?? 'NASDAQ'));
   return name && name.toUpperCase() !== symbol ? url.replace('{name}', encodeURIComponent(name)) : url.replace(/\+?\{name\}/, '');
 }
 

@@ -60,7 +60,10 @@ describe('PromptDialogComponent', () => {
     deletePrompt.mockReset();
     HTMLDialogElement.prototype.showModal = vi.fn();
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('shows a loading note, then the prompt, that the database holds it, and the placeholders', () => {
     render(NEVER as never);
@@ -73,6 +76,36 @@ describe('PromptDialogComponent', () => {
     expect(page.textContent).toContain('one reference');
     expect(page.textContent).toContain('{{subject}} {{date}}');
   });
+
+  const pressCopy = async (): Promise<void> => {
+    page.querySelector<HTMLButtonElement>('[aria-label="Copy the prompt"]')!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    fixture.detectChanges();
+  };
+
+  it('copies the whole text in the box and says so until it is edited', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    render();
+    type('My edited text');
+    await pressCopy();
+    expect(writeText).toHaveBeenCalledWith('My edited text');
+    expect(page.querySelector('.prompt-head')?.textContent).toContain('Copied');
+    type('More text');
+    expect(page.querySelector('.prompt-head')?.textContent).not.toContain('Copied');
+    expect(savePrompt).not.toHaveBeenCalled();
+  });
+
+  it.each([{}, { clipboard: { writeText: () => Promise.reject(new Error('denied')) } }])(
+    'says when the prompt could not be copied',
+    async (browser) => {
+      vi.stubGlobal('navigator', browser);
+      render();
+      await pressCopy();
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('Could not copy');
+    },
+  );
 
   it('says the prompt is not saved yet, and hides Delete', () => {
     render(of(detail({ saved: false })));
@@ -130,7 +163,7 @@ describe('PromptDialogComponent', () => {
     press('Delete saved prompt');
     expect(deletePrompt).toHaveBeenCalledWith('etf-analysis');
     expect(page.querySelector<HTMLTextAreaElement>('#prompt-content')!.value).toBe('File text');
-    expect(page.querySelector('[role="status"]')?.textContent).toContain('Deleted');
+    expect(page.querySelector('p[role="status"]')?.textContent).toContain('Deleted');
     expect(changed).toBe(1);
     expect(closed).toBe(0);
   });

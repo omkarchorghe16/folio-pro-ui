@@ -71,7 +71,7 @@
   <h1>Folio Pro architecture</h1>
   <p class="muted">The web app, its three backends, the database, the providers, and how sign in, tokens, retries and scheduled jobs fit together.
     The short version for someone new, with the technologies and known weak points, is <code>docs/architecture.md</code> in this repository; each service has its own.
-    Last reviewed: <strong>2026-12-26</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
+    Last reviewed: <strong>2026-12-27</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
 </header>
 <nav aria-label="Sections"><ul>
   <li><a href="#overview">1. System overview</a></li>
@@ -169,7 +169,7 @@
         <tr><td>One Fetch AI button: Gemini, then Groq</td><td>Every AI analysis has one button, which sends <code>provider=AUTO</code>: every free Gemini model in turn (each has its own quota), then Groq if all are over their limit or fail, skipping a provider an admin switched off; Claude (paid) is never asked. One analysis is kept per subject: a new one replaces it, whichever provider wrote it. Groq retries once after <code>GROQ_RETRY_DELAY_SECONDS</code> (60), thinking less, when it cannot complete an answer in the format.</td><td>Button disabled while busy. When no provider can write it: one message with the reasons, and the saved analysis stays.</td></tr>
         <tr><td>IPO lists</td><td>Reused for 15 minutes (<code>ipo.cache-minutes</code>).</td><td>Fresh enough, quota safe.</td></tr>
         <tr><td>Any provider that keeps failing</td><td>The market feed keeps one <strong>circuit breaker per provider host</strong>: when about half of the last 10 calls failed (network error, timeout or HTTP 5xx; never a 429), calls fail at once for 30 seconds instead of each waiting for its timeout, then two test calls decide. A GET is also tried once more after a failed connection or 502/503/504 (never after a 429, so no quota is spent twice).</td><td>Saved data or a quick error instead of a long wait; state on the providers dashboard.</td></tr>
-        <tr><td>Rarely changing lists (in memory, Caffeine)</td><td>Each API keeps them in memory and drops them when the data is written: page switches per role (accounts, 5 minutes), ETF types, ETFs and their places per market (portfolio, 10 minutes; favorites are read fresh), sector and stock-symbol lists (market feed, 10 minutes). The expiry covers writes that bypass the API. One instance only: other replicas would wait for the expiry.</td><td>Fewer database reads; changes show at once on the instance that took them. Hit ratio on the overview dashboard.</td></tr>
+        <tr><td>Rarely changing lists (in memory, Caffeine)</td><td>Each API keeps them in memory and drops them when the data is written: page switches per role (accounts, 5 minutes), ETF types, ETFs and their places per market (portfolio, 10 minutes; favorites are read fresh), sector and stock-symbol lists (market feed, 10 minutes), every listed US and India symbol for the search (market feed, 1 hour). The expiry covers writes that bypass the API. One instance only: other replicas would wait for the expiry.</td><td>Fewer database reads; changes show at once on the instance that took them. Hit ratio on the overview dashboard.</td></tr>
         <tr><td>Provider JSON</td><td>Cached in PostgreSQL to save quota (Tapetide, Upstox, FMP profiles).</td><td>Faster pages.</td></tr>
         <tr><td>Errors of any API</td><td>One body: RFC 9457 <code>application/problem+json</code> (<code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>, <code>instance</code>) with <code>message</code>, <code>details</code> (field to message) and <code>timestamp</code> added for the web app.</td><td>One message shape to show, a request ID in the logs for the rest.</td></tr>
         <tr><td>Injected code in the browser</td><td>nginx sends a <strong>Content-Security-Policy</strong>: scripts from the app's own origin only, frames only from itself and Grafana; also nosniff, frame, referrer and permissions headers.</td></tr>
@@ -191,8 +191,8 @@
       <thead><tr><th>Job</th><th>When</th><th>Reads</th><th>Writes</th></tr></thead>
       <tbody>
         <tr><td>Daily news digest</td><td>Weekdays 09:00 America/Chicago</td><td>Finnhub, NewsAPI</td><td>News sent in the last 3 days (marked only after a channel accepted it) in PostgreSQL; Slack, Telegram or WhatsApp notices</td></tr>
-        <tr><td>US symbol list sync</td><td>Daily 06:00 America/New_York</td><td>Nasdaq Trader directory</td><td>US symbols (search)</td></tr>
-        <tr><td>NSE symbol list sync</td><td>Sundays 06:00 Asia/Kolkata</td><td>NSE</td><td>NSE symbols (search)</td></tr>
+        <tr><td>US symbol list sync</td><td>Daily 06:00 America/New_York</td><td>Nasdaq Trader directory</td><td><code>listed_symbols</code> (search)</td></tr>
+        <tr><td>India symbol list sync</td><td>Sundays 06:00 Asia/Kolkata</td><td>NSE (companies, small companies, ETFs), Upstox (trusts, BSE)</td><td><code>listed_symbols</code> (search)</td></tr>
         <tr><td>Mutual fund sync</td><td>List daily 06:30, details Sundays 02:00 Asia/Kolkata</td><td>Groww (internal API)</td><td><code>mf_*</code> tables; paused after a 429</td></tr>
         <tr><td>Database backup (on the Mac, not in a service)</td><td>Every evening 20:00, launchd; at wake-up after sleep</td><td><code>folio_pro</code></td><td><code>../folio-db-backups</code>, 7 days kept; each success in <code>accounts.backup_runs</code> (<code>scripts/backup-db.sh</code>)</td></tr>
       </tbody>
@@ -210,7 +210,7 @@
       <tbody>
         <tr><td>folio-accounts-api 8083</td><td><code>accounts</code></td><td>Flyway, <code>ddl-auto: validate</code></td><td>Accounts, admins, sessions and refresh tokens, sign-in activity, page access by role (<code>feature_flags</code>), preferences, professions, industries, site settings</td></tr>
         <tr><td>folio-portfolio-api 8081</td><td><code>public</code>, shared with the market feed</td><td>Flyway (test schema mirrored in <code>test-schema.sql</code>)</td><td>Monthly portfolio entries, stock holdings, watchlists and items (US and India tables), favorites, sector order, column preferences, ETF, crypto and mutual fund preferences, each person's notes (<code>user_notes</code>)</td></tr>
-        <tr><td>folio-market-feed-svc 8082</td><td><code>public</code>, shared with portfolio (prompts in <code>ai_prompts</code>)</td><td>Hibernate <code>ddl-auto</code></td><td>Cached provider JSON, symbols, news history, sectors and AI analyses (<code>stock_ai_analyses</code>, <code>etf_fund_analyses</code>, <code>screener_results</code>), AI usage (<code>ai_model_usage</code>), <code>mf_*</code>, editable prompts</td></tr>
+        <tr><td>folio-market-feed-svc 8082</td><td><code>public</code>, shared with portfolio (prompts in <code>ai_prompts</code>)</td><td>Hibernate <code>ddl-auto</code></td><td>Cached provider JSON, listed symbols (<code>listed_symbols</code>), news history, sectors and AI analyses (<code>stock_ai_analyses</code>, <code>etf_fund_analyses</code>, <code>screener_results</code>), AI usage (<code>ai_model_usage</code>), <code>mf_*</code>, editable prompts</td></tr>
       </tbody>
     </table>
   </div>

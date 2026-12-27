@@ -305,7 +305,7 @@ The same table is on the Admin > **Endpoints** page (`/admin/endpoints`), where 
 | PUT | `/api/ai/providers/claude` | Admin: switch Claude on or off and choose its model. Admin only. Claude is off until switched on. model must be one of the models in the answer of GET. | body ClaudeUpdate | 200 | ai/ai-providers.service.ts | Analysis/AIProviders.swift | Web and iOS |
 | GET | `/api/ai/providers/switches` | Admin: every AI provider's on and off switch. Admin only. | — | 200 | ai/ai-providers.service.ts | not called | Web only |
 | PUT | `/api/ai/providers/switches/{provider}` | Admin: switch one AI provider on or off. Admin only. A provider that is off is skipped by every new analysis; saved analyses are kept. | provider* (path); body SwitchUpdate | 200 | ai/ai-providers.service.ts | not called | Web only |
-| GET | `/api/ai/providers/usage` | Admin: requests sent to each AI model today and the daily limits. Admin only. Never calls a provider. models counts the requests since dayStartedAt (midnight Pacific time, when Gemini starts again). dailyLimit and remaining are the provider's own figures and missing until it reports them: Groq does with every answer, Gemini only when it refuses a request over the limit. appRequests counts the last 24 hours against appLimit, this app's own limit. | — | 200 | ai/ai-providers.service.ts | not called | Web only |
+| GET | `/api/ai/providers/usage` | Admin: requests sent to each AI model today and the daily limits. Admin only. Never calls a provider. models counts the requests since dayStartedAt (midnight Pacific time, when Gemini starts again). dailyLimit and remaining are the provider's own figures and missing until it reports them: Groq does with every answer, Gemini only when it refuses a request over the limit. limitReachedAt is set while the provider refuses requests because a daily limit is used up. appRequests counts the last 24 hours against appLimit, this app's own limit. | — | 200 | ai/ai-providers.service.ts | not called | Web only |
 | GET | `/api/ai/raw` | Admin: the provider's own answer behind a saved analysis. Admin only. kind is stock, etf, etf-type, sector, crypto, ipo, mutual-fund or screener; provider and generatedAt are those of the analysis. 404 for an analysis written before answers were kept. | kind* (query), provider* (query), generatedAt* (query) | 200 | ai/ai-providers.service.ts | not called | Web only |
 
 ### Crypto
@@ -347,8 +347,8 @@ The same table is on the Admin > **Endpoints** page (`/admin/endpoints`), where 
 
 | Method | Path | What it does | Takes | Answers | Web | iOS | Called by |
 |---|---|---|---|---|---|---|---|
-| GET | `/api/india/nse/symbols` | List or search NSE stock and ETF symbols. Matches the ticker or name (case-insensitive). Best matches come first: exact ticker, ticker prefix, name prefix, word prefix, then any other match. Omit query for the full list. | query (query), type (query), limit (query) | 200, 400, 503 | market/nse-symbols.service.ts | Market/SymbolSearchService.swift | Web and iOS |
-| POST | `/api/india/nse/sync` | Download the NSE equity and ETF lists now (the scheduler does this weekly) | — | 200, 502 | admin/admin-actions.ts | Admin/AdminAction.swift | Web and iOS |
+| GET | `/api/india/nse/symbols` | List or search India stock and ETF symbols. Matches the ticker or name (case-insensitive). Best matches come first: exact ticker, ticker prefix, name prefix, word prefix, then any other match. exchange is BSE for a company that is not on NSE. Omit query for the full list. | query (query), type (query), limit (query) | 200, 400, 503 | market/nse-symbols.service.ts | Market/SymbolSearchService.swift | Web and iOS |
+| POST | `/api/india/nse/sync` | Download the India symbol lists now (the scheduler does this weekly) | — | 200, 502 | admin/admin-actions.ts | Admin/AdminAction.swift | Web and iOS |
 
 ### India Stocks (Tapetide)
 

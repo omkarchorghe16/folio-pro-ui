@@ -44,6 +44,7 @@ import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { BuyStockDialogComponent } from './buy-stock-dialog.component';
 import { EtfResearchLinksComponent } from '../etf/etf-research-links.component';
 import { ResearchLinksComponent } from '../../shared/components/research-links/research-links.component';
+import { BackdropClickDirective } from '../../shared/directives/backdrop-click.directive';
 
 /** Default table order whenever a watchlist is opened: market capitalization, highest first. */
 const DEFAULT_SORT_COLUMN: WatchlistColumnKey = 'marketCap';
@@ -53,6 +54,7 @@ const DEFAULT_SORT_DIRECTION: 'asc' | 'desc' = 'desc';
   selector: 'app-watchlists',
   standalone: true,
   imports: [
+    BackdropClickDirective,
     BuyStockDialogComponent,
     RouterLink,
     EtfResearchLinksComponent,
@@ -152,7 +154,7 @@ export class WatchlistsComponent implements OnDestroy {
     symbol: string;
     name: string | null;
   } | null>(null);
-  protected readonly usExchanges = this.directory.usExchanges;
+  protected readonly exchanges = this.directory.exchanges;
   protected readonly addWatchlistDialogOpen = signal(false);
   private readonly additionsSubscription: Subscription;
   /** Every watchlist opens sorted by market cap, largest first (T → B → M); header clicks can change it. */

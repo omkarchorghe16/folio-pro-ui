@@ -10,6 +10,7 @@ import { IpoAnalysisComponent } from '../ipo/ipo-analysis.component';
 import { MfAnalysisComponent } from '../mutual-funds/mf-analysis.component';
 import { SectorDetailComponent } from '../sectors/sector-detail.component';
 import { StockAnalysisComponent } from '../watchlists/stock-analysis/stock-analysis.component';
+import { BackdropClickDirective } from '../../shared/directives/backdrop-click.directive';
 
 /** What every analysis component tells about itself. */
 interface Progress {
@@ -28,6 +29,7 @@ interface Progress {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BackdropClickDirective,
     CryptoAnalysisComponent,
     EtfAnalysisComponent,
     EtfResearchLinksComponent,

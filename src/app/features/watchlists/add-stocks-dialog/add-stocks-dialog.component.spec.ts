@@ -107,7 +107,18 @@ describe('AddStocksDialogComponent', () => {
     expect(page.textContent).toContain('1 selected');
   });
 
-  it('searches the NSE list on India and marks ETFs', () => {
+  it('names BSE for a company that is only there, and does not save that note', () => {
+    nseSearch.mockReturnValue(of([{ symbol: 'COSMOFE', name: 'Cosmo Ferrites', type: 'EQUITY', exchange: 'BSE' }]));
+    render('India');
+    type('cosmo');
+    vi.advanceTimersByTime(260);
+    fixture.detectChanges();
+    expect(page.textContent!.replace(/\s+/g, ' ')).toContain('Cosmo Ferrites · BSE');
+    press('COSMOFE');
+    expect(component.stagedStocks()[0]).not.toHaveProperty('onlyOnBse');
+  });
+
+  it('searches the India list on India and marks ETFs', () => {
     nseSearch.mockReturnValue(of([{ symbol: 'NIFTYBEES', name: 'Nippon Nifty BeES', type: 'ETF' }]));
     render('India');
     type('nifty');
@@ -115,7 +126,7 @@ describe('AddStocksDialogComponent', () => {
     fixture.detectChanges();
     expect(nseSearch).toHaveBeenCalledWith('nifty', 20);
     expect(usSearch).not.toHaveBeenCalled();
-    expect(page.textContent).toContain('Matching NSE symbols');
+    expect(page.textContent).toContain('Matching India symbols');
     press('NIFTYBEES');
     expect(component.stagedStocks()[0].assetType).toBe('ETF');
   });
@@ -134,7 +145,7 @@ describe('AddStocksDialogComponent', () => {
     expect(page.querySelector('.modal-error')?.textContent).toContain('has not been downloaded yet');
   });
 
-  it('hides suggestions that are already in the list or staged', () => {
+  it('shows a match that is already in the list or staged as added, with nothing to press', () => {
     usSearch.mockReturnValue(
       of([
         { symbol: 'AAPL', name: 'Apple', type: 'EQUITY' },
@@ -142,10 +153,18 @@ describe('AddStocksDialogComponent', () => {
       ]),
     );
     render('US', [{ symbol: 'AAPL', name: 'Apple' }]);
-    type('a');
-    vi.advanceTimersByTime(260);
-    fixture.detectChanges();
-    expect(component.stockSuggestions.map((item) => item.symbol)).toEqual(['MSFT']);
+    const search = (text: string): string[] => {
+      type(text);
+      vi.advanceTimersByTime(260);
+      fixture.detectChanges();
+      return [...page.querySelectorAll('.suggestion-item')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim());
+    };
+    expect(search('a')).toEqual(['AAPLApple ✓ Already in this watchlist', 'MSFTMicrosoft ＋ Add']);
+    expect(page.querySelectorAll('button.suggestion-item')).toHaveLength(1);
+    expect(page.textContent).not.toContain('symbols match');
+    press('MSFT');
+    expect(search('ms')[1]).toBe('MSFTMicrosoft ✓ Selected below');
+    expect(page.querySelector('button.suggestion-item')).toBeNull();
   });
 
   it('stages a typed ticker in capitals without spaces, and refuses odd text', () => {

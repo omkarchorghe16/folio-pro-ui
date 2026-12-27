@@ -108,7 +108,7 @@
       }
 
       @if (descriptionDialogItem(); as item) {
-        <div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && closeDescriptionDialog()">
+        <div class="modal-backdrop" role="presentation" (appBackdropClick)="closeDescriptionDialog()">
           <section
             class="columns-modal description-modal"
             role="dialog"
@@ -145,7 +145,7 @@
       }
 
       @if (aiDialogSubject(); as subject) {
-        <div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && closeAiDialog()">
+        <div class="modal-backdrop" role="presentation" (appBackdropClick)="closeAiDialog()">
           <section
             class="columns-modal ai-analysis-modal"
             role="dialog"
@@ -170,7 +170,7 @@
                     [market]="subject.market"
                     [symbol]="subject.symbol"
                     [name]="subject.name"
-                    [exchange]="subject.market === 'US' ? (usExchanges().get(subject.symbol) ?? null) : null"
+                    [exchange]="subject.market === selectedMarket ? (exchanges().get(subject.symbol) ?? null) : null"
                   />
                 </div>
               </div>
@@ -190,7 +190,7 @@
       }
 
       @if (etfDialogSubject(); as etf) {
-        <div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && closeAiDialog()">
+        <div class="modal-backdrop" role="presentation" (appBackdropClick)="closeAiDialog()">
           <section
             class="columns-modal ai-analysis-modal"
             role="dialog"
@@ -251,7 +251,7 @@
         (buyOpened)="buyItem.set($event)"
         [deletingSymbols]="deletingSymbols()"
         [isEtf]="isEtf"
-        [usExchanges]="usExchanges()"
+        [exchanges]="exchanges()"
         (sortToggled)="toggleSort($event)"
         (favoriteToggled)="toggleFavoriteSymbol($event)"
         (removed)="removeStock($event)"

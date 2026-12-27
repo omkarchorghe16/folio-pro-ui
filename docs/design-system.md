@@ -57,6 +57,8 @@ Use these instead of writing the pattern again; they already follow the tokens, 
 | `app-empty-state` | Title, hint and an optional action when there is nothing to show. |
 | `app-error-banner` | A red failure message announced as an alert; renders nothing when empty. |
 
+A popup that is not an `app-dialog` yet closes from its backdrop with `(appBackdropClick)` (`shared/directives/backdrop-click.directive.ts`).
+
 Not moved yet: the portfolio breakdown dialog (`dashboard-dialog`, its own header with a close button), the roughly 80 `.research-error`, `.field-error`, `.form-error` and `.modal-error` messages, and the older `.badge`, `.chip`, `.age-badge` and `.empty-state` styles
 (see `docs/long-term-todo.md`).
 

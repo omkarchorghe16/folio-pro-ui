@@ -507,14 +507,8 @@ const MARKET_FEED: readonly Row[] = [
   ['GET', '/api/ipo/us/{symbol}', "Company profile and latest quote of a US IPO's symbol (Finnhub)", 'ipo/ipo.service.ts', ''],
   ['GET', '/api/ipo/{market}/{id}/analysis', "Get an IPO's saved analyses", 'ipo/ipo.service.ts', ''],
   ['POST', '/api/ipo/{market}/{id}/analysis', 'Ask an AI provider for a new IPO analysis', 'ipo/ipo.service.ts', ''],
-  ['GET', '/api/india/nse/symbols', 'List or search NSE stock and ETF symbols', 'market/nse-symbols.service.ts', ''],
-  [
-    'POST',
-    '/api/india/nse/sync',
-    'Download the NSE equity and ETF lists now (the scheduler does this weekly)',
-    'admin/admin-actions.ts',
-    '',
-  ],
+  ['GET', '/api/india/nse/symbols', 'List or search India stock and ETF symbols', 'market/nse-symbols.service.ts', ''],
+  ['POST', '/api/india/nse/sync', 'Download the India symbol lists now (the scheduler does this weekly)', 'admin/admin-actions.ts', ''],
   [
     'GET',
     '/api/india/tapetide/financials/{symbol}',

@@ -45,7 +45,7 @@ symbol list, since the AI can write a wrong one. Crypto coins have no **+**: wat
 ## Admin page
 
 Opened from **Admin** in the right-hand rail (shown to the admin only; **Logs** sits right below it and opens the Logs page; the top menu has no Admin link). **AI prompts** at the top has one card per analysis prompt, grouped as Stocks (stock, sector, IPO, stock screener), ETFs (ETF, ETF type), Mutual funds
-(category, fund) and Crypto. Each card's **Edit** button opens a popup with the prompt in use, to edit, save (the popup closes once
+(category, fund) and Crypto. Each card's **Edit** button opens a popup with the prompt in use, to copy (the icon above the text copies all of it, unsaved edits included), edit, save (the popup closes once
 the save is done)
 or delete (`/api/prompts` in folio-market-feed-svc). A save goes to the database (`ai_prompts.prompts`) and, when the
 service runs from its sources, to `src/main/resources/research/prompts/*-prompt.txt`; the database wins. In Docker and
@@ -300,7 +300,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   values and when they refresh (the provider's own message is not shown). The optional **Price source**, **Price last updated** and **Last updated** (India fundamentals) columns ("Last updated" group in **Edit columns**) show when each row's numbers were saved. In **Edit columns**, drag a selected column by its ⠿ handle, or focus the handle and use the arrow keys, Home and End, to change the column order.
 - India page: ETF rows have a soft violet tint and an **ETF** tag, and are always listed after the stocks
   (the column sort applies within each group). ETFs are recognised from NSE's ETF list
-  (`GET /api/india/nse/symbols?type=ETF`, loaded once), a Tapetide stock type of ETF, or an ETF-style ticker.
+  (`GET /api/india/nse/symbols`, loaded once; it also says which companies are only on BSE, for the TradingView link), a Tapetide stock type of ETF, or an ETF-style ticker.
 - US page: ETF rows get the same violet tint and **ETF** tag and are also listed after the stocks. ETFs are
   recognised from the US symbol directory (`GET /api/us/nasdaq/symbols`, loaded once; it also gives Google Finance each
   row's listing exchange) or
@@ -419,8 +419,9 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   `etf_categories`, `etf_funds`, `etf_category_members` and `etf_favorites` (V20; not the watchlist or research tables).
   Types, ETFs and their order are shared by all users, favorites are per user.
 - **＋ Add stocks** (next to the dropdown) opens a dialog to pick stocks. Typing searches tickers and names:
-  NSE on the India page (`GET /api/india/nse/symbols`), the US symbol directory on the US page
-  (`GET /api/us/nasdaq/symbols`), both on 8082. Picking a match puts it under *Stocks to add*; **Save**
+  everything on NSE and the companies only on BSE (marked *BSE*) on the India page (`GET /api/india/nse/symbols`), the US
+  symbol directory on the US page (`GET /api/us/nasdaq/symbols`), both on 8082 from the table `listed_symbols`. A match that
+  is already in the watchlist is shown highlighted as *Already in this watchlist*, with no Add. Picking a match puts it under *Stocks to add*; **Save**
   writes them to the selected watchlist for user 1, all or none
   (`POST /api/v1/watchlists/{us|india}/{id}/items?userId=1` → `watchlist_items_usa` / `watchlist_items_india`).
 - The trash icon next to a ticker's star removes that stock from the selected watchlist in the database
@@ -445,7 +446,7 @@ Every saved AI analysis (sector and industry, stock, ETF, ETF type, crypto, IPO,
 has a **Raw response** button for admins beside Fetch AI. It shows the text the provider returned, one block for each
 request, indented for reading or exactly as received. It is kept from the first analysis written after the button was
 added; for an older one the popup says to press Fetch AI. The stock and ETF analysis popups of the watchlists also show
-the research-site icons beside the name.
+the research-site icons beside the name; each opens its site in a new tab.
 
 ## Listening to an analysis, and charts from the answer
 

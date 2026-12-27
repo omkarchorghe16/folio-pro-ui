@@ -665,6 +665,16 @@
     font-size: 0.72rem;
     white-space: nowrap;
   }
+  /* Already in the list: shown, so the search does not look empty, but there is nothing to press. */
+  .suggestion-item.added {
+    border-color: var(--color-positive);
+    background: var(--color-positive-tint);
+  }
+  .suggestion-added {
+    color: var(--color-positive-text);
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
   .suggestion-status {
     margin: 0 0 12px;
     color: var(--color-text-muted);

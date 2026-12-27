@@ -11,7 +11,7 @@
       <header class="card hero">
         <div>
           <p class="eyebrow">
-            {{ listing.market === 'US' ? 'US' : 'NSE' }} {{ listing.isEtf ? 'ETF' : 'stock' }}
+            {{ listing.market }} {{ listing.isEtf ? 'ETF' : 'stock' }}
             @if (exchange) {
               · {{ exchange }}
             }
@@ -66,8 +66,8 @@
       </header>
       @if (isUnknown()) {
         <p class="research-error" role="alert">
-          {{ listing.symbol }} is not in the {{ listing.market === 'US' ? 'US' : 'NSE' }} stock list or your watchlists, so it is not
-          analysed. Search for it in the box above.
+          {{ listing.symbol }} is not in the {{ listing.market }} stock list or your watchlists, so it is not analysed. Search for it in the
+          box above.
         </p>
       }
       @if (ranges().length) {

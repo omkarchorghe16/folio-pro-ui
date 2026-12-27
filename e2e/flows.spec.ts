@@ -166,7 +166,8 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Admin: a prompt is edited in the popup, saved, and the popup closes', async ({ page }) => {
+  test('Admin: a prompt is edited in the popup, saved, and the popup closes', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const errors = collectScriptErrors(page);
     const summary = (key: string, title: string) => ({ key, title, description: title, saved: false, updatedAt: null });
     const detail = {
@@ -203,6 +204,10 @@ test.describe('flows', () => {
     const popup = page.getByRole('dialog');
     const text = popup.getByRole('textbox', { name: 'Prompt' });
     await expect(text).toHaveValue('Analyse {{symbol}}');
+    await popup.getByRole('button', { name: 'Copy the prompt' }).click();
+    await expect(popup.getByText('Copied', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Analyse {{symbol}}');
+    await page.screenshot({ path: 'test-results/prompt-popup.png' });
     await text.fill('Study {{symbol}}');
 
     const saved = page.waitForRequest((request) => request.method() === 'PUT' && /\/api\/prompts\/etf-analysis$/.test(request.url()));
@@ -1085,6 +1090,74 @@ test.describe('buying from a watchlist', () => {
     await page.screenshot({ path: 'test-results/ai-popup.png' });
     expect(errors).toEqual([]);
   });
+
+  test('Add stocks shows a stock that is already in the list as added, and adds another', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const match = (symbol: string, name: string, exchange = 'NSE') => ({
+      symbol,
+      name,
+      type: 'EQUITY',
+      series: 'SM',
+      isin: null,
+      exchange,
+    });
+    const items = [{ id: 1, symbol: 'TAC', name: 'TAC Infosec Limited', isFavorite: false }];
+    await stubBackends(page, [
+      { url: /\/api\/v1\/watchlists\?/, body: [{ ...list, market: 'India', items }] },
+      { url: /\/api\/india\/nse\/symbols/, body: [match('TAC', 'TAC Infosec Limited'), match('TACENT', 'Tacent Projects Limited', 'BSE')] },
+    ]);
+    await page.goto('/watchlists/india');
+    await page.getByRole('button', { name: /Add stocks/ }).click();
+    const popup = page.getByRole('dialog', { name: 'Add stocks' });
+    await popup.getByRole('textbox', { name: 'Stock name or ticker symbol' }).fill('tac');
+    await expect(popup.getByText('Already in this watchlist')).toBeVisible();
+    await expect(popup.getByRole('button', { name: /TAC Infosec/ })).toHaveCount(0);
+    await page.screenshot({ path: 'test-results/add-stocks.png' });
+    await popup.getByRole('button', { name: /TACENT/ }).click();
+    await expect(popup.getByRole('button', { name: 'Save 1 stock' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  for (const market of ['US', 'India'] as const) {
+    test(`the research links of the ${market} AI popup open in a new tab`, async ({ page, context }) => {
+      const errors = collectScriptErrors(page);
+      const state = { market, symbol: 'AAPL', analyses: [], pending: ['GROQ'], failures: [], providers: [] };
+      await stubBackends(page, [
+        { url: /\/api\/v1\/watchlists\?/, body: [{ ...list, market }] },
+        { url: /watchlist-column-preferences$/, body: { columns: [{ columnKey: 'description', displayOrder: 1 }] } },
+        { url: /\/api\/stocks\/(us|india)\/analysis/, body: state },
+      ]);
+      await context.route(/tradingview\.com|screener\.in|finology\.in|google\.com|yahoo\.com|finviz\.com/, (route) =>
+        route.fulfill({ contentType: 'text/html', body: 'Research site' }),
+      );
+      await page.goto(`/watchlists/${market.toLowerCase()}`);
+      await page.getByRole('button', { name: 'AI analysis of Apple' }).click();
+
+      const popup = page.getByRole('dialog');
+      const openEveryLink = async () => {
+        const links = popup.getByRole('link', { name: /^Open AAPL on .* in a new tab$/ });
+        await expect(links).toHaveCount(market === 'US' ? 5 : 4);
+        for (const link of await links.all()) {
+          const opened = context.waitForEvent('page');
+          await link.click();
+          const tab = await opened;
+          await expect(tab).toHaveURL((await link.getAttribute('href'))!);
+          await tab.close();
+        }
+        await expect(popup).toBeVisible();
+      };
+      await openEveryLink();
+
+      // The same links in the popup brought back from the dock.
+      await popup.getByRole('button', { name: 'Minimize AI analysis' }).click();
+      await page
+        .getByRole('region', { name: 'Minimized AI analyses' })
+        .getByRole('button', { name: /^Apple/ })
+        .click();
+      await openEveryLink();
+      expect(errors).toEqual([]);
+    });
+  }
 
   test('a minimized analysis follows the person to another page and says when it is ready', async ({ page }) => {
     const errors = collectScriptErrors(page);

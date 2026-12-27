@@ -2,12 +2,13 @@ import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnIni
 import { moveKey } from '../../../shared/utils/list-order';
 import { EndDrag, followPointerDrag } from '../../../shared/utils/pointer-drag';
 import { WATCHLIST_COLUMNS, WatchlistColumn, WatchlistColumnKey } from '../watchlist-columns';
+import { BackdropClickDirective } from '../../../shared/directives/backdrop-click.directive';
 
 /** The Edit columns popup: which table columns are shown and in what order. The page saves them. */
 @Component({
   selector: 'app-column-editor',
   standalone: true,
-  imports: [],
+  imports: [BackdropClickDirective],
   templateUrl: './column-editor.component.html',
   styles: [':host { display:contents; }'],
 })

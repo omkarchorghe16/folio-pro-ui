@@ -1,4 +1,4 @@
-import { isEtf, usListings } from './etf-symbols';
+import { isEtf, listingsOf } from './etf-symbols';
 
 const NONE = { india: new Set<string>(), us: new Set<string>() };
 
@@ -23,9 +23,9 @@ describe('isEtf', () => {
   });
 });
 
-describe('usListings', () => {
+describe('listingsOf', () => {
   it('keeps both spellings of a share class and maps tickers to their exchange', () => {
-    const { etfs, exchanges } = usListings([
+    const { etfs, exchanges } = listingsOf([
       { symbol: 'BRK.B', name: 'Berkshire', type: 'EQUITY', exchange: 'NYSE' },
       { symbol: 'spy', name: 'SPDR', type: 'ETF', exchange: 'NYSE Arca' },
       { symbol: 'NOEX', name: 'No exchange', type: 'EQUITY', exchange: null },

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, signal } from '@angular/core';
 import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../../core/portfolio/wealth.models';
@@ -5,16 +6,29 @@ import { NseSymbol, NseSymbolsService } from '../../../core/market/nse-symbols.s
 import { UsSymbol, UsSymbolsService } from '../../../core/market/us-symbols.service';
 import { indiaApiSymbol } from '../../../shared/utils/india-symbol';
 import { symbolSearchErrorMessage } from '../watchlist-messages';
+import { BackdropClickDirective } from '../../../shared/directives/backdrop-click.directive';
 
-/** Wait this long after the last keystroke, then ask for this many matches (NSE on India, Nasdaq Trader on US). */
+/** Wait this long after the last keystroke, then ask for this many matches (NSE and BSE on India, Nasdaq Trader on US). */
 const SYMBOL_SEARCH_DEBOUNCE_MS = 250;
 const SYMBOL_SUGGESTION_LIMIT = 20;
+
+/** One match of the search, and where it already is ('' when it can be added). */
+interface StockSuggestion {
+  item: SymbolMatch;
+  added: string;
+}
+
+/** A match of the symbol list. */
+interface SymbolMatch extends WatchlistItem {
+  /** An Indian company that is only on BSE. */
+  onlyOnBse?: boolean;
+}
 
 /** The Add stocks popup: searches the market's symbol list and collects the stocks to add. The page saves them. */
 @Component({
   selector: 'app-add-stocks-dialog',
   standalone: true,
-  imports: [],
+  imports: [BackdropClickDirective, NgTemplateOutlet],
   templateUrl: './add-stocks-dialog.component.html',
   styles: [':host { display:contents; }'],
 })
@@ -33,8 +47,8 @@ export class AddStocksDialogComponent implements OnInit, OnChanges, OnDestroy {
   readonly stockSearchText = signal('');
   readonly stagedStocks = signal<WatchlistItem[]>([]);
   readonly message = signal('');
-  /** NSE (India) or US symbol-directory matches for the text in the search box. */
-  readonly symbolSuggestions = signal<WatchlistItem[]>([]);
+  /** India or US symbol-list matches for the text in the search box. */
+  readonly symbolSuggestions = signal<SymbolMatch[]>([]);
   readonly isSearchingSymbols = signal(false);
   readonly symbolSearchMessage = signal('');
   /** Query whose results are in symbolSuggestions, so "no matches" is shown only for a finished search. */
@@ -61,13 +75,14 @@ export class AddStocksDialogComponent implements OnInit, OnChanges, OnDestroy {
     this.symbolSearchSubscription?.unsubscribe();
   }
 
-  get stockSuggestions(): WatchlistItem[] {
-    return this.symbolSuggestions().filter((item) => !this.isAlreadyAdded(item.symbol));
+  /** The matches in the order of the search; one that cannot be added says why instead of being left out. */
+  get stockSuggestions(): StockSuggestion[] {
+    return this.symbolSuggestions().map((item) => ({ item, added: this.addedNote(item.symbol) }));
   }
 
   /** Name of the symbol list searched. */
   get symbolListLabel(): string {
-    return this.market === 'India' ? 'NSE' : 'US';
+    return this.market === 'India' ? 'India' : 'US';
   }
 
   updateStockSearch(event: Event): void {
@@ -127,7 +142,7 @@ export class AddStocksDialogComponent implements OnInit, OnChanges, OnDestroy {
     this.save.emit(this.stagedStocks());
   }
 
-  stageStock(item: WatchlistItem): void {
+  stageStock({ onlyOnBse: _, ...item }: SymbolMatch): void {
     if (this.isAlreadyAdded(item.symbol)) {
       this.message.set(`${item.symbol} is already in this watchlist or the pending list.`);
       return;
@@ -142,10 +157,18 @@ export class AddStocksDialogComponent implements OnInit, OnChanges, OnDestroy {
     this.stagedStocks.set(this.stagedStocks().filter((_, itemIndex) => itemIndex !== index));
   }
 
-  /** True when the symbol is in the open watchlist or the pending list (India ignores a .NS/.BO suffix). */
   private isAlreadyAdded(symbol: string): boolean {
+    return this.addedNote(symbol) !== '';
+  }
+
+  /** Whether the symbol is in the open watchlist or the pending list (India ignores a .NS/.BO suffix), in words. */
+  private addedNote(symbol: string): string {
     const key = this.symbolKey(symbol);
-    return [...this.watchlist.items, ...this.stagedStocks()].some((item) => this.symbolKey(item.symbol) === key);
+    const holds = (items: WatchlistItem[]) => items.some((item) => this.symbolKey(item.symbol) === key);
+    if (holds(this.watchlist.items)) {
+      return 'Already in this watchlist';
+    }
+    return holds(this.stagedStocks()) ? 'Selected below' : '';
   }
 
   private symbolKey(symbol: string): string {
@@ -167,7 +190,7 @@ export class AddStocksDialogComponent implements OnInit, OnChanges, OnDestroy {
             return of({ query, items: [] as WatchlistItem[], error: '' });
           }
           this.isSearchingSymbols.set(true);
-          const search: Observable<WatchlistItem[]> =
+          const search: Observable<SymbolMatch[]> =
             this.market === 'India'
               ? this.nseSymbolsService
                   .search(query, SYMBOL_SUGGESTION_LIMIT)
@@ -207,7 +230,7 @@ export class AddStocksDialogComponent implements OnInit, OnChanges, OnDestroy {
     this.symbolSearchText$.next('');
   }
 
-  private nseSymbolToItem(symbol: NseSymbol): WatchlistItem {
+  private nseSymbolToItem(symbol: NseSymbol): SymbolMatch {
     return {
       symbol: symbol.symbol,
       name: symbol.name?.trim() || symbol.symbol,
@@ -217,6 +240,7 @@ export class AddStocksDialogComponent implements OnInit, OnChanges, OnDestroy {
       assetType: symbol.type === 'ETF' ? 'ETF' : 'Stock',
       sector: '—',
       volume: '—',
+      onlyOnBse: symbol.exchange === 'BSE',
     };
   }
 

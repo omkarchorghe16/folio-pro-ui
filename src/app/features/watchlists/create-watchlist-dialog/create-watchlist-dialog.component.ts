@@ -1,11 +1,12 @@
 import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
+import { BackdropClickDirective } from '../../../shared/directives/backdrop-click.directive';
 
 /** The Create watchlist popup: asks for a name that no list of the market has yet. */
 @Component({
   selector: 'app-create-watchlist-dialog',
   standalone: true,
-  imports: [],
+  imports: [BackdropClickDirective],
   templateUrl: './create-watchlist-dialog.component.html',
   styles: [':host { display:contents; }'],
 })

@@ -34,6 +34,13 @@ describe('research links', () => {
     expect(researchUrl('US', site, { symbol: 'nvda', name: 'NVIDIA  Corp' })).toBe('https://example.test/NVDA?q=a+NVIDIA%20Corp+b');
   });
 
+  it('opens a company that is only on BSE there, and any other India stock on NSE', () => {
+    const [tradingView] = researchSites('India', false);
+
+    expect(researchUrl('India', tradingView, { symbol: 'COSMOFE' }, 'BSE')).toBe('https://in.tradingview.com/symbols/BSE-COSMOFE/');
+    expect(researchUrl('India', tradingView, { symbol: 'TCS' })).toBe('https://in.tradingview.com/symbols/NSE-TCS/');
+  });
+
   it('builds US links without guessing the exchange where the site can find it', () => {
     const [, tradingView, , googleFinance] = researchSites('US', true);
     const spy = { symbol: 'SPY' };

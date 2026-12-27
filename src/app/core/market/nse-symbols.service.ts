@@ -4,19 +4,21 @@ import { Observable } from 'rxjs';
 
 export type NseSymbolType = 'EQUITY' | 'ETF';
 
-/** One NSE-listed security from folio-market-feed-svc (NSE's official equity and ETF lists). */
+/** One India-listed security from folio-market-feed-svc (everything on NSE, and companies only on BSE). */
 export interface NseSymbol {
   /** NSE trading symbol, e.g. RELIANCE or NIFTYBEES. */
   symbol: string;
   name: string | null;
   type: NseSymbolType;
-  /** NSE series such as EQ or BE; null for ETFs. */
+  /** NSE series such as EQ, BE or SM (small companies), or the BSE group; null for ETFs. */
   series: string | null;
   isin: string | null;
+  /** BSE for a company that is not on NSE. */
+  exchange?: 'NSE' | 'BSE';
 }
 
 /**
- * Type-ahead search over NSE tickers and names (folio-market-feed-svc on port 8082, reached through the dev
+ * Type-ahead search over India tickers and names (folio-market-feed-svc on port 8082, reached through the dev
  * proxy at /api/india). Best matches come first. The service answers 503 until the lists are downloaded.
  */
 @Injectable({ providedIn: 'root' })
@@ -25,9 +27,9 @@ export class NseSymbolsService {
 
   constructor(private readonly http: HttpClient) {}
 
-  /** Every NSE-listed ETF (a few hundred symbols); used to mark ETF rows on the India watchlist. */
-  listEtfs(): Observable<NseSymbol[]> {
-    return this.http.get<NseSymbol[]>(this.symbolsUrl, { params: new HttpParams().set('type', 'ETF') });
+  /** Every India symbol (about 6,000); the watchlist marks ETF rows and links BSE-only companies with it. */
+  listAll(): Observable<NseSymbol[]> {
+    return this.http.get<NseSymbol[]>(this.symbolsUrl);
   }
 
   search(query: string, limit = 20, type?: NseSymbolType): Observable<NseSymbol[]> {

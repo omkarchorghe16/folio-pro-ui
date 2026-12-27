@@ -1,4 +1,4 @@
-<div class="modal-backdrop" role="presentation" (click)="$event.target === $event.currentTarget && closed.emit()">
+<div class="modal-backdrop" role="presentation" (appBackdropClick)="closed.emit()">
   <section
     class="columns-modal create-watchlist-modal"
     role="dialog"

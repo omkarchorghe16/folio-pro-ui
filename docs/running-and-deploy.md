@@ -131,7 +131,7 @@ docker compose down
 ```
 
 The backends stay published on http://localhost:8081 and http://localhost:8082 (for Swagger and Postman), so stop
-any `mvn spring-boot:run` copies first. NSE and NASDAQ symbol files are kept in the `market-feed-data` volume.
+any `mvn spring-boot:run` copies first. The US and India symbol lists are in PostgreSQL (`listed_symbols`).
 
 ## Docker Desktop Kubernetes (http://localhost:8090)
 

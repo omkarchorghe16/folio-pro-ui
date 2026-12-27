@@ -1,4 +1,3 @@
-import { UsSymbol } from '../../core/market/us-symbols.service';
 import { WatchlistItem, WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { indiaApiSymbol } from '../../shared/utils/india-symbol';
 
@@ -28,9 +27,12 @@ export function isEtf(market: WatchlistMarket, item: WatchlistItem, sets: EtfSym
   return sets.india.has(symbol) || item.assetType?.toUpperCase() === 'ETF' || INDIA_ETF_SYMBOL_PATTERN.test(symbol);
 }
 
-/** What the US directory says: the ETF tickers, and the listing exchange of every ticker (the research links need it). */
-export function usListings(symbols: readonly UsSymbol[]): { etfs: Set<string>; exchanges: Map<string, string> } {
-  // The directory writes share classes as BRK.B; watchlists may hold BRK-B, so keep both spellings.
+/** What a market's symbol list says: the ETF tickers, and the listing exchange of every ticker (the research links need it). */
+export function listingsOf(symbols: readonly { symbol: string; name: string | null; type: string; exchange?: string | null }[]): {
+  etfs: Set<string>;
+  exchanges: Map<string, string>;
+} {
+  // The US directory writes share classes as BRK.B; watchlists may hold BRK-B, so keep both spellings.
   const listed = symbols.flatMap((found) => {
     const symbol = found.symbol.toUpperCase();
     return [...new Set([symbol, symbol.replace(/\./g, '-')])].map((spelling) => ({ ...found, symbol: spelling }));

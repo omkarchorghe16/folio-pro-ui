@@ -5,7 +5,7 @@ import { WatchlistImportMarket, WatchlistImportResponse } from '../../core/watch
 /** The texts shown when a watchlist action finishes or fails. */
 
 export function symbolSearchErrorMessage(error: unknown, market: WatchlistMarket): string {
-  const label = market === 'India' ? 'NSE' : 'US';
+  const label = market === 'India' ? 'India' : 'US';
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0) {
       return `Could not reach the market data service (folio-market-feed-svc on port 8082) to search ${label} symbols.`;
