@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -91,6 +91,36 @@ describe('Admin sub pages', () => {
     expect(page.querySelector('app-admin-access')).toBeNull();
     expect(page.querySelector('form.add-admin')).toBeNull();
     expect(page.querySelector('app-admin-activity')).toBeNull();
+  });
+
+  it('names the AI limits that are used up on the AI providers card, and works without the usage', () => {
+    const page = render(AdminComponent);
+    const card = page.querySelector('a[href="/admin/ai-providers"]')!;
+    expect(card.querySelector('app-badge')).toBeNull();
+    const model = { requests: 20, refused: 1 };
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/ai/providers/usage')
+      .flush({
+        dayStartedAt: '2026-01-05T08:00:00Z',
+        resetsAt: '2026-01-06T08:00:00Z',
+        providers: [
+          {
+            provider: 'GEMINI',
+            appRequests: 20,
+            appLimit: 50,
+            models: [
+              { ...model, model: 'gemini-a', limitReachedAt: '2026-01-05T18:00:00Z' },
+              { ...model, model: 'gemini-b' },
+            ],
+          },
+          { provider: 'GROQ', appRequests: 50, appLimit: 50, models: [] },
+        ],
+      });
+    TestBed.tick();
+    expect([...card.querySelectorAll('app-badge')].map((badge) => badge.textContent!.trim())).toEqual([
+      'Daily limit exceeded: gemini-a',
+      'App limit reached: GROQ',
+    ]);
   });
 
   it('links to the Architecture page, which has the diagram, the pending work and the endpoints no screen calls', () => {

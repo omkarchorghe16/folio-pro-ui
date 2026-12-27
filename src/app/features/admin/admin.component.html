@@ -63,7 +63,10 @@
         </a>
         <a class="card page-link" routerLink="/admin/ai-providers">
           <strong>AI providers</strong>
-          <span>Switch Gemini, Groq and Claude (paid, admins only) on or off, and choose the Claude model.</span>
+          <span>Switch Gemini, Groq and Claude (paid, admins only) on or off, and see how much of each daily limit is used.</span>
+          @for (limit of exceededLimits(); track limit) {
+            <app-badge tone="negative">{{ limit }}</app-badge>
+          }
         </a>
         <a class="card page-link" routerLink="/admin/access">
           <strong>Page access by role</strong>

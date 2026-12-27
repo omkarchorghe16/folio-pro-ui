@@ -3,6 +3,7 @@ import { AiModelUsage, AiProviderUsage } from '../../core/ai/ai-providers.servic
 import { AiProvider } from '../../core/sectors/sector-research.models';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { AppNumberPipe } from '../../shared/pipes/app-number.pipe';
+import { BadgeComponent } from '../../shared/ui/badge.component';
 
 /** Where the provider shows the limits of the account itself. */
 const LIMIT_PAGES: Partial<Record<AiProvider, string>> = {
@@ -14,11 +15,16 @@ const LIMIT_PAGES: Partial<Record<AiProvider, string>> = {
 @Component({
   selector: 'app-ai-provider-usage',
   standalone: true,
-  imports: [AppDatePipe, AppNumberPipe],
+  imports: [AppDatePipe, AppNumberPipe, BadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="line">
-      <span>This app's own limit, last 24 hours</span>
+      <span
+        >This app's own limit, last 24 hours
+        @if (usage().appRequests >= usage().appLimit) {
+          <app-badge tone="negative">Limit reached</app-badge>
+        }
+      </span>
       <span>{{ usage().appRequests | appNumber }} of {{ usage().appLimit | appNumber }} used</span>
     </div>
     <div class="track" aria-hidden="true">
@@ -27,8 +33,11 @@ const LIMIT_PAGES: Partial<Record<AiProvider, string>> = {
     @for (row of models(); track row.model) {
       <div class="line">
         <span
-          ><strong>{{ row.model }}</strong> today</span
-        >
+          ><strong>{{ row.model }}</strong> today
+          @if (row.limitReachedAt) {
+            <app-badge tone="negative">Daily limit exceeded</app-badge>
+          }
+        </span>
         <span>
           {{ row.used | appNumber }}{{ row.dailyLimit ? ' of ' : '' }}{{ row.dailyLimit ? (row.dailyLimit | appNumber) : '' }}
           {{ row.dailyLimit ? 'used' : row.used === 1 ? 'request' : 'requests' }}
@@ -36,8 +45,13 @@ const LIMIT_PAGES: Partial<Record<AiProvider, string>> = {
       </div>
       @if (row.dailyLimit) {
         <div class="track" aria-hidden="true">
-          <span [class.full]="row.used >= row.dailyLimit" [style.width.%]="percent(row.used, row.dailyLimit)"></span>
+          <span [class.full]="row.limitReachedAt || row.used >= row.dailyLimit" [style.width.%]="percent(row.used, row.dailyLimit)"></span>
         </div>
+      }
+      @if (row.limitReachedAt) {
+        <small class="refused">
+          {{ name() }} has refused requests since {{ row.limitReachedAt | appDate: 'time' }} because the daily limit is used up.
+        </small>
       }
       @if (row.lastRequestAt) {
         <small>

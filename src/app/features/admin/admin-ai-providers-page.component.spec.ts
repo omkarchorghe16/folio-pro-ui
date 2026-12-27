@@ -28,7 +28,14 @@ const USAGE = {
       appRequests: 12,
       appLimit: 50,
       models: [
-        { model: 'gemini-a', requests: 9, refused: 2, dailyLimit: 20, lastRequestAt: '2026-01-05T18:00:00Z' },
+        {
+          model: 'gemini-a',
+          requests: 9,
+          refused: 2,
+          dailyLimit: 20,
+          limitReachedAt: '2026-01-05T18:00:00Z',
+          lastRequestAt: '2026-01-05T18:00:00Z',
+        },
         { model: 'gemini-b', requests: 1, refused: 0, lastRequestAt: '2026-01-05T18:00:00Z' },
       ],
     },
@@ -105,7 +112,11 @@ describe('AdminAiProvidersPageComponent', () => {
 
     expect(others).toEqual([]);
     expect(gemini).toContain('12 of 50 used');
-    expect(gemini).toContain('gemini-a today 9 of 20 used');
+    expect(gemini).toContain('gemini-a today Daily limit exceeded');
+    expect(gemini).toContain('9 of 20 used');
+    expect(gemini).toContain('Gemini has refused requests since');
+    expect(gemini!.match(/Daily limit exceeded/g)).toHaveLength(1);
+    expect(groq).toMatch(/last 24 hours Limit reached *50 of 50 used/);
     expect(gemini).toContain('Refused for a limit: 2.');
     expect(gemini).toContain('gemini-b today 1 request');
     expect(gemini).toContain('Google does not send its daily limit');

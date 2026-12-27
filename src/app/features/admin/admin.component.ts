@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { API_DOCS } from '../../core/admin/api-docs';
 import { ADMIN_ACTIONS, AdminAction, AdminActionGroup } from '../../core/admin/admin-actions';
 import { AdminActionResult, AdminActionsService } from '../../core/admin/admin-actions.service';
+import { AiProvidersService, AiUsage } from '../../core/ai/ai-providers.service';
+import { BadgeComponent } from '../../shared/ui/badge.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AdminPromptsComponent } from './admin-prompts.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
@@ -21,19 +23,34 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [AppDatePipe, AdminPromptsComponent, CommonModule, RouterLink, ShellComponent],
+  imports: [AppDatePipe, AdminPromptsComponent, BadgeComponent, CommonModule, RouterLink, ShellComponent],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
 })
-export class AdminComponent implements OnDestroy {
+export class AdminComponent implements OnInit, OnDestroy {
   readonly groups = GROUPS;
   readonly apiDocs = API_DOCS;
   /** The last result of each action, by action id; set when its HTTP call answers. */
   protected readonly results = signal<Record<string, AdminActionResult>>({});
+  /** The AI limits that are used up now, named on the AI providers card. */
+  protected readonly exceededLimits = signal<readonly string[]>([]);
   private readonly running = signal<ReadonlySet<string>>(new Set());
   private readonly subscriptions = new Subscription();
 
-  constructor(private readonly adminActionsService: AdminActionsService) {}
+  constructor(
+    private readonly adminActionsService: AdminActionsService,
+    private readonly aiProviders: AiProvidersService,
+  ) {}
+
+  ngOnInit(): void {
+    this.subscriptions.add(
+      this.aiProviders.getUsage().subscribe({
+        next: (usage) => this.exceededLimits.set(describeExceeded(usage)),
+        // The AI providers page says when the usage cannot be loaded; the menu works without it.
+        error: () => this.exceededLimits.set([]),
+      }),
+    );
+  }
 
   actionsIn(group: AdminActionGroup): readonly AdminAction[] {
     return ADMIN_ACTIONS.filter((action) => action.group === group);
@@ -71,4 +88,11 @@ export class AdminComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
   }
+}
+
+function describeExceeded(usage: AiUsage): string[] {
+  return usage.providers.flatMap(({ provider, appRequests, appLimit, models }) => [
+    ...models.filter(({ limitReachedAt }) => limitReachedAt).map(({ model }) => `Daily limit exceeded: ${model}`),
+    ...(appRequests >= appLimit ? [`App limit reached: ${provider}`] : []),
+  ]);
 }

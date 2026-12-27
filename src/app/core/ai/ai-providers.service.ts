@@ -43,6 +43,8 @@ export interface AiModelUsage {
   refused: number;
   dailyLimit?: number | null;
   remaining?: number | null;
+  /** Set while the provider refuses requests because a daily limit is used up. */
+  limitReachedAt?: string | null;
   lastRequestAt?: string | null;
 }
 

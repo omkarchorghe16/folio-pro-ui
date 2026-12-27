@@ -963,7 +963,15 @@ test.describe('AI providers page', () => {
               appRequests: 12,
               appLimit: 50,
               models: [
-                { model: 'gemini-3.6-flash', requests: 20, refused: 2, dailyLimit: 20, remaining: 0, lastRequestAt },
+                {
+                  model: 'gemini-3.6-flash',
+                  requests: 20,
+                  refused: 2,
+                  dailyLimit: 20,
+                  remaining: 0,
+                  limitReachedAt: lastRequestAt,
+                  lastRequestAt,
+                },
                 { model: 'gemini-3.5-flash-lite', requests: 4, refused: 0, lastRequestAt },
               ],
             },
@@ -978,7 +986,10 @@ test.describe('AI providers page', () => {
       });
     });
     await page.goto('/admin');
-    await page.getByRole('link', { name: /^AI providers/ }).click();
+    const card = page.getByRole('link', { name: /^AI providers/ });
+    await expect(card).toContainText('Daily limit exceeded: gemini-3.6-flash');
+    await card.screenshot({ path: 'test-results/ai-limit-card.png' });
+    await card.click();
     await expect(page).toHaveURL(/\/admin\/ai-providers$/);
     await expect(page.getByRole('heading', { level: 1, name: 'AI providers' })).toBeVisible();
     await expect(page.getByRole('checkbox', { name: /^Claude/ })).not.toBeChecked();

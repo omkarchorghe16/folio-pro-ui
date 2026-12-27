@@ -155,9 +155,12 @@ pre {
 .page-link strong {
   color: var(--color-link);
 }
-.page-link span {
+.page-link > span {
   color: var(--color-text-muted);
   font-size: 0.8rem;
+}
+.page-link app-badge {
+  justify-self: start;
 }
 .page-link:hover,
 .page-link:focus-visible {
