@@ -1,18 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, combineLatest, distinctUntilChanged, map, of, scan, startWith, switchMap } from 'rxjs';
-import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
-import { CompanySizesService } from '../../core/portfolio/company-sizes.service';
 import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { MISSING, formatMoney } from './dashboard-format';
+import { HoldingFactsStore } from './holding-facts-store';
 import { AllocationBasis, HoldingsState } from './sector-allocation-calculations';
 import { SIZE_NAMES, SizeGroup, SizeSlice, allocateBySize } from './size-allocation-calculations';
 import { SizePicks } from './size-picks';
-
-const NO_COMPANIES: ReadonlyMap<string, number> = new Map();
-const NO_TYPES: ReadonlyMap<string, readonly string[]> = new Map();
 
 /** One country's stocks and ETFs by the size of the companies: large, mid and small cap. */
 @Component({
@@ -32,50 +26,13 @@ export class SizeAllocationCardComponent {
   protected readonly headingId = computed(() => `sizes-${this.market().toLowerCase()}`);
   protected readonly currency = computed(() => currencyOf(this.market()));
 
-  private readonly companySizesService = inject(CompanySizesService);
-  private readonly etfCatalogService = inject(EtfCatalogService);
+  private readonly factsStore = inject(HoldingFactsStore);
   private readonly picks = inject(SizePicks);
   private readonly mask = injectAmountMask();
-  private readonly market$ = toObservable(this.market);
-  /** One text, so that new prices of the same stocks do not ask again. */
-  private readonly companies$ = toObservable(computed(() => this.symbolsOf('STOCK'))).pipe(distinctUntilChanged());
-  private readonly etfs$ = toObservable(computed(() => this.symbolsOf('ETF'))).pipe(distinctUntilChanged());
-
-  private readonly companies = toSignal(
-    combineLatest([this.market$, this.companies$]).pipe(
-      switchMap(([market, symbols]) =>
-        this.companySizesService.watch(market, symbols ? symbols.split(' ') : []).pipe(
-          scan((known, latest) => new Map([...known, ...latest]), NO_COMPANIES),
-          startWith(NO_COMPANIES),
-          catchError(() => of(NO_COMPANIES)),
-        ),
-      ),
-    ),
-    { initialValue: NO_COMPANIES },
-  );
-  private readonly etfTypes = toSignal(
-    combineLatest([this.market$, this.etfs$.pipe(map(Boolean), distinctUntilChanged())]).pipe(
-      switchMap(([market, hasEtfs]) =>
-        hasEtfs
-          ? this.etfCatalogService.getCatalog(market).pipe(
-              map(({ categories, etfs }) => {
-                const types = categories.filter(({ kind }) => kind === 'TYPE');
-                return new Map(
-                  etfs.map(({ id, symbol }) => [symbol, types.filter(({ etfIds }) => etfIds.includes(id)).map(({ name }) => name)]),
-                );
-              }),
-              catchError(() => of(NO_TYPES)),
-            )
-          : of(NO_TYPES),
-      ),
-    ),
-    { initialValue: NO_TYPES },
-  );
-
   protected readonly allocation = computed(() =>
     allocateBySize(this.market(), this.state()?.rows ?? [], this.basis(), {
-      companies: this.companies(),
-      etfTypes: this.etfTypes(),
+      facts: this.factsStore.of(this.market()).facts(),
+      etfTypes: this.factsStore.of(this.market()).etfTypes(),
       picked: this.picks.of(this.market()),
     }),
   );
@@ -118,13 +75,5 @@ export class SizeAllocationCardComponent {
 
   protected percent(share: number): string {
     return `${share.toFixed(1)}%`;
-  }
-
-  private symbolsOf(assetType: 'STOCK' | 'ETF'): string {
-    return (this.state()?.rows ?? [])
-      .filter(({ holding }) => holding.assetType === assetType)
-      .map(({ holding }) => holding.symbol)
-      .sort()
-      .join(' ');
   }
 }

@@ -58,6 +58,8 @@
 
     <app-sector-allocation [states]="holdings()"></app-sector-allocation>
 
+    <app-portfolio-insights [countries]="countries()" [states]="holdings()"></app-portfolio-insights>
+
     @for (country of countries(); track trackMarket($index, country)) {
       <app-stock-holdings-panel [market]="country.market"></app-stock-holdings-panel>
     }

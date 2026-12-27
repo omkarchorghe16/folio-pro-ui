@@ -5,7 +5,7 @@
 | `/login` | Sign in with email and password; the admin signs in with the name `admin` (no `@`). The left side tells what Folio Pro is for (headline, intro, four points and an illustration of an AI analysis card, from `BRAND` in `core/site/site-info.ts`; the illustration is hidden on a phone). Signed-out visitors of any other screen land here. **Forgot password?** opens `/forgot-password`. | folio-accounts-api (8083) |
 | `/register` | Registration: names, email, password and country are required; date of birth, work and money, risk and goals and the investment focus are optional. A hidden field catches robots and a consent line links the Terms and Privacy pages. When it works the page shows the **recovery code** once (Copy, Download, a box to tick) before Go to sign in. When the admin has closed registration the page says so. Lists come from the service; its field messages show beside the fields. | folio-accounts-api (8083) |
 | `/dashboard` | Dashboard: summary cards and Portfolio allocation; every dollar and rupee amount is shown in whole units (no cents or paise), percentages keep their decimals | live: folio-portfolio-api (monthly entries) |
-| `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector and by company size, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
+| `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector and by company size, portfolio check-up, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/stocks` | **Stock screener**: market (US or India), drop-down filters (sector, industry, market cap, P/E, ROE, debt ratio, dividend yield, revenue growth, net profit margin) and a search box; the AI (Gemini, then Groq) lists the stocks that fit | live: saved and new AI lists from folio-market-feed-svc (`/api/screener`); sectors and industries from the sector catalog |
 | `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new AI analysis; with nothing saved, it waits for the **Fetch AI** button |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved analyses from folio-market-feed-svc |
@@ -135,6 +135,13 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
   placed by its types on the ETFs page (S&P 500, Mid Cap…); gold, silver, currency and bond ETFs are **Not companies**. The
   market value providers give for an ETF is the fund's own size, so it is not used. A theme ETF, or a stock without a market
   value, is **Size not set** until the person picks a size in that row (kept in the browser, per account, `SizePicks`).
+- **Portfolio check-up** (`portfolio/insights/`): seven cards for the country chosen with the US / India buttons, for stocks and
+  ETFs at current value. **Target vs actual** (target percent per company size, and the amount to add or trim without new
+  money), **Concentration check** (holdings and sectors above the limits, 10% and 25% until changed), **Portfolio map** (box size
+  = value, color = gain or loss, percent written out), **Theme exposure** (from sector, ETF types and name, not from the
+  contents of an ETF), **Gain and loss by holding**, **Risk level** (beta by value, US only; a beta beyond ±5 is left out as
+  unreliable; 52-week position) and **Growth over time** (typed monthly amounts of all asset types). Targets and limits are
+  kept in the browser per account (`PortfolioGoals`).
 - **Stocks & ETFs portfolio by sector** (US and India side by side, above the stocks & ETFs tables and from the same rows): money and
   percentage per sector, largest first; a sector opens to its stocks. *Invested* (quantity × average cost) or *Current
   value*. Holdings without a quantity (or, for current value, a price) are named and not counted.

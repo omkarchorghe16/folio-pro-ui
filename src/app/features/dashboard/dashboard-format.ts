@@ -37,6 +37,11 @@ export function formatSignedPercent(value: OptionalNumber): string {
   return `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
 }
 
+/** A part of the whole, 12.3 to "12.3%". */
+export function formatShare(value: number): string {
+  return `${value.toFixed(1)}%`;
+}
+
 export function formatQuantity(value: OptionalNumber): string {
   return value === null || value === undefined
     ? MISSING

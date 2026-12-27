@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { PortfolioHistoryPoint, currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { formatMoney, formatMonth, shiftMonth } from './dashboard-format';
 
 const MONTHS_SHOWN = 12;
@@ -57,6 +58,8 @@ export class PortfolioGrowthChartComponent {
   /** Oldest first, at least one point. */
   readonly history = input.required<PortfolioHistoryPoint[]>();
 
+  private readonly mask = injectAmountMask();
+
   readonly gradientId = computed(() => `growth-fill-${this.market().toLowerCase()}`);
 
   readonly months = computed(() => {
@@ -105,6 +108,6 @@ export class PortfolioGrowthChartComponent {
   }
 
   private pointLabel(point: PortfolioHistoryPoint): string {
-    return `${formatMonth(point.month)}: ${formatMoney(point.currentValue, currencyOf(this.market()))}`;
+    return `${formatMonth(point.month)}: ${this.mask(formatMoney(point.currentValue, currencyOf(this.market())))}`;
   }
 }

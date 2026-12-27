@@ -5,6 +5,8 @@ import { allocateBySize, sizeOfCompany, sizeOfEtf } from './size-allocation-calc
 const row = (symbol: string, assetType: 'STOCK' | 'ETF', quantity: number | null) =>
   toHoldingRow({ id: 1, symbol, name: symbol, assetType, quantity, averageCost: 10 } as StockHolding, undefined);
 
+const facts = (marketCap: number) => ({ marketCap, beta: null, week52High: null, week52Low: null });
+
 describe('company sizes', () => {
   it('uses the limits of each market', () => {
     expect([10e9, 9.9e9, 1.9e9].map((value) => sizeOfCompany('US', value))).toEqual(['LARGE', 'MID', 'SMALL']);
@@ -31,10 +33,10 @@ describe('company sizes', () => {
     const rows = [row('BIG', 'STOCK', 4), row('SPY', 'ETF', 2), row('THEME', 'ETF', 3), row('NEW', 'STOCK', 1), row('NONE', 'STOCK', null)];
 
     const { total, slices, leftOut } = allocateBySize('US', rows, 'invested', {
-      companies: new Map([
-        ['BIG', 50e9],
+      facts: new Map([
+        ['BIG', facts(50e9)],
         // The size of the fund, which says nothing about its companies.
-        ['THEME', 1e8],
+        ['THEME', facts(1e8)],
       ]),
       etfTypes: new Map([['SPY', ['S&P 500']]]),
       picked: { THEME: 'MID', BIG: 'SMALL' },

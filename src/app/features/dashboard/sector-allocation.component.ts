@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { SectorAllocationCardComponent } from './sector-allocation-card.component';
 import { SizeAllocationCardComponent } from './size-allocation-card.component';
-import { SizePicks } from './size-picks';
 import { AllocationBasis, HoldingsState } from './sector-allocation-calculations';
 
 /** Stocks and ETFs by sector and by company size, US and India side by side in their own currencies. */
@@ -10,7 +9,6 @@ import { AllocationBasis, HoldingsState } from './sector-allocation-calculations
   selector: 'app-sector-allocation',
   standalone: true,
   imports: [SectorAllocationCardComponent, SizeAllocationCardComponent],
-  providers: [SizePicks],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="sector-allocation-heading">

@@ -1,15 +1,19 @@
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
-import { Component, OnInit, computed, inject, viewChildren } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, viewChildren } from '@angular/core';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { PrivacyToggleComponent } from '../../shared/components/privacy-toggle/privacy-toggle.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AmountPrivacy } from '../../shared/state/amount-privacy';
 import { AssetBreakdownTableComponent } from '../dashboard/asset-breakdown-table.component';
+import { HoldingFactsStore } from '../dashboard/holding-facts-store';
 import { PortfolioEntryDialogComponent } from '../dashboard/portfolio-entry-dialog.component';
 import { CountryPortfolio, MARKETS, PortfolioStore } from '../dashboard/portfolio-store';
 import { HoldingsState } from '../dashboard/sector-allocation-calculations';
 import { SectorAllocationComponent } from '../dashboard/sector-allocation.component';
+import { SizePicks } from '../dashboard/size-picks';
 import { StockHoldingsPanelComponent } from '../dashboard/stock-holdings-panel.component';
+import { PortfolioGoals } from './insights/portfolio-goals';
+import { PortfolioInsightsComponent } from './insights/portfolio-insights.component';
 
 interface EntryDialogTarget {
   market: WatchlistMarket;
@@ -25,11 +29,12 @@ interface EntryDialogTarget {
     ShellComponent,
     AssetBreakdownTableComponent,
     PortfolioEntryDialogComponent,
+    PortfolioInsightsComponent,
     PrivacyToggleComponent,
     SectorAllocationComponent,
     StockHoldingsPanelComponent,
   ],
-  providers: [AmountPrivacy, PortfolioStore],
+  providers: [AmountPrivacy, HoldingFactsStore, PortfolioGoals, PortfolioStore, SizePicks],
   templateUrl: './portfolio.component.html',
   styleUrl: './portfolio.component.scss',
 })
@@ -49,6 +54,11 @@ export class PortfolioComponent implements OnInit {
   private readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('portfolio', market)));
   readonly countries = computed(() => this.shownMarkets().map((market) => this.store.view(market, this.holdings()[market])));
   private readonly holdingPanels = viewChildren(StockHoldingsPanelComponent);
+
+  constructor() {
+    const factsStore = inject(HoldingFactsStore);
+    effect(() => factsStore.states.set(this.holdings()));
+  }
 
   ngOnInit(): void {
     this.shownMarkets().forEach((market) => this.store.load(market));

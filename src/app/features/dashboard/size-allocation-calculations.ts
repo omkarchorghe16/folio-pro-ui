@@ -1,3 +1,4 @@
+import { HoldingFacts } from '../../core/portfolio/holding-facts.service';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { HoldingRow } from './holding-calculations';
 import { AllocationBasis } from './sector-allocation-calculations';
@@ -50,8 +51,7 @@ export interface SizeAllocation {
 }
 
 export interface SizeSources {
-  /** Market value of each company. */
-  companies: ReadonlyMap<string, number>;
+  facts: ReadonlyMap<string, HoldingFacts>;
   /** The types of each ETF on the ETFs page. */
   etfTypes: ReadonlyMap<string, readonly string[]>;
   picked: Readonly<Record<string, SizeGroup>>;
@@ -93,7 +93,7 @@ export function allocateBySize(
   const shareOf = (amount: number): number => (total === 0 ? 0 : (amount / total) * 100);
   const sized = counted.map(({ holding, ...row }) => {
     const isEtf = holding.assetType === 'ETF';
-    const value = sources.companies.get(holding.symbol);
+    const value = sources.facts.get(holding.symbol)?.marketCap;
     const known = isEtf ? sizeOfEtf(sources.etfTypes.get(holding.symbol) ?? []) : value ? sizeOfCompany(market, value) : null;
     const amount = row[basis] ?? 0;
     return {

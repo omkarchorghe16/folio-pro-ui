@@ -1540,4 +1540,92 @@ test.describe('portfolio', () => {
     await expect(page.getByRole('region', { name: 'India by company size' })).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test('the check-up compares targets, limits, themes, gains, risk and growth, and hides amounts', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const holding = (id: number, symbol: string, sector: string, quantity: number, averageCost: number) => ({
+      id,
+      userId: 7,
+      country: 'US',
+      currency: 'USD',
+      symbol,
+      name: symbol,
+      assetType: 'STOCK',
+      quantity,
+      averageCost,
+      sector,
+    });
+    const point = (month: string, currentValue: number) => ({ month, investedAmount: 900, currentValue, profit: currentValue - 900 });
+    await stubBackends(page, [
+      {
+        url: /\/portfolio-entries\/US\/summary/,
+        body: { userId: 7, country: 'US', currency: 'USD', assets: [], history: [point('2026-01', 900), point('2026-02', 1000)] },
+      },
+      {
+        url: /\/stock-holdings\/US$/,
+        body: [
+          holding(1, 'AAPL', 'Technology', 50, 8),
+          holding(2, 'NVDA', 'Semiconductors', 30, 9),
+          holding(3, 'JPM', 'Banks', 15, 12),
+          holding(4, 'TINY', 'Banks', 5, 10),
+        ],
+      },
+    ]);
+    await page.route(/\/api\/market\/us$/, (route) => {
+      const value = (amount: number) => ({ value: amount, source: 'FMP' });
+      const row = (symbol: string, marketCap: number, beta: number) => ({
+        symbol,
+        price: value(10),
+        marketCap: value(marketCap),
+        beta: value(beta),
+        week52Low: value(5),
+        week52High: value(15),
+      });
+      return route.fulfill({
+        json: { rows: [row('AAPL', 3e12, 1), row('NVDA', 4e12, 2), row('JPM', 6e11, 1), row('TINY', 1e9, 9.99)], refreshing: [] },
+      });
+    });
+    await page.goto('/portfolio');
+    const card = (name: string) => page.getByRole('region', { name, exact: true });
+
+    const target = card('Target vs actual');
+    await target.getByLabel('Large cap target %').fill('60');
+    await target.getByLabel('Mid cap target %').fill('30');
+    await target.getByLabel('Mid cap target %').press('Tab');
+    await expect(target).toContainText('Trim about $350');
+    await expect(target).toContainText('Add about $300');
+
+    const check = card('Concentration check');
+    await expect(check).toContainText('AAPL holding, 50.0%');
+    await expect(check).toContainText('$400 above the limit');
+    await check.getByLabel('Most in one holding %').fill('60');
+    await check.getByLabel('Most in one holding %').press('Tab');
+    await expect(check).not.toContainText('AAPL holding');
+
+    await expect(card('Theme exposure')).toContainText('The technology themes together are 80.0%');
+    await expect(card('Portfolio map')).toContainText('AAPL: 50.0% of the value, +25.00%');
+    await expect(card('Gain and loss by holding')).toContainText('+$100 (+25.00%)');
+    await expect(card('Risk level')).toContainText('Beta 1.32');
+    await expect(card('Risk level')).toContainText('no reliable beta: TINY');
+    await expect(card('Growth over time')).toContainText('2 months saved so far');
+
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await card('Portfolio check-up').screenshot({ path: `test-results/insights-${theme}.png` });
+    }
+    await page.setViewportSize({ width: 390, height: 800 });
+    await card('Portfolio check-up').screenshot({ path: 'test-results/insights-phone.png' });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await page.getByRole('button', { name: 'Hide amounts' }).click();
+    await expect(target).toContainText('Trim about ••••');
+    await expect(card('Portfolio check-up').getByText(/\$\d/)).toHaveCount(0);
+
+    await page.reload();
+    await expect(target.getByLabel('Large cap target %')).toHaveValue('60');
+    await page.getByRole('group', { name: 'Country to check' }).getByRole('button', { name: 'India' }).click();
+    await expect(card('Portfolio check-up')).toContainText('Add India stocks or ETFs');
+    expect(errors).toEqual([]);
+  });
 });
