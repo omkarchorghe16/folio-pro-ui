@@ -429,6 +429,11 @@ export const IOS_TODO: TodoGroup[] = [
         item: 'Real data on the simulator',
         detail: "Never looked at the screens with the owner's real data (only demo data and read-only decode checks).",
       },
+      {
+        item: 'Company size split and Portfolio check-up',
+        detail:
+          'On the web since 2026-12-26; on hold for the phone (owner). Large, mid and small cap share, targets, limits, map, themes, gains and risk. First store targets, limits and size picks per account in folio-portfolio-api: the web keeps them in the browser.',
+      },
       { item: 'Phone install', detail: 'Needs a newer Xcode for iOS 26, Developer Mode and a free Apple ID.' },
       {
         item: 'ETFs, web only',
