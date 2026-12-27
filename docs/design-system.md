@@ -53,6 +53,7 @@ Use these instead of writing the pattern again; they already follow the tokens, 
 | `app-dialog` | A modal on the native `<dialog>`: `heading`, `dismissible`, `size` (`wide` for a big text box), `(closed)`; the content brings its own `<footer>` of buttons. Used by every popup: sector (add, delete), admin (add, prompt, People and recovery), ETF, crypto, the dashboard dialogs (portfolio entry, stock holding, portfolio breakdown) and add to watchlist; new dialogs start here. |
 | `app-badge` | A small pill; `tone` is neutral, info, positive, negative or warning. |
 | `app-data-table` | A read-only text table with a hidden caption and the first column as row header. |
+| `app-tab-bar` | A row of tabs with arrow keys, Home and End; the page brings one `role="tabpanel"` element. Used by Portfolio. |
 | `app-empty-state` | Title, hint and an optional action when there is nothing to show. |
 | `app-error-banner` | A red failure message announced as an alert; renders nothing when empty. |
 

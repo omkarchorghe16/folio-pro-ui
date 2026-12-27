@@ -1520,7 +1520,7 @@ test.describe('portfolio', () => {
         },
       });
     });
-    await page.goto('/portfolio');
+    await page.goto('/portfolio?tab=allocation');
 
     const card = page.getByRole('region', { name: 'US by company size' });
     const line = (name: string) => card.locator('details').filter({ has: page.locator('summary', { hasText: name }) });
@@ -1585,7 +1585,7 @@ test.describe('portfolio', () => {
         json: { rows: [row('AAPL', 3e12, 1), row('NVDA', 4e12, 2), row('JPM', 6e11, 1), row('TINY', 1e9, 9.99)], refreshing: [] },
       });
     });
-    await page.goto('/portfolio');
+    await page.goto('/portfolio?tab=rebalance');
     const card = (name: string) => page.getByRole('region', { name, exact: true });
 
     const target = card('Target vs actual');
@@ -1603,6 +1603,12 @@ test.describe('portfolio', () => {
     await expect(check).not.toContainText('AAPL holding');
 
     await expect(card('Theme exposure')).toContainText('The technology themes together are 80.0%');
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await page.screenshot({ path: `test-results/rebalance-${theme}.png`, fullPage: true });
+    }
+    await page.getByRole('tab', { name: 'Performance & risk' }).click();
+    await expect(card('Target vs actual')).toHaveCount(0);
     await expect(card('Portfolio map')).toContainText('AAPL: 50.0% of the value, +25.00%');
     await expect(card('Gain and loss by holding')).toContainText('+$100 (+25.00%)');
     await expect(card('Risk level')).toContainText('Beta 1.32');
@@ -1611,21 +1617,52 @@ test.describe('portfolio', () => {
 
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
-      await card('Portfolio check-up').screenshot({ path: `test-results/insights-${theme}.png` });
+      await page.screenshot({ path: `test-results/performance-${theme}.png`, fullPage: true });
     }
     await page.setViewportSize({ width: 390, height: 800 });
-    await card('Portfolio check-up').screenshot({ path: 'test-results/insights-phone.png' });
+    await page.reload();
+    await expect(page.getByRole('tab', { name: 'Performance & risk' })).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: 'test-results/performance-phone.png' });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 
     await page.getByRole('button', { name: 'Hide amounts' }).click();
+    await expect(card('Performance and risk').getByText(/\$\d/)).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Rebalance' }).click();
     await expect(target).toContainText('Trim about ••••');
-    await expect(card('Portfolio check-up').getByText(/\$\d/)).toHaveCount(0);
+    await expect(card('Rebalance').getByText(/\$\d/)).toHaveCount(0);
 
     await page.reload();
     await expect(target.getByLabel('Large cap target %')).toHaveValue('60');
     await page.getByRole('group', { name: 'Country to check' }).getByRole('button', { name: 'India' }).click();
-    await expect(card('Portfolio check-up')).toContainText('Add India stocks or ETFs');
+    await expect(card('Rebalance')).toContainText('Add India stocks or ETFs');
+    expect(errors).toEqual([]);
+  });
+
+  test('tabs show one part at a time, work with the keyboard and stay open after a refresh', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page);
+    await page.goto('/portfolio');
+    const tab = (name: string) => page.getByRole('tab', { name });
+    const usTable = page.getByRole('heading', { name: 'US stocks & ETFs portfolio' });
+
+    await expect(tab('All portfolios')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('heading', { name: 'All portfolios' })).toBeVisible();
+    await expect(usTable).toBeHidden();
+
+    await tab('US holdings').click();
+    await expect(page).toHaveURL(/tab=us-holdings$/);
+    await expect(usTable).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'All portfolios' })).toBeHidden();
+
+    await page.keyboard.press('ArrowRight');
+    await expect(tab('India holdings')).toBeFocused();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'India stocks & ETFs portfolio' })).toBeVisible();
+    await expect(usTable).toBeHidden();
+
+    await page.goto('/portfolio?tab=unknown');
+    await expect(tab('All portfolios')).toHaveAttribute('aria-selected', 'true');
     expect(errors).toEqual([]);
   });
 });

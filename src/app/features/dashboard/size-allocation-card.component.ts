@@ -45,7 +45,9 @@ export class SizeAllocationCardComponent {
     if (!state || state.loading) {
       return 'Loading…';
     }
-    return state.rows.length ? 'No amounts to show yet.' : `No ${this.market()} stocks or ETFs yet. Add them in the table below.`;
+    return state.rows.length
+      ? 'No amounts to show yet.'
+      : `No ${this.market()} stocks or ETFs yet. Add them in the ${this.market()} holdings tab.`;
   });
   protected readonly limits = computed(() =>
     this.market() === 'US'

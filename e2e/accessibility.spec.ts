@@ -11,6 +11,10 @@ import { stubBackends } from './support';
 const SCREENS: { route: string; admin?: boolean }[] = [
   { route: '/dashboard' },
   { route: '/portfolio' },
+  { route: '/portfolio?tab=allocation' },
+  { route: '/portfolio?tab=rebalance' },
+  { route: '/portfolio?tab=performance' },
+  { route: '/portfolio?tab=us-holdings' },
   { route: '/watchlists/us' },
   { route: '/watchlists/india' },
   { route: '/sectors/us' },
@@ -42,9 +46,8 @@ const SCREENS: { route: string; admin?: boolean }[] = [
 
 /** `route|theme` to the rule ids axe may still report there. */
 const KNOWN: Record<string, string[]> = {
-  // The orange service badge on the Admin > Logs cards and the blue secondary button on Portfolio, in the light theme: 4.4:1 where 4.5:1 is needed.
+  // The orange service badge on the Admin > Logs cards, in the light theme: 4.4:1 where 4.5:1 is needed.
   '/admin/logs|light': ['color-contrast'],
-  '/portfolio|light': ['color-contrast'],
 };
 
 for (const theme of ['dark', 'light'] as const) {

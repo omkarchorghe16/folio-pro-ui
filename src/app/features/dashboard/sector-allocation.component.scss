@@ -29,3 +29,6 @@ h2 {
     grid-template-columns: 1fr;
   }
 }
+.basis button[aria-pressed='true'] {
+  color: var(--color-text-strong);
+}

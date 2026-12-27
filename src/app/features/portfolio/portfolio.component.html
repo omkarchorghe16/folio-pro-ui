@@ -11,58 +11,78 @@
       </div>
     </div>
 
-    <section class="card panel-block portfolios-panel" aria-labelledby="portfolios-heading">
-      <div class="panel-header">
-        <span class="eyebrow">Asset types and sub asset types</span>
-        <h2 id="portfolios-heading">All portfolios</h2>
+    <app-tab-bar
+      [tabs]="tabs()"
+      [active]="activeTab()"
+      label="Portfolio views"
+      panelId="portfolio-view"
+      (opened)="openTab($event)"
+    ></app-tab-bar>
+
+    <!-- Closed tabs are hidden, not removed: every tab reads the holdings tables, and choices made in a tab stay. -->
+    <div role="tabpanel" id="portfolio-view" [attr.aria-labelledby]="'tab-' + activeTab()">
+      <div [hidden]="activeTab() !== 'all'">
+        <section class="card panel-block portfolios-panel" aria-labelledby="portfolios-heading">
+          <div class="panel-header">
+            <span class="eyebrow">Asset types and sub asset types</span>
+            <h2 id="portfolios-heading">All portfolios</h2>
+          </div>
+          @for (country of countries(); track trackMarket($index, country)) {
+            <div class="portfolio-table">
+              <h3>
+                {{ country.market }} portfolio
+                <span class="eyebrow">{{ country.currency }}</span>
+              </h3>
+              @if (country.saved) {
+                <p class="state-note text-success" role="status">Saved {{ country.market }} changes.</p>
+              }
+              @if (country.error) {
+                <p class="dialog-error" role="alert">
+                  {{ country.error }}
+                  <button type="button" class="secondary-button" (click)="store.load(country.market)">Try again</button>
+                </p>
+              }
+              @for (note of country.notes; track note) {
+                <p class="state-note">{{ note }}</p>
+              }
+              @if (country.summary?.assets?.length) {
+                <app-asset-breakdown-table
+                  [market]="country.market"
+                  [assets]="country.summary!.assets"
+                  [editable]="true"
+                  [label]="country.market + ' portfolio table'"
+                  [sources]="country.sources"
+                  (sourceChange)="store.setManual(country.market, $event.assetType, $event.manual)"
+                  (edit)="openEntryDialog(country.market, $event)"
+                ></app-asset-breakdown-table>
+              } @else {
+                <p class="state-note">
+                  {{ emptyText(country) }}
+                  @if (country.summary && !country.summary.assets.length) {
+                    <button type="button" class="primary-button" (click)="openEntryDialog(country.market)">Add entries</button>
+                  }
+                </p>
+              }
+            </div>
+          }
+        </section>
+      </div>
+      <div [hidden]="activeTab() !== 'allocation'">
+        <app-sector-allocation [states]="holdings()"></app-sector-allocation>
+      </div>
+      <div [hidden]="activeTab() !== 'rebalance' && activeTab() !== 'performance'">
+        <app-portfolio-insights
+          [countries]="countries()"
+          [states]="holdings()"
+          [view]="activeTab() === 'performance' ? 'performance' : 'rebalance'"
+        ></app-portfolio-insights>
       </div>
       @for (country of countries(); track trackMarket($index, country)) {
-        <div class="portfolio-table">
-          <h3>
-            {{ country.market }} portfolio
-            <span class="eyebrow">{{ country.currency }}</span>
-          </h3>
-          @if (country.saved) {
-            <p class="state-note text-success" role="status">Saved {{ country.market }} changes.</p>
-          }
-          @if (country.error) {
-            <p class="dialog-error" role="alert">
-              {{ country.error }}
-              <button type="button" class="secondary-button" (click)="store.load(country.market)">Try again</button>
-            </p>
-          }
-          @for (note of country.notes; track note) {
-            <p class="state-note">{{ note }}</p>
-          }
-          @if (country.summary?.assets?.length) {
-            <app-asset-breakdown-table
-              [market]="country.market"
-              [assets]="country.summary!.assets"
-              [editable]="true"
-              [label]="country.market + ' portfolio table'"
-              [sources]="country.sources"
-              (sourceChange)="store.setManual(country.market, $event.assetType, $event.manual)"
-              (edit)="openEntryDialog(country.market, $event)"
-            ></app-asset-breakdown-table>
-          } @else {
-            <p class="state-note">
-              {{ emptyText(country) }}
-              @if (country.summary && !country.summary.assets.length) {
-                <button type="button" class="primary-button" (click)="openEntryDialog(country.market)">Add entries</button>
-              }
-            </p>
-          }
+        <div [hidden]="activeTab() !== holdingsTab(country.market)">
+          <app-stock-holdings-panel [market]="country.market"></app-stock-holdings-panel>
         </div>
       }
-    </section>
-
-    <app-sector-allocation [states]="holdings()"></app-sector-allocation>
-
-    <app-portfolio-insights [countries]="countries()" [states]="holdings()"></app-portfolio-insights>
-
-    @for (country of countries(); track trackMarket($index, country)) {
-      <app-stock-holdings-panel [market]="country.market"></app-stock-holdings-panel>
-    }
+    </div>
   </div>
 
   @if (entryDialog; as target) {

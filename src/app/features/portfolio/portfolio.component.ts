@@ -1,8 +1,11 @@
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { Component, OnInit, computed, effect, inject, viewChildren } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { PrivacyToggleComponent } from '../../shared/components/privacy-toggle/privacy-toggle.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { TabBarComponent } from '../../shared/ui/tab-bar.component';
 import { AmountPrivacy } from '../../shared/state/amount-privacy';
 import { AssetBreakdownTableComponent } from '../dashboard/asset-breakdown-table.component';
 import { HoldingFactsStore } from '../dashboard/holding-facts-store';
@@ -21,7 +24,7 @@ interface EntryDialogTarget {
   code: string | null;
 }
 
-/** The All portfolios tables and the US and India stocks & ETFs, moved here from the dashboard. */
+/** Everything about the person's portfolio in tabs: asset types, allocation, what to rebalance, performance and the holdings. */
 @Component({
   selector: 'app-portfolio',
   standalone: true,
@@ -33,6 +36,7 @@ interface EntryDialogTarget {
     PrivacyToggleComponent,
     SectorAllocationComponent,
     StockHoldingsPanelComponent,
+    TabBarComponent,
   ],
   providers: [AmountPrivacy, HoldingFactsStore, PortfolioGoals, PortfolioStore, SizePicks],
   templateUrl: './portfolio.component.html',
@@ -53,6 +57,21 @@ export class PortfolioComponent implements OnInit {
   /** The countries the person's role may use on this page. */
   private readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('portfolio', market)));
   readonly countries = computed(() => this.shownMarkets().map((market) => this.store.view(market, this.holdings()[market])));
+  readonly tabs = computed(() => [
+    { id: 'all', label: 'All portfolios' },
+    { id: 'allocation', label: 'Sectors & company size' },
+    { id: 'rebalance', label: 'Rebalance' },
+    { id: 'performance', label: 'Performance & risk' },
+    ...this.shownMarkets().map((market) => ({ id: this.holdingsTab(market), label: `${market} holdings` })),
+  ]);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly query = toSignal(this.route.queryParamMap);
+  /** The open tab is part of the address, so a refresh or a bookmark opens it again. */
+  readonly activeTab = computed(() => {
+    const asked = this.query()?.get('tab');
+    return this.tabs().find(({ id }) => id === asked)?.id ?? 'all';
+  });
   private readonly holdingPanels = viewChildren(StockHoldingsPanelComponent);
 
   constructor() {
@@ -62,6 +81,15 @@ export class PortfolioComponent implements OnInit {
 
   ngOnInit(): void {
     this.shownMarkets().forEach((market) => this.store.load(market));
+  }
+
+  /** Back leaves the page instead of going through the tabs one by one. */
+  openTab(tab: string): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab }, replaceUrl: true });
+  }
+
+  holdingsTab(market: WatchlistMarket): string {
+    return `${market.toLowerCase()}-holdings`;
   }
 
   openEntryDialog(market: WatchlistMarket, code: string | null = null): void {

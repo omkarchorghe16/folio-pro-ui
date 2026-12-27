@@ -12,7 +12,10 @@ import { RiskCardComponent } from './risk-card.component';
 import { TargetCardComponent } from './target-card.component';
 import { ThemeCardComponent } from './theme-card.component';
 
-/** Seven views of one country's stocks and ETFs that help to decide what to rebalance. */
+/** The cards of the Rebalance tab, or those of the Performance and risk tab. */
+export type InsightView = 'rebalance' | 'performance';
+
+/** Views of one country's stocks and ETFs that help to decide what to rebalance. Both tabs keep the chosen country. */
 @Component({
   selector: 'app-portfolio-insights',
   standalone: true,
@@ -34,6 +37,8 @@ export class PortfolioInsightsComponent {
   readonly countries = input.required<readonly CountryPortfolio[]>();
   readonly states = input.required<Partial<Record<WatchlistMarket, HoldingsState>>>();
 
+  readonly view = input.required<InsightView>();
+
   private readonly factsStore = inject(HoldingFactsStore);
   private readonly chosen = signal<WatchlistMarket | null>(null);
   protected readonly country = computed(() => this.countries().find(({ market }) => market === this.chosen()) ?? this.countries()[0]);
@@ -48,7 +53,7 @@ export class PortfolioInsightsComponent {
     }
     return !state || state.loading || state.pricing
       ? 'Loading…'
-      : `Add ${this.market()} stocks or ETFs with a quantity in the table below to see these.`;
+      : `Add ${this.market()} stocks or ETFs with a quantity in the ${this.market()} holdings tab to see these.`;
   });
 
   protected choose(market: WatchlistMarket): void {

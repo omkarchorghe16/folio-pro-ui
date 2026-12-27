@@ -3,7 +3,7 @@
     <div class="heading">
       <div>
         <span class="eyebrow">Stocks and ETFs at current value</span>
-        <h2 id="insights-heading">Portfolio check-up</h2>
+        <h2 id="insights-heading">{{ view() === 'rebalance' ? 'Rebalance' : 'Performance and risk' }}</h2>
       </div>
       <div class="markets" role="group" aria-label="Country to check">
         @for (choice of countries(); track choice.market) {
@@ -15,32 +15,38 @@
     </div>
 
     <div class="cards">
-      @if (holdings().length) {
+      @if (!holdings().length) {
+        <p class="card insight wide">{{ emptyText() }}</p>
+      } @else if (view() === 'rebalance') {
         <app-target-card [market]="market()" [holdings]="rows()"></app-target-card>
         <app-concentration-card [market]="market()" [holdings]="holdings()"></app-concentration-card>
+        <app-theme-card class="wide" [holdings]="holdings()"></app-theme-card>
+      } @else {
         <app-map-card [holdings]="holdings()"></app-map-card>
-        <app-theme-card [holdings]="holdings()"></app-theme-card>
         <app-gains-card [market]="market()" [holdings]="holdings()"></app-gains-card>
         <app-risk-card [market]="market()" [holdings]="holdings()" [rows]="rows()"></app-risk-card>
-      } @else {
-        <p class="card insight wide">{{ emptyText() }}</p>
       }
-      <section class="card insight wide" aria-labelledby="growth-heading">
-        <h3 id="growth-heading">Growth over time</h3>
-        <p>All {{ market() }} asset types, from the amounts you typed each month.</p>
-        @if (history().length) {
-          <app-portfolio-growth-chart [market]="market()" [history]="history()"></app-portfolio-growth-chart>
-        }
-        @if (history().length < 3) {
-          <p class="note">
-            {{ history().length === 1 ? '1 month' : history().length + ' months' }} saved so far. The line gets useful as you save more
-            months.
-          </p>
-        }
-      </section>
+      @if (view() === 'performance') {
+        <section class="card insight" [class.wide]="!holdings().length" aria-labelledby="growth-heading">
+          <h3 id="growth-heading">Growth over time</h3>
+          <p>All {{ market() }} asset types, from the amounts you typed each month.</p>
+          @if (history().length) {
+            <app-portfolio-growth-chart [market]="market()" [history]="history()"></app-portfolio-growth-chart>
+          }
+          @if (history().length < 3) {
+            <p class="note">
+              {{ history().length === 1 ? '1 month' : history().length + ' months' }} saved so far. The line gets useful as you save more
+              months.
+            </p>
+          }
+        </section>
+      }
     </div>
     <p class="note">
-      Your targets and limits are kept in this browser. These figures describe your holdings; they are not investment advice.
+      @if (view() === 'rebalance') {
+        Your targets and limits are kept in this browser.
+      }
+      These figures describe your holdings; they are not investment advice.
     </p>
   </section>
 }
