@@ -25,18 +25,18 @@ export class HoldingFactsService {
     if (!symbols.length) {
       return of(new Map());
     }
-    // India's facts are part of the company profile, which is only fetched with the details.
+    // The company figures are only refreshed with the details.
     const facts: Observable<[string, HoldingFacts][]> =
       market === 'India'
         ? this.indiaMarketService.watchMarketData(symbols, true).pipe(
             map(({ rows }) =>
-              rows.map(({ symbol, company }) => [
+              rows.map(({ symbol, marketCap, week52High, week52Low }) => [
                 symbol,
                 {
-                  marketCap: positive(company?.value['marketCap']),
+                  marketCap: positive(marketCap?.value),
                   beta: null,
-                  week52High: positive(company?.value['week52High']),
-                  week52Low: positive(company?.value['week52Low']),
+                  week52High: positive(week52High?.value),
+                  week52Low: positive(week52Low?.value),
                 },
               ]),
             ),

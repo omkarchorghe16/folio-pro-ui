@@ -14,6 +14,9 @@ export interface IndiaMarketRow {
   dayLow?: MarketValue<number>;
   previousClose?: MarketValue<number>;
   volume?: MarketValue<number>;
+  marketCap?: MarketValue<number>;
+  week52High?: MarketValue<number>;
+  week52Low?: MarketValue<number>;
   peRatio?: MarketValue<number>;
   priceToBook?: MarketValue<number>;
   roe?: MarketValue<number>;
@@ -29,7 +32,7 @@ export interface IndiaMarketRow {
 
 /**
  * Combined India (NSE) market data from folio-market-feed-svc (port 8082, dev proxy at /api/market). The service
- * chooses between Upstox and Tapetide; this app does not merge values itself.
+ * chooses between Upstox, Tapetide and NSE's daily files; this app does not merge values itself.
  */
 @Injectable({ providedIn: 'root' })
 export class IndiaMarketService {

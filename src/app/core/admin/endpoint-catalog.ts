@@ -1911,7 +1911,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     area: 'Market data',
     summary: 'Combined India (NSE) market data',
     description:
-      "Answers at once with saved Upstox and Tapetide data merged into one row per symbol. Stale quotes (and with details=true, profiles and ratios) are refreshed in the background; 'refreshing' lists the symbols still in progress, so ask again shortly. Symbols with no data yet are left out; .NS and .BO suffixes are removed.",
+      "Answers at once with saved Upstox, Tapetide and NSE data merged into one row per symbol. Stale quotes (and with details=true, profiles and ratios) are refreshed in the background; 'refreshing' lists the symbols still in progress, so ask again shortly. Symbols with no data yet are left out; .NS and .BO suffixes are removed.",
     parameters: [],
     body: 'IndiaMarketRequest',
     answers: ['200'],
@@ -1923,7 +1923,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     area: 'Market data',
     summary: 'Combined US market data',
     description:
-      "Answers at once with saved Finnhub and FMP data merged into one row per symbol. Stale prices (and with details=true, ratios and profiles) are refreshed in the background; 'refreshing' lists the symbols still in progress, so ask again shortly. Symbols with no data yet are left out; .NS and .BO tickers are ignored.",
+      "Answers at once with saved Finnhub and FMP data merged into one row per symbol, with Twelve Data and Alpha Vantage for what they lack. Stale prices (and with details=true, ratios and profiles) are refreshed in the background; 'refreshing' lists the symbols still in progress, so ask again shortly. Symbols with no data yet are left out; .NS and .BO tickers are ignored.",
     parameters: [],
     body: 'UsMarketRequest',
     answers: ['200'],

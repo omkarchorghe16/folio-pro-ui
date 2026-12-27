@@ -13,8 +13,8 @@
 | `/notes` | **Notes**: each person's own notes and to-do lists, typed or spoken, for admins and users, saved as they are written | folio-portfolio-api (`user_notes`, V28 and V29; `/api/v1/notes`) |
 | `/etfs/us`, `/etfs/india` | **ETFs**: US and India ETFs grouped by type (a favorite type is listed once, under Favorite ETF types, and not again under ETF types), with AI analysis of a type or a single ETF (Fetch AI, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
 | `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
-| `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data from folio-market-feed-svc |
-| `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox and Tapetide data from folio-market-feed-svc |
+| `/watchlists/us` | **US watchlist** (`/watchlists` redirects here) | live: folio-portfolio-api + combined Finnhub and FMP data (reserve: Twelve Data, Alpha Vantage) from folio-market-feed-svc |
+| `/watchlists/india` | **India watchlist** | live: folio-portfolio-api + combined Upstox, Tapetide and NSE daily data from folio-market-feed-svc |
 | `/sectors/us`, `/sectors/india` | **Sectors**: US and India sector lists with AI analysis | live: folio-market-feed-svc (saved Gemini and Groq analyses) + favorites and sector order in folio-portfolio-api |
 | `/forgot-password` | Choose a new password without email: the email of the account, the recovery code saved at registration (case, spaces and hyphens do not matter) and a new password. The code works once; the page then shows a new code (Copy, Download, a box to tick) before Go to sign in. A wrong email or code gives the same message. No recovery code? Ask the administrator for a temporary password. | folio-accounts-api (8083) |
 | `/reset-password?token=…` | Only for an older emailed link (the app sends none now): choose a new password (8 to 72 characters, a letter and a digit). Every sign-in of the account ends. | folio-accounts-api (8083) |
@@ -286,15 +286,17 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   returns every watchlist and item in one response.
 - US data (watchlist and dashboard): one endpoint, `POST /api/market/us`, returns each stock already merged by
   folio-market-feed-svc from Finnhub (prices, ratios) and FMP (company details, volume, ETF data; saved profiles are
-  reused for 21 days). Saved values show at once; the service refreshes stale ones in the background, the list you are
+  reused for 21 days); Twelve Data and Alpha Vantage fill what both lack. Saved values show at once; the service refreshes stale ones in the background, the list you are
   viewing first, and the page asks every 5 seconds until it is done (up to about 15 minutes). The optional **Price
   source** and **Price last updated** columns ("Last updated" group) show where each price comes from.
 - India data (watchlist and dashboard): one endpoint, `POST /api/market/india`, returns each stock already merged by
   folio-market-feed-svc from Upstox (live quotes, key ratios) and Tapetide (profiles). Saved values show at once; the
   service refreshes quotes older than 50 seconds, and Tapetide profiles and Upstox ratios older than a day, and the page
   asks every 5 seconds until it is done. Price and the day's values come from whichever of the two is newer; P/E, P/B,
-  ROE, ROA and ROCE from Upstox when saved after the Tapetide profile; market cap, growth, analyst ratings and so on
-  from Tapetide's last saved profile. ETFs have no company ratios.
+  ROE, ROA and ROCE from Upstox when saved after the Tapetide profile; growth, analyst ratings and so on
+  from Tapetide's last saved profile. Market cap, P/E and the 52-week range come from NSE's daily files when those have
+  none or theirs is over a week older, and so does the price while Upstox is down. ETFs have no company ratios or market cap;
+  companies only on BSE are not in NSE's files.
 - While folio-market-feed-svc has paused Tapetide (quota used up, plan expired or token rejected;
   `GET /api/india/tapetide/status`), a short generic notice above the table says that company details show their last saved
   values and when they refresh (the provider's own message is not shown). The optional **Price source**, **Price last updated** and **Last updated** (India fundamentals) columns ("Last updated" group in **Edit columns**) show when each row's numbers were saved. In **Edit columns**, drag a selected column by its ⠿ handle, or focus the handle and use the arrow keys, Home and End, to change the column order.

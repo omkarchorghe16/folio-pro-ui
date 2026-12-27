@@ -75,11 +75,11 @@ export function importErrorMessage(error: unknown): string {
 /** Header note naming where the page's data comes from. */
 export function marketDataNote(market: WatchlistMarket, tapetideAvailable: boolean | undefined): string {
   if (market === 'US') {
-    return 'US data combined from Finnhub and FMP.';
+    return 'US data combined from Finnhub and FMP, with Twelve Data and Alpha Vantage as reserve.';
   }
   return tapetideAvailable === false
-    ? 'India data combined from Upstox and saved Tapetide profiles.'
-    : 'India data combined from Tapetide and Upstox.';
+    ? 'India data combined from Upstox, NSE daily files and saved Tapetide profiles.'
+    : 'India data combined from Tapetide, Upstox and NSE daily files.';
 }
 
 /**

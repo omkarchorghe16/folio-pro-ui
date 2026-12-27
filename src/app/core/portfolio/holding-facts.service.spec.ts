@@ -25,14 +25,14 @@ describe('HoldingFactsService', () => {
     expect(facts.get('NEW')?.marketCap).toBeNull();
   });
 
-  it("finds India's in the company profile, and asks nothing for no stocks", () => {
+  it("finds India's and asks nothing for no stocks", () => {
     const { service, http } = setUp();
     let facts: ReadonlyMap<string, HoldingFacts> = new Map();
     service.watch('India', []).subscribe();
     service.watch('India', ['TCS']).subscribe((latest) => (facts = latest));
 
     http.expectOne('/api/market/india').flush({
-      rows: [{ symbol: 'TCS', company: { value: { marketCap: 1.2e13, week52High: 4000 }, source: 'Tapetide' } }],
+      rows: [{ symbol: 'TCS', marketCap: { value: 1.2e13, source: 'NSE' }, week52High: { value: 4000, source: 'NSE' } }],
       refreshing: [],
     });
 

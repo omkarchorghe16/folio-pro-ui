@@ -34,6 +34,22 @@ describe('India market data', () => {
     expect(result.metrics?.['fundamentalsAsOf']).toBe('29 November 2026');
   });
 
+  it('shows the NSE figures of a stock without a company profile', () => {
+    const nse = (figure: number) => value(figure, 'NSE', '2026-12-24T10:00:00Z');
+    const row: IndiaMarketRow = {
+      symbol: 'TAC',
+      marketCap: nse(6_144_171_216),
+      week52High: nse(786),
+      week52Low: nse(233.7),
+      peRatio: nse(21.59),
+    };
+
+    const metrics = applyIndiaMarketRow({ symbol: 'TAC', name: 'TAC Infosec' }, row).metrics;
+
+    expect(metrics).toMatchObject({ marketCap: 6_144_171_216, week52High: 786, week52Low: 233.7, peRatio: 21.59 });
+    expect(metrics?.['fundamentalsAsOf']).toBe('24 December 2026');
+  });
+
   it('keeps the saved name when only Upstox has one', () => {
     const row: IndiaMarketRow = { symbol: 'RELIANCE', companyName: value('RELIANCE INDUSTRIES LTD', 'Upstox') };
 

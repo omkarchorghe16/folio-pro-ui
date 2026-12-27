@@ -11,6 +11,9 @@ const METRIC_FIELDS = [
   'dayHigh',
   'dayLow',
   'previousClose',
+  'marketCap',
+  'week52High',
+  'week52Low',
   'peRatio',
   'priceToBook',
   'roe',
@@ -21,14 +24,8 @@ const METRIC_FIELDS = [
 ] as const;
 /** Only the price's provider has these; when it changes, the previous provider's values must not stay. */
 const DAY_FIELDS = ['open', 'dayHigh', 'dayLow', 'previousClose'] as const;
-/** The ratios named in "Fundamentals as of". */
-const RATIOS = [
-  { field: 'peRatio', label: 'P/E' },
-  { field: 'priceToBook', label: 'P/B' },
-  { field: 'roe', label: 'ROE' },
-  { field: 'roa', label: 'ROA' },
-  { field: 'roce', label: 'ROCE' },
-] as const;
+/** The figures whose day counts for "Fundamentals as of". */
+const FUNDAMENTALS = ['marketCap', 'week52High', 'peRatio', 'priceToBook', 'roe', 'roa', 'roce'] as const;
 
 /** Puts one merged India market row on a watchlist row. The market feed service has already chosen each value. */
 export function applyIndiaMarketRow(item: WatchlistItem, row: IndiaMarketRow): WatchlistItem {
@@ -77,10 +74,9 @@ export function applyIndiaMarketRow(item: WatchlistItem, row: IndiaMarketRow): W
 
 /** e.g. "7 December 2026": the newest day any fundamentals figure of the row was saved; empty when none is known. */
 function describeFundamentals(row: IndiaMarketRow): string {
-  const upstox = RATIOS.filter(({ field }) => row[field]?.source === 'Upstox');
-  const times = [timestamp(upstox.length ? row[upstox[0].field]?.asOf : undefined), timestamp(row.company?.asOf)].filter(
-    (time): time is number => time !== undefined,
-  );
+  const times = [...FUNDAMENTALS.map((field) => row[field]?.asOf), row.company?.asOf]
+    .map((asOf) => timestamp(asOf))
+    .filter((time): time is number => time !== undefined);
   return times.length ? formatIndiaLongDate(Math.max(...times)) : '';
 }
 
