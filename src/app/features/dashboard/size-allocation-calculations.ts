@@ -1,0 +1,116 @@
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { HoldingRow } from './holding-calculations';
+import { AllocationBasis } from './sector-allocation-calculations';
+
+/** NONE is for what holds no companies, such as gold or bonds. */
+export type SizeGroup = 'LARGE' | 'MID' | 'SMALL' | 'NONE';
+
+export const SIZE_NAMES: Readonly<Record<SizeGroup, string>> = {
+  LARGE: 'Large cap',
+  MID: 'Mid cap',
+  SMALL: 'Small cap',
+  NONE: 'Not companies',
+};
+
+/**
+ * The smallest large and mid cap company, in the market's currency. US: the usual $10B and $2B. India: AMFI ranks the
+ * companies (100 large, the next 150 mid) twice a year; these are the reported cut-offs of its June 2026 list
+ * (₹1.06 lakh crore and ₹33,600 crore). Update them with a new list.
+ */
+export const SIZE_LIMITS: Readonly<Record<WatchlistMarket, { large: number; mid: number }>> = {
+  US: { large: 10e9, mid: 2e9 },
+  India: { large: 1.06e12, mid: 3.36e11 },
+};
+
+export interface SizedHolding {
+  symbol: string;
+  name: string;
+  isEtf: boolean;
+  amount: number;
+  share: number;
+  /** The person's own pick, asked for only when the size cannot be worked out. */
+  isPicked: boolean;
+}
+
+export interface SizeSlice {
+  /** Null while the size is not known. */
+  size: SizeGroup | null;
+  amount: number;
+  /** Percent of the country's total. */
+  share: number;
+  /** Largest first. */
+  holdings: SizedHolding[];
+}
+
+export interface SizeAllocation {
+  total: number;
+  /** Large, mid and small always; the others only when they hold something. */
+  slices: SizeSlice[];
+  leftOut: string[];
+}
+
+export interface SizeSources {
+  /** Market value of each company. */
+  companies: ReadonlyMap<string, number>;
+  /** The types of each ETF on the ETFs page. */
+  etfTypes: ReadonlyMap<string, readonly string[]>;
+  picked: Readonly<Record<string, SizeGroup>>;
+}
+
+export function sizeOfCompany(market: WatchlistMarket, marketValue: number): SizeGroup {
+  const { large, mid } = SIZE_LIMITS[market];
+  return marketValue >= large ? 'LARGE' : marketValue >= mid ? 'MID' : 'SMALL';
+}
+
+const NO_COMPANIES =
+  /^(gold$|silver$|broad commodities|oil & natural gas \(|agriculture \(|bitcoin|ethereum|currency$|liquid|government bonds|target maturity|t-bills|us aggregate bonds|tips|municipal|mortgage)|treasury|corporate$|junk|floating rate|em bonds/i;
+
+/**
+ * The size of an ETF from its types, or null when they do not tell. The market value the providers give for an ETF is
+ * the size of the fund, not of the companies in it, so it is never used.
+ */
+export function sizeOfEtf(types: readonly string[]): SizeGroup | null {
+  const has = (pattern: RegExp): boolean => types.some((type) => pattern.test(type));
+  if (has(NO_COMPANIES)) {
+    return 'NONE';
+  }
+  const sizes = [
+    has(/large cap|s&p 500|nasdaq 100|nifty 50|sensex|next 50/i) ? 'LARGE' : null,
+    has(/mid cap/i) ? 'MID' : null,
+    has(/small cap|micro cap/i) ? 'SMALL' : null,
+  ].filter((size) => size !== null);
+  return sizes.length === 1 ? (sizes[0] as SizeGroup) : null;
+}
+
+export function allocateBySize(
+  market: WatchlistMarket,
+  rows: readonly HoldingRow[],
+  basis: AllocationBasis,
+  sources: SizeSources,
+): SizeAllocation {
+  const counted = rows.filter((row) => row[basis] !== null);
+  const total = counted.reduce((sum, row) => sum + (row[basis] ?? 0), 0);
+  const shareOf = (amount: number): number => (total === 0 ? 0 : (amount / total) * 100);
+  const sized = counted.map(({ holding, ...row }) => {
+    const isEtf = holding.assetType === 'ETF';
+    const value = sources.companies.get(holding.symbol);
+    const known = isEtf ? sizeOfEtf(sources.etfTypes.get(holding.symbol) ?? []) : value ? sizeOfCompany(market, value) : null;
+    const amount = row[basis] ?? 0;
+    return {
+      size: known ?? sources.picked[holding.symbol] ?? null,
+      holding: { symbol: holding.symbol, name: holding.name, isEtf, amount, share: shareOf(amount), isPicked: known === null },
+    };
+  });
+  const groups: (SizeGroup | null)[] = ['LARGE', 'MID', 'SMALL', 'NONE', null];
+  const slices = groups
+    .map((size) => {
+      const holdings = sized
+        .filter((each) => each.size === size)
+        .map((each) => each.holding)
+        .sort((first, second) => second.amount - first.amount);
+      const amount = holdings.reduce((sum, holding) => sum + holding.amount, 0);
+      return { size, amount, share: shareOf(amount), holdings };
+    })
+    .filter(({ size, holdings }) => holdings.length || (size !== null && size !== 'NONE'));
+  return { total, slices, leftOut: rows.filter((row) => row[basis] === null).map((row) => row.holding.symbol) };
+}

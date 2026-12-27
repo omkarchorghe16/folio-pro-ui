@@ -5,7 +5,7 @@
 | `/login` | Sign in with email and password; the admin signs in with the name `admin` (no `@`). The left side tells what Folio Pro is for (headline, intro, four points and an illustration of an AI analysis card, from `BRAND` in `core/site/site-info.ts`; the illustration is hidden on a phone). Signed-out visitors of any other screen land here. **Forgot password?** opens `/forgot-password`. | folio-accounts-api (8083) |
 | `/register` | Registration: names, email, password and country are required; date of birth, work and money, risk and goals and the investment focus are optional. A hidden field catches robots and a consent line links the Terms and Privacy pages. When it works the page shows the **recovery code** once (Copy, Download, a box to tick) before Go to sign in. When the admin has closed registration the page says so. Lists come from the service; its field messages show beside the fields. | folio-accounts-api (8083) |
 | `/dashboard` | Dashboard: summary cards and Portfolio allocation; every dollar and rupee amount is shown in whole units (no cents or paise), percentages keep their decimals | live: folio-portfolio-api (monthly entries) |
-| `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
+| `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector and by company size, US and India stocks & ETFs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/stocks` | **Stock screener**: market (US or India), drop-down filters (sector, industry, market cap, P/E, ROE, debt ratio, dividend yield, revenue growth, net profit margin) and a search box; the AI (Gemini, then Groq) lists the stocks that fit | live: saved and new AI lists from folio-market-feed-svc (`/api/screener`); sectors and industries from the sector catalog |
 | `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new AI analysis; with nothing saved, it waits for the **Fetch AI** button |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved analyses from folio-market-feed-svc |
@@ -129,6 +129,12 @@ sector and the US and India stocks & ETFs tables. The growth charts are not show
 - Net worth is green when it is more than invested and red when it is less; Total profit follows its
   sign. Each country has three cards (Net worth, Total invested, Total profit), with the currency beside the title and
   the profit percentage beside the profit.
+- **By company size** (US and India, under the sector cards; the Invested / Current value buttons apply to both): the percent
+  in large, mid and small cap of all stocks and ETFs. A stock is placed by its market value from `/api/market` with details
+  (US: $10B and $2B; India: the reported AMFI cut-offs of June 2026, `SIZE_LIMITS`, to be updated with a new list). An ETF is
+  placed by its types on the ETFs page (S&P 500, Mid Cap…); gold, silver, currency and bond ETFs are **Not companies**. The
+  market value providers give for an ETF is the fund's own size, so it is not used. A theme ETF, or a stock without a market
+  value, is **Size not set** until the person picks a size in that row (kept in the browser, per account, `SizePicks`).
 - **Stocks & ETFs portfolio by sector** (US and India side by side, above the stocks & ETFs tables and from the same rows): money and
   percentage per sector, largest first; a sector opens to its stocks. *Invested* (quantity × average cost) or *Current
   value*. Holdings without a quantity (or, for current value, a price) are named and not counted.

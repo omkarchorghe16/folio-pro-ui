@@ -1472,3 +1472,72 @@ test.describe('notes', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('portfolio', () => {
+  test('stocks and ETFs are split by company size, and a theme ETF takes the size the person picks', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const holding = (id: number, symbol: string, assetType: string, quantity: number) => ({
+      id,
+      userId: 7,
+      country: 'US',
+      currency: 'USD',
+      symbol,
+      name: symbol,
+      assetType,
+      quantity,
+      averageCost: 10,
+      sector: 'Technology',
+    });
+    await stubBackends(page, [
+      {
+        url: /\/stock-holdings\/US$/,
+        body: [
+          holding(1, 'AAPL', 'STOCK', 50),
+          holding(2, 'TINY', 'STOCK', 10),
+          holding(3, 'MDY', 'ETF', 20),
+          holding(4, 'THEME', 'ETF', 20),
+        ],
+      },
+      {
+        url: /\/api\/v1\/etf-catalog\/us\?/i,
+        body: {
+          market: 'US',
+          categories: [{ id: 1, kind: 'TYPE', name: 'Mid Cap', sortOrder: 1, etfIds: [9], favorite: false }],
+          etfs: [{ id: 9, symbol: 'MDY', favorite: false }],
+        },
+      },
+    ]);
+    await page.route(/\/api\/market\/us$/, (route) => {
+      const value = (amount: number) => ({ value: amount, source: 'FMP' });
+      return route.fulfill({
+        json: {
+          rows: [
+            { symbol: 'AAPL', price: value(10), marketCap: value(3e12) },
+            { symbol: 'TINY', price: value(10), marketCap: value(1e9) },
+            { symbol: 'THEME', price: value(10), marketCap: value(1e8) },
+          ],
+          refreshing: [],
+        },
+      });
+    });
+    await page.goto('/portfolio');
+
+    const card = page.getByRole('region', { name: 'US by company size' });
+    const line = (name: string) => card.locator('details').filter({ has: page.locator('summary', { hasText: name }) });
+    await expect(line('Large cap').locator('summary')).toContainText('50.0%');
+    await expect(line('Mid cap').locator('summary')).toContainText('20.0%');
+    await expect(line('Small cap').locator('summary')).toContainText('10.0%');
+    await expect(line('Size not set').locator('summary')).toContainText('20.0%');
+
+    await line('Size not set').locator('summary').click();
+    await card.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/sizes.png' });
+    await card.getByLabel('Size of THEME').selectOption('Small cap');
+    await expect(line('Small cap').locator('summary')).toContainText('30.0%');
+    await page.reload();
+    await expect(line('Small cap').locator('summary')).toContainText('30.0%');
+    await expect(line('Size not set')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'India by company size' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

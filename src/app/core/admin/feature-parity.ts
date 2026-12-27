@@ -91,6 +91,7 @@ export const FEATURE_PARITY: ParityGroup[] = [
         iosNote: 'Portfolio tab, Overview.',
       },
       { feature: 'Totals, growth chart, allocation, sector allocation', web: 'Per market.', ios: 'done', iosNote: '' },
+      { feature: 'Large, mid and small cap split', web: 'Per market, stocks and ETFs.', ios: 'none', iosNote: '' },
       { feature: 'Holdings with live prices; add, edit, delete', web: 'Yes.', ios: 'done', iosNote: '' },
       { feature: "This month's entries and asset types", web: 'Amounts, add, rename, hide, delete.', ios: 'done', iosNote: '' },
       { feature: 'Hide amounts', web: 'A switch, and a default in Settings.', ios: 'done', iosNote: 'Eye button on Portfolio.' },

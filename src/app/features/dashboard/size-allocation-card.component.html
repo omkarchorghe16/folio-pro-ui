@@ -1,0 +1,65 @@
+<section class="card sector-card" [attr.aria-labelledby]="headingId()">
+  <header class="sector-header">
+    <div>
+      <span class="eyebrow">{{ market() }} · {{ currency() }}</span>
+      <h3 [id]="headingId()">{{ market() }} by company size</h3>
+      <p>{{ limits() }}</p>
+    </div>
+  </header>
+
+  @if (allocation().total > 0) {
+    <div class="split" aria-hidden="true">
+      @for (slice of allocation().slices; track slice.size) {
+        <span [class]="'size-' + (slice.size ?? 'unknown').toLowerCase()" [style.flex-grow]="slice.share"></span>
+      }
+    </div>
+    <div class="sector-list">
+      @for (slice of allocation().slices; track slice.size) {
+        <details>
+          <summary>
+            <span class="sector-name"
+              ><i aria-hidden="true" [class]="'size-' + (slice.size ?? 'unknown').toLowerCase()"></i>{{ nameOf(slice)
+              }}<small>{{ symbols(slice) }}</small></span
+            >
+            <span class="amount">{{ money(slice.amount) }}</span>
+            <strong class="share">{{ percent(slice.share) }}</strong>
+            <span class="chevron" aria-hidden="true">›</span>
+          </summary>
+          <ul>
+            @for (holding of slice.holdings; track holding.symbol) {
+              <li>
+                <span
+                  ><strong>{{ holding.symbol }}</strong> {{ holding.name }}{{ holding.isEtf ? ' (ETF)' : '' }}</span
+                >
+                @if (holding.isPicked) {
+                  <select [attr.aria-label]="'Size of ' + holding.symbol" (change)="pick(holding.symbol, $event)">
+                    <option value="" [selected]="!pickedFor(holding.symbol)">Size not set</option>
+                    @for (choice of choices; track choice.size) {
+                      <option [value]="choice.size" [selected]="pickedFor(holding.symbol) === choice.size">{{ choice.name }}</option>
+                    }
+                  </select>
+                }
+                <span class="amount">{{ money(holding.amount) }}</span><span class="share">{{ percent(holding.share) }}</span>
+              </li>
+            } @empty {
+              <li>Nothing in this size.</li>
+            }
+          </ul>
+        </details>
+      }
+    </div>
+    @if (unknown(); as slice) {
+      <p class="note">
+        {{ percent(slice.share) }} has no size yet: a theme ETF holds companies of several sizes. Open <strong>Size not set</strong> and
+        pick the size that fits best; it is kept in this browser.
+      </p>
+    }
+  } @else {
+    <p class="note">{{ emptyText() }}</p>
+  }
+  @if (allocation().leftOut.length) {
+    <p class="note">
+      Not counted, no {{ basis() === 'invested' ? 'quantity' : 'quantity or price' }}: {{ allocation().leftOut.join(', ') }}
+    </p>
+  }
+</section>
