@@ -60,7 +60,7 @@ describe('notes page', () => {
     [...page.querySelectorAll('button')].find((each) => each.textContent?.trim() === text)!;
   const status = (page: HTMLElement) => page.querySelector('.status')?.textContent;
 
-  it('creates a note when its line is left, then sends what was typed during the save', () => {
+  it('creates a note when its text is left, then sends what was typed during the save', () => {
     const { http, fixture, page } = open([]);
     expect(page.querySelectorAll('textarea').length).toBe(8);
 
@@ -102,30 +102,33 @@ describe('notes page', () => {
     expect(http.expectOne(`${URL}/3`).request.body.body).toBe('New');
   });
 
-  it('gives every line its own checkbox and saves a tick at once', () => {
-    const { http, fixture, page } = open([note(1, '[x] Records\nStreams')]);
-    expect(boxes(page).slice(0, 2)).toEqual(['Records', 'Streams']);
-    expect(status(page)).toContain('Saved');
+  it('has one checkbox, before the title, that marks the whole note as completed and saves it', () => {
+    const { http, fixture, page } = open([note(1, 'Records\nStreams', 'NOTE', 'Java')]);
+    const card = page.querySelector('article')!;
+    expect(card.querySelectorAll('input[type="checkbox"]').length).toBe(1);
+    expect(boxes(page)[0]).toBe('Records\nStreams');
+    const completed = card.querySelector<HTMLInputElement>('input[aria-label="Completed: note 1"]')!;
+    expect(completed.nextElementSibling?.classList).toContain('title');
 
-    page.querySelector<HTMLInputElement>('input[aria-label="Done: note 1, line 2"]')!.click();
+    completed.click();
+    const saved = http.expectOne(`${URL}/1`);
+    expect(saved.request.body).toEqual({ kind: 'NOTE', title: 'Java', body: 'Records\nStreams', done: true });
+    saved.flush(note(1, 'Records\nStreams', 'NOTE', 'Java'));
+    fixture.detectChanges();
+    expect(card.querySelector('textarea')!.classList).toContain('done');
 
-    expect(http.expectOne(`${URL}/1`).request.body).toEqual({ kind: 'NOTE', title: '', body: '[x] Records\n[x] Streams', done: true });
+    completed.click();
+    expect(http.expectOne(`${URL}/1`).request.body.done).toBe(false);
     fixture.destroy();
   });
 
-  it('starts a new line at a line break and removes an empty one with Backspace', () => {
-    const { http, fixture, page } = open([note(1, 'One')]);
+  it('shows a completed note as completed, and has nothing to complete in an empty one', () => {
+    const { page } = open([{ ...note(1, 'Old'), done: true }]);
+    const box = (label: string) => page.querySelector<HTMLInputElement>(`input[aria-label="Completed: ${label}"]`)!;
 
-    write(page, 'One\n');
-    fixture.detectChanges();
-    expect(boxes(page).slice(0, 2)).toEqual(['One', '']);
-
-    page.querySelectorAll('textarea')[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace' }));
-    fixture.detectChanges();
-
-    expect(page.querySelector('input[aria-label="Done: note 1, line 2"]')).toBeNull();
-    fixture.destroy();
-    http.verify();
+    expect(box('note 1').checked).toBe(true);
+    expect(box('note 2').checked).toBe(false);
+    expect(box('note 2').disabled).toBe(true);
   });
 
   it('adds a square', () => {
@@ -237,7 +240,7 @@ describe('notes page', () => {
     fixture.destroy();
   });
 
-  it('makes every spoken phrase an item of a to-do list', () => {
+  it('writes every spoken phrase on its own line of a to-do list', () => {
     const { fixture, page } = open([note(1, 'Old', 'TODO')]);
 
     button(page, 'Record to-do list 1').click();
@@ -245,7 +248,7 @@ describe('notes page', () => {
     speaker.words('pay', false);
     speaker.words('pay rent', true);
 
-    expect(boxes(half(page, 'To-do lists')).slice(0, 3)).toEqual(['Old', 'call the bank', 'pay rent']);
+    expect(boxes(half(page, 'To-do lists'))[0]).toBe('Old\ncall the bank\npay rent');
     fixture.destroy();
   });
 
@@ -278,14 +281,14 @@ describe('notes page', () => {
   it('copies the title and the text', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal('navigator', { clipboard: { writeText } });
-    const { fixture, page } = open([note(1, '[x] Milk\nEggs', 'NOTE', 'Shop')]);
+    const { fixture, page } = open([note(1, 'Milk\nEggs', 'NOTE', 'Shop')]);
 
     expect(button(page, 'Copy note 2').disabled).toBe(true);
     button(page, 'Copy note 1').click();
     await Promise.resolve();
     fixture.detectChanges();
 
-    expect(writeText).toHaveBeenCalledWith('Shop\n[x] Milk\nEggs');
+    expect(writeText).toHaveBeenCalledWith('Shop\nMilk\nEggs');
     expect(status(page)).toContain('Copied');
     vi.unstubAllGlobals();
   });

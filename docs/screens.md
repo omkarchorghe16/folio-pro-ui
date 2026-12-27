@@ -356,14 +356,14 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   order** removes it.
 - **Notes** (`/notes`, **Notes** in the side menu on the right) has two halves: a person's own notes on the left and to-do
   lists on the right (stacked on a narrow screen; `kind` `NOTE` or `TODO` in the database). Both are square cards with a
-  title; four are always there to write in and **Add note** or **Add to-do list** gives more. Each line has its own checkbox
-  (ticked lines are struck through); Enter or pasting several lines makes a line each, Backspace in an empty line removes it.
+  title; four are always there to write in and **Add note** or **Add to-do list** gives more. The one checkbox,
+  before the title, marks the whole note or list as completed: it is struck through and saved at once.
   The icons on the top right of a card:
   - **Record** writes what is said while it is spoken (`DictationService`, the browser's own speech recognition: Chrome,
-    Edge and Safari; Chrome and Edge send the sound to their online service). A note goes on in its last line; in a to-do
-    list every phrase, ended by a short pause, is its own item. One card records at a time; typing in it, leaving the page or a
+    Edge and Safari; Chrome and Edge send the sound to their online service). A note goes on at its end; in a to-do
+    list every phrase, ended by a short pause, starts a new line. One card records at a time; typing in it, leaving the page or a
     minute of silence stops it. Only the text is saved, never the sound.
-  - **Copy** copies the title and the lines (a ticked line keeps its `[x] `); **Delete** asks first when something is written.
+  - **Copy** copies the title and the text; **Delete** asks first when something is written.
 
   A card saves after a second's pause, at the end of a spoken phrase, on leaving a line and on leaving the page, shows
   **Saving…**, **Saved** or **Not saved** with **Try again**, and holds up to 20,000 characters. Only its owner sees it, the

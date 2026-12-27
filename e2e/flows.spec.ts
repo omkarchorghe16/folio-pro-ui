@@ -1497,7 +1497,7 @@ test.describe('notes', () => {
     const record = lists.getByRole('button', { name: 'Record to-do list 1' });
     await record.click();
     await say('call the', false);
-    await expect(lists.getByRole('textbox', { name: 'to-do list 1, line 1' })).toHaveValue('call the');
+    await expect(lists.getByRole('textbox', { name: 'Text of to-do list 1' })).toHaveValue('call the');
     await say('Call the bank', true);
     await say('Pay rent', true);
     await expect(record).toHaveAttribute('aria-pressed', 'true');
@@ -1505,6 +1505,8 @@ test.describe('notes', () => {
     await record.click();
     await expect(record).toHaveAttribute('aria-pressed', 'false');
     await expect.poll(() => sent.at(-1)).toEqual({ kind: 'TODO', title: 'Today', body: 'Call the bank\nPay rent', done: false });
+    await lists.getByRole('checkbox', { name: 'Completed: to-do list 1' }).check();
+    await expect.poll(() => sent.at(-1)).toMatchObject({ title: 'Today', done: true });
 
     await notes.getByRole('button', { name: 'Copy note 1' }).click();
     await expect(notes.getByText('Copied')).toBeVisible();

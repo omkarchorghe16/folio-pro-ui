@@ -5,12 +5,14 @@ import { DeleteButtonComponent } from '../../shared/components/delete-button/del
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { DialogComponent } from '../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
-import { Line, MAX_BODY, MAX_TITLE, copyTextOf, draftOf, linesOf } from './note-lines';
 
 /** A pause in typing this long saves the note; leaving the field saves at once. */
 export const SAVE_PAUSE_MS = 1000;
 /** Each half always has this many squares to write in; its Add button gives more. */
 const SQUARES = 4;
+/** The most characters the service keeps in one note, and as its title. */
+const MAX_BODY = 20000;
+const MAX_TITLE = 200;
 
 interface NoteCard {
   /** Stays the same when a new note gets its id. */
@@ -18,7 +20,9 @@ interface NoteCard {
   id: number | null;
   kind: NoteKind;
   title: string;
-  lines: Line[];
+  body: string;
+  /** The checkbox before the title: all of it is completed. */
+  done: boolean;
   /** What the service last confirmed, to know whether there is anything to save. */
   saved: NoteDraft;
   state: 'idle' | 'saving' | 'saved' | 'failed' | 'too-long';
@@ -27,15 +31,16 @@ interface NoteCard {
 /** Where the words being spoken go. */
 interface Recording {
   key: number;
-  /** The line being written, or null when the next phrase starts one. */
-  lineId: number | null;
-  /** What the line held before this phrase. */
+  /** What the text held before this phrase. */
   before: string;
 }
 
+function draftOf({ kind, title, body, done }: NoteDraft): NoteDraft {
+  return { kind, title, body, done };
+}
+
 function isChanged(card: NoteCard): boolean {
-  const draft = draftOf(card);
-  return draft.title !== card.saved.title || draft.body !== card.saved.body || draft.done !== card.saved.done;
+  return card.title !== card.saved.title || card.body !== card.saved.body || card.done !== card.saved.done;
 }
 
 /** The person's own notes and to-do lists, side by side, typed or spoken and saved as they are written. */
@@ -64,14 +69,13 @@ export class NotesComponent {
   protected readonly maxTitle = MAX_TITLE;
   protected readonly halves: readonly { kind: NoteKind; heading: string; name: string; add: string; hint: string }[] = [
     { kind: 'NOTE', heading: 'Notes', name: 'note', add: 'Add note', hint: 'Type, paste or speak' },
-    { kind: 'TODO', heading: 'To-do lists', name: 'to-do list', add: 'Add to-do list', hint: 'First thing to do' },
+    { kind: 'TODO', heading: 'To-do lists', name: 'to-do list', add: 'Add to-do list', hint: 'One thing to do per line' },
   ];
   protected readonly toDelete = signal<number | null>(null);
   private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
   private readonly deleted = new Set<number>();
   private listening: Dictation | null = null;
   private nextKey = 0;
-  private nextLine = 0;
 
   constructor() {
     this.load();
@@ -88,7 +92,7 @@ export class NotesComponent {
     this.notes.set(null);
     this.notesService.listNotes().subscribe({
       // The service lists the newest first; oldest first keeps a note in the square it was written in.
-      next: (notes) => this.notes.set(this.filled([...notes].reverse().map((note) => this.card(note.id, note, linesOf(note))))),
+      next: (notes) => this.notes.set(this.filled([...notes].reverse().map((note) => this.card(note.id, note)))),
       error: () => this.loadError.set(true),
     });
   }
@@ -104,7 +108,7 @@ export class NotesComponent {
   protected add(kind: NoteKind): void {
     const card = this.blank(kind);
     this.notes.update((list) => [...(list ?? []), card]);
-    this.focus(card.lines[0].id, 0);
+    this.focus(card.key);
   }
 
   protected editTitle(key: number, event: Event): void {
@@ -113,13 +117,10 @@ export class NotesComponent {
     this.saveSoon(key);
   }
 
-  /** Enter in the title goes on to the first line. */
+  /** Enter in the title goes on to the text. */
   protected leaveTitle(key: number, event: Event): void {
     event.preventDefault();
-    const first = this.find(key)?.lines[0];
-    if (first) {
-      this.focus(first.id, 0);
-    }
+    this.focus(key);
   }
 
   /** Starts writing down what is said at the end of the note, or stops. One note at a time. */
@@ -129,14 +130,12 @@ export class NotesComponent {
       return;
     }
     this.stopListening();
-    const last = this.find(key)?.lines.at(-1);
-    if (!last) {
+    const card = this.find(key);
+    if (!card) {
       return;
     }
     this.actionError.set('');
-    // A to-do list goes on with a new item, a note in its last line.
-    const isNewLine = this.find(key)?.kind === 'TODO' && !!last.text.trim();
-    this.recording.set({ key, lineId: isNewLine ? null : last.id, before: isNewLine ? '' : last.text });
+    this.recording.set({ key, before: this.nextPhraseAfter(card.kind, card.body) });
     this.listening = this.dictation.start({
       words: (text, final) => this.hear(text.trim(), final),
       ended: (problem) => {
@@ -157,68 +156,27 @@ export class NotesComponent {
       failed();
       return;
     }
-    navigator.clipboard.writeText(copyTextOf(draftOf(card))).then(() => this.copied.set(key), failed);
+    navigator.clipboard
+      .writeText([card.title, card.body].filter((part) => part.trim()).join('\n'))
+      .then(() => this.copied.set(key), failed);
   }
 
   protected isEmpty(card: NoteCard): boolean {
-    return !card.title.trim() && !card.lines.some((line) => line.text.trim());
+    return !card.title.trim() && !card.body.trim();
   }
 
-  /** A line break, typed or pasted, starts a new line with its own checkbox. */
-  protected edit(key: number, lineId: number, event: Event): void {
-    const card = this.find(key);
-    const at = card?.lines.findIndex((line) => line.id === lineId) ?? -1;
-    if (!card || at < 0) {
-      return;
-    }
+  protected editBody(key: number, event: Event): void {
     this.stopListening(key);
-    const box = event.target as HTMLTextAreaElement;
-    const [first, ...rest] = box.value.split('\n');
-    const added = rest.map((text) => this.line(text));
-    const lines = [...card.lines.slice(0, at), { ...card.lines[at], text: first }, ...added, ...card.lines.slice(at + 1)];
-    this.change(key, lines);
-    if (added.length) {
-      const before = box.value.slice(0, box.selectionStart).split('\n');
-      box.value = first;
-      this.focus(lines[at + before.length - 1].id, before[before.length - 1].length);
-    }
+    this.patch(key, { body: (event.target as HTMLTextAreaElement).value });
+    this.touch(key);
     this.saveSoon(key);
   }
 
-  /** Backspace in an empty line removes it and goes to the end of the one above. */
-  protected removeEmpty(key: number, lineId: number, event: Event): void {
-    const card = this.find(key);
-    const at = card?.lines.findIndex((line) => line.id === lineId) ?? -1;
-    if (!card || at < 0 || card.lines[at].text || card.lines.length === 1) {
-      return;
-    }
-    event.preventDefault();
-    this.stopListening(key);
-    const lines = card.lines.filter((line) => line.id !== lineId);
-    const above = lines[Math.max(0, at - 1)];
-    this.change(key, lines);
-    this.focus(above.id, above.text.length);
+  /** Marks the whole note or list as completed, or open again, and saves that at once. */
+  protected toggleDone(key: number): void {
+    this.patch(key, { done: !this.find(key)?.done });
+    this.touch(key);
     this.save(key);
-  }
-
-  /** A click on the empty part of a square writes in its last line. */
-  protected focusEnd(event: Event, key: number): void {
-    const last = this.find(key)?.lines.at(-1);
-    if (last && event.target === event.currentTarget) {
-      event.preventDefault();
-      this.focus(last.id, last.text.length);
-    }
-  }
-
-  protected toggle(key: number, lineId: number): void {
-    const card = this.find(key);
-    if (card) {
-      this.change(
-        key,
-        card.lines.map((line) => (line.id === lineId ? { ...line, done: !line.done } : line)),
-      );
-      this.save(key);
-    }
   }
 
   /** One request at a time per note; what changes meanwhile is sent when it returns. */
@@ -307,14 +265,11 @@ export class NotesComponent {
     if (!card || !words) {
       return;
     }
-    const at = card.lines.findIndex((line) => line.id === recording.lineId);
-    const before = at < 0 ? '' : recording.before;
-    const text = before && !/\s$/.test(before) ? `${before} ${words}` : before + words;
-    const line = at < 0 ? this.line(text) : { ...card.lines[at], text };
-    this.change(card.key, at < 0 ? [...card.lines, line] : card.lines.map((each) => (each.id === line.id ? line : each)));
-    // In a to-do list every phrase is its own item.
-    const isItemDone = final && card.kind === 'TODO';
-    this.recording.set({ key: card.key, lineId: isItemDone ? null : line.id, before: final ? text : before });
+    const { before } = recording;
+    const body = before && !/\s$/.test(before) ? `${before} ${words}` : before + words;
+    this.patch(card.key, { body });
+    this.touch(card.key);
+    this.recording.set({ key: card.key, before: final ? this.nextPhraseAfter(card.kind, body) : before });
     this.showEnd(card.key);
     if (final) {
       this.save(card.key);
@@ -332,22 +287,18 @@ export class NotesComponent {
     }
   }
 
-  private card(id: number | null, { kind, title }: Pick<NoteDraft, 'kind' | 'title'>, stored: Omit<Line, 'id'>[]): NoteCard {
-    const lines = stored.map((line) => this.line(line.text, line.done));
-    return { key: this.nextKey++, id, kind, title, lines, saved: draftOf({ kind, title, lines }), state: 'idle' };
+  /** In a to-do list every phrase starts a new line; a note goes on where it is. */
+  private nextPhraseAfter(kind: NoteKind, body: string): string {
+    return kind === 'TODO' && body.trim() && !body.endsWith('\n') ? `${body}\n` : body;
+  }
+
+  private card(id: number | null, stored: NoteDraft): NoteCard {
+    const draft = draftOf(stored);
+    return { key: this.nextKey++, id, ...draft, saved: draft, state: 'idle' };
   }
 
   private blank(kind: NoteKind): NoteCard {
-    return this.card(null, { kind, title: '' }, [{ text: '', done: false }]);
-  }
-
-  private line(text: string, done = false): Line {
-    return { id: this.nextLine++, text, done };
-  }
-
-  private change(key: number, lines: Line[]): void {
-    this.patch(key, { lines });
-    this.touch(key);
+    return this.card(null, { kind, title: '', body: '', done: false });
   }
 
   /** The note has something new to save. */
@@ -369,18 +320,20 @@ export class NotesComponent {
   /** Keeps the words being spoken in view. */
   private showEnd(key: number): void {
     this.changes.detectChanges();
-    const lines = this.host.nativeElement.querySelector(`[data-note="${key}"]`);
-    if (lines) {
-      lines.scrollTop = lines.scrollHeight;
+    const box = this.textOf(key);
+    if (box) {
+      box.scrollTop = box.scrollHeight;
     }
   }
 
-  /** Draws the lines first, so that what is typed next lands in the right one. */
-  private focus(lineId: number, caret: number): void {
+  /** Draws a new note first, so that there is something to write in. */
+  private focus(key: number): void {
     this.changes.detectChanges();
-    const box = this.host.nativeElement.querySelector<HTMLTextAreaElement>(`textarea[data-line="${lineId}"]`);
-    box?.focus();
-    box?.setSelectionRange(caret, caret);
+    this.textOf(key)?.focus();
+  }
+
+  private textOf(key: number): HTMLTextAreaElement | null {
+    return this.host.nativeElement.querySelector(`textarea[data-note="${key}"]`);
   }
 
   private filled(list: NoteCard[]): NoteCard[] {

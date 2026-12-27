@@ -87,41 +87,36 @@
                     </button>
                     <app-delete-button [label]="'Delete ' + name" (pressed)="askDelete(note.key)" />
                   </div>
-                  <input
-                    class="title"
-                    type="text"
-                    placeholder="Title"
-                    [maxLength]="maxTitle"
-                    [attr.aria-label]="'Title of ' + name"
-                    [value]="note.title"
-                    (input)="editTitle(note.key, $event)"
-                    (keydown.enter)="leaveTitle(note.key, $event)"
+                  <div class="row" [class.done]="note.done">
+                    <input
+                      type="checkbox"
+                      title="Completed"
+                      [checked]="note.done"
+                      [disabled]="isEmpty(note)"
+                      [attr.aria-label]="'Completed: ' + name"
+                      (change)="toggleDone(note.key)"
+                    />
+                    <input
+                      class="title"
+                      type="text"
+                      placeholder="Title"
+                      [maxLength]="maxTitle"
+                      [attr.aria-label]="'Title of ' + name"
+                      [value]="note.title"
+                      (input)="editTitle(note.key, $event)"
+                      (keydown.enter)="leaveTitle(note.key, $event)"
+                      (blur)="save(note.key)"
+                    />
+                  </div>
+                  <textarea
+                    [class.done]="note.done"
+                    [placeholder]="half.hint"
+                    [attr.aria-label]="'Text of ' + name"
+                    [attr.data-note]="note.key"
+                    [value]="note.body"
+                    (input)="editBody(note.key, $event)"
                     (blur)="save(note.key)"
-                  />
-                  <ul class="lines" [attr.data-note]="note.key" (mousedown)="focusEnd($event, note.key)">
-                    @for (line of note.lines; track line.id) {
-                      <li [class.done]="line.done">
-                        <input
-                          type="checkbox"
-                          [checked]="line.done"
-                          [disabled]="!line.text.trim()"
-                          [attr.aria-label]="'Done: ' + name + ', line ' + ($index + 1)"
-                          (change)="toggle(note.key, line.id)"
-                        />
-                        <textarea
-                          rows="1"
-                          maxlength="20000"
-                          [placeholder]="$first && $count === 1 ? half.hint : ''"
-                          [attr.aria-label]="name + ', line ' + ($index + 1)"
-                          [attr.data-line]="line.id"
-                          [value]="line.text"
-                          (input)="edit(note.key, line.id, $event)"
-                          (keydown.backspace)="removeEmpty(note.key, line.id, $event)"
-                          (blur)="save(note.key)"
-                        ></textarea>
-                      </li>
-                    }
-                  </ul>
+                  ></textarea>
                 </article>
               }
             </div>
