@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Injector, Input, Output, afterNextRender, inject } from '@angular/core';
 import { WatchlistGroup, WatchlistItem, WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { formatMoney } from '../market-data/profile-values';
 import { ResearchLinksComponent } from '../../../shared/components/research-links/research-links.component';
@@ -44,6 +44,7 @@ export class WatchlistTableComponent {
   @Output() readonly analysisOpened = new EventEmitter<WatchlistItem>();
 
   readonly getColumnValue = columnValue;
+  private readonly injector = inject(Injector);
 
   sortIndicator(key: WatchlistColumnKey): string {
     if (this.sortKey !== key) {
@@ -61,6 +62,12 @@ export class WatchlistTableComponent {
 
   isFavoriteSymbol(item: WatchlistItem): boolean {
     return this.favorites.has(item.symbol);
+  }
+
+  /** The row moves to or from the top; the star keeps the keyboard focus, without scrolling the page to it. */
+  toggleFavorite(item: WatchlistItem, star: EventTarget | null): void {
+    this.favoriteToggled.emit(item);
+    afterNextRender(() => (star as HTMLElement | null)?.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   formatCell(item: WatchlistItem, key: WatchlistColumnKey): string | number {

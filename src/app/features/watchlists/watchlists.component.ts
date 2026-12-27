@@ -203,9 +203,14 @@ export class WatchlistsComponent implements OnDestroy {
 
   /** Every item of the selected watchlist, in the current sort order; the table shows them all on one page. */
   protected readonly sortedItems = computed(() => {
-    const sorted = this.sortByColumn(this.selectedWatchlist().items);
-    // ETFs always come after the stocks, each group keeping the column sort.
-    return [...sorted.filter((item) => !this.isEtf(item)), ...sorted.filter((item) => this.isEtf(item))];
+    const favorites = this.favoriteSymbols();
+    // Starred rows first, then the others; in both, ETFs come after the stocks. Each group keeps the column sort.
+    const group = (item: WatchlistItem): number => (favorites.has(item.symbol) ? 0 : 2) + (this.isEtf(item) ? 1 : 0);
+    const groups: WatchlistItem[][] = [[], [], [], []];
+    for (const item of this.sortByColumn(this.selectedWatchlist().items)) {
+      groups[group(item)].push(item);
+    }
+    return groups.flat();
   });
 
   /** An arrow function, so the table can call it. */

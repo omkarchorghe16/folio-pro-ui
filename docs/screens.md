@@ -266,7 +266,9 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
 
 - Opens with a watchlist already selected (US: `TOP`; India: the first in the list) and loads its stocks.
 - The star in a table row marks a favorite **stock** for every list of that market
-  (`PUT /api/v1/watchlists/{us|india}/favorite-symbols/{symbol}`); the **Favorites** view collects them. Favorites
+  (`PUT /api/v1/watchlists/{us|india}/favorite-symbols/{symbol}`); the **Favorites** view collects them. Starred
+  rows (stocks, then ETFs) are always at the top of every list that holds them, whatever column sorts the table; the star is
+  saved per user (`watchlist_items_usa`/`_india`.`is_favorite`). Favorites
   kept in the browser by earlier versions move to the database on the next visit.
 - Favorite watchlists are pinned above the table as chips. Drag a chip (mouse, pen or finger; Escape puts it back), or
   focus it and use the arrow keys, Home and End, to change the order of the favorites. The order is saved at once (the
@@ -300,7 +302,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
 - While folio-market-feed-svc has paused Tapetide (quota used up, plan expired or token rejected;
   `GET /api/india/tapetide/status`), a short generic notice above the table says that company details show their last saved
   values and when they refresh (the provider's own message is not shown). The optional **Price source**, **Price last updated** and **Last updated** (India fundamentals) columns ("Last updated" group in **Edit columns**) show when each row's numbers were saved. In **Edit columns**, drag a selected column by its ⠿ handle, or focus the handle and use the arrow keys, Home and End, to change the column order.
-- India page: ETF rows have a soft violet tint and an **ETF** tag, and are always listed after the stocks
+- India page: ETF rows have a soft violet tint and an **ETF** tag, and are listed after the stocks (starred ones stay at the top)
   (the column sort applies within each group). ETFs are recognised from NSE's ETF list
   (`GET /api/india/nse/symbols`, loaded once; it also says which companies are only on BSE, for the TradingView link), a Tapetide stock type of ETF, or an ETF-style ticker.
 - US page: ETF rows get the same violet tint and **ETF** tag and are also listed after the stocks. ETFs are

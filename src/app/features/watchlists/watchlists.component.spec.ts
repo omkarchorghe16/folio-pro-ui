@@ -399,6 +399,36 @@ describe('WatchlistsComponent', () => {
       }
     });
 
+    it('keeps starred stocks and ETFs at the top, whatever column sorts the table', () => {
+      const items = ['AAPL', 'MSFT', 'NVDA', 'QQQ', 'SPY'].map((symbol, index) => ({
+        id: index + 1,
+        symbol,
+        name: symbol,
+        isFavorite: symbol === 'NVDA' || symbol === 'SPY',
+      }));
+      const etf = { value: true, source: 'FMP' };
+      watchMarketData.mockReturnValue(of({ rows: ['QQQ', 'SPY'].map((symbol) => ({ symbol, etf })), refreshing: [] }));
+      const root = render([{ ...watchlists[0], items }], {}, ['symbol']);
+      const symbols = () => [...root.querySelectorAll('tbody tr')].map((row) => row.textContent!.match(/AAPL|MSFT|NVDA|QQQ|SPY/)![0]);
+      const sort = () => {
+        root.querySelector<HTMLButtonElement>('thead button')!.click();
+        page.detectChanges();
+      };
+
+      sort();
+      expect(symbols()).toEqual(['NVDA', 'SPY', 'AAPL', 'MSFT', 'QQQ']);
+      sort();
+      expect(symbols()).toEqual(['NVDA', 'SPY', 'MSFT', 'AAPL', 'QQQ']);
+
+      const star = (label: string) => root.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+      star('Add QQQ to favorites').click();
+      page.detectChanges();
+      expect(symbols()).toEqual(['NVDA', 'SPY', 'QQQ', 'MSFT', 'AAPL']);
+      star('Remove NVDA from favorites').click();
+      page.detectChanges();
+      expect(symbols()).toEqual(['SPY', 'QQQ', 'NVDA', 'MSFT', 'AAPL']);
+    });
+
     it('draws the 52-week range as one line with a low, a high and a price marker', () => {
       const page = render(lists, {}, ['symbol', 'week52Range']);
       const range = page.querySelector('.week-range')!;

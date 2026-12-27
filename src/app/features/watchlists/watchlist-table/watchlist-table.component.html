@@ -64,7 +64,7 @@
                       [attr.aria-label]="
                         isFavoriteSymbol(item) ? 'Remove ' + item.symbol + ' from favorites' : 'Add ' + item.symbol + ' to favorites'
                       "
-                      (click)="favoriteToggled.emit(item)"
+                      (click)="toggleFavorite(item, $event.currentTarget)"
                     >
                       {{ isFavoriteSymbol(item) ? '★' : '☆' }}
                     </button>
