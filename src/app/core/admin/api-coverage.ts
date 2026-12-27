@@ -482,6 +482,7 @@ const MARKET_FEED: readonly Row[] = [
   ],
   ['PUT', '/api/ai/providers/claude', 'Admin: switch Claude on or off and choose its model', 'ai/ai-providers.service.ts', ''],
   ['GET', '/api/ai/providers/switches', "Admin: every AI provider's on and off switch", 'ai/ai-providers.service.ts', ''],
+  ['GET', '/api/ai/providers/usage', 'Admin: requests sent to each AI model today and the daily limits', 'ai/ai-providers.service.ts', ''],
   ['PUT', '/api/ai/providers/switches/{provider}', 'Admin: switch one AI provider on or off', 'ai/ai-providers.service.ts', ''],
   ['GET', '/api/jobs', 'Admin: every scheduled job, its switch and its last run', 'core/admin/jobs.service.ts', ''],
   ['PUT', '/api/jobs/{job}', 'Admin: switch one scheduled job on or off', 'core/admin/jobs.service.ts', ''],

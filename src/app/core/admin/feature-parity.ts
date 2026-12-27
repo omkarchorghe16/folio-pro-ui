@@ -187,6 +187,12 @@ export const FEATURE_PARITY: ParityGroup[] = [
     rows: [
       { feature: 'AI prompts editor, jobs and checks', web: 'Admin page.', ios: 'done', iosNote: 'More, Admin.' },
       {
+        feature: 'AI daily limits',
+        web: 'Admin > AI providers: requests used and the limit, per provider and model.',
+        ios: 'none',
+        iosNote: '',
+      },
+      {
         feature: 'Claude, the paid AI provider (admins only)',
         web: 'Admin > AI providers: switch and model (Sonnet or Haiku); a Claude button with a Paid badge on every analysis; Analyse asks Claude first.',
         ios: 'done',

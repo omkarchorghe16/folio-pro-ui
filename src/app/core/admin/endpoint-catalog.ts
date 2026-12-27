@@ -1519,6 +1519,18 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
   {
     service: 'folio-market-feed-svc',
     method: 'GET',
+    path: '/api/ai/providers/usage',
+    area: 'AI providers',
+    summary: 'Requests sent to each AI provider and its daily limit',
+    description:
+      "Admin only. Never calls a provider. models counts the requests since dayStartedAt (midnight Pacific time, when Gemini starts again). dailyLimit and remaining are the provider's own figures and missing until it reports them: Groq does with every answer, Gemini only when it refuses a request over the limit. appRequests counts the last 24 hours against appLimit, this app's own limit.",
+    parameters: [],
+    body: '',
+    answers: ['200'],
+  },
+  {
+    service: 'folio-market-feed-svc',
+    method: 'GET',
     path: '/api/ai/raw',
     area: 'AI providers',
     summary: 'What the provider returned for one saved analysis',

@@ -89,6 +89,14 @@ export const SHAPED_ANSWERS: Stub[] = [
     ],
   },
   {
+    url: /\/api\/ai\/providers\/usage$/,
+    body: {
+      dayStartedAt: '2026-01-05T08:00:00Z',
+      resetsAt: '2026-01-06T08:00:00Z',
+      providers: [{ provider: 'GEMINI', appRequests: 1, appLimit: 50, models: [{ model: 'gemini-3.6-flash', requests: 1, refused: 0 }] }],
+    },
+  },
+  {
     url: /\/api\/ai\/providers\/claude$/,
     body: {
       enabled: false,

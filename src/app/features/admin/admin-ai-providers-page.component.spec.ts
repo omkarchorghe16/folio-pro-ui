@@ -19,6 +19,29 @@ const SETTINGS = {
 
 const FREE_ONLY = { providers: ['GEMINI', 'GROQ'], claude: { available: false, paid: true, model: null } };
 
+const USAGE = {
+  dayStartedAt: '2026-01-05T08:00:00Z',
+  resetsAt: '2026-01-06T08:00:00Z',
+  providers: [
+    {
+      provider: 'GEMINI',
+      appRequests: 12,
+      appLimit: 50,
+      models: [
+        { model: 'gemini-a', requests: 9, refused: 2, dailyLimit: 20, lastRequestAt: '2026-01-05T18:00:00Z' },
+        { model: 'gemini-b', requests: 1, refused: 0, lastRequestAt: '2026-01-05T18:00:00Z' },
+      ],
+    },
+    {
+      provider: 'GROQ',
+      appRequests: 50,
+      appLimit: 50,
+      models: [{ model: 'groq-a', requests: 3, refused: 0, dailyLimit: 1000, remaining: 988, lastRequestAt: '2026-01-05T18:00:00Z' }],
+    },
+    { provider: 'CLAUDE', appRequests: 0, appLimit: 50, models: [] },
+  ],
+};
+
 function switches(claude: boolean, configured = true) {
   return [
     { provider: 'GEMINI', name: 'Gemini', paid: false, enabled: true, configured: true },
@@ -49,9 +72,15 @@ describe('AdminAiProvidersPageComponent', () => {
     sessionStorage.clear();
   });
 
-  async function load(claude = false, configured = true): Promise<void> {
+  async function load(claude = false, configured = true, usage: object | null = USAGE): Promise<void> {
     http.expectOne({ method: 'GET', url: '/api/ai/providers/switches' }).flush(switches(claude, configured));
     http.expectOne({ method: 'GET', url: '/api/ai/providers/claude' }).flush(SETTINGS);
+    const call = http.expectOne({ method: 'GET', url: '/api/ai/providers/usage' });
+    if (usage) {
+      call.flush(usage);
+    } else {
+      call.flush('no', { status: 500, statusText: 'Server Error' });
+    }
     await fixture.whenStable();
     fixture.detectChanges();
   }
@@ -66,6 +95,36 @@ describe('AdminAiProvidersPageComponent', () => {
     expect(box('#provider-CLAUDE').checked).toBe(false);
     expect(page.textContent).toContain('Paid');
     expect(page.textContent).not.toContain('Sonnet 5.5');
+  });
+
+  it('shows what is used of each daily limit, and says when the provider has not reported one', async () => {
+    await load();
+    const [gemini, groq, ...others] = [...page.querySelectorAll('app-ai-provider-usage')].map((block) =>
+      block.textContent!.replace(/\s+/g, ' '),
+    );
+
+    expect(others).toEqual([]);
+    expect(gemini).toContain('12 of 50 used');
+    expect(gemini).toContain('gemini-a today 9 of 20 used');
+    expect(gemini).toContain('Refused for a limit: 2.');
+    expect(gemini).toContain('gemini-b today 1 request');
+    expect(gemini).toContain('Google does not send its daily limit');
+    // Groq's own figure, which counts requests from outside this app too.
+    expect(groq).toContain('groq-a today 12 of 1,000 used');
+    expect(groq).toContain('988 left, as Groq reported');
+    expect(groq).not.toContain('appears here');
+  });
+
+  it('keeps the switches when the usage cannot be loaded', async () => {
+    await load(false, true, null);
+    expect(box('#provider-GEMINI').checked).toBe(true);
+    expect(page.textContent).toContain('The usage could not be loaded.');
+  });
+
+  it('asks again on Refresh usage', async () => {
+    await load();
+    (page.querySelector('.usage-foot button') as HTMLButtonElement).click();
+    http.expectOne({ method: 'GET', url: '/api/ai/providers/usage' }).flush(USAGE);
   });
 
   it('says which provider has no API key', async () => {

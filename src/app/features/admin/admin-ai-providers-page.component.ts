@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AiProviderSwitch, AiProvidersService, ClaudeSettings } from '../../core/ai/ai-providers.service';
+import { AiProviderSwitch, AiProviderUsage, AiProvidersService, AiUsage, ClaudeSettings } from '../../core/ai/ai-providers.service';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { AiProviderUsageComponent } from './ai-provider-usage.component';
 
 /**
  * AI providers (admin only): an on and off switch for each provider, and the model of Claude, the paid one. Gemini and Groq are
@@ -15,7 +17,7 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
   selector: 'app-admin-ai-providers-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BadgeComponent, ErrorBannerComponent, FormsModule, RouterLink, ShellComponent],
+  imports: [AiProviderUsageComponent, AppDatePipe, BadgeComponent, ErrorBannerComponent, FormsModule, RouterLink, ShellComponent],
   template: `
     <app-shell>
       <div class="page-shell admin-page">
@@ -55,6 +57,20 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
                   <small class="warn">No API key is set in the market feed service, so {{ item.name }} cannot answer.</small>
                 }
               </label>
+              @if (usageOf(item); as usage) {
+                <app-ai-provider-usage [usage]="usage" [name]="item.name" />
+              }
+            }
+            @if (usage(); as day) {
+              <div class="usage-foot">
+                <small>
+                  "Today" started at {{ day.dayStartedAt | appDate: 'dateTime' }} and ends at {{ day.resetsAt | appDate: 'dateTime' }},
+                  midnight Pacific time, when Google starts Gemini's count again.
+                </small>
+                <button type="button" class="secondary-button" (click)="loadUsage()">Refresh usage</button>
+              </div>
+            } @else if (usageFailed()) {
+              <small class="warn" role="status">The usage could not be loaded.</small>
             }
             @if (saved()) {
               <p class="saved" role="status">Saved.</p>
@@ -164,6 +180,17 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
       display: block;
       color: var(--color-text-muted);
     }
+    .usage-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--color-text-muted);
+    }
+    .usage-foot small {
+      flex: 1 1 260px;
+    }
     .saved {
       margin: 0;
       color: var(--color-positive-text);
@@ -175,6 +202,8 @@ export class AdminAiProvidersPageComponent implements OnInit {
 
   protected readonly switches = signal<AiProviderSwitch[] | null>(null);
   protected readonly settings = signal<ClaudeSettings | null>(null);
+  protected readonly usage = signal<AiUsage | null>(null);
+  protected readonly usageFailed = signal(false);
   protected readonly claudeOn = computed(() => !!this.switches()?.some((item) => item.provider === 'CLAUDE' && item.enabled));
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);
@@ -182,6 +211,23 @@ export class AdminAiProvidersPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.loadUsage();
+  }
+
+  /** Nothing for a paid provider that is off: it has no free quota to watch. */
+  protected usageOf(item: AiProviderSwitch): AiProviderUsage | undefined {
+    return item.paid && !item.enabled ? undefined : this.usage()?.providers.find(({ provider }) => provider === item.provider);
+  }
+
+  protected loadUsage(): void {
+    this.usageFailed.set(false);
+    this.providers.getUsage().subscribe({
+      next: (usage) => this.usage.set(usage),
+      error: () => {
+        this.usage.set(null);
+        this.usageFailed.set(true);
+      },
+    });
   }
 
   protected describe(item: AiProviderSwitch): string {

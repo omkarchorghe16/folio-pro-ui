@@ -951,12 +951,43 @@ test.describe('AI providers page', () => {
       saved.push(route.request().postDataJSON());
       return route.fulfill({ json: list(false) });
     });
+    await page.route(/\/api\/ai\/providers\/usage$/, (route) => {
+      const lastRequestAt = '2026-01-05T18:00:00Z';
+      return route.fulfill({
+        json: {
+          dayStartedAt: '2026-01-05T08:00:00Z',
+          resetsAt: '2026-01-06T08:00:00Z',
+          providers: [
+            {
+              provider: 'GEMINI',
+              appRequests: 12,
+              appLimit: 50,
+              models: [
+                { model: 'gemini-3.6-flash', requests: 20, refused: 2, dailyLimit: 20, remaining: 0, lastRequestAt },
+                { model: 'gemini-3.5-flash-lite', requests: 4, refused: 0, lastRequestAt },
+              ],
+            },
+            {
+              provider: 'GROQ',
+              appRequests: 3,
+              appLimit: 50,
+              models: [{ model: 'openai/gpt-oss-120b', requests: 3, refused: 0, dailyLimit: 1000, remaining: 880, lastRequestAt }],
+            },
+          ],
+        },
+      });
+    });
     await page.goto('/admin');
     await page.getByRole('link', { name: /^AI providers/ }).click();
     await expect(page).toHaveURL(/\/admin\/ai-providers$/);
     await expect(page.getByRole('heading', { level: 1, name: 'AI providers' })).toBeVisible();
     await expect(page.getByRole('checkbox', { name: /^Claude/ })).not.toBeChecked();
     await expect(page.getByText('costs money for every analysis')).toHaveCount(0);
+    await expect(page.getByText('120 of 1,000 used')).toBeVisible();
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await page.screenshot({ path: `test-results/ai-usage-${theme}.png`, fullPage: true });
+    }
     await page.getByRole('checkbox', { name: /^Groq/ }).uncheck();
     await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
     expect(saved).toEqual([{ enabled: false }]);

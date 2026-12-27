@@ -36,6 +36,31 @@ export interface ClaudeSettings {
   models: ClaudeModelOption[];
 }
 
+/** Requests sent to one model today. The provider's own limit and what is left are missing until it reports them. */
+export interface AiModelUsage {
+  model: string;
+  requests: number;
+  refused: number;
+  dailyLimit?: number | null;
+  remaining?: number | null;
+  lastRequestAt?: string | null;
+}
+
+/** `appRequests` of `appLimit` is this app's own limit on the provider, in any 24 hours. */
+export interface AiProviderUsage {
+  provider: AiProvider;
+  appRequests: number;
+  appLimit: number;
+  models: AiModelUsage[];
+}
+
+/** The day the models' requests are counted in starts and ends at midnight Pacific time. */
+export interface AiUsage {
+  dayStartedAt: string;
+  resetsAt: string;
+  providers: AiProviderUsage[];
+}
+
 /** The kinds of analysis whose raw answer the backend keeps. */
 export type RawAnswerKind = 'stock' | 'etf' | 'etf-type' | 'sector' | 'crypto' | 'ipo' | 'mutual-fund' | 'screener';
 
@@ -89,6 +114,11 @@ export class AiProvidersService {
   /** Admin only. */
   getSwitches(): Observable<AiProviderSwitch[]> {
     return this.http.get<AiProviderSwitch[]>(`${PROVIDERS_URL}/switches`);
+  }
+
+  /** Admin only: how much of each daily limit is used. Never calls a provider. */
+  getUsage(): Observable<AiUsage> {
+    return this.http.get<AiUsage>(`${PROVIDERS_URL}/usage`);
   }
 
   /** Admin only: switches one provider on or off for everyone. */
