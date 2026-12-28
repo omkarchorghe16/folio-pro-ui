@@ -409,11 +409,6 @@ export const IOS_TODO: TodoGroup[] = [
     title: 'Next, in this order',
     items: [
       {
-        item: 'Phone install',
-        detail:
-          'Xcode 27.3 is on the Mac. Left: sign in to Xcode with a free Apple ID, the team id, and Developer Mode on the phone. Then try sign in and Offline use on it.',
-      },
-      {
         item: 'Home Screen widget (optional)',
         detail: 'Portfolio total and day change. Check first what a free Apple ID allows for sharing data with a widget.',
       },
@@ -441,10 +436,6 @@ export const IOS_TODO: TodoGroup[] = [
         item: 'Company size split and Portfolio check-up',
         detail:
           'On the web since 2026-12-26; on hold for the phone (owner). Large, mid and small cap share, targets, limits, map, themes, gains and risk. First store targets, limits and size picks per account in folio-portfolio-api: the web keeps them in the browser.',
-      },
-      {
-        item: 'Offline use on a real phone',
-        detail: "Built 2026-12-27 and tested with fakes and demo data; not yet tried on a phone with the owner's data.",
       },
       {
         item: 'ETFs, web only',
