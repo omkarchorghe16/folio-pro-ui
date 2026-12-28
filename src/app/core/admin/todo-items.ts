@@ -384,7 +384,7 @@ export const WEB_TODO: TodoGroup[] = [
   },
 ];
 
-/** Pending work on the iOS app, as of 2026-12-27 (folio-pro-ios `docs/roadmap.md`). */
+/** Pending work on the iOS app, as of 2026-12-28 (folio-pro-ios `docs/roadmap.md`). */
 export const IOS_TODO: TodoGroup[] = [
   {
     title: 'Pending since the web app moved on (accounts)',
@@ -408,6 +408,29 @@ export const IOS_TODO: TodoGroup[] = [
   {
     title: 'Next, in this order',
     items: [
+      {
+        item: 'Finish the UI tests on iOS 18',
+        detail:
+          'With the iOS 27 fixes of 2026-12-28: 10 of 22 passed on iOS 18.6 and the other 12 were stopped before the end. All 22 pass on iOS 27.3.',
+      },
+      {
+        item: 'ETFs at a large text size on iOS 27',
+        detail: 'The Reorder button is missing in the screenshot. Find out if it is a real bug, and fix it if it is.',
+      },
+      {
+        item: 'Four small layout flaws',
+        detail:
+          'Two arrows on a Watchlists row, the backup size out of line on Alerts, the schedule under its clock on Job switches, and Find stocks off-centre in its button. Then run all UI tests again on iOS 18 and 27.',
+      },
+      {
+        item: 'Phone install',
+        detail:
+          'Xcode 27.3 is on the Mac. Left: sign in to Xcode with a free Apple ID, the team id, and Developer Mode on the phone. Then try sign in and Offline use on it.',
+      },
+      {
+        item: 'Home Screen widget (optional)',
+        detail: 'Portfolio total and day change. Check first what a free Apple ID allows for sharing data with a widget.',
+      },
       {
         item: 'Accessibility checks',
         detail:
@@ -437,7 +460,6 @@ export const IOS_TODO: TodoGroup[] = [
         item: 'Offline use on a real phone',
         detail: "Built 2026-12-27 and tested with fakes and demo data; not yet tried on a phone with the owner's data.",
       },
-      { item: 'Phone install', detail: 'Needs a newer Xcode for iOS 26, Developer Mode and a free Apple ID.' },
       {
         item: 'ETFs, web only',
         detail: 'Adding types and ETFs, notes, export. CSV import of types is on the phone for the admin account.',
