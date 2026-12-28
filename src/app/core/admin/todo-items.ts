@@ -384,7 +384,7 @@ export const WEB_TODO: TodoGroup[] = [
   },
 ];
 
-/** Pending work on the iOS app, as of 2026-12-20 (folio-pro-ios `docs/roadmap.md`). */
+/** Pending work on the iOS app, as of 2026-12-27 (folio-pro-ios `docs/roadmap.md`). */
 export const IOS_TODO: TodoGroup[] = [
   {
     title: 'Pending since the web app moved on (accounts)',
@@ -424,7 +424,6 @@ export const IOS_TODO: TodoGroup[] = [
         detail:
           'Each phone row shows price and change and the first three other chosen columns, and a table view shows all of them with sorting; reordering stocks inside a list does not exist because the backend has no order for it.',
       },
-      { item: 'Portfolio, web only', detail: 'Suggesting the sector of a new holding.' },
       {
         item: 'Real data on the simulator',
         detail: "Never looked at the screens with the owner's real data (only demo data and read-only decode checks).",
@@ -434,6 +433,10 @@ export const IOS_TODO: TodoGroup[] = [
         detail:
           'On the web since 2026-12-26; on hold for the phone (owner). Large, mid and small cap share, targets, limits, map, themes, gains and risk. First store targets, limits and size picks per account in folio-portfolio-api: the web keeps them in the browser.',
       },
+      {
+        item: 'Offline use on a real phone',
+        detail: "Built 2026-12-27 and tested with fakes and demo data; not yet tried on a phone with the owner's data.",
+      },
       { item: 'Phone install', detail: 'Needs a newer Xcode for iOS 26, Developer Mode and a free Apple ID.' },
       {
         item: 'ETFs, web only',
@@ -442,7 +445,7 @@ export const IOS_TODO: TodoGroup[] = [
       { item: 'Crypto, web only', detail: 'Adding groups and coins, notes.' },
       { item: 'Mutual Funds, web only', detail: 'Reordering funds inside a category, and the fund house filter inside a category table.' },
       { item: 'Admin links', detail: 'No links to the log dashboard or Swagger.' },
-      { item: 'Analyses', detail: 'No charts, PDF, reading speed or industry analyses.' },
+      { item: 'Analyses', detail: 'No charts, PDF or industry analyses.' },
       { item: 'Architecture diagram', detail: 'A separate iOS diagram (its sign in, tokens, calls and anonymous mode) is not started.' },
     ],
   },

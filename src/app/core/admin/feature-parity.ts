@@ -27,7 +27,7 @@ export const IOS_STATUS_LABEL: Record<IosStatus, string> = {
   skip: 'Not planned',
 };
 
-/** As of 2026-12-26. */
+/** As of 2026-12-27. */
 export const FEATURE_PARITY: ParityGroup[] = [
   {
     title: 'Account and security',
@@ -71,7 +71,13 @@ export const FEATURE_PARITY: ParityGroup[] = [
         iosNote:
           'More, Settings: market, hide amounts, formats and AI provider, saved with the account. No theme or compact tables yet; Environment is separate.',
       },
-      { feature: 'Notes and to-do lists', web: 'Typed or spoken, with titles and copy.', ios: 'none', iosNote: '' },
+      { feature: 'Notes and to-do lists', web: 'Typed or spoken, with titles and copy.', ios: 'done', iosNote: 'More, Notes.' },
+      {
+        feature: 'Offline use',
+        web: '',
+        ios: 'ios-only',
+        iosNote: 'More, Offline use: saves everything on the phone to read while the server is off.',
+      },
       { feature: 'Download my data', web: 'A JSON file built in the browser.', ios: 'skip', iosNote: 'Left out on purpose.' },
       {
         feature: 'About, Disclaimer, Privacy, Terms',
@@ -101,7 +107,7 @@ export const FEATURE_PARITY: ParityGroup[] = [
       { feature: 'Holdings with live prices; add, edit, delete', web: 'Yes.', ios: 'done', iosNote: '' },
       { feature: "This month's entries and asset types", web: 'Amounts, add, rename, hide, delete.', ios: 'done', iosNote: '' },
       { feature: 'Hide amounts', web: 'A switch, and a default in Settings.', ios: 'done', iosNote: 'Eye button on Portfolio.' },
-      { feature: 'Sector suggestion for a new holding', web: 'Yes.', ios: 'none', iosNote: '' },
+      { feature: 'Sector suggestion for a new holding', web: 'Yes.', ios: 'done', iosNote: '' },
       {
         feature: 'CSV import',
         web: 'Import entries and holdings.',
@@ -152,7 +158,7 @@ export const FEATURE_PARITY: ParityGroup[] = [
         web: 'Saved or new, with charts and a PDF.',
         ios: 'partial',
         iosNote:
-          'Labelled chips and paragraphs, Listen, + to save a ticker. Charts shown as text; no PDF, no reading speed, no industry analyses, no adding sectors.',
+          'Labelled chips and paragraphs, Listen, + to save a ticker. Charts shown as text; no PDF, no industry analyses, no adding sectors.',
       },
       {
         feature: 'ETFs',
@@ -189,8 +195,8 @@ export const FEATURE_PARITY: ParityGroup[] = [
       {
         feature: 'AI daily limits',
         web: 'Admin > AI providers: requests used and the limit, per provider and model.',
-        ios: 'none',
-        iosNote: '',
+        ios: 'done',
+        iosNote: 'More, Admin, AI providers, with the switches of the free ones.',
       },
       {
         feature: 'Claude, the paid AI provider (admins only)',
@@ -198,8 +204,13 @@ export const FEATURE_PARITY: ParityGroup[] = [
         ios: 'done',
         iosNote: 'More, Admin, AI providers (switch and model). Generate and Find stocks list Claude (paid) for an admin while it is on.',
       },
-      { feature: 'Alerts for admins', web: 'A bell with the new ones, and Admin > Alerts.', ios: 'none', iosNote: '' },
-      { feature: 'Scheduled job switches', web: 'Admin > Scheduled jobs.', ios: 'none', iosNote: '' },
+      {
+        feature: 'Alerts for admins',
+        web: 'A bell with the new ones, and Admin > Alerts.',
+        ios: 'done',
+        iosNote: 'More, Admin, Alerts (no bell).',
+      },
+      { feature: 'Scheduled job switches', web: 'Admin > Scheduled jobs.', ios: 'done', iosNote: 'More, Admin, Job switches.' },
       {
         feature: 'People and recovery (unlock, temporary password, delete)',
         web: '/admin/users.',
