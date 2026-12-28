@@ -130,7 +130,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   allocation and profit come from `GET …/portfolio-entries/{US|India}/summary`.
 - **Portfolio allocation**: **View** opens a popup with every asset type and sub asset type of that country
   (invested, current value, profit, share of the country's value) and **Edit** and a trash icon on each row.
-- **Delete** (trash icon in the View and Edit popups; immediate after a confirm in View, with Save in Edit) removes the
+- **Delete** (trash icon in the View and Edit popups; immediate after the app's popup is confirmed in View, with Save in Edit) removes the
   current amounts of an asset type, with its sub asset types, or of a sub asset type, and hides it. The API has no type
   delete, so earlier months keep their amounts and **Show hidden types** brings the type back.
 - **All portfolios**: one table for the US and one for India. Asset type rows show the number of their sub asset types;

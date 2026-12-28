@@ -8,6 +8,7 @@ import { AdminActionResult, AdminActionsService } from '../../core/admin/admin-a
 import { AiProvidersService, AiUsage } from '../../core/ai/ai-providers.service';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { ConfirmComponent, ConfirmState } from '../../shared/ui/confirm-dialog.component';
 import { AdminPromptsComponent } from './admin-prompts.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
@@ -23,7 +24,7 @@ const GROUPS: readonly { name: AdminActionGroup; description: string }[] = [
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [AppDatePipe, AdminPromptsComponent, BadgeComponent, CommonModule, RouterLink, ShellComponent],
+  imports: [AppDatePipe, AdminPromptsComponent, BadgeComponent, CommonModule, ConfirmComponent, RouterLink, ShellComponent],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
 })
@@ -34,6 +35,7 @@ export class AdminComponent implements OnInit, OnDestroy {
   protected readonly results = signal<Record<string, AdminActionResult>>({});
   /** The AI limits that are used up now, named on the AI providers card. */
   protected readonly exceededLimits = signal<readonly string[]>([]);
+  protected readonly confirmation = new ConfirmState();
   private readonly running = signal<ReadonlySet<string>>(new Set());
   private readonly subscriptions = new Subscription();
 
@@ -61,9 +63,23 @@ export class AdminComponent implements OnInit, OnDestroy {
   }
 
   run(action: AdminAction): void {
-    if (this.isRunning(action) || (action.confirm && !window.confirm(action.confirm))) {
+    if (this.isRunning(action)) {
       return;
     }
+    if (action.confirm) {
+      this.confirmation.ask({
+        heading: `Run “${action.name}” now?`,
+        text: action.confirm,
+        action: 'Run now',
+        destructive: false,
+        onConfirm: () => this.send(action),
+      });
+      return;
+    }
+    this.send(action);
+  }
+
+  private send(action: AdminAction): void {
     this.running.update((ids) => new Set(ids).add(action.id));
     this.subscriptions.add(
       this.adminActionsService.run(action).subscribe((result) => {

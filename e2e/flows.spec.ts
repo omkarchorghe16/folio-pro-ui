@@ -148,6 +148,7 @@ test.describe('flows', () => {
     await page.getByRole('button', { name: 'Remove MSFT from Tech leaders' }).click();
     await confirm.getByRole('button', { name: 'Cancel' }).click();
     await expect(confirm).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Remove MSFT from Tech leaders' })).toBeFocused();
     await expect(page.getByRole('row', { name: /MSFT/ })).toBeVisible();
     expect(deletes).toBe(0);
 
@@ -218,6 +219,16 @@ test.describe('flows', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Analyse {{symbol}}');
     await page.screenshot({ path: 'test-results/prompt-popup.png' });
     await text.fill('Study {{symbol}}');
+
+    // Escape on unsaved changes asks in a second popup; Escape there closes only that one and keeps the text.
+    await page.keyboard.press('Escape');
+    const discard = page.getByRole('dialog', { name: 'Discard your changes?' });
+    await expect(discard.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.screenshot({ path: 'test-results/discard-popup.png' });
+    await page.keyboard.press('Escape');
+    await expect(discard).toHaveCount(0);
+    await expect(text).toHaveValue('Study {{symbol}}');
+    await expect(text).toBeFocused();
 
     const saved = page.waitForRequest((request) => request.method() === 'PUT' && /\/api\/prompts\/etf-analysis$/.test(request.url()));
     await popup.getByRole('button', { name: 'Save' }).click();

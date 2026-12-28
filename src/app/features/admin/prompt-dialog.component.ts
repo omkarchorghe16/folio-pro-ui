@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import { PromptDetail, PromptSummary } from '../../core/admin/prompt.models';
 import { PromptService } from '../../core/admin/prompt.service';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { ConfirmComponent, ConfirmState } from '../../shared/ui/confirm-dialog.component';
 import { DialogComponent } from '../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
@@ -13,7 +14,7 @@ const MAX_CHARACTERS = 100_000;
 @Component({
   selector: 'app-prompt-dialog',
   standalone: true,
-  imports: [DialogComponent, ErrorBannerComponent, AppDatePipe, DecimalPipe],
+  imports: [ConfirmComponent, DialogComponent, ErrorBannerComponent, AppDatePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog [heading]="summary().title" [dismissible]="!busy()" (closed)="requestClose()" size="wide">
@@ -76,6 +77,7 @@ const MAX_CHARACTERS = 100_000;
         <footer><button type="button" class="research-button" (click)="requestClose()">Close</button></footer>
       }
     </app-dialog>
+    <app-confirm [state]="confirmation" />
   `,
   styles: [
     `
@@ -142,6 +144,7 @@ export class PromptDialogComponent implements OnInit {
   /** The text on screen is the text last copied. */
   readonly copied = signal(false);
   readonly error = signal('');
+  protected readonly confirmation = new ConfirmState();
   private readonly edited = computed(() => this.prompt() !== null && this.content().trim() !== this.prompt()!.content);
 
   private readonly promptService = inject(PromptService);
@@ -195,9 +198,17 @@ export class PromptDialogComponent implements OnInit {
   }
 
   remove(): void {
-    if (this.busy() || !window.confirm('Delete the saved prompt? Analyses go back to the built-in default prompt.')) {
-      return;
+    if (!this.busy()) {
+      this.confirmation.ask({
+        heading: 'Delete the saved prompt?',
+        text: 'Analyses go back to the built-in default prompt.',
+        action: 'Delete',
+        onConfirm: () => this.deleteSaved(),
+      });
     }
+  }
+
+  private deleteSaved(): void {
     this.start();
     this.promptService.deletePrompt(this.summary().key).subscribe({
       next: (prompt) => this.finish(prompt, 'Deleted. The text above is now in use.'),
@@ -206,9 +217,19 @@ export class PromptDialogComponent implements OnInit {
   }
 
   requestClose(): void {
-    if (!this.busy() && (!this.edited() || window.confirm('Close without saving your changes?'))) {
-      this.closed.emit();
+    if (this.busy()) {
+      return;
     }
+    if (!this.edited()) {
+      this.closed.emit();
+      return;
+    }
+    this.confirmation.ask({
+      heading: 'Discard your changes?',
+      text: 'The prompt has changes that are not saved.',
+      action: 'Discard',
+      onConfirm: () => this.closed.emit(),
+    });
   }
 
   private show(prompt: PromptDetail): void {

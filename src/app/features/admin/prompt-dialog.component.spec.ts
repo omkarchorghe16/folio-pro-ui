@@ -159,8 +159,9 @@ describe('PromptDialogComponent', () => {
   it('deletes the saved prompt after confirmation and shows the default text', () => {
     deletePrompt.mockReturnValue(of(detail({ saved: false, content: 'File text' })));
     render();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     press('Delete saved prompt');
+    expect(deletePrompt).not.toHaveBeenCalled();
+    press('Delete');
     expect(deletePrompt).toHaveBeenCalledWith('etf-analysis');
     expect(page.querySelector<HTMLTextAreaElement>('#prompt-content')!.value).toBe('File text');
     expect(page.querySelector('p[role="status"]')?.textContent).toContain('Deleted');
@@ -170,12 +171,12 @@ describe('PromptDialogComponent', () => {
 
   it('does not delete when the person declines, and reports a failed delete', () => {
     render();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     press('Delete saved prompt');
+    press('Cancel');
     expect(deletePrompt).not.toHaveBeenCalled();
-    confirm.mockReturnValue(true);
     deletePrompt.mockReturnValue(throwError(() => new Error('x')));
     press('Delete saved prompt');
+    press('Delete');
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('could not be deleted');
   });
 
@@ -184,12 +185,12 @@ describe('PromptDialogComponent', () => {
     press('Close');
     expect(closed).toBe(1);
     type('Changed');
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     press('Close');
-    expect(confirm).toHaveBeenCalled();
+    expect(page.querySelector('app-confirm dialog')?.textContent).toContain('Discard your changes?');
+    press('Cancel');
     expect(closed).toBe(1);
-    confirm.mockReturnValue(true);
     press('Close');
+    press('Discard');
     expect(closed).toBe(2);
   });
 });

@@ -51,6 +51,7 @@ Use these instead of writing the pattern again; they already follow the tokens, 
 |---|---|
 | `app-card` | A bordered panel with an optional heading. |
 | `app-dialog` | A modal on the native `<dialog>`: `heading`, `dismissible`, `size` (`wide` for a big text box), `(closed)`; the content brings its own `<footer>` of buttons. Used by every popup: sector (add, delete), admin (add, prompt, People and recovery), ETF, crypto, the dashboard dialogs (portfolio entry, stock holding, portfolio breakdown) and add to watchlist; new dialogs start here. |
+| `app-confirm` | The app's own confirm popup, used instead of `window.confirm`: a `ConfirmState` asks a question (`heading`, `text`, `action`, `onConfirm`). Cancel has the focus; the action is red unless `destructive` is false. |
 | `app-badge` | A small pill; `tone` is neutral, info, positive, negative or warning. |
 | `app-data-table` | A read-only text table with a hidden caption and the first column as row header. |
 | `app-tab-bar` | A row of tabs with arrow keys, Home and End; the page brings one `role="tabpanel"` element. Used by Portfolio. |

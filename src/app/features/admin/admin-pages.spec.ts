@@ -93,6 +93,22 @@ describe('Admin sub pages', () => {
     expect(page.querySelector('app-admin-activity')).toBeNull();
   });
 
+  it('asks in the app popup before it runs a job with side effects', () => {
+    const page = render(AdminComponent);
+    const http = TestBed.inject(HttpTestingController);
+    const press = (selector: string) => {
+      page.querySelector<HTMLButtonElement>(selector)!.click();
+      TestBed.tick();
+    };
+
+    press('button[aria-label="Run now: Daily news digest"]');
+    expect(page.querySelector('dialog')!.textContent).toContain('Run “Daily news digest” now?');
+    http.expectNone('/api/digest/run');
+    press('dialog .primary');
+    http.expectOne('/api/digest/run');
+    expect(page.querySelector('dialog')).toBeNull();
+  });
+
   it('names the AI limits that are used up on the AI providers card, and works without the usage', () => {
     const page = render(AdminComponent);
     const card = page.querySelector('a[href="/admin/ai-providers"]')!;

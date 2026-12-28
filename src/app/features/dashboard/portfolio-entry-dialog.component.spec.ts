@@ -57,6 +57,7 @@ describe('PortfolioEntryDialogComponent', () => {
     button!.click();
     fixture.detectChanges();
   };
+  const popup = () => page.querySelector('app-confirm dialog');
   const submit = (): void => {
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
@@ -68,7 +69,6 @@ describe('PortfolioEntryDialogComponent', () => {
     vi.clearAllMocks();
     // jsdom has no modal dialogs.
     HTMLDialogElement.prototype.showModal = vi.fn();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   it('fills in the loaded amounts, sums sub asset types and leaves hidden types out', () => {
@@ -125,13 +125,52 @@ describe('PortfolioEntryDialogComponent', () => {
   it('clears the amounts of a deleted type and hides it with the next save', () => {
     render();
     press('Delete Bonds');
+    expect(popup()!.textContent).toContain('Bonds and its 1 sub asset type will be deleted. Amounts are removed when you save.');
+    press('Delete');
+    expect(popup()).toBeNull();
     submit();
 
-    expect(window.confirm).toHaveBeenCalledWith('Delete Bonds and its 1 sub asset type? Amounts are removed when you save.');
     expect(saved().entries).toEqual([{ assetType: 'STOCKS', investedAmount: 100, currentValue: 150 }]);
     expect(saved().assetTypes).toEqual([{ assetType: 'BONDS', name: 'Bonds', hidden: true }]);
     // Its sub asset type loses its amounts but is not hidden itself.
     expect(saved().subAssetTypes).toEqual([]);
+  });
+
+  it('keeps a type when its delete is cancelled', () => {
+    render();
+    press('Delete Bonds');
+    popup()!.querySelector('button')!.click();
+    fixture.detectChanges();
+
+    expect(popup()).toBeNull();
+    expect(input('SUB_A', 'invested').value).toBe('10');
+  });
+
+  it('asks before it removes every entry', () => {
+    render(month({ subAssetTypes: [], entries: [{ assetType: 'STOCKS', investedAmount: 100, currentValue: 150 }] }));
+    type('STOCKS', 'invested', '');
+    type('STOCKS', 'value', '');
+    submit();
+    expect(popup()!.textContent).toContain('Remove all current US entries?');
+    expect(saveMonth).not.toHaveBeenCalled();
+
+    press('Remove all');
+    expect(saved().entries).toEqual([]);
+  });
+
+  it('closes at once without changes, and asks before it discards some', () => {
+    render();
+    let closed = 0;
+    fixture.componentInstance.closed.subscribe(() => closed++);
+    press('Cancel');
+    expect(closed).toBe(1);
+
+    type('STOCKS', 'invested', '200');
+    press('Cancel');
+    expect(popup()!.textContent).toContain('Discard your changes?');
+    expect(closed).toBe(1);
+    press('Discard');
+    expect(closed).toBe(2);
   });
 
   it('keeps the amounts of a saved month when a type is hidden', () => {

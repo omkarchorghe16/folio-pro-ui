@@ -46,6 +46,12 @@ describe('PortfolioViewDialogComponent', () => {
     fixture.detectChanges();
   }
 
+  const popup = () => page.querySelector('app-confirm dialog');
+  const answer = (label: string): void => {
+    [...popup()!.querySelectorAll('button')].find((button) => button.textContent!.trim() === label)!.click();
+    fixture.detectChanges();
+  };
+
   beforeEach(() => {
     deleteType.mockReset();
     sessionStorage.setItem('folio-session', JSON.stringify({ accountId: 7 }));
@@ -71,20 +77,22 @@ describe('PortfolioViewDialogComponent', () => {
 
   it('does nothing when the person declines the confirmation', () => {
     render();
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     component.remove({ code: 'STOCKS', name: 'Stocks', subCount: 0 });
+    fixture.detectChanges();
+    answer('Cancel');
+    expect(popup()).toBeNull();
     expect(deleteType).not.toHaveBeenCalled();
   });
 
   it('deletes the type for the signed-in person, says so and asks for a reload of the summary', () => {
     render();
     deleteType.mockReturnValue(of({}));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     let changed = 0;
     component.changed.subscribe(() => changed++);
     component.remove({ code: 'BONDS', name: 'Bonds', subCount: 1 });
     fixture.detectChanges();
-    expect(confirm.mock.calls[0][0]).toContain('and its 1 sub asset type');
+    expect(popup()!.textContent).toContain('and its 1 sub asset type');
+    answer('Delete');
     expect(deleteType).toHaveBeenCalledWith(7, 'US', expect.stringMatching(/^\d{4}-\d{2}$/), 'BONDS');
     expect(page.querySelector('[role="status"]')?.textContent).toBe('Deleted Bonds.');
     expect(changed).toBe(1);
@@ -93,19 +101,19 @@ describe('PortfolioViewDialogComponent', () => {
 
   it('warns that the last entry falls back to earlier amounts', () => {
     render(summary({ assets: [summary().assets[0]] }));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     component.remove({ code: 'STOCKS', name: 'Stocks', subCount: 0 });
-    expect(confirm.mock.calls[0][0]).toContain('last entry');
+    fixture.detectChanges();
+    expect(popup()!.textContent).toContain('last entry');
   });
 
   it('shows why a delete failed and stays open', () => {
     render();
     deleteType.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     let changed = 0;
     component.changed.subscribe(() => changed++);
     component.remove({ code: 'STOCKS', name: 'Stocks', subCount: 0 });
     fixture.detectChanges();
+    answer('Delete');
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('Stocks');
     expect(changed).toBe(0);
     expect(component.deleting()).toBe(false);

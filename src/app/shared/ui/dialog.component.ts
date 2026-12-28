@@ -1,4 +1,16 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EnvironmentInjector,
+  OnDestroy,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 
 let nextId = 0;
 
@@ -31,7 +43,7 @@ let nextId = 0;
     }
   `,
 })
-export class DialogComponent implements AfterViewInit {
+export class DialogComponent implements AfterViewInit, OnDestroy {
   readonly heading = input.required<string>();
   /** False while something is saving: Escape and the backdrop then do nothing. */
   readonly dismissible = input(true);
@@ -42,8 +54,26 @@ export class DialogComponent implements AfterViewInit {
   readonly titleId = `app-dialog-title-${nextId++}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
+  private readonly injector = inject(EnvironmentInjector);
+  /** What had the keyboard focus before the dialog opened. */
+  private opener: Element | null = null;
+
   ngAfterViewInit(): void {
+    this.opener = document.activeElement;
     this.dialog().nativeElement.showModal?.(); // the optional call is for jsdom, which has no showModal
+  }
+
+  /** The page removes the dialog instead of closing it, so the browser does not give the focus back by itself. */
+  ngOnDestroy(): void {
+    const opener = this.opener;
+    afterNextRender(
+      () => {
+        if (opener instanceof HTMLElement && opener.isConnected && (!document.activeElement || document.activeElement === document.body)) {
+          opener.focus({ preventScroll: true });
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   onCancel(event: Event): void {

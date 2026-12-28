@@ -3,8 +3,10 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  Injector,
   OnDestroy,
   OnInit,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -12,6 +14,7 @@ import {
   signal,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { ConfirmComponent, ConfirmState } from '../../shared/ui/confirm-dialog.component';
 import { DialogComponent } from '../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { PortfolioMonth, currencyOf } from '../../core/portfolio/portfolio-entries.models';
@@ -55,7 +58,7 @@ const MAX_NAME_LENGTH = 60;
 @Component({
   selector: 'app-portfolio-entry-dialog',
   standalone: true,
-  imports: [NgTemplateOutlet, DeleteButtonComponent, DialogComponent, ErrorBannerComponent],
+  imports: [ConfirmComponent, NgTemplateOutlet, DeleteButtonComponent, DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './portfolio-entry-dialog.component.html',
   styleUrl: './portfolio-entry-dialog.component.scss',
@@ -93,6 +96,8 @@ export class PortfolioEntryDialogComponent implements OnInit, OnDestroy {
   });
   readonly totals = computed(() => addUp(allRows(this.rows())));
 
+  protected readonly confirmation = new ConfirmState();
+  private readonly injector = inject(Injector);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly portfolioEntriesService = inject(PortfolioEntriesService);
   /** yyyy-MM, fixed while the dialog is open so that it saves the month it loaded. */
@@ -153,17 +158,26 @@ export class PortfolioEntryDialogComponent implements OnInit, OnDestroy {
       } else {
         this.rows.update((rows) => rows.filter((row) => row.code !== item.code));
       }
+      this.focusAddButton();
     } else {
       const subCount = parent ? 0 : (this.rows().find((row) => row.code === item.code)?.subs.length ?? 0);
       const subs = subCount ? ` and its ${subCount} sub asset ${subCount === 1 ? 'type' : 'types'}` : '';
-      if (!window.confirm(`Delete ${item.savedName}${subs}? Amounts are removed when you save.`)) {
-        return;
-      }
-      this.rows.update((rows) => deleteSavedRow(rows, item.code));
-      this.notice.set(`Deleted ${item.savedName}. Save to apply.`);
+      this.confirmation.ask({
+        heading: `Delete ${item.savedName}?`,
+        text: `${item.savedName}${subs} will be deleted. Amounts are removed when you save.`,
+        action: 'Delete',
+        onConfirm: () => {
+          this.rows.update((rows) => deleteSavedRow(rows, item.code));
+          this.notice.set(`Deleted ${item.savedName}. Save to apply.`);
+          this.focusAddButton();
+        },
+      });
     }
-    // The button that had the focus is gone.
-    document.getElementById('entry-add-asset-type')?.focus({ preventScroll: true });
+  }
+
+  /** The delete button that had the focus is gone. Waits until the popup, which holds the focus, is gone too. */
+  private focusAddButton(): void {
+    afterNextRender(() => document.getElementById('entry-add-asset-type')?.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   removeSubAssetType(row: AssetRow, sub: AmountRow): void {
@@ -221,13 +235,19 @@ export class PortfolioEntryDialogComponent implements OnInit, OnDestroy {
       this.error.set('Enter at least one asset.');
       return;
     }
-    if (
-      !entries.length &&
-      this.monthIsSaved() &&
-      !window.confirm(`Remove all current ${this.market()} entries? If earlier amounts are saved, the dashboard shows those instead.`)
-    ) {
+    if (!entries.length && this.monthIsSaved()) {
+      this.confirmation.ask({
+        heading: `Remove all current ${this.market()} entries?`,
+        text: 'If earlier amounts are saved, the dashboard shows those instead.',
+        action: 'Remove all',
+        onConfirm: () => this.send(request),
+      });
       return;
     }
+    this.send(request);
+  }
+
+  private send(request: ReturnType<typeof toSaveRequest>): void {
     this.saving.set(true);
     this.portfolioEntriesService.saveMonth(currentUserId(), this.market(), this.month, request).subscribe({
       next: () => this.saved.emit(retypedHeldTypes(this.rows(), JSON.parse(this.loadedRows) as AssetRow[])),
@@ -239,9 +259,19 @@ export class PortfolioEntryDialogComponent implements OnInit, OnDestroy {
   }
 
   requestClose(): void {
-    if (!this.saving() && this.confirmDiscard()) {
-      this.closed.emit();
+    if (this.saving()) {
+      return;
     }
+    if (!this.ready() || JSON.stringify(this.rows()) === this.loadedRows) {
+      this.closed.emit();
+      return;
+    }
+    this.confirmation.ask({
+      heading: 'Discard your changes?',
+      text: 'The amounts have changes that are not saved.',
+      action: 'Discard',
+      onConfirm: () => this.closed.emit(),
+    });
   }
 
   private focusName(code: string): void {
@@ -257,11 +287,6 @@ export class PortfolioEntryDialogComponent implements OnInit, OnDestroy {
       this.changeDetector.detectChanges();
     }
     document.getElementById(inputId)?.focus();
-  }
-
-  private confirmDiscard(): boolean {
-    const changed = this.ready() && JSON.stringify(this.rows()) !== this.loadedRows;
-    return !changed || window.confirm('Discard your unsaved changes?');
   }
 
   loadEntries(): void {

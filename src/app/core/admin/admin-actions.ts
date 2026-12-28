@@ -20,7 +20,7 @@ export interface AdminAction {
   url: string;
   /** When the job runs on its own (application.yml default; an env var can override it). */
   schedule?: string;
-  /** If set, the user must confirm this text before the call is sent (for calls with side effects). */
+  /** If set, the app asks first, with this text, before the call is sent (for calls with side effects). */
   confirm?: string;
 }
 
@@ -34,7 +34,7 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
     method: 'POST',
     url: '/api/digest/run',
     schedule: 'Weekdays 09:00 America/Chicago (APP_SCHEDULE_CRON_EXPRESSION)',
-    confirm: 'Run the daily digest now? It sends the digest the same way the scheduled job does.',
+    confirm: 'It sends the digest the same way the scheduled job does.',
   },
   {
     id: 'nse-symbol-sync',
@@ -73,7 +73,7 @@ export const ADMIN_ACTIONS: readonly AdminAction[] = [
     method: 'POST',
     url: '/api/mutual-funds/sync',
     schedule: 'List daily 06:30, details Sundays 02:00 Asia/Kolkata (MUTUAL_FUNDS_LIST_CRON, MUTUAL_FUNDS_DETAILS_CRON)',
-    confirm: 'Start a mutual fund sync from Groww now? It calls Groww about once a second for up to an hour.',
+    confirm: 'It calls Groww about once a second for up to an hour.',
   },
   {
     id: 'mutual-fund-sync-status',

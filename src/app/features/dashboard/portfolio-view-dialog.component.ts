@@ -1,5 +1,6 @@
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ConfirmComponent, ConfirmState } from '../../shared/ui/confirm-dialog.component';
 import { DialogComponent } from '../../shared/ui/dialog.component';
 import { PortfolioEntriesSummary } from '../../core/portfolio/portfolio-entries.models';
 import { apiErrorMessage } from '../../core/http/api-error';
@@ -14,7 +15,7 @@ import { currentUserId } from '../../core/auth/current-user';
 @Component({
   selector: 'app-portfolio-view-dialog',
   standalone: true,
-  imports: [DialogComponent, ErrorBannerComponent, AssetBreakdownTableComponent],
+  imports: [ConfirmComponent, DialogComponent, ErrorBannerComponent, AssetBreakdownTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog [heading]="summary().country + ' portfolio breakdown'" size="wide" [dismissible]="!deleting()" (closed)="closed.emit()">
@@ -50,6 +51,7 @@ import { currentUserId } from '../../core/auth/current-user';
         <button type="button" class="secondary-button" [disabled]="deleting()" (click)="closed.emit()">Close</button>
       </footer>
     </app-dialog>
+    <app-confirm [state]="confirmation" />
   `,
 })
 export class PortfolioViewDialogComponent {
@@ -67,13 +69,22 @@ export class PortfolioViewDialogComponent {
   readonly error = signal('');
   readonly gain = gainClass;
 
+  protected readonly confirmation = new ConfirmState();
   private readonly mask = injectAmountMask();
   private readonly portfolioEntriesService = inject(PortfolioEntriesService);
 
   remove(target: DeleteTarget): void {
-    if (this.deleting() || !window.confirm(this.confirmText(target))) {
-      return;
+    if (!this.deleting()) {
+      this.confirmation.ask({
+        heading: `Delete ${target.name}?`,
+        text: this.confirmText(target),
+        action: 'Delete',
+        onConfirm: () => this.deleteType(target),
+      });
     }
+  }
+
+  private deleteType(target: DeleteTarget): void {
     this.deleting.set(true);
     this.notice.set('');
     this.error.set('');
@@ -94,7 +105,7 @@ export class PortfolioViewDialogComponent {
     const subs = target.subCount ? ` and its ${target.subCount} sub asset ${target.subCount === 1 ? 'type' : 'types'}` : '';
     const isLast = this.summary().assets.length === 1 && this.summary().assets[0].subAssets.length < 2;
     return (
-      `Delete ${target.name}${subs} from the ${this.summary().country} portfolio? The current amounts are removed. ` +
+      `${target.name}${subs} will be deleted from the ${this.summary().country} portfolio, with the current amounts. ` +
       'You can bring the type back in Edit with "Show hidden types", but not its amounts.' +
       (isLast || this.summary().assets.every((asset) => asset.assetType === target.code)
         ? ' It is the last entry: if earlier amounts are saved, the dashboard shows those instead.'
