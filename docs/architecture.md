@@ -193,7 +193,7 @@ flowchart LR
     k8s --> verify[Smoke calls through nginx]
 ```
 
-A push with only documentation stops after the docs check. The services run `mvn verify`, image, publish and deploy one after the other. Pull requests never reach the deploy job.
+A push with only documentation stops after the docs check. The services do the same with two jobs side by side: tests with coverage, and SpotBugs. Pull requests never reach the deploy job.
 
 ## 7. Who owns which data
 

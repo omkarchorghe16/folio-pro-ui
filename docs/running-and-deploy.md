@@ -181,7 +181,7 @@ Each repository has a GitHub Actions pipeline (`.github/workflows/ci-cd.yml`). T
 
 A push with only documentation or assistant rules (`docs/`, `*.md`, `.claude/`, `.github/instructions`, `.github/skills`) runs
 the docs check and skips the rest. `scripts/ci-scope.sh` decides it by comparing with the last commit that passed on `main`.
-The backends' pipelines run their jobs one after the other: Maven compile and all tests, Docker image, publish, deploy.
+The backends' pipelines work the same way, with two jobs side by side in place of these four: tests with the coverage gate, and SpotBugs.
 
 **GHCR (GitHub Container Registry)** is GitHub's storage for Docker images, like Docker Hub. "Publish" uploads the
 image built from each `main` commit, tagged with the commit SHA and `latest`, to `ghcr.io/omkarchorghe16/<repo>`
