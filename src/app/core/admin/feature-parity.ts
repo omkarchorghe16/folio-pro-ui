@@ -85,10 +85,10 @@ export const FEATURE_PARITY: ParityGroup[] = [
         iosNote: 'Total and day change of each market, as of the last time the app loaded the portfolio.',
       },
       {
-        feature: 'Install on a phone',
-        web: 'Admin, Install on a phone: a QR code that adds the website to the Home Screen.',
-        ios: 'skip',
-        iosNote: 'The app is installed from the Mac (Install on iPhone.command).',
+        feature: 'Open the app from a QR code',
+        web: 'Admin, iPhone app: shows the code and how to install the app.',
+        ios: 'done',
+        iosNote: 'Opens when the code is scanned. Installed from the Mac (Install on iPhone.command).',
       },
       { feature: 'Download my data', web: 'A JSON file built in the browser.', ios: 'skip', iosNote: 'Left out on purpose.' },
       {

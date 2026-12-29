@@ -30,7 +30,6 @@ const SCREENS: { route: string; admin?: boolean }[] = [
   { route: '/disclaimer' },
   { route: '/privacy' },
   { route: '/terms' },
-  { route: '/install' },
   { route: '/admin', admin: true },
   { route: '/admin/architecture', admin: true },
   { route: '/admin/metrics', admin: true },

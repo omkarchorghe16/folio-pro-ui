@@ -24,7 +24,6 @@ const SCREENS: { route: string; name: string }[] = [
   { route: '/disclaimer', name: 'Disclaimer' },
   { route: '/privacy', name: 'Privacy policy' },
   { route: '/terms', name: 'Terms of use' },
-  { route: '/install', name: 'Install' },
 ];
 
 test.describe('smoke', () => {

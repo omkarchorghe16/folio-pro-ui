@@ -924,27 +924,11 @@ test.describe('architecture page', () => {
 });
 
 test.describe('metrics page', () => {
-  test('the admin gets a QR code for a phone, and the page it opens needs no sign in and is installable', async ({ page, browser }) => {
+  test('the admin gets a QR code that opens the iPhone app', async ({ page }) => {
     await stubBackends(page, [], { role: 'ADMIN' });
     await page.goto('/admin');
-    await page.getByRole('link', { name: /Install on a phone/ }).click();
-    await page.getByLabel('Address of this Mac').fill('Demo-Mac');
-    await page.getByRole('button', { name: 'Show code' }).click();
-    await expect(page.getByRole('img', { name: 'QR code that opens the install page' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'http://demo-mac.local:8090/install' })).toBeVisible();
-
-    const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await stubBackends(phone, [], { signedIn: false });
-    await phone.goto('/install');
-    await expect(phone.getByRole('heading', { name: 'Install Folio Pro' })).toBeVisible();
-    expect(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const manifest = await (await phone.request.get('/manifest.json')).json();
-    expect(manifest.display).toBe('standalone');
-    const icons = [...manifest.icons.map((icon: { src: string }) => icon.src), '/app-icons/folio-pro-180.png'];
-    for (const icon of icons) {
-      expect((await phone.request.get(icon)).headers()['content-type']).toBe('image/png');
-    }
-    await phone.close();
+    await page.getByRole('link', { name: /iPhone app/ }).click();
+    await expect(page.getByRole('img', { name: 'QR code that opens the Folio Pro app' })).toBeVisible();
   });
 
   test('the Metrics page opens from Admin, lists the objectives and goes back', async ({ page }) => {

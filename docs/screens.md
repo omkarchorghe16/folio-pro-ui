@@ -62,7 +62,7 @@ prompt and job endpoints themselves are not protected until the services check t
 
 **Scheduled jobs** (`/admin/jobs`, admin only, with a link back) has an on and off switch for each job, its times and its last scheduled run. Every job is off until switched on; the Run now buttons work either way.
 
-**Install on a phone** (`/admin/install`, admin only, with a link back) shows a QR code of the open page `/install`, which explains how to add the website to the Home Screen of an iPhone or Android phone, under the name **Folio Web** (the iOS app is Folio Pro). The code uses the address the page is open at; on localhost, which a phone cannot open, the admin types the Mac's name once (kept in that browser). The phone must be on the same Wi-Fi. On an iPhone it opens full screen with its own icon; on Android a plain http address opens in Chrome. There is no service worker, so nothing works offline, and closing the app signs out (the session is in `sessionStorage`).
+**iPhone app** (`/admin/install`, admin only, with a link back) shows a QR code of `foliopro://open`: the iPhone's Camera opens the installed Folio Pro app with it, not the browser. An iPhone without the app has nothing to open, so the page also says how to install it from the Mac (`Install on iPhone.command` in folio-pro-ios, every 7 days with a free Apple ID).
 
 **Architecture** (`/admin/architecture`, admin only, with a link back) shows the architecture diagram page inside the app (so Back works; it follows the light or dark theme), then the **pending work** of the web app and the iOS app (the same lists as `docs/long-term-todo.md` and the iOS `docs/roadmap.md`) and the endpoints of the three backends this web app does not call.
 

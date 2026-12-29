@@ -16,7 +16,7 @@ configuration named in the table. A new machine needs the [one-time setup](docs/
 | **Start everything** | `bash scripts/folio-pro.sh start k8s` | Database, UI, both APIs and log viewer on Kubernetes; rebuilds from your local folders. IntelliJ: **Start All (Kubernetes)** |
 | **Stop everything** | `bash scripts/folio-pro.sh stop k8s` | Scales to 0, deletes nothing. A later push starts that service again. IntelliJ: **Stop All (Kubernetes)** |
 | **Open the app** | http://localhost:8090 | Kubernetes |
-| **Open the app on a phone** | http://localhost:8090/admin/install | QR code for a phone on the same Wi-Fi ([details](docs/screens.md)) |
+| **Open the iPhone app** | http://localhost:8090/admin/install | QR code that opens the installed app, and how to install it ([details](docs/screens.md)) |
 | **Open the logs** | http://localhost:3000/d/folio-logs | Grafana: user `admin`, password `admin` ([change it](docs/logs.md)) |
 | **Open the dashboards** | http://localhost:3000/d/folio-overview | Same sign-in ([what they show](docs/monitoring.md)) |
 | Follow logs in a terminal | `bash scripts/folio-pro.sh logs k8s` | Add `errors` for warnings, errors and failed requests only |
