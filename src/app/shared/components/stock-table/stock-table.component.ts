@@ -13,8 +13,8 @@ const SIZES: readonly { key: StockRow['capSize']; name: string }[] = [
 ];
 
 /**
- * The stocks of an AI analysis in one table: grouped by large, mid and small cap, the largest weight first. It scrolls
- * inside its card, so thirty rows take no more room than ten.
+ * The stocks of an AI analysis in one table: grouped by large, mid and small cap, the largest weight first. It is as
+ * wide as its content; many rows scroll under the header.
  */
 @Component({
   selector: 'app-stock-table',

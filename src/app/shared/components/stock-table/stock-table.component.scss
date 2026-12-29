@@ -1,11 +1,9 @@
 .stock-scroll {
-  max-height: 420px;
   overflow: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
 }
 table {
-  width: 100%;
   border-collapse: collapse;
   font-size: 0.76rem;
   font-variant-numeric: tabular-nums;

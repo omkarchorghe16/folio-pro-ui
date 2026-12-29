@@ -112,10 +112,15 @@ export const FEATURE_PARITY: ParityGroup[] = [
       {
         feature: 'Rebalance, performance and risk tabs',
         web: 'Targets, limits, map, themes, gains, risk and growth.',
-        ios: 'none',
-        iosNote: '',
+        ios: 'done',
+        iosNote: 'Portfolio, a market, Rebalance and Returns. Targets and limits stay on the phone.',
       },
-      { feature: 'Large, mid and small cap split', web: 'Per market, stocks and ETFs.', ios: 'none', iosNote: '' },
+      {
+        feature: 'Large, mid and small cap split',
+        web: 'Per market, stocks and ETFs.',
+        ios: 'done',
+        iosNote: 'Portfolio, a market, Allocation.',
+      },
       { feature: 'Holdings with live prices; add, edit, delete', web: 'Yes.', ios: 'done', iosNote: '' },
       { feature: "This month's entries and asset types", web: 'Amounts, add, rename, hide, delete.', ios: 'done', iosNote: '' },
       { feature: 'Hide amounts', web: 'A switch, and a default in Settings.', ios: 'done', iosNote: 'Eye button on Portfolio.' },
@@ -156,7 +161,7 @@ export const FEATURE_PARITY: ParityGroup[] = [
         feature: 'Stock screener',
         web: 'Filters, saved screens, one Search with AI button.',
         ios: 'done',
-        iosNote: 'Research, Stock screener.',
+        iosNote: 'Research, Stock screener. Phone only: filters saved under a name, and two stocks compared.',
       },
     ],
   },
@@ -170,7 +175,7 @@ export const FEATURE_PARITY: ParityGroup[] = [
         web: 'Saved or new, with charts and a PDF.',
         ios: 'partial',
         iosNote:
-          'Same reading order as the web. Labelled chips and paragraphs, Listen (the list follows the voice), + to save a ticker. Charts shown as text; no PDF, no industry analyses, no adding sectors.',
+          'Same reading order as the web. Charts, labelled chips and paragraphs, PDF, Listen (the list follows the voice), + to save a ticker. No industry analyses, no adding sectors.',
       },
       {
         feature: 'ETFs',

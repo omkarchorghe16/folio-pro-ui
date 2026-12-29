@@ -259,8 +259,8 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   keys, Home and End) to change the order, which is saved in the database. It is the same order as the list's, so on
   the ETFs page the type moves there too. On Sectors and ETFs, picking something after scrolling down brings its title
   back into view.
-- AI analysis cards flow down columns (`src/styles/_analysis-layout.scss`), so cards of different lengths leave no
-  holes, and a long list or table scrolls inside its card; print and PDF show everything.
+- Every AI analysis is one column (`src/styles/_analysis-layout.scss`): the topics follow each other in reading order, and a
+  card is as tall as its content. A table is as wide as its content; one that is wider than the card scrolls sideways.
 - It needs API keys in folio-market-feed-svc (see its `docs/sector-research.md`). The free tiers have no live web
   search, so every figure is an AI estimate from training data and can be outdated or wrong.
 

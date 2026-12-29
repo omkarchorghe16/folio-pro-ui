@@ -410,8 +410,7 @@ export const IOS_TODO: TodoGroup[] = [
     items: [
       {
         item: 'Accessibility checks',
-        detail:
-          "Finish them: VoiceOver by hand, large text on the stock page, analyses and sheets, and the contrast, clipping and text scaling findings of Apple's audit.",
+        detail: 'Only trying VoiceOver by hand on the iPhone is left; large text, contrast and cut-off text were fixed on 2026-12-28.',
       },
       { item: 'Another known gap', detail: 'Close one of the gaps listed below.' },
     ],
@@ -429,9 +428,9 @@ export const IOS_TODO: TodoGroup[] = [
         detail: "Never looked at the screens with the owner's real data (only demo data and read-only decode checks).",
       },
       {
-        item: 'Company size split and Portfolio check-up',
+        item: 'Portfolio targets shared between phone and web',
         detail:
-          'On the web since 2026-12-26; on hold for the phone (owner). Large, mid and small cap share, targets, limits, map, themes, gains and risk. First store targets, limits and size picks per account in folio-portfolio-api: the web keeps them in the browser.',
+          'Company size, Rebalance and Returns are on the phone since 2026-12-28. Targets, limits and picked sizes are kept on the phone and in the browser separately; sharing them needs folio-portfolio-api to store them per account.',
       },
       {
         item: 'ETFs, web only',
@@ -440,7 +439,7 @@ export const IOS_TODO: TodoGroup[] = [
       { item: 'Crypto, web only', detail: 'Adding groups and coins, notes.' },
       { item: 'Mutual Funds, web only', detail: 'Reordering funds inside a category, and the fund house filter inside a category table.' },
       { item: 'Admin links', detail: 'No links to the log dashboard or Swagger.' },
-      { item: 'Analyses', detail: 'No charts, PDF or industry analyses.' },
+      { item: 'Analyses', detail: 'No industry analyses.' },
       { item: 'Architecture diagram', detail: 'A separate iOS diagram (its sign in, tokens, calls and anonymous mode) is not started.' },
     ],
   },

@@ -1,46 +1,57 @@
 /*
- * AI answers differ widely in length. So the analysis cards flow down columns instead of sitting in rows, where a long
- * card left holes beside the short ones, and a long list scrolls inside its card. Tables and charts marked wide span
- * every column.
+ * An AI analysis is one column: the topics follow each other in reading order, on every page and in the popups. A card is
+ * as tall as its content. A table, a list of facts and a bar chart are as wide as their content needs, up to the card's
+ * width; a table that needs more scrolls sideways inside its card.
  */
 .ipo-cards.ai-cards,
 .sectors-page .analysis-grid app-sector-analysis-view {
-  display: block;
-  columns: 340px;
-  column-gap: 14px;
-}
-.ipo-cards.ai-cards > *,
-.sectors-page .analysis-grid .research-card,
-.sectors-page .analysis-grid :is(.metric-tiles, .group-title) {
-  break-inside: avoid;
-  margin: 0 0 14px;
-}
-.ipo-cards.ai-cards > .wide,
-.sectors-page .analysis-grid .wide {
-  column-span: all;
-}
-.ipo-cards.ai-cards > .research-card > :is(ul, ol, dl),
-.sectors-page .analysis-grid .research-card > :is(ul, ol:not(.value-chain), dl, .table-wrap) {
-  max-height: 340px;
-  overflow: auto;
-}
-.sectors-page .analysis-grid .research-card > .table-wrap thead th {
-  position: sticky;
-  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
 }
 
-/* Paper has no scrolling and reads top to bottom. */
+.ipo-cards.ai-cards,
+.sectors-page .analysis-grid {
+  /* A line longer than this is hard to follow back to its start. */
+  .research-card :is(p, .note, .plain li, .ipo-ai-check li) {
+    max-width: 100ch;
+  }
+  :is(.table-wrap, .table-scroll) {
+    width: fit-content;
+    max-width: 100%;
+  }
+  :is(.table-wrap, .table-scroll) > table {
+    width: auto;
+  }
+  .ipo-facts {
+    grid-template-columns: fit-content(45%) auto;
+    justify-content: start;
+    column-gap: 24px;
+  }
+  .ipo-facts > div {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .ipo-facts dd {
+    text-align: left;
+  }
+  /* A figure stays beside its name instead of at the far edge of the card. */
+  :is(.ipo-ai-list .head, .group-head) {
+    justify-content: flex-start;
+  }
+  :is(.returns, .row-chart, .share-bars, .gauges, app-donut-chart) {
+    max-width: 640px;
+  }
+}
+
+/* Paper reads top to bottom, and a card may continue on the next page. */
 @media print {
   .ipo-cards.ai-cards,
   .sectors-page .analysis-grid app-sector-analysis-view {
-    columns: auto;
+    display: block;
   }
-  .ipo-cards.ai-cards > .research-card > :is(ul, ol, dl),
-  .sectors-page .analysis-grid .research-card > :is(ul, ol, dl, .table-wrap) {
-    max-height: none;
-    overflow: visible;
-  }
-  .sectors-page .analysis-grid .research-card > .table-wrap thead th {
-    position: static;
+  .ipo-cards.ai-cards > * {
+    margin-bottom: 10px;
   }
 }
