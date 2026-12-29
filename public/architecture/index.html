@@ -71,7 +71,7 @@
   <h1>Folio Pro architecture</h1>
   <p class="muted">The web app, its three backends, the database, the providers, and how sign in, tokens, retries and scheduled jobs fit together.
     The short version for someone new, with the technologies and known weak points, is <code>docs/architecture.md</code> in this repository; each service has its own.
-    Last reviewed: <strong>2026-12-27</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
+    Last reviewed: <strong>2026-12-28</strong>. Maintained by hand; every feature change updates this page (see the checklist at the end).</p>
 </header>
 <nav aria-label="Sections"><ul>
   <li><a href="#overview">1. System overview</a></li>
@@ -233,6 +233,7 @@
         <tr><td>Development</td><td>http://localhost:4200 (<code>npm start</code>)</td><td><code>proxy.conf.json</code> for 8082 paths; 8081 and 8083 called directly with CORS (<code>apiBaseUrl</code>, <code>accountsBaseUrl</code>).</td></tr>
         <tr><td>Docker Compose</td><td>http://localhost:8080</td><td>nginx: <code>/api/v1/auth|registration|accounts|admin|site</code> to accounts, other <code>/api/v1/</code> to portfolio, other <code>/api/</code> to market feed, Swagger paths to portfolio.</td></tr>
         <tr><td>Kubernetes (Docker Desktop, namespace <code>dev</code>)</td><td>http://localhost:8090</td><td>Same nginx rules (both compress text answers with gzip); a push to <code>main</code> redeploys through the self-hosted runner.</td></tr>
+        <tr><td>Phone on the same Wi-Fi</td><td>http://&lt;mac name&gt;.local:8090</td><td>The Kubernetes app, opened from the QR code of Admin &gt; Install on a phone (<code>/admin/install</code>), which leads to the open page <code>/install</code>. <code>public/manifest.json</code> and the icons let it sit on the Home Screen; no service worker, so nothing is kept offline.</td></tr>
         <tr><td>Logs and metrics</td><td>http://localhost:3000 (Grafana)</td><td>Alloy ships pod logs to Loki; Prometheus scrapes the services. Search a failed call by its <code>X-Request-ID</code>. The dashboard <em>Folio Pro SLOs and SLIs</em> (availability, error budget, burn rate, latency, provider success) is explained on Admin &gt; Metrics (<code>/admin/metrics</code>), which also shows the dashboard <em>Folio Pro AI analysis</em> (request time per provider, outcomes, fallbacks, queue wait; <code>AiMetrics</code> in the market feed); logs and metrics are kept 30 days; fonts are self-hosted, so the browser calls no outside origin for them.</td></tr>
       </tbody>
     </table>

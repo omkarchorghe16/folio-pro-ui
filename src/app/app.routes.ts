@@ -42,6 +42,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/about/about.component').then((module) => module.AboutComponent),
     title: 'About',
   },
+  {
+    // Opened by the QR code of Admin > Install on a phone.
+    path: 'install',
+    loadComponent: () => import('./features/install/install.component').then((module) => module.InstallComponent),
+    title: 'Install Folio Pro',
+  },
   { path: 'disclaimer', loadComponent: loadLegal, data: { legal: 'disclaimer' }, title: 'Disclaimer' },
   { path: 'privacy', loadComponent: loadLegal, data: { legal: 'privacy' }, title: 'Privacy policy' },
   { path: 'terms', loadComponent: loadLegal, data: { legal: 'terms' }, title: 'Terms of use' },
@@ -181,6 +187,12 @@ export const routes: Routes = [
         path: 'admin/site',
         loadComponent: () => import('./features/admin/admin-site-page.component').then((module) => module.AdminSitePageComponent),
         title: 'Website details',
+        canActivate: [adminGuard],
+      },
+      {
+        path: 'admin/install',
+        loadComponent: () => import('./features/admin/admin-install-page.component').then((module) => module.AdminInstallPageComponent),
+        title: 'Install on a phone',
         canActivate: [adminGuard],
       },
       {

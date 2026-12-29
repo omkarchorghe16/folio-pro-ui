@@ -409,10 +409,6 @@ export const IOS_TODO: TodoGroup[] = [
     title: 'Next, in this order',
     items: [
       {
-        item: 'Home Screen widget (optional)',
-        detail: 'Portfolio total and day change. Check first what a free Apple ID allows for sharing data with a widget.',
-      },
-      {
         item: 'Accessibility checks',
         detail:
           "Finish them: VoiceOver by hand, large text on the stock page, analyses and sheets, and the contrast, clipping and text scaling findings of Apple's audit.",

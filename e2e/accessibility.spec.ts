@@ -30,6 +30,7 @@ const SCREENS: { route: string; admin?: boolean }[] = [
   { route: '/disclaimer' },
   { route: '/privacy' },
   { route: '/terms' },
+  { route: '/install' },
   { route: '/admin', admin: true },
   { route: '/admin/architecture', admin: true },
   { route: '/admin/metrics', admin: true },
@@ -42,6 +43,7 @@ const SCREENS: { route: string; admin?: boolean }[] = [
   { route: '/admin/endpoints', admin: true },
   { route: '/admin/logs', admin: true },
   { route: '/admin/access', admin: true },
+  { route: '/admin/install', admin: true },
 ];
 
 /** `route|theme` to the rule ids axe may still report there. */

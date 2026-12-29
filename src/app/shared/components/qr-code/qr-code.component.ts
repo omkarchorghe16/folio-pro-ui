@@ -1,5 +1,10 @@
 import { Component, Input, OnChanges, signal } from '@angular/core';
 
+/** The functions of an imported CommonJS library: the production build gives them as `default` only, `ng serve` also by name. */
+export function libraryOf<T extends object>(module: T & { default?: T }): T {
+  return module.default ?? module;
+}
+
 /** A QR code of `value`, drawn in the browser (the `qrcode` library loads only when one is shown). */
 @Component({
   selector: 'app-qr-code',
@@ -26,7 +31,7 @@ export class QrCodeComponent implements OnChanges {
   async ngOnChanges(): Promise<void> {
     const value = this.value;
     try {
-      const { toDataURL } = await import('qrcode');
+      const { toDataURL } = libraryOf(await import('qrcode'));
       const url = await toDataURL(value, { margin: 1, width: 280 });
       if (value === this.value) this.image.set(url);
     } catch {

@@ -27,7 +27,7 @@ export const IOS_STATUS_LABEL: Record<IosStatus, string> = {
   skip: 'Not planned',
 };
 
-/** As of 2026-12-27. */
+/** As of 2026-12-28. */
 export const FEATURE_PARITY: ParityGroup[] = [
   {
     title: 'Account and security',
@@ -77,6 +77,18 @@ export const FEATURE_PARITY: ParityGroup[] = [
         web: '',
         ios: 'ios-only',
         iosNote: 'More, Offline use: saves everything on the phone to read while the server is off.',
+      },
+      {
+        feature: 'Home Screen widget',
+        web: '',
+        ios: 'ios-only',
+        iosNote: 'Total and day change of each market, as of the last time the app loaded the portfolio.',
+      },
+      {
+        feature: 'Install on a phone',
+        web: 'Admin, Install on a phone: a QR code that adds the website to the Home Screen.',
+        ios: 'skip',
+        iosNote: 'The app is installed from the Mac (Install on iPhone.command).',
       },
       { feature: 'Download my data', web: 'A JSON file built in the browser.', ios: 'skip', iosNote: 'Left out on purpose.' },
       {

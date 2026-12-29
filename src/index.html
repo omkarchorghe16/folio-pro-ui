@@ -6,6 +6,14 @@
     <title>Folio Pro</title>
     <meta name="description" content="AI research for long-term investors in stocks and ETFs, US and India." />
     <base href="/" />
+    <!-- Added to a phone's Home Screen: name (not the iOS app's, both can be on one phone), icon and full screen. A changed icon needs a new file name:
+         browsers keep images for a year. -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/app-icons/folio-pro-192.png" />
+    <link rel="apple-touch-icon" href="/app-icons/folio-pro-180.png" />
+    <meta name="apple-mobile-web-app-title" content="Folio Web" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <script>
       // Sets the colour theme before the first paint (the last one used in this browser), so a light page never flashes dark.
       try {
