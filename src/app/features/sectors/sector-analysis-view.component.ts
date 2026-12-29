@@ -6,6 +6,7 @@ import { SectorCompetitionComponent } from './sector-competition.component';
 import { AnalysisSectionsComponent } from '../../shared/components/analysis-sections/analysis-sections.component';
 import { StockTableComponent } from '../../shared/components/stock-table/stock-table.component';
 import { SectorOutlookComponent } from './sector-outlook.component';
+import { LEVEL_NAMES } from './sector-labels';
 import { TickerBadgeComponent } from './ticker-badge.component';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 
@@ -36,6 +37,7 @@ export class SectorAnalysisViewComponent {
   readonly tickerChecks = input<readonly TickerCheck[]>([]);
   readonly openIndustry = output<string>();
   readonly outlooks = OUTLOOKS;
+  readonly levelNames = LEVEL_NAMES;
 
   /** The saved industry of this name, which has its own report; null when there is none. */
   reportName(name: string): string | null {

@@ -170,7 +170,7 @@ export const FEATURE_PARITY: ParityGroup[] = [
         web: 'Saved or new, with charts and a PDF.',
         ios: 'partial',
         iosNote:
-          'Labelled chips and paragraphs, Listen, + to save a ticker. Charts shown as text; no PDF, no industry analyses, no adding sectors.',
+          'Same reading order as the web. Labelled chips and paragraphs, Listen (the list follows the voice), + to save a ticker. Charts shown as text; no PDF, no industry analyses, no adding sectors.',
       },
       {
         feature: 'ETFs',

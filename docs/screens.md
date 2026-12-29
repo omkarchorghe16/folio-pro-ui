@@ -240,9 +240,9 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   Foreign listings show as not listed, and an unusual spelling of a name can raise a false warning. Listen reads the
   warnings too.
 - **🔊 Listen** at the top reads the shown analysis aloud, highlighting where it is (an outline around the card or row,
-  a tint on the sentence and a marked, underlined word; the page scrolls along; voices that do not report words, such
+  a tint on the sentence and a marked, underlined word; the page, a scrolling card or table and the popup follow each word; voices that do not report words, such
   as some online Chrome voices, show the sentence only), with **Pause**, **Resume**, **Stop**, a speed of 1×, 1.25× or 1.5× (kept in the browser) and the share read so far.
-  It reads the text and tables; charts and the value chain diagram are skipped. The browser's own voice is used (Indian
+  It reads the text and tables (the column names with a table's first row only); charts and the value chain diagram are skipped. The browser's own voice is used (Indian
   English for India when the device has it), so it costs nothing; depending on the chosen voice, the browser may send the
   text to its vendor. Switching sector, provider or page stops it.
 - A Gemini analysis also has competition sections (country shares, Five Forces, competitor positions, typical
@@ -459,6 +459,24 @@ has a **Raw response** button for admins beside Fetch AI. It shows the text the 
 request, indented for reading or exactly as received. It is kept from the first analysis written after the button was
 added; for an older one the popup says to press Fetch AI. The stock and ETF analysis popups of the watchlists also show
 the research-site icons beside the name; each opens its site in a new tab.
+
+## The order of an AI analysis
+
+Every analysis (stock, sector, ETF, ETF type, crypto, mutual fund, IPO) follows the same line of questions, so a retail
+investor can stop early and still know the main points:
+
+1. **What is it, and the verdict**: summary, verdict, key facts
+2. **How it earns**: revenue split, order book, products, customers (for a fund: what is inside)
+3. **Are the numbers healthy**: fundamentals, earnings, balance sheet, costs
+4. **How it compares**: strengths and weaknesses, peers, moat
+5. **Is the price fair**: valuation, share price or past returns
+6. **What can lift it**: drivers, outlook
+7. **What can go wrong**: risks, red flags
+8. **News and what to check next**: news, tax, research further, long stock tables
+
+The parts the prompts add are placed by the words of their title (`stageOf` in
+`shared/components/analysis-sections/reading-stage.ts`); an unknown title goes to step 8. The iOS app has the same order
+(`ReadingOrder.swift`).
 
 ## Listening to an analysis, and charts from the answer
 

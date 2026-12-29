@@ -1118,6 +1118,108 @@ test.describe('buying from a watchlist', () => {
     expect(errors).toEqual([]);
   });
 
+  for (const place of ['popup', 'stock page'] as const) {
+    test(`Listen in the ${place} keeps the word being read in view and follows the reading order`, async ({ page }) => {
+      const errors = collectScriptErrors(page);
+      // A voice that reports its words when the test asks for them.
+      await page.addInitScript(() => {
+        const voice = { spoken: null as SpeechSynthesisUtterance | null };
+        Object.assign(window, { voice });
+        class Utterance {
+          constructor(readonly text: string) {}
+        }
+        Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance });
+        Object.defineProperty(window, 'speechSynthesis', {
+          value: { speak: (piece: SpeechSynthesisUtterance) => (voice.spoken = piece), cancel: () => (voice.spoken = null) },
+        });
+      });
+      const columns = ['Name', 'Share', 'Growth', 'Margin', 'Region', 'Source', 'Period'];
+      const part = (title: string) => ({
+        title,
+        text: 'A longer text that wraps over a few lines. '.repeat(12),
+        bullets: [],
+        columns,
+        rows: Array.from({ length: 12 }, (_, row) => ({ cells: columns.map((column) => `${column} value ${row}`) })),
+      });
+      const content = {
+        summary: 'Apple sells phones. '.repeat(40),
+        business: null,
+        keyFacts: [],
+        segments: [],
+        performance: null,
+        strengths: Array.from({ length: 30 }, (_, index) => `Strength ${index}`),
+        weaknesses: [],
+        drivers: [],
+        risks: [{ title: 'Tariffs', level: 'HIGH', detail: 'Costs rise.' }],
+        peers: [],
+        valuation: 'Fair.',
+        outlook: null,
+        verdict: null,
+        notes: null,
+        sections: [part('Business risks'), part('Products and services')],
+      };
+      const analyses = [{ provider: 'GROQ', model: 'test-model', generatedAt: '2026-12-20T10:00:00Z', content }];
+      await stubBackends(page, [
+        { url: /\/api\/v1\/watchlists\?.*market=US/, body: [list] },
+        { url: /watchlist-column-preferences$/, body: { columns: [{ columnKey: 'description', displayOrder: 1 }] } },
+        {
+          url: /\/api\/stocks\/us\/analysis/,
+          body: { market: 'US', symbol: 'AAPL', analyses, pending: [], failures: [], providers: [] },
+        },
+      ]);
+      await page.goto(place === 'popup' ? '/watchlists/us' : '/stock/us/AAPL');
+      if (place === 'popup') {
+        await page.getByRole('button', { name: 'AI analysis of Apple' }).click();
+      }
+      await expect(page.locator('.ai-cards h4')).toHaveText([
+        'Summary',
+        'Products and services',
+        'Strengths',
+        'Valuation',
+        'Risks',
+        'Business risks',
+      ]);
+      await page.getByRole('button', { name: 'Listen' }).click();
+
+      const result = await page.evaluate(async () => {
+        const voice = (window as unknown as { voice: { spoken: SpeechSynthesisUtterance | null } }).voice;
+        const popupBody = document.querySelector('.ai-analysis-body');
+        const hidden: string[] = [];
+        const texts: string[] = [];
+        const pageTop = window.scrollY;
+        let words = 0;
+        while (voice.spoken) {
+          const piece = voice.spoken;
+          texts.push(piece.text);
+          for (const word of piece.text.matchAll(/\S+/g)) {
+            piece.onboundary?.({ name: 'word', charIndex: word.index, charLength: word[0].length } as SpeechSynthesisEvent);
+            const range = [...(CSS.highlights.get('narration-word') ?? [])][0] as Range | undefined;
+            if (!range) {
+              continue;
+            }
+            words++;
+            const box = range.getBoundingClientRect();
+            const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+            // What is really drawn at the word's place must be its own text, not a bar or the edge of a scrolling card.
+            const drawn = document.elementFromPoint(middle.x, middle.y);
+            if (!drawn || !(drawn.contains(range.startContainer) || range.startContainer.parentElement!.contains(drawn))) {
+              hidden.push(`${piece.text.slice(0, 30)}: ${word[0]}`);
+            }
+          }
+          voice.spoken = null;
+          piece.onend?.({} as SpeechSynthesisEvent);
+        }
+        return { hidden: hidden.slice(0, 5), words, texts, movedBehind: !!popupBody && window.scrollY !== pageTop };
+      });
+
+      expect(result.words).toBeGreaterThan(500);
+      expect(result.hidden).toEqual([]);
+      expect(result.movedBehind).toBe(false);
+      expect(result.texts.filter((text) => text.includes('Share: '))).toHaveLength(2);
+      expect(errors).toEqual([]);
+    });
+  }
+
   test('Add stocks shows a stock that is already in the list as added, and adds another', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const match = (symbol: string, name: string, exchange = 'NSE') => ({

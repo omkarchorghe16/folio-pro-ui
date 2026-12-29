@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-research.models';
 import { toneOfTitle, toneOfWord } from '../../utils/analysis-tone';
 import { columnBars } from './column-bars';
+import { ReadingStage, stageOf } from './reading-stage';
 
 /**
  * The parts of an AI analysis that the editable prompt asks for and the fixed cards cannot hold (a title with text,
  * bullets and an optional table), then the news the server found (headline, publisher and date, no links). The prompt decides what appears here,
- * so a new part needs no change in the app. Figures are estimates.
+ * so a new part needs no change in the app. Figures are estimates. With `stage`, only the parts of that reading stage are shown, so a page
+ * places each beside the fixed cards it belongs to.
  */
 @Component({
   selector: 'app-analysis-sections',
@@ -132,12 +134,15 @@ import { columnBars } from './column-bars';
 })
 export class AnalysisSectionsComponent {
   readonly sections = input<AnalysisSection[]>([]);
+  readonly stage = input<ReadingStage>();
   readonly news = input<AnalysisNewsItem[]>([]);
   readonly newsTitle = input('Latest news');
 
   /** Each section with the bars of its numeric table columns. */
   readonly charted = computed(() =>
-    this.sections().map((section) => ({ ...section, bars: columnBars(section), tone: toneOfTitle(section.title) })),
+    this.sections()
+      .filter((section) => !this.stage() || stageOf(section.title) === this.stage())
+      .map((section) => ({ ...section, bars: columnBars(section), tone: toneOfTitle(section.title) })),
   );
 
   protected readonly toneOf = toneOfWord;

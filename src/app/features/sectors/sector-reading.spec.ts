@@ -25,6 +25,19 @@ describe('reading the report', () => {
     ]);
   });
 
+  it('reads the column names of each table with its first row only, and says when a cell is empty', () => {
+    const table = (name: string) => `
+      <table><thead><tr><th>${name}</th><th>Share</th><th>Growth</th></tr></thead>
+        <tbody><tr><td>A</td><td>40%</td><td>5%</td></tr><tr><td>B</td><td>—</td><td>7%</td></tr></tbody></table>`;
+
+    expect(collectReading(page(table('Region') + table('Product'))).map((chunk) => chunk.text)).toEqual([
+      'A. Share: 40%. Growth: 5%.',
+      'B. not given. 7%.',
+      'A. Share: 40%. Growth: 5%.',
+      'B. not given. 7%.',
+    ]);
+  });
+
   it('knows where on the page each spoken word stands', () => {
     const report = page('<p>  ▲ Strong <strong>growth</strong> ahead</p>');
 

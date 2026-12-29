@@ -26,6 +26,29 @@ describe('report sections', () => {
   it('lists only the sections that have something to show', () => {
     expect(listSections(content).map((section) => section.label)).toEqual(['Overview', 'Companies']);
   });
+
+  it('lists the verdict right after the overview, and no outlook when it holds nothing else', () => {
+    const verdict = {
+      attractiveness: 'HIGH',
+      competitiveIntensity: 'LOW',
+      longTermOpportunity: 'HIGH',
+      biggestDriver: null,
+      biggestRisk: null,
+      reasoning: null,
+    } as const;
+    const outlook = {
+      lifeCycle: null,
+      cyclePosition: null,
+      demandDrivers: [],
+      regulation: [],
+      regulators: [],
+      opportunities: [],
+      riskMap: [],
+      verdict,
+    };
+
+    expect(listSections({ ...content, outlook }).map((section) => section.label)).toEqual(['Overview', 'Verdict', 'Companies']);
+  });
 });
 
 describe('section menu', () => {

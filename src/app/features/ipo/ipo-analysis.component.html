@@ -78,37 +78,6 @@
             }
           </section>
         }
-        @if (analysis.content.valuation; as valuation) {
-          <section class="card research-card">
-            <h4>
-              Valuation <span class="ipo-level" [attr.data-level]="valuation.assessment">{{ valuation.assessment }}</span>
-            </h4>
-            @if (valuation.reasoning) {
-              <p>{{ valuation.reasoning }}</p>
-            }
-            @if (analysis.content.peers.length) {
-              <h4>Listed peers</h4>
-              <ul class="ipo-ai-list">
-                @for (peer of analysis.content.peers; track peer.name) {
-                  <li>
-                    <div class="head">
-                      <app-stock-link [market]="listing().market" [symbol]="peer.symbol">{{ peer.name }}</app-stock-link>
-                      @if (peer.symbol) {
-                        <span class="tile-note"
-                          ><app-stock-link [market]="listing().market" [symbol]="peer.symbol">{{ peer.symbol }}</app-stock-link></span
-                        >
-                        <app-add-to-watchlist [market]="listing().market" [symbol]="peer.symbol" [name]="peer.name" />
-                      }
-                    </div>
-                    @if (peer.comparison) {
-                      <div class="note">{{ peer.comparison }}</div>
-                    }
-                  </li>
-                }
-              </ul>
-            }
-          </section>
-        }
         @if (analysis.content.highlights.length) {
           <section class="card research-card">
             <h4>Key numbers</h4>
@@ -147,6 +116,8 @@
             </ul>
           </section>
         }
+        <app-analysis-sections [sections]="analysis.content.sections ?? []" stage="business" />
+        <app-analysis-sections [sections]="analysis.content.sections ?? []" stage="numbers" />
         @if (analysis.content.strengths.length) {
           <section class="card research-card">
             <h4>Strengths</h4>
@@ -162,6 +133,40 @@
             </ul>
           </section>
         }
+        <app-analysis-sections [sections]="analysis.content.sections ?? []" stage="position" />
+        @if (analysis.content.valuation; as valuation) {
+          <section class="card research-card">
+            <h4>
+              Valuation <span class="ipo-level" [attr.data-level]="valuation.assessment">{{ valuation.assessment }}</span>
+            </h4>
+            @if (valuation.reasoning) {
+              <p>{{ valuation.reasoning }}</p>
+            }
+            @if (analysis.content.peers.length) {
+              <h4>Listed peers</h4>
+              <ul class="ipo-ai-list">
+                @for (peer of analysis.content.peers; track peer.name) {
+                  <li>
+                    <div class="head">
+                      <app-stock-link [market]="listing().market" [symbol]="peer.symbol">{{ peer.name }}</app-stock-link>
+                      @if (peer.symbol) {
+                        <span class="tile-note"
+                          ><app-stock-link [market]="listing().market" [symbol]="peer.symbol">{{ peer.symbol }}</app-stock-link></span
+                        >
+                        <app-add-to-watchlist [market]="listing().market" [symbol]="peer.symbol" [name]="peer.name" />
+                      }
+                    </div>
+                    @if (peer.comparison) {
+                      <div class="note">{{ peer.comparison }}</div>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+        <app-analysis-sections [sections]="analysis.content.sections ?? []" stage="price" />
+        <app-analysis-sections [sections]="analysis.content.sections ?? []" stage="growth" />
         @if (analysis.content.risks.length) {
           <section class="card research-card">
             <h4>Risks</h4>
@@ -191,6 +196,8 @@
             </div>
           </section>
         }
+        <app-analysis-sections [sections]="analysis.content.sections ?? []" stage="risk" />
+        <app-analysis-sections [sections]="analysis.content.sections ?? []" stage="more" />
         @if (analysis.content.checklist.length) {
           <section class="card research-card">
             <h4>Check in the prospectus</h4>
@@ -201,7 +208,6 @@
             </ul>
           </section>
         }
-        <app-analysis-sections [sections]="analysis.content.sections ?? []" />
       </div>
       @if (analysis.content.notes) {
         <p class="research-note">{{ analysis.content.notes }}</p>

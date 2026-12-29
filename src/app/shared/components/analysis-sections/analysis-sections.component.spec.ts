@@ -54,6 +54,16 @@ describe('AnalysisSectionsComponent', () => {
     expect(root.querySelector('a')).toBeNull();
   });
 
+  it('shows only the parts of the asked reading stage', () => {
+    const fixture = TestBed.createComponent(AnalysisSectionsComponent);
+    fixture.componentRef.setInput('sections', [SECTION, { ...SECTION, title: 'Business risks' }]);
+    fixture.componentRef.setInput('stage', 'risk');
+    fixture.detectChanges();
+
+    const headings: Element[] = Array.from(fixture.nativeElement.querySelectorAll('h4'));
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Business risks']);
+  });
+
   it('shows nothing when there are no sections and no news', () => {
     expect(render([], []).querySelector('section')).toBeNull();
   });

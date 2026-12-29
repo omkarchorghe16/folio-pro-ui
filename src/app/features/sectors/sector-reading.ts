@@ -6,7 +6,7 @@
 /** Browsers may stop in the middle of a long text, so it is spoken in pieces no longer than this. */
 export const MAX_CHUNK_LENGTH = 220;
 
-/** Each of these is read as its own sentence; a table row is one, with its column names. */
+/** Each of these is read as its own sentence; a table row is one, and only a table's first row is read with the column names. */
 const BLOCKS = 'h3,h4,p,li,dt,dd,tr,div';
 const SKIPPED = [
   '[data-narration="skip"]',
@@ -52,6 +52,8 @@ function collectBlocks(report: Element): Block[] {
   const blocks: Block[] = [];
   const walker = report.ownerDocument.createTreeWalker(report, NodeFilter.SHOW_TEXT);
   let cell: Element | null = null;
+  /** The row of each table that is read with the column names: its first one. */
+  const firstRows = new Map<Element, Element>();
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
     const parent = node.parentElement;
     const words = node.data.replace(SILENT_MARKS, ' ');
@@ -71,8 +73,17 @@ function collectBlocks(report: Element): Block[] {
       block.text += nextCell !== cell ? `${endsSentence(block.text) ? '' : '.'} ` : ' ';
     }
     if (nextCell !== cell) {
-      block.text += columnName(nextCell);
+      const table = nextCell?.closest('table');
+      if (table && !firstRows.has(table)) {
+        firstRows.set(table, element);
+      }
+      block.text += table && firstRows.get(table) === element ? columnName(nextCell) : '';
       cell = nextCell;
+    }
+    if (cell && words.trim() === '—') {
+      // Said, because the listener follows the columns by their place. It has no place on the page of its own.
+      block.text += 'not given';
+      continue;
     }
     const leading = words.length - words.trimStart().length;
     const trimmed = words.trim();

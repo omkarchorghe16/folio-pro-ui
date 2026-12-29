@@ -109,6 +109,9 @@ throwaway databases.
   report section needs an `id` and an entry in `sector-sections.ts`, and must read well in the print rules.
   Listen reads the text on screen (`sector-reading.ts`) so it can be highlighted: mark charts and diagrams
   `data-narration="skip"`.
+- The cards of every AI analysis follow one reading order (`docs/screens.md`, "The order of an AI analysis"), with
+  `<app-analysis-sections stage="…">` after the fixed cards of each stage. Put a new card in its stage, and make the same
+  change in the iOS app's `ReadingOrder.swift`.
 - Buttons: every button takes one of the classes of `src/styles/_buttons.scss` (`research-button`, `secondary-button`,
   `primary-button`…, with `icon-only` for an icon). That file alone says how buttons look; a page or component only
   places them, and adds no color variants. A new kind of button goes into that file.
