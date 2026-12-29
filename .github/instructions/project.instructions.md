@@ -163,7 +163,7 @@ throwaway databases.
 - `.github/workflows/ci-cd.yml` builds, type-checks and runs the browser tests side by side on every push and pull request
   (a push with only documentation skips them, `scripts/ci-scope.sh`), then publishes the image to GHCR from `main`, and deploys to Docker Desktop Kubernetes through the self-hosted runner labelled
   `folio-dev` when the repository variable `KUBE_DEPLOY_ENABLED` is `true`. The backends have the same
-  deploy job; keep the three alike. Their other jobs still run one after the other (here side by side since 2026-12-28). The deploy job must never run for pull requests (the repositories are public).
+  deploy job; keep the three alike. Their other jobs are the tests and SpotBugs, side by side. The deploy job must never run for pull requests (the repositories are public).
 - `k8s/logging/` is the dev log viewer (Loki, Alloy, Grafana on http://localhost:3000), deployed by
   `scripts/deploy-local-logging.sh` from `start k8s`, not by the pipeline. It selects pods by their `app` label and
   reads the level and multiline stack traces from the log format (`alloy.yaml`): change it with a backend or nginx
@@ -230,6 +230,12 @@ the scrape list. A backend feature that needs a panel changes it in this reposit
 
 ## Tests and verification
 
+- **Before a push, run only what the change needs** (owner, 2026-12-28); the pipeline runs everything before it deploys. Always:
+  `npx tsc --noEmit -p tsconfig.app.json` and ESLint and Prettier on the changed files. Then the specs of the changed folder
+  (`npx ng test --watch=false --include='src/app/features/portfolio/**/*.spec.ts'`) and, for a changed screen, its browser test
+  (`npx playwright test flows -g "watchlist"`). No full `npm test`, `npm run e2e`, `lint:all` or build, except for a change that
+  reaches everywhere, such as a version update, a shared component or `src/styles`. This wins over the shared skills and the
+  checklists. Text and rules need only `npm run docs:check`.
 - `npm test` runs the Vitest specs (`@angular/build:unit-test`, `src/test-setup.ts`); CI runs it. Add specs for
   changed logic, then verify with `npx ng build` and the strict `tsc` check. CI runs `npm run test:coverage`: the
   thresholds in `angular.json` (`coverageThresholds`) only go up; raise them when coverage rises, never lower them to

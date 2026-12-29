@@ -2,7 +2,8 @@
 # For the pipeline: writes "code=true" or "code=false" to $GITHUB_OUTPUT. False means that only documentation and rules
 # for the coding assistants changed, so the build, tests, image and deploy can be skipped.
 # On main it compares with the last commit whose pipeline passed, not with the last push: a failed or cancelled run
-# before a documentation push is still tested and deployed. Any doubt counts as code.
+# before a documentation push is still tested and deployed. Any doubt counts as code, and so does a data file
+# in docs/, such as openapi.json, which a test reads.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -22,6 +23,6 @@ fi
 [ -n "$base" ] && git merge-base --is-ancestor "$base" HEAD 2>/dev/null || answer true 'nothing to compare with'
 files="$(git diff --name-only --no-renames "$base" HEAD)" || answer true 'the changes could not be read'
 [ -n "$files" ] || answer true 'no changed files since the last good run'
-code="$(grep -vE '^(docs/|\.claude/|\.github/(instructions|skills)/|[^/]+\.md$|\.github/copilot-instructions\.md$)' <<< "$files" | head -1)"
+code="$(grep -vE '^(docs/.*\.(md|png|svg|drawio)$|\.claude/|\.github/(instructions|skills)/|[^/]+\.md$|\.github/copilot-instructions\.md$)' <<< "$files" | head -1)"
 [ -z "$code" ] || answer true "changed: $code"
 answer false "only documentation since $base"
