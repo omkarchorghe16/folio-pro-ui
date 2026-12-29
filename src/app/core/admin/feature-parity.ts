@@ -142,8 +142,13 @@ export const FEATURE_PARITY: ParityGroup[] = [
         ios: 'done',
         iosNote: 'First the list names, then a list opens to its stocks.',
       },
-      { feature: 'Add, remove, favorite stocks and lists', web: 'Yes.', ios: 'done', iosNote: '' },
-      { feature: 'Reorder watchlists', web: 'Drag.', ios: 'done', iosNote: 'Reorder button, then drag.' },
+      {
+        feature: 'Add, remove, favorite stocks and lists',
+        web: 'Yes.',
+        ios: 'done',
+        iosNote: 'Phone only: a star also in Search, the screener and on the stock page.',
+      },
+      { feature: 'Reorder watchlists', web: 'Drag.', ios: 'done', iosNote: 'Hold a row and drag it, or the Reorder button.' },
       {
         feature: 'Watchlist column choice',
         web: 'Pick the columns.',
@@ -168,39 +173,44 @@ export const FEATURE_PARITY: ParityGroup[] = [
   {
     title: 'Research',
     rows: [
-      { feature: 'Sectors list', web: 'US and India, favorites first, descriptions.', ios: 'done', iosNote: 'Names only, with a star.' },
-      { feature: 'Reorder sectors', web: 'Drag.', ios: 'done', iosNote: 'Reorder button, then drag.' },
       {
-        feature: 'Sector and stock AI analysis, Listen',
+        feature: 'Sectors list',
+        web: 'US and India, favorites first, descriptions.',
+        ios: 'done',
+        iosNote: 'Names only, with a star and a find box.',
+      },
+      { feature: 'Reorder sectors', web: 'Drag.', ios: 'done', iosNote: 'Hold a row and drag it, or the Reorder button.' },
+      {
+        feature: 'Sector, industry and stock AI analysis, Listen',
         web: 'Saved or new, with charts and a PDF.',
         ios: 'partial',
         iosNote:
-          'Same reading order as the web. Charts, labelled chips and paragraphs, PDF, Listen (the list follows the voice), + to save a ticker. No industry analyses, no adding sectors.',
+          'Same reading order as the web. Charts, labelled chips and paragraphs, PDF, Listen (the word being read is marked), + to save a ticker, findings in the same colors. No adding sectors.',
       },
       {
         feature: 'ETFs',
         web: 'Types and ETFs, prices, AI analysis, add types and ETFs, notes, research links.',
         ios: 'partial',
-        iosNote: 'Browse, star, reorder, AI analysis. Adding, notes and links stay on the web.',
+        iosNote: 'Browse, star, sort, reorder, AI analysis. Adding, notes and links stay on the web.',
       },
       {
         feature: 'Crypto',
         web: 'Groups and coins, AI analysis.',
         ios: 'partial',
-        iosNote: 'Browse, star, reorder, AI analysis. Adding groups and coins and notes stay on the web.',
+        iosNote: 'Browse, star, reorder, add groups and coins, AI analysis. Notes stay on the web.',
       },
       {
         feature: 'Mutual Funds',
         web: 'Types, categories, funds, top funds and houses, sync.',
         ios: 'partial',
         iosNote:
-          'Categories, favorites, search, fund page, AI analysis, reorder categories. No fund reorder, fund house filter, top lists or sync.',
+          'Categories, favorites, search, fund page, top lists, AI analysis, reorder categories and funds. No fund house filter in a category, no sync.',
       },
       {
         feature: 'IPO',
         web: 'US calendar and India lists with details and AI analysis.',
         ios: 'done',
-        iosNote: 'Includes drag to reorder.',
+        iosNote: 'Includes sorting and drag to reorder.',
       },
       { feature: 'Collapse sections', web: 'Yes.', ios: 'done', iosNote: '' },
     ],
