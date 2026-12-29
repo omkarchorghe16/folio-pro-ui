@@ -182,17 +182,18 @@ personal data.
 ```mermaid
 flowchart LR
     push[Push to main] --> checks[Docs check, lint, build,<br/>unit tests, coverage]
-    checks --> smoke[Playwright smoke]
-    checks --> axe[axe accessibility]
-    smoke --> image[Docker image]
-    axe --> image
-    image --> ghcr[Publish to GHCR]
-    ghcr --> runner[Self-hosted runner<br/>builds again on the Mac]
+    push --> smoke[Playwright, every<br/>screen and flow]
+    push --> axe[axe accessibility,<br/>two halves]
+    checks --> passed{All passed}
+    smoke --> passed
+    axe --> passed
+    passed --> ghcr[Publish to GHCR]
+    passed --> runner[Self-hosted runner<br/>builds on the Mac]
     runner --> k8s[Kubernetes, namespace dev]
     k8s --> verify[Smoke calls through nginx]
 ```
 
-The services have the same pipeline with `mvn verify` in place of the web checks. Pull requests never reach the deploy job.
+A push with only documentation stops after the docs check. The services run `mvn verify`, image, publish and deploy one after the other. Pull requests never reach the deploy job.
 
 ## 7. Who owns which data
 

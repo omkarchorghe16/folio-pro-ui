@@ -50,7 +50,8 @@ compose.yaml              UI + both backends in Docker (includes the backends' c
 k8s/                      UI Deployment and LoadBalancer Service (namespace dev)
 scripts/deploy-local-k8s.sh  builds and deploys all three services to Docker Desktop Kubernetes
 scripts/folio-pro.sh      one-click start/stop of all three services (Kubernetes or Docker Compose)
-.github/workflows/ci-cd.yml  build, image, GHCR publish and dev deploy (self-hosted runner on the Mac)
+.github/workflows/ci-cd.yml  build, browser tests, image, GHCR publish and dev deploy (self-hosted runner on the Mac)
+scripts/ci-scope.sh          tells the pipeline when a push has only documentation
 scripts/start-local-db.sh starts PostgreSQL, checks the login and opens pgAdmin
 .run/                     shared IntelliJ run configurations
 docs/architecture.md      the system today: parts, technologies, flows, data owners, weak points

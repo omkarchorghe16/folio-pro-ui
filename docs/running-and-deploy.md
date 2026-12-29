@@ -169,14 +169,19 @@ nginx in both setups.
 `.github/workflows/security-scan.yml` looks for known vulnerabilities in each image on every push to main, every pull
 request and every Saturday, apart from the deploy. `.github/dependabot.yml` opens the weekly update pull requests.
 
-All three repositories have the same GitHub Actions pipeline (`.github/workflows/ci-cd.yml`):
+Each repository has a GitHub Actions pipeline (`.github/workflows/ci-cd.yml`). The one here:
 
 | Job | Runs on | Does |
 |---|---|---|
-| Build (and tests) | every push, pull request and manual run (GitHub's machines) | here: `ng build` (both configurations) and the strict `tsc` check; backends: Maven compile and all tests |
-| Docker image | every run | `docker build`, to prove the image still builds |
+| Build and type check | every push, pull request and manual run (GitHub's machines) | docs check, lint, `ng build --configuration production,container`, strict `tsc`, unit tests and coverage |
+| Browser tests (three jobs) | the same, side by side with the build | every screen and flow; accessibility in two halves. The test browser is kept between runs |
+| Docker image | other branches and pull requests | `docker build`, to prove the image still builds |
 | Publish image to GHCR | pushes to `main`, manual runs | pushes the image to the GitHub Container Registry (below) |
-| Deploy to dev | pushes to `main`, manual runs on `main`, once enabled | deploys to Docker Desktop Kubernetes on your Mac (namespace `dev`) |
+| Deploy to dev | pushes to `main`, manual runs on `main`, once enabled | deploys to Docker Desktop Kubernetes on your Mac (namespace `dev`), without waiting for the publish job |
+
+A push with only documentation or assistant rules (`docs/`, `*.md`, `.claude/`, `.github/instructions`, `.github/skills`) runs
+the docs check and skips the rest. `scripts/ci-scope.sh` decides it by comparing with the last commit that passed on `main`.
+The backends' pipelines run their jobs one after the other: Maven compile and all tests, Docker image, publish, deploy.
 
 **GHCR (GitHub Container Registry)** is GitHub's storage for Docker images, like Docker Hub. "Publish" uploads the
 image built from each `main` commit, tagged with the commit SHA and `latest`, to `ghcr.io/omkarchorghe16/<repo>`

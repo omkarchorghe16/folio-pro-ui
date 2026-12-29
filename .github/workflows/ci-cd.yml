@@ -1,12 +1,13 @@
 name: Angular CI, Docker Build, and Kubernetes Deploy
 
-# Every push and pull request: build the app, run the strict type check and build the Docker image.
-# Pushes to main and manual runs: also publish the image to GHCR (<commit sha> and latest).
-# Pushes to main and manual runs on main: also deploy to the dev environment, Docker Desktop Kubernetes
-# (namespace dev) on the developer Mac, through a self-hosted runner there with the label folio-dev. The job
-# runs only when the repository variable KUBE_DEPLOY_ENABLED is "true". Setup: docs/running-and-deploy.md, section
-# "Deploy from GitHub to Docker Desktop (dev)". Local deploys (scripts/deploy-local-k8s.sh) work as before.
-# folio-portfolio-api and folio-market-feed-svc have the same pipeline.
+# Every push and pull request, side by side: checks, build and unit tests in one job, the browser tests in three.
+# When all pass, also side by side: publish the image to GHCR (<commit sha> and latest) and deploy, on pushes to main
+# and manual runs; on other branches the image is only built. A push with only documentation runs the documentation
+# check and skips the rest (scripts/ci-scope.sh).
+# The deploy goes to the dev environment, Docker Desktop Kubernetes (namespace dev) on the developer Mac, through a
+# self-hosted runner there with the label folio-dev. It runs only when the repository variable KUBE_DEPLOY_ENABLED is
+# "true". Setup: docs/running-and-deploy.md, section "Deploy from GitHub to Docker Desktop (dev)". Local deploys
+# (scripts/deploy-local-k8s.sh) work as before.
 
 on:
   push:
@@ -15,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # the last good run, for scripts/ci-scope.sh
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -28,6 +30,8 @@ jobs:
   build:
     name: Build and type check
     runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -37,32 +41,42 @@ jobs:
       - name: Documentation matches the code
         run: bash scripts/check-docs.sh "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}"
 
+      - name: Is there more than documentation?
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-scope.sh
+
       - name: Set up Node.js
+        if: steps.scope.outputs.code == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
       - name: Install dependencies
+        if: steps.scope.outputs.code == 'true'
         run: npm ci --no-audit --no-fund
 
       - name: Lint, style lint and design tokens
+        if: steps.scope.outputs.code == 'true'
         run: npm run lint:all
 
+      # The build of the image: production settings and size budgets, with the container's environment file.
       - name: Production build
-        run: npx ng build
-
-      - name: Container build
+        if: steps.scope.outputs.code == 'true'
         run: npx ng build --configuration production,container
 
       - name: Strict type check
+        if: steps.scope.outputs.code == 'true'
         run: npx tsc --noEmit -p tsconfig.app.json --noUnusedLocals --noUnusedParameters
 
       - name: Unit tests and coverage gate
+        if: steps.scope.outputs.code == 'true'
         run: npm run test:coverage
 
       - name: Upload coverage report
-        if: always()
+        if: always() && steps.scope.outputs.code == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: coverage
@@ -70,93 +84,95 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  smoke:
-    name: Smoke tests (Playwright)
+  browser:
+    name: Browser tests (${{ matrix.name }})
     runs-on: ubuntu-latest
-    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: every screen and flow, id: smoke, command: 'npm run e2e:smoke' }
+          - { name: accessibility 1 of 2, id: accessibility-1, command: 'npm run e2e:a11y -- --shard=1/2' }
+          - { name: accessibility 2 of 2, id: accessibility-2, command: 'npm run e2e:a11y -- --shard=2/2' }
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Is there more than documentation?
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-scope.sh
 
       - name: Set up Node.js
+        if: steps.scope.outputs.code == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
       - name: Install dependencies
+        if: steps.scope.outputs.code == 'true'
         run: npm ci --no-audit --no-fund
 
-      - name: Install the browser
-        run: npx playwright install --with-deps chromium
+      - name: Find the browser version
+        if: steps.scope.outputs.code == 'true'
+        id: playwright
+        run: echo "version=$(npx playwright --version | tr -d ' ')" >> "$GITHUB_OUTPUT"
 
-      - name: Open every screen with the backends stubbed
-        run: npm run e2e:smoke
+      - name: Keep the browser between runs
+        if: steps.scope.outputs.code == 'true'
+        id: browser
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: browser-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # GitHub's machines have Chrome, so the system libraries the test browser needs are there already.
+      - name: Install the browser
+        if: steps.scope.outputs.code == 'true' && steps.browser.outputs.cache-hit != 'true'
+        run: npx playwright install --only-shell chromium
+
+      - name: Run the tests with the backends stubbed
+        if: steps.scope.outputs.code == 'true'
+        run: ${{ matrix.command }}
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.id }}
           path: |
             playwright-report/
             test-results/
           if-no-files-found: ignore
           retention-days: 7
 
-  accessibility:
-    name: Accessibility checks (axe)
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Install the browser
-        run: npx playwright install --with-deps chromium
-
-      - name: axe on every screen in both themes
-        run: npm run e2e:a11y
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report-accessibility
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
-          retention-days: 7
-
+  # On main the publish job builds this image, so it is built here only where nothing is published.
   image:
     name: Docker image
     runs-on: ubuntu-latest
-    needs: [build, smoke, accessibility]
+    needs: [build, browser]
+    if: >-
+      needs.build.outputs.code == 'true' && github.event_name != 'workflow_dispatch' &&
+      !(github.event_name == 'push' && github.ref == 'refs/heads/main')
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # On main the publish job builds this image, so it is built here only where nothing is published.
       - name: Build Docker image
-        if: github.event_name != 'workflow_dispatch' && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: docker build --tag "folio-pro-ui:${GITHUB_SHA}" .
 
   publish:
     name: Publish image to GHCR
     runs-on: ubuntu-latest
-    needs: image
+    needs: [build, browser]
     # Only main (and manual runs) publish, so a feature branch never replaces the latest tag.
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: >-
+      needs.build.outputs.code == 'true' &&
+      (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     permissions:
       contents: read
       packages: write
@@ -188,11 +204,12 @@ jobs:
     name: Deploy to dev (Docker Desktop Kubernetes)
     # The self-hosted runner on the developer Mac. GitHub-hosted runners cannot reach Docker Desktop.
     runs-on: [self-hosted, macOS, folio-dev]
-    needs: publish
+    # It builds its own image on the Mac, so it does not wait for the publish job.
+    needs: [build, browser]
     # Off unless Settings > Secrets and variables > Actions > Variables has KUBE_DEPLOY_ENABLED = true, so main
     # keeps passing while no runner is installed. Never runs for pull requests.
     if: >-
-      vars.KUBE_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
+      needs.build.outputs.code == 'true' && vars.KUBE_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     environment: dev
     concurrency:

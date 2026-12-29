@@ -117,10 +117,11 @@ throwaway databases.
   places them, and adds no color variants. A new kind of button goes into that file.
 - Favorites on top of a page (Sectors, ETFs, watchlists) are `shared/components/favorite-bar`: it only asks, and the
   page applies the order, marks the selected item and saves through the list's existing order endpoint.
-- AI analysis layout: put analysis cards in `.ipo-cards.ai-cards` (or `app-sector-analysis-view`), which flow down
-  columns (`src/styles/_analysis-layout.scss`). Mark a table or chart card `wide` to span the columns, and keep a long
-  list or table as a direct child of `.research-card` so it scrolls inside the card; print must show everything. The
-  stock table of an analysis is `shared/components/stock-table`.
+- AI analysis layout: put analysis cards in `.ipo-cards.ai-cards` (or `app-sector-analysis-view`): **one column**, the
+  topics one after another in reading order, never two cards side by side (`src/styles/_analysis-layout.scss`; the iOS app
+  does the same). A card is as tall as its content. A table goes in a `.table-wrap` or `.table-scroll` box, which makes it as wide as its
+  content, up to the card. `e2e/analysis-flows.spec.ts` checks both. The stock table of an analysis is
+  `shared/components/stock-table`.
 - Sign in and registration are real and live in `../folio-accounts-api` (8083, `core/auth/`); folio-portfolio-api checks the
   token: the user ID of every data call is the signed-in account's id (`currentUserId()` in `core/auth/current-user.ts`, read per
   call, never kept in a field), `authInterceptor` sends the token to every `/api/v1` call of the accounts and portfolio services (not
@@ -159,10 +160,10 @@ throwaway databases.
   `scripts/deploy-local-k8s.sh`. Backend container settings belong in the backend repositories.
 - `scripts/folio-pro.sh <start|stop> <k8s|docker>` is the one-click entry point behind the `.run/` IntelliJ
   configurations. It runs under macOS `/bin/bash` 3.2 from an IDE: no bash 4 features, and set `PATH` itself.
-- `.github/workflows/ci-cd.yml` builds, type-checks and builds the image on every push and pull request, publishes
-  it to GHCR from `main`, and deploys to Docker Desktop Kubernetes through the self-hosted runner labelled
-  `folio-dev` when the repository variable `KUBE_DEPLOY_ENABLED` is `true`. The backends have the same pipeline;
-  keep the three alike. The deploy job must never run for pull requests (the repositories are public).
+- `.github/workflows/ci-cd.yml` builds, type-checks and runs the browser tests side by side on every push and pull request
+  (a push with only documentation skips them, `scripts/ci-scope.sh`), then publishes the image to GHCR from `main`, and deploys to Docker Desktop Kubernetes through the self-hosted runner labelled
+  `folio-dev` when the repository variable `KUBE_DEPLOY_ENABLED` is `true`. The backends have the same
+  deploy job; keep the three alike. Their other jobs still run one after the other (here side by side since 2026-12-28). The deploy job must never run for pull requests (the repositories are public).
 - `k8s/logging/` is the dev log viewer (Loki, Alloy, Grafana on http://localhost:3000), deployed by
   `scripts/deploy-local-logging.sh` from `start k8s`, not by the pipeline. It selects pods by their `app` label and
   reads the level and multiline stack traces from the log format (`alloy.yaml`): change it with a backend or nginx
