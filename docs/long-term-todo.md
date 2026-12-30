@@ -1,6 +1,6 @@
 # Pending work on the web app
 
-What is not done yet, as of 2026-12-26, grouped by what is needed to start it. Nothing in the first three sections is
+What is not done yet, as of 2026-12-30, grouped by what is needed to start it. Nothing in the first three sections is
 built; when one starts, move it to the docs of the screen or service it becomes (`docs/screens.md`, `docs/code-map.md`)
 and delete it from here. Update this file in the same commit that finishes or adds an item, and mirror the change in `src/app/core/admin/todo-items.ts`, which shows these lists (and the iOS ones) on Admin > Architecture.
 
@@ -9,6 +9,7 @@ and delete it from here. Update this file in the same commit that finishes or ad
 | Item | What it means | Notes |
 |---|---|---|
 | Technical analysis | Indicators on the stock page and in the AI analysis: moving averages, RSI, MACD, support and resistance, volume trend. | Today there is only a Trend and a 52-week range column. The product copy (`docs/brand-and-content.md`) does not claim it until it exists. Needs price history from the market feed service. |
+| AI summary on the Compare page | Below the comparison, a short AI answer to which of the two is better, for whom and why, written from both saved analyses. Decided by the owner on 2026-12-30 to build later. | Needs a prompt, an endpoint and a table in folio-market-feed-svc, and uses AI quota. Today the Compare page shows the two analyses side by side and marks the better figures. |
 | Default watchlist | A Settings choice of which watchlist (US or India, and which list) opens first. | Not shown on the Settings page until built. |
 | Notifications | Price alerts, a daily portfolio summary and an evening market digest, with switches on the Settings page. | Needs a real alert system and an email or push service first; today nothing sends them, so no switches are shown. |
 | Two-factor sign-in | A second step at sign in (authenticator app or one-time code). | A project of its own in folio-accounts-api and the sign in page. Biggest security addition. |

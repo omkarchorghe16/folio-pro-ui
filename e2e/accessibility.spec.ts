@@ -23,6 +23,7 @@ const SCREENS: { route: string; admin?: boolean }[] = [
   { route: '/etfs/us' },
   { route: '/crypto' },
   { route: '/mutual-funds' },
+  { route: '/compare' },
   { route: '/notes' },
   { route: '/stocks' },
   { route: '/profile' },

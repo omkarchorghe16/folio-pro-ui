@@ -10,6 +10,7 @@
 | `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new AI analysis; with nothing saved, it waits for the **Fetch AI** button |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved analyses from folio-market-feed-svc |
 | `/mutual-funds` | **Mutual Funds** (India): every fund Groww lists by type and category, top funds and fund houses, each fund's details, and AI analysis of a category or a fund. The find box on the left filters the types and categories by name and also searches fund names and fund houses (`GET /funds?q=`, the 50 largest matches, a moment after the last key); a category that holds a found fund stays in the type list | live: folio-market-feed-svc's own tables `mf_*` (synced from Groww's internal API; `/api/mutual-funds`) + favorites and order in folio-portfolio-api (`mutual_fund_*`, V23) |
+| `/compare` | **Compare**: two stocks, ETFs, mutual funds or coins side by side, their saved figures and then their AI analyses topic by topic | live: the same saved figures and analyses as each kind's own page; nothing of its own is stored |
 | `/notes` | **Notes**: each person's own notes and to-do lists, typed or spoken, for admins and users, saved as they are written | folio-portfolio-api (`user_notes`, V28 and V29; `/api/v1/notes`) |
 | `/etfs/us`, `/etfs/india` | **ETFs**: US and India ETFs grouped by type (a favorite type is listed once, under Favorite ETF types, and not again under ETF types), with AI analysis of a type or a single ETF (Fetch AI, with Listen) | live: folio-portfolio-api (own tables `etf_*`, V20) + saved analyses from folio-market-feed-svc (`/api/etf-types`, `/api/etfs`) |
 | `/ipo` | **IPO Screen**: US and India IPOs by status, with details of the picked one | live: folio-market-feed-svc (Finnhub calendar for the US, Upstox lists for India, saved Gemini and Groq analyses) + favorites and order in folio-portfolio-api |
@@ -426,6 +427,15 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   Gemini and Groq analyses show at once, **Fetch AI** writes a new one (it uses free quota), a spinner and bar show
   while the request is sent and while the provider writes, and **Listen** reads it aloud. The starting list (12 groups, 74 coins for
   user 1) was written into the database by migration V22; it is not read from a market API. Prices are not shown.
+- **Compare** (`/compare`, in the top bar and the side menu) has four tabs (**Stocks**, **ETFs**, **Mutual funds**, **Crypto**; one whose
+  own page is off for the role is left out) and one country for both sides (**US** or **India**; mutual funds are India only,
+  coins have no country). Each half has a search box over the chosen kind and country (coins: the person's own coins); changing
+  the tab or the country empties both. **Figures** (market values, or a fund's catalog figures) come first, then the **AI
+  analysis** in the reading order of every analysis. Each figure is one row with its name in the middle: the names AIs use for
+  one figure are matched (`compare-labels.ts`), figures both sides have come first, and a dash means the side has none. The
+  better value is green with a ✓ only where that is clear (expense ratio, margins, returns, debt ratio), never for P/E, size
+  or beta, nor for AI returns over several years (a total and a yearly figure cannot be told apart). A side without a saved
+  analysis says so; only its **Fetch AI** button asks an AI, and the result is the one shown on the kind's own page.
 - **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India** (chosen from the **ETFs** drop-down; `/etfs/us`, `/etfs/india`), and on the left a filter
   that finds ETFs by symbol or name (and types by name), then the user's **favorite ETF types** (each opens to show all its ETFs), then the **ETF types** (S&P 500, Nasdaq 100,
   Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type

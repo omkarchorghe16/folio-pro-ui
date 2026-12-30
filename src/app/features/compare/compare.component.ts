@@ -1,0 +1,139 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { FeatureFlagsService } from '../../core/features/feature-flags.service';
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
+import { AI_PROVIDER_NAMES } from '../../core/sectors/sector-research.models';
+import { AiFailureComponent } from '../../shared/components/ai-failure/ai-failure.component';
+import { AnalysisSectionsComponent } from '../../shared/components/analysis-sections/analysis-sections.component';
+import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { Tab, TabBarComponent } from '../../shared/ui/tab-bar.component';
+import { AiProgressComponent } from '../sectors/ai-progress.component';
+import { ComparePickerComponent } from './compare-picker.component';
+import { CompareSide } from './compare-side';
+import { CompareKind, CompareSourceService } from './compare-source.service';
+import { TopicRow, compareTopics, hasMoreThanFacts } from './compare-topics';
+
+/** A tab with what its search box asks for, and the menu page whose access switch also counts here. */
+interface KindTab extends Tab {
+  id: CompareKind;
+  noun: string;
+  example: string;
+  feature: string | null;
+}
+
+const KINDS: readonly KindTab[] = [
+  { id: 'stock', label: 'Stocks', noun: 'stock', example: 'Ticker or company', feature: null },
+  { id: 'etf', label: 'ETFs', noun: 'ETF', example: 'Ticker or fund name', feature: 'etfs' },
+  { id: 'fund', label: 'Mutual funds', noun: 'mutual fund', example: 'Fund or fund house', feature: 'mutual-funds' },
+  { id: 'crypto', label: 'Crypto', noun: 'coin', example: 'One of your coins: ticker or name', feature: 'crypto' },
+];
+
+const MARKETS: readonly WatchlistMarket[] = ['US', 'India'];
+
+/**
+ * Two stocks, ETFs, mutual funds or coins side by side: their saved figures, then their saved AI analyses topic by topic.
+ * An AI provider is asked only when the person presses Fetch AI on a side.
+ */
+@Component({
+  selector: 'app-compare',
+  standalone: true,
+  imports: [
+    AiFailureComponent,
+    AiProgressComponent,
+    AnalysisSectionsComponent,
+    AppDatePipe,
+    ComparePickerComponent,
+    EmptyStateComponent,
+    ShellComponent,
+    TabBarComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './compare.component.html',
+  styleUrl: './compare.component.scss',
+})
+export class CompareComponent {
+  private readonly features = inject(FeatureFlagsService);
+  private readonly source = inject(CompareSourceService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly markets = MARKETS;
+  readonly providerNames = AI_PROVIDER_NAMES;
+  readonly hasMoreThanFacts = hasMoreThanFacts;
+
+  /** The kinds whose own page the person's role may open. */
+  readonly tabs = computed(() => KINDS.filter((kind) => !kind.feature || this.features.isEnabled(kind.feature)));
+  readonly kind = signal<CompareKind>('stock');
+  readonly tab = computed(() => KINDS.find((kind) => kind.id === this.kind())!);
+
+  private readonly chosenMarket = signal(
+    lastMarket<WatchlistMarket>('compare', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'),
+  );
+  /** The one market of both sides: the chosen one when this kind has it. */
+  readonly market = computed(() =>
+    this.allowsMarket(this.chosenMarket()) ? this.chosenMarket() : (MARKETS.find((market) => this.allowsMarket(market)) ?? 'US'),
+  );
+
+  readonly left = new CompareSide('First', this.source, this.destroyRef);
+  readonly right = new CompareSide('Second', this.source, this.destroyRef);
+  readonly sides = [
+    { id: 'compare-left', side: this.left, other: this.right },
+    { id: 'compare-right', side: this.right, other: this.left },
+  ] as const;
+
+  /** Changes with the tab and the market, so that the search boxes start empty again. */
+  readonly pickerKeys = computed(() => [`${this.kind()}:${this.market()}`]);
+  readonly hasPick = computed(() => !!this.left.pick() || !!this.right.pick());
+  readonly hasAnalysis = computed(() => !!this.left.analysis()?.written || !!this.right.analysis()?.written);
+
+  readonly figureRows = computed(() => compareTopics(this.left.figures()?.topics ?? [], this.right.figures()?.topics ?? []));
+  readonly analysisRows = computed(() =>
+    compareTopics(this.left.analysis()?.written?.topics ?? [], this.right.analysis()?.written?.topics ?? []),
+  );
+  /** The figures the services saved and what an AI wrote are never mixed: each has its own heading. */
+  readonly parts = computed((): { id: string; title: string; note: string; rows: TopicRow[] }[] =>
+    [
+      { id: 'figures', title: 'Figures', note: 'From the market data services. A dash means no figure is saved.', rows: this.figureRows() },
+      {
+        id: 'analysis',
+        title: 'AI analysis',
+        note: "AI-generated from the model's training data, with no live data: figures can be outdated or wrong. Not investment advice.",
+        rows: this.analysisRows(),
+      },
+    ].filter((part) => part.rows.length),
+  );
+
+  /** Mutual funds are only in India, and a market the role may not use on the kind's own page is closed here too. */
+  allowsMarket(market: WatchlistMarket): boolean {
+    const { id, feature } = this.tab();
+    return (id !== 'fund' || market === 'India') && (!feature || id === 'crypto' || this.features.allowsMarket(feature, market));
+  }
+
+  showKind(id: string): void {
+    const kind = this.tabs().find((tab) => tab.id === id);
+    if (kind && kind.id !== this.kind()) {
+      this.kind.set(kind.id);
+      this.clear();
+    }
+  }
+
+  showMarket(market: WatchlistMarket): void {
+    if (market !== this.market()) {
+      this.chosenMarket.set(market);
+      rememberMarket('compare', market);
+      this.clear();
+    }
+  }
+
+  nameOf(side: CompareSide): string {
+    const pick = side.pick();
+    return pick ? (pick.ticker ?? pick.name) : '—';
+  }
+
+  private clear(): void {
+    this.left.choose(null);
+    this.right.choose(null);
+  }
+}

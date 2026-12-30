@@ -30,6 +30,7 @@ src/
       sectors/            sector list, one sector's analysis, its charts and the add dialog
       stocks/             the stock screener
       stock-page/         one stock's analysis page (/stock/...)
+      compare/            two stocks, ETFs, funds or coins side by side: the page, one half (compare-side), topics and label matching
       etf/  crypto/       the page, its catalog store (data and saves) and AI analyses
       ipo/                the page, list loading (ipo-lists), detail and AI analysis
       mutual-funds/       the page, mf-store (data and saves), fund table, fund detail, landing view, sync status

@@ -13,7 +13,7 @@ export interface TodoGroup {
   items: TodoItem[];
 }
 
-/** Pending work on this web app, as of 2026-12-26 (`docs/long-term-todo.md`). */
+/** Pending work on this web app, as of 2026-12-30 (`docs/long-term-todo.md`). */
 export const WEB_TODO: TodoGroup[] = [
   {
     title: 'Planned features (decided, to build later)',
@@ -22,6 +22,11 @@ export const WEB_TODO: TodoGroup[] = [
         item: 'Technical analysis',
         detail:
           'Indicators on the stock page and in the AI analysis: moving averages, RSI, MACD, support and resistance, volume trend. Today there is only a Trend and a 52-week range column. The product copy (docs/brand-and-content.md) does not claim it until it exists. Needs price history from the market feed service.',
+      },
+      {
+        item: 'AI summary on the Compare page',
+        detail:
+          'Below the comparison, a short AI answer to which of the two is better, for whom and why, written from both saved analyses. Decided by the owner on 2026-12-30 to build later. Needs a prompt, an endpoint and a table in folio-market-feed-svc, and uses AI quota. Today the Compare page shows the two analyses side by side and marks the better figures.',
       },
       {
         item: 'Default watchlist',

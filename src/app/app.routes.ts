@@ -96,6 +96,13 @@ export const routes: Routes = [
       },
       {
         // Loaded on demand to keep the initial bundle within its budget.
+        path: 'compare',
+        canActivate: [featureGuard('compare')],
+        loadComponent: () => import('./features/compare/compare.component').then((module) => module.CompareComponent),
+        title: 'Compare',
+      },
+      {
+        // Loaded on demand to keep the initial bundle within its budget.
         path: 'notes',
         canActivate: [featureGuard('notes')],
         loadComponent: () => import('./features/notes/notes.component').then((module) => module.NotesComponent),

@@ -1,0 +1,212 @@
+<app-shell>
+  <div class="page-shell sectors-page compare-page">
+    <div class="page-header">
+      <div>
+        <h1>Compare</h1>
+        <p>Two stocks, ETFs, mutual funds or coins side by side.</p>
+      </div>
+      @if (kind() !== 'crypto') {
+        <div class="markets" role="group" aria-label="Country">
+          @for (option of markets; track option) {
+            <button
+              type="button"
+              class="research-button"
+              [disabled]="!allowsMarket(option)"
+              [title]="kind() === 'fund' && option === 'US' ? 'Mutual funds are available for India only' : ''"
+              [attr.aria-pressed]="option === market()"
+              (click)="showMarket(option)"
+            >
+              {{ option }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    <app-tab-bar [tabs]="tabs()" [active]="kind()" label="What to compare" panelId="compare-panel" (opened)="showKind($event)" />
+    <div id="compare-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + kind()">
+      <div class="halves">
+        @for (half of sides; track half.id) {
+          @let side = half.side;
+          <section class="card side" [attr.aria-label]="side.name + ' ' + tab().noun">
+            @for (key of pickerKeys(); track key) {
+              <app-compare-picker
+                [id]="half.id"
+                [label]="side.name + ' ' + tab().noun"
+                [placeholder]="tab().example"
+                [kind]="kind()"
+                [market]="market()"
+                [takenId]="half.other.pick()?.id ?? null"
+                (picked)="side.choose($event)"
+              />
+            }
+            @if (side.pick(); as pick) {
+              <div class="picked">
+                <h2>
+                  {{ pick.name }}
+                  @if (pick.ticker && pick.ticker !== pick.name) {
+                    <span class="ticker">{{ pick.ticker }}</span>
+                  }
+                </h2>
+                <button type="button" class="research-button primary" [disabled]="!side.analysis() || side.busy()" (click)="side.fetchAi()">
+                  Fetch AI
+                </button>
+              </div>
+              @if (side.figuresError()) {
+                <p class="research-error" role="alert">{{ side.figuresError() }}</p>
+              }
+              @if (!side.analysis() && !side.error() && !side.requesting()) {
+                <app-ai-progress title="Loading the saved analysis…" />
+              }
+              @if (side.requesting() && !side.isWriting()) {
+                <app-ai-progress
+                  title="Asking the AI to write the analysis…"
+                  hint="The request is being sent. Please keep this page open."
+                />
+              }
+              @if (side.isWriting()) {
+                <app-ai-progress title="The AI is writing the analysis…" hint="It appears below as soon as it is ready." />
+              } @else {
+                <app-ai-failure [failures]="side.analysis()?.failures ?? []" [hasSaved]="!!side.analysis()?.written" />
+              }
+              @if (side.error()) {
+                <p class="research-error" role="alert">
+                  {{ side.error() }} <button type="button" class="research-button" (click)="side.load()">Check again</button>
+                </p>
+              }
+              @if (side.analysis()?.written; as written) {
+                @if (written.generatedAt) {
+                  <p class="research-note">
+                    AI analysis of {{ written.generatedAt | appDate: 'dateTime' }} by {{ providerNames[written.provider] }} ({{
+                      written.model
+                    }})
+                    @if (side.age(); as age) {
+                      <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }}</span>
+                    }
+                  </p>
+                }
+              } @else if (side.isMissing()) {
+                <p class="research-note" role="status">
+                  @if (side.analysis()?.hasNoProvider) {
+                    Not analysed yet, and no AI service is available now.
+                  } @else {
+                    Not analysed yet. Press Fetch AI to write the analysis; it uses the AI service's quota.
+                  }
+                </p>
+              }
+            } @else {
+              <p class="research-note">Type to search, then pick one from the list.</p>
+            }
+          </section>
+        }
+      </div>
+      @if (!hasPick()) {
+        <app-empty-state
+          title="Nothing to compare yet"
+          hint="Pick one on each side. Their figures and AI analyses then show here, topic by topic."
+        />
+      }
+      @for (part of parts(); track part.id) {
+        <section class="part" [attr.aria-labelledby]="'compare-' + part.id">
+          <h2 [id]="'compare-' + part.id">{{ part.title }}</h2>
+          <p class="research-note">{{ part.note }}</p>
+          @for (topic of part.rows; track topic.id) {
+            <section class="card topic" [attr.data-topic]="topic.id">
+              <h3>{{ topic.title }}</h3>
+              @if (topic.facts.length) {
+                <table>
+                  <caption class="unseen">
+                    {{
+                      topic.title
+                    }}
+                    of both
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ nameOf(left) }}</th>
+                      <td></td>
+                      <th scope="col">{{ nameOf(right) }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of topic.facts; track row.key) {
+                      <tr>
+                        <td [class.better]="row.better === 'left'">
+                          @if (row.better === 'left') {
+                            <span aria-hidden="true">✓</span><span class="unseen">Better: </span>
+                          }
+                          {{ row.left?.value ?? '—' }}
+                          @if (row.left?.note) {
+                            <small>{{ row.left.note }}</small>
+                          }
+                        </td>
+                        <th scope="row">{{ row.label }}</th>
+                        <td [class.better]="row.better === 'right'">
+                          @if (row.better === 'right') {
+                            <span aria-hidden="true">✓</span><span class="unseen">Better: </span>
+                          }
+                          {{ row.right?.value ?? '—' }}
+                          @if (row.right?.note) {
+                            <small>{{ row.right.note }}</small>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+              @if (topic.hasDetails) {
+                <div class="halves details">
+                  @for (half of sides; track half.id) {
+                    @let content = half.side === left ? topic.left : topic.right;
+                    <div>
+                      <p class="whose">{{ nameOf(half.side) }}</p>
+                      @if (content && hasMoreThanFacts(content)) {
+                        @for (text of content.texts ?? []; track $index) {
+                          <p>{{ text }}</p>
+                        }
+                        @if (content.points?.length) {
+                          <ul class="ipo-ai-list">
+                            @for (point of content.points; track $index) {
+                              <li [attr.data-tone]="point.tone">
+                                <div class="head">
+                                  {{ point.title }}
+                                  @if (point.badge) {
+                                    <span
+                                      [class.ipo-level]="point.level"
+                                      [class.tone-chip]="point.tone"
+                                      [class.tile-note]="!point.level && !point.tone"
+                                      [attr.data-level]="point.level"
+                                      [attr.data-tone]="point.tone"
+                                      >{{ point.badge }}</span
+                                    >
+                                  }
+                                </div>
+                                @if (point.detail) {
+                                  <div class="note">{{ point.detail }}</div>
+                                }
+                              </li>
+                            }
+                          </ul>
+                        }
+                        @if (content.sections?.length || content.news?.length) {
+                          <div class="free-parts">
+                            <app-analysis-sections [sections]="content.sections ?? []" [news]="content.news ?? []" />
+                          </div>
+                        }
+                      } @else {
+                        <p>—</p>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+          }
+        </section>
+      }
+      @if (hasPick() && !hasAnalysis()) {
+        <p class="research-note">The AI analyses are compared here once at least one side has one.</p>
+      }
+    </div>
+  </div>
+</app-shell>

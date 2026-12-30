@@ -1,0 +1,86 @@
+import { expect, test } from '@playwright/test';
+import { Stub, collectScriptErrors, stubBackends } from './support';
+
+/** The Compare page: pick two, see them side by side, and ask the AI only for the side that has no analysis. */
+const providers = [{ provider: 'GEMINI', configured: true }];
+const content = {
+  summary: 'Follows the 500 largest US companies.',
+  objective: null,
+  keyFacts: [{ label: 'Expense Ratio', value: '0.09%', note: null }],
+  holdings: [],
+  sectors: [],
+  performance: null,
+  drivers: [],
+  risks: [{ title: 'Concentration', level: 'HIGH', detail: 'A few companies weigh most.' }],
+  alternatives: [],
+  suitability: null,
+  taxation: null,
+  verdict: null,
+  notes: null,
+};
+const saved = (cost: string) => ({
+  analyses: [
+    {
+      provider: 'GEMINI',
+      model: 'test',
+      generatedAt: '2026-12-29T10:00:00Z',
+      content: { ...content, keyFacts: [{ ...content.keyFacts[0], value: cost }] },
+    },
+  ],
+  pending: [],
+  failures: [],
+  providers,
+});
+const stubs: Stub[] = [
+  {
+    url: /\/api\/us\/nasdaq\/symbols\?.*query=spy.*type=ETF/i,
+    body: [{ symbol: 'SPY', name: 'SPDR S&P 500', type: 'ETF', exchange: null }],
+  },
+  {
+    url: /\/api\/us\/nasdaq\/symbols\?.*query=voo.*type=ETF/i,
+    body: [{ symbol: 'VOO', name: 'Vanguard S&P 500', type: 'ETF', exchange: null }],
+  },
+  {
+    url: /\/api\/market\/us/,
+    method: 'POST',
+    body: {
+      rows: [
+        { symbol: 'SPY', price: { value: 612.5, source: 'Finnhub' } },
+        { symbol: 'VOO', price: { value: 563.1, source: 'Finnhub' } },
+      ],
+      refreshing: [],
+    },
+  },
+  { url: /\/api\/etfs\/us\/analysis\?.*symbol=SPY/, body: saved('0.09%') },
+  { url: /\/api\/etfs\/us\/analysis\?.*symbol=VOO/, method: 'GET', body: { analyses: [], pending: [], failures: [], providers } },
+  { url: /\/api\/etfs\/us\/analysis\?provider=AUTO/, method: 'POST', body: saved('0.03%') },
+];
+
+for (const width of [1280, 390]) {
+  test(`compares two ETFs at ${width}px and fetches the missing analysis`, async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await page.setViewportSize({ width, height: 900 });
+    await stubBackends(page, stubs);
+    await page.goto('/compare');
+    await page.getByRole('tab', { name: 'ETFs' }).click();
+    await page.getByRole('combobox', { name: 'First ETF' }).fill('spy');
+    await page.getByRole('option', { name: /SPY/ }).click();
+    await page.getByRole('combobox', { name: 'Second ETF' }).fill('voo');
+    await expect(page.getByRole('option', { name: /VOO/ })).toBeVisible();
+    await page.keyboard.press('Enter');
+
+    const second = page.getByRole('region', { name: 'Second ETF' });
+    await expect(second).toContainText('Not analysed yet');
+    await second.getByRole('button', { name: 'Fetch AI' }).click();
+
+    const row = page.getByRole('row', { name: /Expense Ratio/ });
+    await expect(row.getByRole('cell').first()).toHaveText('0.09%');
+    await expect(row.getByRole('cell').last()).toContainText('Better: 0.03%');
+    const price = page.getByRole('row', { name: /Price/ });
+    await expect(price.getByRole('cell').first()).toHaveText('$612.50');
+    await expect(price.getByRole('cell').last()).toHaveText('$563.10');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+}

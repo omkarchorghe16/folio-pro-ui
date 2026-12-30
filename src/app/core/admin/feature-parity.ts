@@ -27,7 +27,7 @@ export const IOS_STATUS_LABEL: Record<IosStatus, string> = {
   skip: 'Not planned',
 };
 
-/** As of 2026-12-28. */
+/** As of 2026-12-30. */
 export const FEATURE_PARITY: ParityGroup[] = [
   {
     title: 'Account and security',
@@ -205,6 +205,12 @@ export const FEATURE_PARITY: ParityGroup[] = [
         ios: 'partial',
         iosNote:
           'Categories, favorites, search, fund page, top lists, AI analysis, reorder categories and funds. No fund house filter in a category, no sync.',
+      },
+      {
+        feature: 'Compare',
+        web: 'Two stocks, ETFs, mutual funds or coins side by side: figures and AI analyses.',
+        ios: 'none',
+        iosNote: 'Not in the app.',
       },
       {
         feature: 'IPO',
