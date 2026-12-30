@@ -18,7 +18,16 @@ describe('MutualFundPurchasesService', () => {
   afterEach(() => http.verify());
 
   it('lists, adds, changes and removes the purchases of the signed-in person', () => {
-    const change = { planType: 'DIRECT' as const, purchaseDate: '2026-01-05', amount: 5000, units: null };
+    const change = {
+      planType: 'DIRECT' as const,
+      investmentType: 'SIP' as const,
+      purchaseDate: '2026-01-05',
+      amount: null,
+      units: null,
+      sipAmount: 5000,
+      sipEndDate: null,
+      totalsDate: null,
+    };
     service.listPurchases().subscribe();
     service.createPurchase({ schemeCode: '100001', fundName: 'Sample', ...change }).subscribe();
     service.updatePurchase(3, change).subscribe();

@@ -1,5 +1,6 @@
-import { MfFundDetail, MfPurchase } from '../../../core/mutual-funds/mutual-fund.models';
-import { NOT_BROKEN_DOWN, sliceByCategory, sliceBySector, sliceBySize, toPositions, totalFunds } from './fund-calculations';
+import { MfFundDetail } from '../../../core/mutual-funds/mutual-fund.models';
+import { MfEntry, toEntry } from '../../mutual-funds/mf-entry';
+import { NOT_BROKEN_DOWN, monthlySips, sliceByCategory, sliceBySector, sliceBySize, toPositions, totalFunds } from './fund-calculations';
 
 const purchase = (
   id: number,
@@ -7,16 +8,9 @@ const purchase = (
   amount: number,
   units?: number,
   planType: 'DIRECT' | 'REGULAR' = 'DIRECT',
-): MfPurchase => ({
-  id,
-  userId: 1,
-  schemeCode,
-  fundName: `Fund ${schemeCode}`,
-  planType,
-  purchaseDate: '2026-01-05',
-  amount,
-  units,
-});
+  purchaseDate?: string,
+): MfEntry =>
+  toEntry({ id, userId: 1, schemeCode, fundName: `Fund ${schemeCode}`, planType, purchaseDate, amount, units }, null, '2026-12-24');
 
 const fund = (schemeCode: string, group: string, key: string, name: string, sectors: [string, number][]): [string, MfFundDetail] => [
   schemeCode,
@@ -103,5 +97,23 @@ describe('fund calculations', () => {
       ['Financial', 600],
       ['Energy', 400],
     ]);
+  });
+
+  it('gives no yearly return when the date of one purchase is not known', () => {
+    const dated = purchase(1, '1', 1000, 60, 'DIRECT', '2024-12-24');
+
+    expect(toPositions([dated], funds)[0].yearlyReturn).toBeCloseTo(9.54, 1);
+    expect(toPositions([dated, purchase(2, '1', 500, 20)], funds)[0].yearlyReturn).toBeNull();
+  });
+
+  it('adds up the running SIPs', () => {
+    const sip = (id: number, sipAmount: number, sipEndDate?: string) =>
+      toEntry(
+        { ...purchase(id, '1', 1).purchase, investmentType: 'SIP', amount: null, purchaseDate: '2026-01-05', sipAmount, sipEndDate },
+        [],
+        '2026-12-24',
+      );
+
+    expect(monthlySips([sip(1, 5000), sip(2, 2000), sip(3, 900, '2026-06-05'), purchase(4, '1', 1000)], '2026-12-24')).toBe(7000);
   });
 });

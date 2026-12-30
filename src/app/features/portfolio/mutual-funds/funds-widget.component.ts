@@ -37,7 +37,7 @@ import { FundPortfolioStore } from './fund-portfolio-store';
       } @else if (store.loading()) {
         <p role="status">Loading your mutual funds…</p>
       } @else if (!store.error()) {
-        <p>No purchases yet. Open a fund on the <a routerLink="/mutual-funds">Mutual Funds page</a> and choose Buy.</p>
+        <p>Nothing saved yet. Open a fund on the <a routerLink="/mutual-funds">Mutual Funds page</a> and choose Buy.</p>
       }
     </section>
   `,
@@ -50,6 +50,7 @@ export class FundsWidgetComponent {
 
   readonly facts = computed(() => {
     const { invested, currentValue, profit, profitPercent, yearlyReturn } = this.store.totals();
+    const monthly = this.store.monthlySips();
     const tone = gainClass(profit);
     return [
       { label: 'Invested', value: this.mask(formatMoney(invested, 'INR')), tone: '' },
@@ -57,6 +58,7 @@ export class FundsWidgetComponent {
       { label: 'Profit', value: this.mask(formatSignedMoney(profit, 'INR')), tone },
       { label: 'Profit %', value: formatSignedPercent(profitPercent), tone },
       { label: 'Yearly return', value: formatSignedPercent(yearlyReturn), tone: gainClass(yearlyReturn) },
+      ...(monthly ? [{ label: 'SIPs per month', value: this.mask(formatMoney(monthly, 'INR')), tone: '' }] : []),
       { label: 'Funds', value: String(this.store.positions().length), tone: '' },
     ];
   });

@@ -8,6 +8,7 @@ import { toggled } from '../../../shared/utils/sets';
 import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
 import { MfPurchaseDialogComponent } from '../../mutual-funds/mf-purchase-dialog.component';
 import { HoldingFactsStore } from '../../dashboard/holding-facts-store';
+import { MfEntry, entryLabel, localDay } from '../../mutual-funds/mf-entry';
 import { rupees } from '../../mutual-funds/mf-view';
 import { FundBasis, FundPosition, sliceByCategory, sliceBySector, sliceBySize } from './fund-calculations';
 import { fundPairs, fundsWithoutShares, repeatedCompanies } from './fund-overlap';
@@ -15,7 +16,7 @@ import { FundPairsCardComponent } from './fund-pairs-card.component';
 import { FundPortfolioStore } from './fund-portfolio-store';
 import { FundShareCardComponent } from './fund-share-card.component';
 
-/** The Mutual funds tab: every fund bought with its purchases, value and profit, and where the money is. */
+/** The Mutual funds tab: every fund bought with its SIPs and lump sums, value and profit, and where the money is. */
 @Component({
   selector: 'app-funds-panel',
   standalone: true,
@@ -38,7 +39,7 @@ export class FundsPanelComponent {
   readonly openKeys = signal<ReadonlySet<string>>(new Set());
   /** The purchase being entered (null purchase) or changed; null while the popup is closed. */
   readonly target = signal<{ position: FundPosition; purchase: MfPurchase | null } | null>(null);
-  readonly purchaseToRemove = signal<MfPurchase | null>(null);
+  readonly entryToRemove = signal<MfEntry | null>(null);
   readonly basis = signal<FundBasis>('invested');
   readonly byCategory = computed(() => sliceByCategory(this.store.positions(), this.basis()));
   readonly bySize = computed(() => sliceBySize(this.store.positions(), this.basis()));
@@ -60,6 +61,7 @@ export class FundsPanelComponent {
   });
   readonly notValued = computed(() => this.store.totals().invested - this.store.totals().valuedInvested);
 
+  private readonly today = localDay();
   private readonly mask = injectAmountMask();
 
   money(value: number | null): string {
@@ -74,6 +76,10 @@ export class FundsPanelComponent {
     return this.mask(formatQuantity(value));
   }
 
+  labelOf({ purchase }: MfEntry): string {
+    return entryLabel(purchase, this.today, (amount) => this.money(amount));
+  }
+
   toggle(key: string): void {
     this.openKeys.update((keys) => toggled(keys, key));
   }
@@ -84,7 +90,7 @@ export class FundsPanelComponent {
   }
 
   confirmRemove(purchase: MfPurchase): void {
-    this.purchaseToRemove.set(null);
+    this.entryToRemove.set(null);
     this.store.remove(purchase);
   }
 }

@@ -35,6 +35,13 @@ describe('mutual fund services', () => {
     http.expectOne('/api/mutual-funds/groups').flush({ groups: [], fundCount: 0, dataAsOf: null });
     service.getTopFunds(5).subscribe();
     http.expectOne('/api/mutual-funds/top-funds?limit=5').flush([]);
+    let units: number[] = [];
+    const sip = { schemeCode: '122639', planType: 'REGULAR' as const, amount: 5000, startDate: '2026-01-05', endDate: null };
+    service.getInstalments(sip).subscribe((instalments) => (units = instalments.map((instalment) => instalment.units)));
+    http
+      .expectOne('/api/mutual-funds/funds/122639/instalments?planType=REGULAR&amount=5000&startDate=2026-01-05')
+      .flush({ instalments: [{ units: 62.5 }] });
+    expect(units).toEqual([62.5]);
     service.getSyncStatus().subscribe();
     http.expectOne('/api/mutual-funds/sync').flush({});
   });

@@ -1,46 +1,109 @@
 <app-dialog [heading]="heading()" [dismissible]="!saving()" (closed)="closed.emit()">
   <p>{{ fundName() }}</p>
-  <form (submit)="save($event)" novalidate>
-    <label
-      >Plan
-      <select (change)="setPlan($event)">
-        <option value="DIRECT" [selected]="planType() === 'DIRECT'">Direct (bought without a distributor)</option>
-        <option value="REGULAR" [selected]="planType() === 'REGULAR'">Regular (through a bank or distributor)</option>
-      </select>
-    </label>
-    <label
-      >Date of purchase
-      <input type="date" [max]="today" [value]="purchaseDate()" (input)="purchaseDate.set(textOf($event))" />
-    </label>
-    <label
-      >Amount invested (INR)
-      <span class="money-field"
-        ><span aria-hidden="true">₹</span>
-        <input type="text" inputmode="decimal" autocomplete="off" [value]="amount()" (input)="amount.set(textOf($event))"
-      /></span>
-    </label>
-    <label
-      >Units allotted (optional)
-      <input type="text" inputmode="decimal" autocomplete="off" [value]="units()" (input)="units.set(textOf($event))" />
-    </label>
-    @if (nav(); as latest) {
+  @if (loadingEntries()) {
+    <p class="dialog-hint" role="status">Looking for what you saved before…</p>
+  } @else {
+    <app-error-banner [message]="entriesError()" />
+    <form (submit)="save($event)" novalidate>
+      @if (entries().length) {
+        <label
+          >Your investments in this fund
+          <select (change)="choose($event)">
+            @for (entry of entries(); track entry.id) {
+              <option [value]="entry.id" [selected]="entry.id === edited()?.id">{{ labelOf(entry) }}</option>
+            }
+            <option value="" [selected]="!edited()">＋ Add another investment</option>
+          </select>
+        </label>
+      }
+      <label
+        >How did you invest? (optional)
+        <select (change)="set('investmentType', $event)">
+          <option value="" [selected]="form().investmentType === ''">Not said</option>
+          <option value="SIP" [selected]="isSip()">SIP (every month)</option>
+          <option value="LUMP_SUM" [selected]="form().investmentType === 'LUMP_SUM'">Lump sum (one time)</option>
+        </select>
+      </label>
+      <label
+        >Plan
+        <select (change)="set('planType', $event)">
+          <option value="DIRECT" [selected]="form().planType === 'DIRECT'">Direct (bought without a distributor)</option>
+          <option value="REGULAR" [selected]="form().planType === 'REGULAR'">Regular (through a bank or distributor)</option>
+        </select>
+      </label>
+      <label
+        >{{ isSip() ? 'SIP start date (optional)' : 'Date of purchase (optional)' }}
+        <input type="date" [max]="today" [value]="form().purchaseDate" (input)="set('purchaseDate', $event)" />
+      </label>
+      @if (isSip()) {
+        <label
+          >SIP amount per month (INR)
+          <span class="money-field"
+            ><span aria-hidden="true">₹</span>
+            <input type="text" inputmode="decimal" autocomplete="off" [value]="form().sipAmount" (input)="set('sipAmount', $event)"
+          /></span>
+        </label>
+        @if (hasNewSipAmount()) {
+          <label
+            >The new amount counts
+            <select (change)="setFromNext($event)">
+              <option value="next" [selected]="isFromNext()">From the next instalment; keep the past as it is</option>
+              <option value="always" [selected]="!isFromNext()">From the start date; correct the past</option>
+            </select>
+          </label>
+        }
+        <label
+          >Is this SIP still running?
+          <select (change)="setRunning($event)">
+            <option value="yes" [selected]="form().isRunning">Yes, add every month by itself</option>
+            <option value="no" [selected]="!form().isRunning">No, it has stopped</option>
+          </select>
+        </label>
+        @if (!form().isRunning) {
+          <label
+            >Date of the last instalment
+            <input type="date" [max]="today" [value]="form().sipEndDate" (input)="set('sipEndDate', $event)" />
+          </label>
+        }
+        <p class="dialog-hint">
+          What you have so far, from your statement (optional). Leave these empty and they are worked out from the start date and the NAV of
+          each month.
+        </p>
+      }
+      <label
+        >Amount invested (INR){{ isSip() ? ', total so far' : '' }}
+        <span class="money-field"
+          ><span aria-hidden="true">₹</span>
+          <input type="text" inputmode="decimal" autocomplete="off" [value]="form().amount" (input)="set('amount', $event)"
+        /></span>
+      </label>
+      <label
+        >Units allotted (optional)
+        <input type="text" inputmode="decimal" autocomplete="off" [value]="form().units" (input)="set('units', $event)" />
+      </label>
+      <label
+        >Average price per unit (optional)
+        <span class="money-field"
+          ><span aria-hidden="true">₹</span>
+          <input type="text" inputmode="decimal" autocomplete="off" [value]="form().price" (input)="set('price', $event)"
+        /></span>
+      </label>
+      @if (isSip() && (form().amount || form().units)) {
+        <label
+          >These totals count up to
+          <input type="date" [max]="today" [value]="form().totalsDate" (input)="set('totalsDate', $event)" />
+        </label>
+      }
+      <p class="dialog-hint" role="status">{{ preview() }}</p>
       <p class="dialog-hint">
-        Latest NAV: <strong>{{ rupees(latest.nav) }}</strong> on {{ latest.navDate | appDate }}.
-        <button type="button" class="secondary-button" [disabled]="amountValue() === null" (click)="fillUnits()">
-          Work out units at this NAV
-        </button>
+        Any two of amount, units and average price are enough; the third is worked out. This only records what you bought; no order is
+        placed.
       </p>
-    } @else if (navNote()) {
-      <p class="dialog-hint" role="status">{{ navNote() }}</p>
-    }
-    <p class="dialog-hint">
-      Your statement shows the units. The latest NAV is right only for a purchase made now; for an older one enter the units from the
-      statement. Without units, current value and profit are shown as —. This only records what you bought; no order is placed.
-    </p>
-    <app-error-banner [message]="error()" />
-    <footer class="dialog-actions">
-      <button type="button" class="secondary-button" [disabled]="saving()" (click)="closed.emit()">Cancel</button>
-      <button type="submit" class="primary-button" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
-    </footer>
-  </form>
+      <app-error-banner [message]="error()" />
+      <footer class="dialog-actions">
+        <button type="button" class="secondary-button" [disabled]="saving()" (click)="closed.emit()">Cancel</button>
+        <button type="submit" class="primary-button" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      </footer>
+    </form>
+  }
 </app-dialog>

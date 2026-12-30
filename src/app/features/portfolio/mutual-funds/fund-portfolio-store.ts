@@ -2,13 +2,14 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { apiErrorMessage } from '../../../core/http/api-error';
-import { MfFundDetail, MfPurchase } from '../../../core/mutual-funds/mutual-fund.models';
+import { MfFundDetail, MfInstalment, MfPurchase } from '../../../core/mutual-funds/mutual-fund.models';
 import { MutualFundPurchasesService } from '../../../core/mutual-funds/mutual-fund-purchases.service';
 import { MutualFundService } from '../../../core/mutual-funds/mutual-fund.service';
-import { toPositions, totalFunds } from './fund-calculations';
+import { instalmentQuery, localDay, toEntry } from '../../mutual-funds/mf-entry';
+import { monthlySips, toPositions, totalFunds } from './fund-calculations';
 
 /**
- * The person's mutual fund purchases (folio-portfolio-api) with each fund's NAV, category and sectors
+ * The person's SIPs and lump sums (folio-portfolio-api) with each fund's NAV, category and sectors and the SIP instalments
  * (folio-market-feed-svc), for the widget and the tab of the Portfolio page. Provide it on the page component.
  */
 @Injectable()
@@ -21,8 +22,25 @@ export class FundPortfolioStore {
   private readonly purchases = signal<MfPurchase[]>([]);
   private readonly funds = signal<ReadonlyMap<string, MfFundDetail>>(new Map());
 
-  readonly positions = computed(() => toPositions(this.purchases(), this.funds()));
+  /** By purchase id; missing when an entry needs none or they could not be read. */
+  private readonly instalments = signal<ReadonlyMap<number, MfInstalment[]>>(new Map());
+  private readonly today = localDay();
+
+  private readonly entries = computed(() =>
+    this.purchases().map((purchase) => toEntry(purchase, this.instalments().get(purchase.id) ?? null, this.today)),
+  );
+  readonly positions = computed(() => toPositions(this.entries(), this.funds()));
   readonly totals = computed(() => totalFunds(this.positions()));
+  /** What the running SIPs invest each month. */
+  readonly monthlySips = computed(() => monthlySips(this.entries(), this.today));
+  /** Entries whose units had to come from past NAVs, which could not be read. */
+  readonly withoutPastNavs = computed(() =>
+    this.loadingFunds()
+      ? []
+      : this.purchases()
+          .filter((purchase) => instalmentQuery(purchase) && !this.instalments().has(purchase.id))
+          .map((purchase) => purchase.fundName),
+  );
   /** Funds whose details could not be loaded; they have no value and no category. */
   readonly failedFunds = computed(() =>
     this.loadingFunds()
@@ -52,14 +70,21 @@ export class FundPortfolioStore {
         }),
         switchMap((purchases) => {
           const codes = [...new Set(purchases.map((purchase) => purchase.schemeCode))];
-          return codes.length ? forkJoin(codes.map((code) => this.readFund(code))) : of([]);
+          return codes.length
+            ? forkJoin({
+                funds: forkJoin(codes.map((code) => this.readFund(code))),
+                instalments: forkJoin(purchases.map((purchase) => this.readInstalments(purchase))),
+              })
+            : of({ funds: [], instalments: [] });
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (loaded) => {
+        next: ({ funds, instalments }) => {
           this.loadingFunds.set(false);
-          this.funds.update((known) => new Map([...known, ...loaded.flatMap((entry) => (entry ? [entry] : []))]));
+          this.funds.update((known) => new Map([...known, ...present(funds)]));
+          // Not added to the known ones: a changed entry has other instalments.
+          this.instalments.set(new Map(present(instalments)));
         },
         error: (failure: unknown) => {
           this.loading.set(false);
@@ -76,7 +101,7 @@ export class FundPortfolioStore {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.purchases.update((all) => all.filter((other) => other.id !== purchase.id)),
-        error: (failure: unknown) => this.removeError.set(apiErrorMessage(failure, 'The purchase could not be removed.')),
+        error: (failure: unknown) => this.removeError.set(apiErrorMessage(failure, 'The investment could not be removed.')),
       });
   }
 
@@ -87,4 +112,19 @@ export class FundPortfolioStore {
       catchError(() => of(null)),
     );
   }
+
+  /** Null when the entry needs none, or when past NAVs cannot be read. */
+  private readInstalments(purchase: MfPurchase) {
+    const query = instalmentQuery(purchase);
+    return query
+      ? this.fundService.getInstalments(query).pipe(
+          map((instalments): [number, MfInstalment[]] | null => [purchase.id, instalments]),
+          catchError(() => of(null)),
+        )
+      : of(null);
+  }
+}
+
+function present<T>(items: readonly (T | null)[]): T[] {
+  return items.filter((item): item is T => item !== null);
 }

@@ -23,6 +23,13 @@
     </p>
   }
 
+  @if (store.withoutPastNavs().length) {
+    <p class="dialog-error" role="status">
+      Past NAVs could not be read, so units are missing for: {{ store.withoutPastNavs().join(', ') }}.
+      <button type="button" class="secondary-button" (click)="store.load()">Try again</button>
+    </p>
+  }
+
   @if (store.positions().length) {
     <div class="table-wrap" tabindex="0" role="region" aria-label="Mutual funds table">
       <table>
@@ -72,37 +79,42 @@
                   <button
                     type="button"
                     class="secondary-button"
-                    [attr.aria-label]="'Purchases of ' + position.name"
+                    [attr.aria-label]="'Investments in ' + position.name"
                     [attr.aria-expanded]="openKeys().has(position.key)"
                     (click)="toggle(position.key)"
                   >
-                    Purchases ({{ position.purchases.length }})
+                    Investments ({{ position.entries.length }})
                   </button>
                 </div>
               </td>
             </tr>
             @if (openKeys().has(position.key)) {
-              @for (purchase of position.purchases; track purchase.id) {
+              @for (entry of position.entries; track entry.purchase.id) {
                 <tr>
-                  <td colspan="2">Bought {{ purchase.purchaseDate | appDate }}</td>
-                  <td class="num">{{ money(purchase.amount) }}</td>
-                  <td class="num">{{ quantity(purchase.units) }}</td>
+                  <td colspan="2">{{ labelOf(entry) }}</td>
+                  <td class="num">{{ money(entry.invested) }}</td>
+                  <td class="num">
+                    {{ quantity(entry.units) }}
+                    @if (entry.isEstimated) {
+                      <small class="as-of">from past NAVs</small>
+                    }
+                  </td>
                   <td colspan="5"></td>
                   <td>
                     <div class="row-actions">
                       <button
                         type="button"
                         class="edit-button"
-                        [attr.aria-label]="'Edit purchase of ' + (purchase.purchaseDate | appDate)"
-                        (click)="target.set({ position, purchase })"
+                        [attr.aria-label]="'Edit ' + labelOf(entry)"
+                        (click)="target.set({ position, purchase: entry.purchase })"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         class="secondary-button"
-                        [attr.aria-label]="'Remove purchase of ' + (purchase.purchaseDate | appDate)"
-                        (click)="purchaseToRemove.set(purchase)"
+                        [attr.aria-label]="'Remove ' + labelOf(entry)"
+                        (click)="entryToRemove.set(entry)"
                       >
                         Remove
                       </button>
@@ -138,21 +150,25 @@
       </table>
     </div>
     <p class="price-note">
-      Yearly return (XIRR) takes the date of every purchase into account. It is shown once the first purchase with units is a year old. Past
-      returns do not promise future returns.
+      Yearly return (XIRR) takes the date of every purchase into account. It is shown once the first purchase with units is a year old and
+      every date is known. Past returns do not promise future returns.
+      @if (store.monthlySips()) {
+        Your running SIPs invest {{ money(store.monthlySips()) }} a month and are added by themselves. Units from past NAVs are an estimate;
+        your statement can differ slightly.
+      }
     </p>
     @if (store.loadingFunds()) {
       <p class="price-note" role="status">Loading the latest NAVs…</p>
     } @else if (notValued() > 0) {
       <p class="price-note">
         Current value and profit leave out {{ money(notValued()) }} of what you invested, because its units or NAV are not known. Edit those
-        purchases to add the units.
+        investments to add the units or the date.
       </p>
     }
   } @else if (store.loading()) {
     <p class="price-note" role="status">Loading your mutual funds…</p>
   } @else if (!store.error()) {
-    <p class="price-note">No purchases yet. Open a fund on the Mutual Funds page and choose Buy to save what you invested.</p>
+    <p class="price-note">Nothing saved yet. Open a fund on the Mutual Funds page and choose Buy to save what you invested.</p>
   }
 </section>
 
@@ -170,7 +186,7 @@
       </div>
     </div>
     @if (basis() === 'currentValue' && store.totals().currentValue === null) {
-      <p class="price-note">No current value yet. Add the units of your purchases.</p>
+      <p class="price-note">No current value yet. Add the units or the date of your investments.</p>
     } @else {
       <div class="cards">
         <app-fund-share-card heading="By category" hint="The type and category of each fund." [slices]="byCategory()"></app-fund-share-card>
@@ -211,16 +227,14 @@
     [schemeCode]="open.position.schemeCode"
     [fundName]="open.position.name"
     [purchase]="open.purchase"
+    [isNew]="!open.purchase"
     [initialPlan]="open.position.planType"
     (closed)="target.set(null)"
     (saved)="onSaved()"
   ></app-mf-purchase-dialog>
 }
-@if (purchaseToRemove(); as purchase) {
-  <app-confirm-dialog heading="Delete this purchase?" (cancelled)="purchaseToRemove.set(null)" (confirmed)="confirmRemove(purchase)">
-    <p>
-      {{ purchase.fundName }}, bought {{ purchase.purchaseDate | appDate }} for {{ money(purchase.amount) }}, will be deleted. This cannot
-      be undone.
-    </p>
+@if (entryToRemove(); as entry) {
+  <app-confirm-dialog heading="Delete this investment?" (cancelled)="entryToRemove.set(null)" (confirmed)="confirmRemove(entry.purchase)">
+    <p>{{ entry.purchase.fundName }}: {{ labelOf(entry) }} will be deleted. This cannot be undone.</p>
   </app-confirm-dialog>
 }

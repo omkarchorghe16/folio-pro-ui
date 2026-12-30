@@ -88,8 +88,8 @@ throwaway databases.
   `mutual_fund_favorites` and `mutual_fund_orders`, V23), keyed by scheme code and category key (`equity-flexi-cap`). It reuses the
   Sectors layout, `RowReorder` and `DonutChartComponent`; `MfStore` (`mf-store.ts`) holds the catalog, favorites, order and
   saves, and its helpers are in `mf-view.ts`. **Buy** records a purchase (`MfPurchaseDialogComponent`, `MutualFundPurchasesService`,
-  `mutual_fund_purchases`, V31), which `features/portfolio/mutual-funds` values and splits; a purchase without units has no value (`—`), never a
-  guessed one. A company the catalog lists under a former name goes into `RENAMED` in `fund-overlap.ts`. `MfSyncStatusComponent` must keep explaining a Groww 429 pause (`pausedUntil`): the backend never retries a 429
+  `mutual_fund_purchases`, V31), which `features/portfolio/mutual-funds` values and splits. An entry is a SIP or a lump sum; `mf-entry.ts` is the only place that says
+  what one comes to (typed totals first, then instalments from past NAVs). Without units it has no value (`—`). A company the catalog lists under a former name goes into `RENAMED` in `fund-overlap.ts`. `MfSyncStatusComponent` must keep explaining a Groww 429 pause (`pausedUntil`): the backend never retries a 429
   and refuses syncs until the pause ends, so the page must not offer a way around it. Keep "Data as of" and the market-risk
   disclaimer on every view. The analysis prompts (`mf-category-analysis-prompt.txt`, `mf-fund-analysis-prompt.txt`) are the
   owner's files in folio-market-feed-svc.

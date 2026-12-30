@@ -374,19 +374,25 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   A card saves after a second's pause, at the end of a spoken phrase, on leaving a line and on leaving the page, shows
   **Saving…**, **Saved** or **Not saved** with **Try again**, and holds up to 20,000 characters. Only its owner sees it, the
   admin included.
-- **Buying a mutual fund**: **Buy** on a row of a fund table, or on a fund's own view, opens a popup that records a purchase (it places
-  no order): plan (Direct or Regular), date, amount and, optionally, the units allotted. A button works the units out from the latest
-  NAV, which is right only for a purchase made now. Each purchase or SIP instalment is its own row in 8081
-  (`mutual_fund_purchases`, V31).
+- **Buying a mutual fund**: **Buy** on a row of a fund table, or on a fund's own view, opens a popup that records an investment (it
+  places no order). Everything but one way to know the amount is optional: **SIP** or **lump sum**, plan (Direct or Regular), start or
+  purchase date, monthly SIP amount, amount invested, units and average price (any two give the third). Entries are rows in 8081
+  (`mutual_fund_purchases`, V31 and V32).
+  - **A SIP goes on by itself**: 8082 works out each month's NAV and units from past NAVs (mfapi.in), so the start date and the monthly
+    amount are enough. Totals from a statement count up to their date and later months are added to them. It runs until the
+    person says it has stopped.
+  - **Opened again, the popup shows what was saved** (the running SIP first), to change it or to add another entry. A new monthly
+    amount counts from the next instalment (what the SIP came to is then kept as its totals) or, if chosen, from the start date.
+  - A lump sum with a date but no units gets the units of that day's NAV. Units from past NAVs are marked as such.
 - **Mutual funds on the Portfolio page** (hidden without the India market or the Mutual Funds page): a **widget** under All
-  portfolios (invested, current value, profit, yearly return, number of funds) and a **Mutual funds** tab. The tab lists each fund and plan with
-  its purchases (buy more, edit, remove) and splits the money, invested or current value, **by category**, **by company size**
+  portfolios (invested, current value, profit, yearly return, SIPs per month, number of funds) and a **Mutual funds** tab. The tab lists each fund and plan with
+  its entries (buy more, edit, remove) and splits the money, invested or current value, **by category**, **by company size**
   (from the fund's category: large, mid, small, any size, not equity) and **by sector** (each fund's sector weights applied to
-  its amount; the part a fund does not explain is a line of its own). The value is units times the latest NAV of the plan bought. A
-  purchase without units has no value and is left out of value and profit, which the page says. These amounts are not added to
+  its amount; the part a fund does not explain is a line of its own). The value is units times the latest NAV of the plan bought. An
+  entry without units (no date, or past NAVs not readable) has no value and is left out of value and profit, which the page says. These amounts are not added to
   the typed **Mutual funds** amount of All portfolios or the Dashboard.
   - **Yearly return** (XIRR), per fund, in total and on the widget: the one yearly rate that explains the value from the dates and
-    amounts of the purchases with units. `—` until the first of them is a year old, because a few weeks scaled to a year mislead.
+    amounts of the purchases with units. `—` until the first of them is a year old and every date is known, because a few weeks scaled to a year mislead.
   - **Companies you hold more than once**: through two or more funds, or through a fund and as an own India stock, with the amount
     behind each (fund amount times the company's weight).
   - **Overlap between funds**: for every two funds, the smaller of the two weights of each common company, added up.

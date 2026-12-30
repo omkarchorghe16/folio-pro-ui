@@ -1,9 +1,10 @@
 /** Values the person's mutual fund purchases with the latest NAV, and splits them by category, company size and sector. */
-import { MfFundDetail, MfPlanType, MfPurchase } from '../../../core/mutual-funds/mutual-fund.models';
+import { MfFundDetail, MfPlanType } from '../../../core/mutual-funds/mutual-fund.models';
+import { MfEntry, isRunningSip } from '../../mutual-funds/mf-entry';
 import { planNav } from '../../mutual-funds/mf-view';
-import { DatedAmount, yearlyReturn } from './fund-yearly-return';
+import { yearlyReturn } from './fund-yearly-return';
 
-/** All purchases of one plan of one fund. */
+/** All entries of one plan of one fund. */
 export interface FundPosition {
   /** Scheme code and plan. */
   key: string;
@@ -13,18 +14,18 @@ export interface FundPosition {
   /** Null while its details are not loaded. */
   fund: MfFundDetail | null;
   /** Newest first. */
-  purchases: MfPurchase[];
+  entries: MfEntry[];
   invested: number;
-  /** Of the purchases with units; null when none has them. */
+  /** Of the entries with units; null when none has them. */
   units: number | null;
   nav: number | null;
   navDate: string | null;
-  /** What the purchases with units cost; value and profit are about these only. */
+  /** What those units cost; value and profit are about these only. */
   valuedInvested: number;
   currentValue: number | null;
   profit: number | null;
   profitPercent: number | null;
-  /** Percent per year (XIRR) of the same purchases; null in the first year. */
+  /** Percent per year (XIRR) of the same purchases; null in the first year, or when a date is not known. */
   yearlyReturn: number | null;
 }
 
@@ -35,7 +36,7 @@ export interface FundTotals {
   valuedInvested: number;
   profit: number | null;
   profitPercent: number | null;
-  /** Percent per year (XIRR) of the same purchases; null in the first year. */
+  /** Percent per year (XIRR) of the same purchases; null in the first year, or when a date is not known. */
   yearlyReturn: number | null;
 }
 
@@ -61,39 +62,39 @@ const SIZE_BY_CATEGORY: Readonly<Record<string, string>> = {
 };
 
 /** Largest invested first. */
-export function toPositions(purchases: readonly MfPurchase[], funds: ReadonlyMap<string, MfFundDetail>): FundPosition[] {
-  const byKey = new Map<string, MfPurchase[]>();
-  for (const purchase of purchases) {
-    const key = `${purchase.schemeCode}-${purchase.planType}`;
-    byKey.set(key, [...(byKey.get(key) ?? []), purchase]);
+export function toPositions(entries: readonly MfEntry[], funds: ReadonlyMap<string, MfFundDetail>): FundPosition[] {
+  const byKey = new Map<string, MfEntry[]>();
+  for (const entry of entries) {
+    const key = `${entry.purchase.schemeCode}-${entry.purchase.planType}`;
+    byKey.set(key, [...(byKey.get(key) ?? []), entry]);
   }
   return [...byKey]
-    .map(([key, own]) => toPosition(key, own, funds.get(own[0].schemeCode) ?? null))
+    .map(([key, own]) => toPosition(key, own, funds.get(own[0].purchase.schemeCode) ?? null))
     .sort((first, second) => second.invested - first.invested);
 }
 
-function toPosition(key: string, purchases: MfPurchase[], fund: MfFundDetail | null): FundPosition {
-  const { schemeCode, planType, fundName } = purchases[0];
-  const withUnits = purchases.filter((purchase) => purchase.units);
-  const units = withUnits.length ? sum(withUnits, (purchase) => purchase.units ?? 0) : null;
+function toPosition(key: string, entries: MfEntry[], fund: MfFundDetail | null): FundPosition {
+  const { schemeCode, planType, fundName } = entries[0].purchase;
+  const withUnits = entries.filter((entry) => entry.units !== null);
+  const units = withUnits.length ? sum(withUnits, (entry) => entry.units ?? 0) : null;
   const latest = planNav(fund, planType);
   const currentValue = units !== null && latest ? units * latest.nav : null;
-  const valuedInvested = currentValue === null ? 0 : sum(withUnits, (purchase) => purchase.amount);
+  const valuedInvested = currentValue === null ? 0 : sum(withUnits, (entry) => entry.valuedInvested);
   return {
     key,
     schemeCode,
     planType,
     name: fund?.name ?? fundName,
     fund,
-    purchases,
-    invested: sum(purchases, (purchase) => purchase.amount),
+    entries,
+    invested: sum(entries, (entry) => entry.invested),
     units,
     nav: latest?.nav ?? null,
     navDate: latest?.navDate ?? null,
     valuedInvested,
     currentValue,
     ...profitOf(currentValue, valuedInvested),
-    yearlyReturn: yearlyReturn(datedAmounts(withUnits), currentValue, latest?.navDate ?? null),
+    yearlyReturn: yearlyReturnOf(withUnits, currentValue, latest?.navDate ?? null),
   };
 }
 
@@ -101,7 +102,7 @@ export function totalFunds(positions: readonly FundPosition[]): FundTotals {
   const valued = positions.filter((position) => position.currentValue !== null);
   const currentValue = valued.length ? sum(valued, (position) => position.currentValue ?? 0) : null;
   const valuedInvested = sum(valued, (position) => position.valuedInvested);
-  const bought = valued.flatMap(({ purchases }) => purchases.filter((purchase) => purchase.units));
+  const bought = valued.flatMap(({ entries }) => entries.filter((entry) => entry.units !== null));
   // NAVs of different funds can be a day or so apart; the newest date stands for all.
   const valueDate =
     valued
@@ -113,12 +114,24 @@ export function totalFunds(positions: readonly FundPosition[]): FundTotals {
     currentValue,
     valuedInvested,
     ...profitOf(currentValue, valuedInvested),
-    yearlyReturn: yearlyReturn(datedAmounts(bought), currentValue, valueDate),
+    yearlyReturn: yearlyReturnOf(bought, currentValue, valueDate),
   };
 }
 
-function datedAmounts(purchases: readonly MfPurchase[]): DatedAmount[] {
-  return purchases.map(({ purchaseDate, amount }) => ({ date: purchaseDate, amount }));
+/** One unknown date makes the whole rate unknown. */
+function yearlyReturnOf(entries: readonly MfEntry[], value: number | null, valueDate: string | null): number | null {
+  return entries.some(({ payments }) => !payments)
+    ? null
+    : yearlyReturn(
+        entries.flatMap(({ payments }) => payments ?? []),
+        value,
+        valueDate,
+      );
+}
+
+/** What the running SIPs invest each month. */
+export function monthlySips(entries: readonly MfEntry[], today: string): number {
+  return sum(entries, ({ purchase }) => (isRunningSip(purchase, today) ? (purchase.sipAmount ?? 0) : 0));
 }
 
 export function sliceByCategory(positions: readonly FundPosition[], basis: FundBasis): FundSlice[] {

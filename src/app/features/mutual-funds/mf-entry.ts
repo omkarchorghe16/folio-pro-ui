@@ -1,0 +1,157 @@
+/** Works out what one saved entry (a lump sum or a SIP) comes to, from what the person typed and past NAVs. */
+import { MfInstalment, MfInstalmentQuery, MfPurchase } from '../../core/mutual-funds/mutual-fund.models';
+import { formatDate } from '../../core/preferences/display-format';
+
+export interface DatedAmount {
+  /** yyyy-MM-dd */
+  date: string;
+  amount: number;
+}
+
+export type EntryValues = Omit<MfPurchase, 'id' | 'userId' | 'fundName'>;
+
+export interface MfEntry {
+  purchase: MfPurchase;
+  invested: number;
+  /** Null when not known. */
+  units: number | null;
+  /** What those units cost. */
+  valuedInvested: number;
+  /** When the money for the units was paid; null when a date is not known. */
+  payments: DatedAmount[] | null;
+  /** Some units come from past NAVs and not from the person. */
+  isEstimated: boolean;
+  /** The last SIP instalment counted. */
+  countedUntil: string | null;
+}
+
+/** A SIP instalment; units are null when past NAVs cannot be read. */
+interface Due {
+  date: string;
+  amount: number;
+  units: number | null;
+}
+
+/** What to ask the server for this entry; null when it needs no past NAV or lacks a date or amount for it. */
+export function instalmentQuery(entry: EntryValues): MfInstalmentQuery | null {
+  const { schemeCode, planType } = entry;
+  const startDate = entry.investmentType === 'SIP' ? firstDue(entry) : entry.purchaseDate;
+  if (!startDate) {
+    return null;
+  }
+  if (entry.investmentType === 'SIP') {
+    return entry.sipAmount ? { schemeCode, planType, amount: entry.sipAmount, startDate, endDate: entry.sipEndDate ?? null } : null;
+  }
+  return entry.units || !entry.amount ? null : { schemeCode, planType, amount: entry.amount, startDate, endDate: startDate };
+}
+
+/** Without a start date the months are counted from the day of the totals, whose own instalment is part of them. */
+function firstDue({ purchaseDate, totalsDate }: EntryValues): string | null {
+  return purchaseDate ?? totalsDate ?? null;
+}
+
+/** instalments: the answer to instalmentQuery; null when there is none. today: yyyy-MM-dd. */
+export function toEntry(purchase: MfPurchase, instalments: readonly MfInstalment[] | null, today: string): MfEntry {
+  return purchase.investmentType === 'SIP' ? sipEntry(purchase, instalments, today) : lumpSumEntry(purchase, instalments);
+}
+
+function lumpSumEntry(purchase: MfPurchase, instalments: readonly MfInstalment[] | null): MfEntry {
+  const invested = purchase.amount ?? 0;
+  const units = purchase.units ?? instalments?.[0]?.units ?? null;
+  return {
+    purchase,
+    invested,
+    units,
+    valuedInvested: units === null ? 0 : invested,
+    payments: purchase.purchaseDate ? [{ date: purchase.purchaseDate, amount: invested }] : null,
+    isEstimated: units !== null && !purchase.units,
+    countedUntil: null,
+  };
+}
+
+function sipEntry(purchase: MfPurchase, instalments: readonly MfInstalment[] | null, today: string): MfEntry {
+  const { totalsDate } = purchase;
+  const dues = instalments ?? duesWithoutNav(purchase, today);
+  const before = totalsDate && purchase.purchaseDate ? dues.filter(({ date }) => date <= totalsDate) : [];
+  const later = totalsDate ? dues.filter(({ date }) => date > totalsDate) : dues;
+  const totals = statedTotals(purchase, before);
+  const laterWithUnits = later.filter(({ units }) => units !== null);
+  const hasUnits = totals.units !== null || laterWithUnits.length > 0;
+  const statedAndValued = totals.units === null ? 0 : totals.amount;
+  // The person's own total, spread over the months in which it was paid.
+  const paidBefore = sumOf(before, ({ amount }) => amount);
+  const statedPayments =
+    statedAndValued === 0
+      ? []
+      : paidBefore > 0
+        ? before.map(({ date, amount }) => ({ date, amount: (amount * statedAndValued) / paidBefore }))
+        : null;
+  return {
+    purchase,
+    invested: totals.amount + sumOf(later, ({ amount }) => amount),
+    units: hasUnits ? (totals.units ?? 0) + sumOf(laterWithUnits, ({ units }) => units ?? 0) : null,
+    valuedInvested: statedAndValued + sumOf(laterWithUnits, ({ amount }) => amount),
+    payments: statedPayments && [...statedPayments, ...laterWithUnits.map(({ date, amount }) => ({ date, amount }))],
+    isEstimated: laterWithUnits.length > 0 || (totals.units !== null && !purchase.units),
+    countedUntil: dues.at(-1)?.date ?? totalsDate ?? null,
+  };
+}
+
+/** The totals up to totalsDate. When only one of the two is given, the other follows from the average price of those months. */
+function statedTotals({ amount, units }: MfPurchase, before: readonly Due[]): { amount: number; units: number | null } {
+  const paid = sumOf(before, (due) => due.amount);
+  const bought = before.every((due) => due.units !== null) ? sumOf(before, (due) => due.units ?? 0) : 0;
+  if (amount) {
+    return { amount, units: units ?? (bought ? (bought * amount) / paid : null) };
+  }
+  return { amount: units && bought ? (paid * units) / bought : paid, units: units ?? null };
+}
+
+/** The months that have passed, so that the amount invested is right also while past NAVs cannot be read. */
+function duesWithoutNav(purchase: MfPurchase, today: string): Due[] {
+  const { sipAmount, sipEndDate } = purchase;
+  const start = firstDue(purchase);
+  if (!start || !sipAmount) {
+    return [];
+  }
+  const until = sipEndDate && sipEndDate < today ? sipEndDate : today;
+  const [year, month, day] = start.split('-').map(Number);
+  const dues: Due[] = [];
+  for (let passed = 0; ; passed++) {
+    const lastDay = new Date(Date.UTC(year, month + passed, 0)).getUTCDate();
+    const date = new Date(Date.UTC(year, month - 1 + passed, Math.min(day, lastDay))).toISOString().slice(0, 10);
+    if (date > until) {
+      return dues;
+    }
+    dues.push({ date, amount: sipAmount, units: null });
+  }
+}
+
+export function isRunningSip({ investmentType, sipAmount, sipEndDate }: MfPurchase, today: string): boolean {
+  return investmentType === 'SIP' && !!sipAmount && (!sipEndDate || sipEndDate >= today);
+}
+
+/** "SIP of ₹5,000 a month since 05 Jan 2026" and the like. money: how to write an amount. */
+export function entryLabel(purchase: MfPurchase, today: string, money: (amount: number) => string): string {
+  const { purchaseDate, sipAmount, sipEndDate, amount } = purchase;
+  if (purchase.investmentType === 'SIP') {
+    const parts = [
+      sipAmount ? `SIP of ${money(sipAmount)} a month` : 'SIP',
+      purchaseDate ? `since ${formatDate(purchaseDate)}` : '',
+      isRunningSip(purchase, today) || !sipEndDate ? '' : `until ${formatDate(sipEndDate)}`,
+    ];
+    return parts.filter(Boolean).join(' ');
+  }
+  const kind = purchase.investmentType === 'LUMP_SUM' ? 'Lump sum' : 'Purchase';
+  return `${kind} of ${money(amount ?? 0)}${purchaseDate ? ` on ${formatDate(purchaseDate)}` : ''}`;
+}
+
+/** yyyy-MM-dd in the browser's time zone. */
+export function localDay(moment = new Date()): string {
+  const pad = (part: number): string => String(part).padStart(2, '0');
+  return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
+}
+
+function sumOf<T>(items: readonly T[], valueOf: (item: T) => number): number {
+  return items.reduce((total, item) => total + valueOf(item), 0);
+}

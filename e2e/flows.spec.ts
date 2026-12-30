@@ -1955,8 +1955,8 @@ test.describe('portfolio', () => {
     await expect(page.getByRole('region', { name: 'By category' })).toContainText('Equity: Large Cap');
     await expect(page.getByRole('region', { name: 'By company size' })).toContainText('Large cap');
     await expect(page.getByRole('region', { name: 'By sector' })).toContainText('Financial');
-    await panel.getByRole('button', { name: `Purchases of ${fund.name}` }).click();
-    await expect(panel).toContainText('Bought 05 Jan 2026');
+    await panel.getByRole('button', { name: `Investments in ${fund.name}` }).click();
+    await expect(panel).toContainText('Purchase of ₹10,000 on 05 Jan 2026');
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
       await page.screenshot({ path: `test-results/funds-${theme}.png`, fullPage: true });
@@ -1975,6 +1975,91 @@ test.describe('portfolio', () => {
     await page.screenshot({ path: 'test-results/funds-phone.png', fullPage: true });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('a SIP goes on by itself, and opening the fund again shows it for a new monthly amount', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const fund = { schemeCode: '100001', name: 'Sample Flexi Cap Fund', nav: 25, navDate: '2026-12-24' };
+    let sip: Record<string, unknown> | null = null;
+    await stubBackends(page, [
+      { url: /\/api\/mutual-funds\/funds\?/, body: { funds: [fund], page: 0, size: 25, total: 1 } },
+      { url: /\/api\/mutual-funds\/analysis/, body: { analyses: [], pending: [], failures: [], providers: [] } },
+      {
+        url: /\/api\/mutual-funds\/groups/,
+        body: {
+          groups: [
+            {
+              name: 'Equity',
+              fundCount: 1,
+              categories: [{ key: 'equity-flexi-cap', group: 'Equity', name: 'Flexi Cap', helperText: null, fundCount: 1, aumCrore: 1 }],
+            },
+          ],
+          fundCount: 1,
+          dataAsOf: '2026-12-24',
+        },
+      },
+      {
+        url: /\/api\/mutual-funds\/funds\/100001$/,
+        body: { ...fund, category: { key: 'equity-flexi-cap', group: 'Equity', name: 'Flexi Cap' }, plans: [], sectorAllocation: [] },
+      },
+      {
+        url: /\/api\/mutual-funds\/funds\/100001\/instalments/,
+        body: {
+          instalments: ['2024-10-05', '2024-11-05', '2024-12-05'].map((date) => ({
+            date,
+            navDate: date,
+            nav: 20,
+            amount: 5000,
+            units: 250,
+          })),
+        },
+      },
+    ]);
+    await page.route(/\/mutual-fund-purchases(\/1)?$/, (route) => {
+      if (route.request().method() !== 'GET') {
+        sip = { id: 1, userId: 7, schemeCode: '100001', fundName: fund.name, ...route.request().postDataJSON() };
+        return route.fulfill({ json: sip });
+      }
+      return route.fulfill({ json: sip ? [sip] : [] });
+    });
+
+    await page.goto('/mutual-funds');
+    await page.getByRole('button', { name: /Flexi Cap \(1\)/ }).click();
+    await page.getByRole('button', { name: `Buy ${fund.name}` }).click();
+    const popup = page.getByRole('dialog');
+    await popup.getByLabel(/How did you invest/).selectOption('SIP');
+    await popup.getByLabel(/SIP start date/).fill('2024-10-05');
+    await popup.getByLabel(/SIP amount per month/).fill('5000');
+    await expect(popup).toContainText('₹15,000 invested, 750 units, average price ₹20');
+    await page.screenshot({ path: 'test-results/sip-new.png' });
+    await popup.getByRole('button', { name: 'Save' }).click();
+    await expect(popup).toHaveCount(0);
+
+    await page.getByRole('button', { name: `Buy ${fund.name}` }).click();
+    await expect(popup.getByLabel(/SIP amount per month/)).toHaveValue('5000');
+    await popup.getByLabel(/SIP amount per month/).fill('7000');
+    await expect(popup.getByLabel(/The new amount counts/)).toHaveValue('next');
+    await page.screenshot({ path: 'test-results/sip-change.png' });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.screenshot({ path: 'test-results/sip-phone.png' });
+    const [form, field] = [await popup.locator('form').boundingBox(), await popup.getByLabel(/The new amount counts/).boundingBox()];
+    expect(field!.x + field!.width).toBeLessThanOrEqual(form!.x + form!.width + 1);
+    const box = await popup.evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth);
+    expect(box).toBeLessThanOrEqual(0);
+    await popup.getByRole('button', { name: 'Save' }).scrollIntoViewIfNeeded();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await popup.getByRole('button', { name: 'Save' }).click();
+    await expect(popup).toHaveCount(0);
+    expect(sip).toMatchObject({ sipAmount: 7000, amount: 15000, units: 750, totalsDate: '2024-12-05' });
+
+    await page.getByRole('link', { name: 'See your mutual funds' }).click();
+    const panel = page.getByRole('region', { name: 'Your mutual funds' });
+    await expect(panel).toContainText('Your running SIPs invest ₹7,000 a month');
+    await expect(panel).toContainText('₹18,750');
+    await panel.getByRole('button', { name: `Investments in ${fund.name}` }).click();
+    await expect(panel).toContainText('SIP of ₹7,000 a month since 05 Oct 2024');
+    await page.screenshot({ path: 'test-results/sip-panel.png' });
     expect(errors).toEqual([]);
   });
 

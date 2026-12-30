@@ -264,7 +264,7 @@
         <div role="status">
           @if (boughtFund(); as name) {
             <p class="research-note">
-              Your purchase of {{ name }} is saved.
+              Your investment in {{ name }} is saved.
               <a routerLink="/portfolio" [queryParams]="{ tab: 'mutual-funds' }">See your mutual funds</a>
             </p>
           }

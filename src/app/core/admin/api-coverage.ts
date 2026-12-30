@@ -312,7 +312,7 @@ const PORTFOLIO: readonly Row[] = [
   [
     'PUT',
     '/api/v1/users/{userId}/mutual-fund-purchases/{id}',
-    "Change a mutual fund purchase's plan, date, amount and units",
+    'Change a mutual fund purchase',
     'mutual-funds/mutual-fund-purchases.service.ts',
     '',
   ],
@@ -628,6 +628,13 @@ const MARKET_FEED: readonly Row[] = [
     '',
   ],
   ['GET', '/api/mutual-funds/funds/{schemeCode}', "A fund's details", 'mutual-funds/mutual-fund.service.ts', ''],
+  [
+    'GET',
+    '/api/mutual-funds/funds/{schemeCode}/instalments',
+    'What a SIP bought: the NAV and units of every monthly instalment',
+    'mutual-funds/mutual-fund.service.ts',
+    '',
+  ],
   ['GET', '/api/mutual-funds/groups', 'Fund groups and their categories, with fund counts', 'mutual-funds/mutual-fund.service.ts', ''],
   [
     'GET',

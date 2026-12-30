@@ -1,14 +1,10 @@
 /** The yearly return of dated purchases (XIRR): the one yearly rate at which they would have grown to today's value. */
+import { DatedAmount } from '../../mutual-funds/mf-entry';
+
 const DAY = 86_400_000;
 const DAYS_PER_YEAR = 365;
 const HIGHEST_RATE = 1e6;
 const STEPS = 100;
-
-export interface DatedAmount {
-  /** yyyy-MM-dd */
-  date: string;
-  amount: number;
-}
 
 /**
  * Percent per year. Null when the first purchase is less than a year old (a few good weeks would turn into a huge yearly

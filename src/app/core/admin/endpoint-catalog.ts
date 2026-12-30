@@ -1130,7 +1130,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     area: 'Mutual fund purchases',
     summary: 'Add a mutual fund purchase',
     description:
-      'The same fund can be bought any number of times. Units are optional; without them the purchase has no current value. 400 for a date in the future.',
+      'A fund can have any number of entries. investmentType (LUMP_SUM or SIP), dates and units are optional. Needed is amount, or for a SIP purchaseDate (first instalment) and sipAmount (per month). For a SIP amount and units are the totals up to totalsDate, and without sipEndDate it is still running. 400 for a date in the future or values that do not fit together.',
     parameters: ['userId* (path)'],
     body: 'MutualFundPurchaseRequest',
     answers: ['201'],
@@ -1140,8 +1140,8 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     method: 'PUT',
     path: '/api/v1/users/{userId}/mutual-fund-purchases/{id}',
     area: 'Mutual fund purchases',
-    summary: "Change a mutual fund purchase's plan, date, amount and units",
-    description: "Replaces all four; without units the purchase has none. 404 for a purchase that is not the user's.",
+    summary: 'Change a mutual fund purchase',
+    description: "Replaces every value but the fund; one that is left out is cleared. 404 for a purchase that is not the user's.",
     parameters: ['userId* (path)', 'id* (path)'],
     body: 'MutualFundPurchaseChangeRequest',
     answers: ['200'],
@@ -2038,6 +2038,18 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     description:
       'Fund house, managers, returns, risk, plans, holdings and sector and asset allocation added up from the holdings. 404 for an unknown scheme code.',
     parameters: ['schemeCode* (path)'],
+    body: '',
+    answers: ['200'],
+  },
+  {
+    service: 'folio-market-feed-svc',
+    method: 'GET',
+    path: '/api/mutual-funds/funds/{schemeCode}/instalments',
+    area: 'Mutual funds',
+    summary: 'What a SIP bought: the NAV and units of every monthly instalment',
+    description:
+      "One instalment each month from startDate to endDate (today when left out), at the NAV of the day or the next working day. An instalment without a NAV yet, or from before the plan's launch, is left out. startDate = endDate gives the NAV of one purchase. An estimate: stamp duty is not taken off. 404 for an unknown fund or a plan without a known code, 503 when past NAVs cannot be read.",
+    parameters: ['schemeCode* (path)', 'planType (query)', 'amount* (query)', 'startDate* (query)', 'endDate (query)'],
     body: '',
     answers: ['200'],
   },

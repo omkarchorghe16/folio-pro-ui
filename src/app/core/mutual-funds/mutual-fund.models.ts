@@ -222,15 +222,24 @@ export interface MfPreferences {
 /** A Regular plan pays a distributor, so its NAV is lower than the Direct plan's. */
 export type MfPlanType = 'DIRECT' | 'REGULAR';
 
-/** What can be changed about a purchase; all of it is replaced. */
+/** A SIP invests the same amount every month. */
+export type MfInvestmentType = 'SIP' | 'LUMP_SUM';
+
+/** What can be changed about an entry; all of it is replaced. Dates are yyyy-MM-dd, amounts rupees, null is not known. */
 export interface MfPurchaseChangeRequest {
   planType: MfPlanType;
-  /** yyyy-MM-dd */
-  purchaseDate: string;
-  /** Rupees. */
-  amount: number;
-  /** Null when not known: the purchase then has no current value. */
+  investmentType: MfInvestmentType | null;
+  /** Day of the lump sum, or of the first SIP instalment. */
+  purchaseDate: string | null;
+  /** For a SIP the total up to totalsDate; null when it is worked out from the instalments. */
+  amount: number | null;
   units: number | null;
+  /** Per month. */
+  sipAmount: number | null;
+  /** Null while the SIP runs. */
+  sipEndDate: string | null;
+  /** Up to when a SIP's amount and units count. Later instalments come on top. */
+  totalsDate: string | null;
 }
 
 export interface MfPurchaseRequest extends MfPurchaseChangeRequest {
@@ -239,11 +248,31 @@ export interface MfPurchaseRequest extends MfPurchaseChangeRequest {
   fundName: string;
 }
 
-/** One purchase or SIP instalment. The backend leaves units out when there are none. */
-export interface MfPurchase extends Omit<MfPurchaseRequest, 'units'> {
+/** One lump sum or SIP in a fund. The backend leaves out what is not known. */
+export interface MfPurchase extends Partial<MfPurchaseChangeRequest> {
   id: number;
   userId: number;
-  units?: number | null;
+  schemeCode: string;
+  fundName: string;
+  planType: MfPlanType;
+}
+
+/** One monthly purchase of a SIP, bought at the NAV of its day or of the next working day. */
+export interface MfInstalment {
+  date: string;
+  navDate: string;
+  nav: number;
+  amount: number;
+  units: number;
+}
+
+export interface MfInstalmentQuery {
+  schemeCode: string;
+  planType: MfPlanType;
+  amount: number;
+  startDate: string;
+  /** Today when null. */
+  endDate: string | null;
 }
 
 // ---- AI analysis of a category or a fund (folio-market-feed-svc, /api/mutual-funds/analysis) ----

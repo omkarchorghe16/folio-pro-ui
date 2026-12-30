@@ -1,7 +1,17 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import { MfAmc, MfFundDetail, MfFundPage, MfFundQuery, MfFundRow, MfGroups, MfSyncStatus } from './mutual-fund.models';
+import { Observable, map } from 'rxjs';
+import {
+  MfAmc,
+  MfFundDetail,
+  MfFundPage,
+  MfFundQuery,
+  MfFundRow,
+  MfGroups,
+  MfInstalment,
+  MfInstalmentQuery,
+  MfSyncStatus,
+} from './mutual-fund.models';
 
 const URL = '/api/mutual-funds';
 
@@ -31,6 +41,14 @@ export class MutualFundService {
 
   getFund(schemeCode: string): Observable<MfFundDetail> {
     return this.http.get<MfFundDetail>(`${URL}/funds/${encodeURIComponent(schemeCode)}`);
+  }
+
+  /** What a SIP bought month by month, oldest first, from past NAVs. Equal dates give a single purchase. */
+  getInstalments({ schemeCode, planType, amount, startDate, endDate }: MfInstalmentQuery): Observable<MfInstalment[]> {
+    const params = { planType, amount, startDate, ...(endDate ? { endDate } : {}) };
+    return this.http
+      .get<{ instalments: MfInstalment[] }>(`${URL}/funds/${encodeURIComponent(schemeCode)}/instalments`, { params })
+      .pipe(map(({ instalments }) => instalments));
   }
 
   getTopFunds(limit = 10): Observable<MfFundRow[]> {
