@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MfAmc, MfCategory, MfFundDetail, MfFundRow } from '../../core/mutual-funds/mutual-fund.models';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
@@ -7,6 +8,7 @@ import { MfAnalysisComponent } from './mf-analysis.component';
 import { MfFundDetailComponent } from './mf-fund-detail.component';
 import { MfFundTableComponent } from './mf-fund-table.component';
 import { MfLandingComponent } from './mf-landing.component';
+import { MfPurchaseDialogComponent } from './mf-purchase-dialog.component';
 import { MfStore } from './mf-store';
 import { MfSyncStatusComponent } from './mf-sync-status.component';
 import { GroupView, crore, viewGroups } from './mf-view';
@@ -32,7 +34,9 @@ type MainView =
     MfFundDetailComponent,
     MfFundTableComponent,
     MfLandingComponent,
+    MfPurchaseDialogComponent,
     MfSyncStatusComponent,
+    RouterLink,
   ],
   providers: [MfStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +49,10 @@ export class MutualFundsComponent implements OnInit {
   /** Where Back goes from a fund. */
   readonly previous = signal<MainView | null>(null);
   readonly openedFund = signal<MfFundDetail | null>(null);
+  /** The fund whose purchase is being entered; null while the popup is closed. */
+  readonly buying = signal<{ schemeCode: string; name: string } | null>(null);
+  /** Name of the fund just bought, for the confirmation. */
+  readonly boughtFund = signal('');
   private readonly openGroups = signal<ReadonlySet<string>>(new Set(['Equity']));
   private readonly openCategories = signal<ReadonlySet<string>>(new Set());
 
@@ -110,6 +118,16 @@ export class MutualFundsComponent implements OnInit {
 
   fundLoaded(fund: MfFundDetail): void {
     this.openedFund.set(fund);
+  }
+
+  buy(fund: { schemeCode: string; name: string }): void {
+    this.boughtFund.set('');
+    this.buying.set(fund);
+  }
+
+  purchaseSaved(name: string): void {
+    this.buying.set(null);
+    this.boughtFund.set(name);
   }
 
   textOf(event: Event): string {

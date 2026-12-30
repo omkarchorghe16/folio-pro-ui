@@ -52,6 +52,7 @@
           <th scope="col" class="num">3Y</th>
           <th scope="col" class="num">5Y</th>
           <th scope="col">Risk</th>
+          <th scope="col"><span class="visually-hidden">Buy</span></th>
         </tr>
       </thead>
       <tbody [attr.aria-busy]="loading()">
@@ -83,10 +84,13 @@
             <td class="num" [attr.data-trend]="trend(fund.return3y)">{{ percent(fund.return3y) }}</td>
             <td class="num" [attr.data-trend]="trend(fund.return5y)">{{ percent(fund.return5y) }}</td>
             <td>{{ fund.risk ?? '—' }}</td>
+            <td>
+              <button type="button" class="research-button" [attr.aria-label]="'Buy ' + fund.name" (click)="bought.emit(fund)">Buy</button>
+            </td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="8" class="research-note">{{ loading() ? 'Loading funds…' : 'No fund matches.' }}</td>
+            <td colspan="9" class="research-note">{{ loading() ? 'Loading funds…' : 'No fund matches.' }}</td>
           </tr>
         }
       </tbody>

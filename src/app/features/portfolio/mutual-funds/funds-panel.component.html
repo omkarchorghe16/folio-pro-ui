@@ -1,0 +1,200 @@
+<section class="card holdings-panel" aria-labelledby="funds-heading">
+  <div class="holdings-header">
+    <div>
+      <span class="eyebrow">India · INR</span>
+      <h2 id="funds-heading">Your mutual funds</h2>
+      <p class="price-note">Valued with the latest NAV in the catalog, usually of the last working day.</p>
+    </div>
+    <a class="primary-button" routerLink="/mutual-funds">＋ Find a fund to add</a>
+  </div>
+
+  @if (store.error()) {
+    <p class="dialog-error" role="alert">
+      {{ store.error() }} <button type="button" class="secondary-button" (click)="store.load()">Try again</button>
+    </p>
+  }
+  @if (store.removeError()) {
+    <p class="dialog-error" role="alert">{{ store.removeError() }}</p>
+  }
+  @if (store.failedFunds().length) {
+    <p class="dialog-error" role="status">
+      Details could not be loaded, so there is no value or category for: {{ store.failedFunds().join(', ') }}.
+      <button type="button" class="secondary-button" (click)="store.load()">Try again</button>
+    </p>
+  }
+
+  @if (store.positions().length) {
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Mutual funds table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Fund</th>
+            <th scope="col">Category</th>
+            <th scope="col" class="num">Invested</th>
+            <th scope="col" class="num">Units</th>
+            <th scope="col" class="num">NAV</th>
+            <th scope="col" class="num">Current value</th>
+            <th scope="col" class="num">Profit</th>
+            <th scope="col" class="num">Profit %</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (position of store.positions(); track position.key) {
+            <tr>
+              <th scope="row" class="name">
+                {{ position.name }}
+                @if (position.planType === 'REGULAR') {
+                  <small class="as-of">You hold the Regular plan</small>
+                }
+              </th>
+              <td>{{ position.fund?.category?.name ?? missing }}</td>
+              <td class="num">{{ money(position.invested) }}</td>
+              <td class="num">{{ quantity(position.units) }}</td>
+              <td class="num">
+                {{ rupees(position.nav) }}<small class="as-of">{{ position.navDate | appDate }}</small>
+              </td>
+              <td class="num">{{ money(position.currentValue) }}</td>
+              <td class="num" [class]="gain(position.profit)">{{ signedMoney(position.profit) }}</td>
+              <td class="num" [class]="gain(position.profit)">{{ percent(position.profitPercent) }}</td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    [attr.aria-label]="'Buy more of ' + position.name"
+                    (click)="target.set({ position, purchase: null })"
+                  >
+                    Buy more
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    [attr.aria-label]="'Purchases of ' + position.name"
+                    [attr.aria-expanded]="openKeys().has(position.key)"
+                    (click)="toggle(position.key)"
+                  >
+                    Purchases ({{ position.purchases.length }})
+                  </button>
+                </div>
+              </td>
+            </tr>
+            @if (openKeys().has(position.key)) {
+              @for (purchase of position.purchases; track purchase.id) {
+                <tr>
+                  <td colspan="2">Bought {{ purchase.purchaseDate | appDate }}</td>
+                  <td class="num">{{ money(purchase.amount) }}</td>
+                  <td class="num">{{ quantity(purchase.units) }}</td>
+                  <td colspan="4"></td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="edit-button"
+                        [attr.aria-label]="'Edit purchase of ' + (purchase.purchaseDate | appDate)"
+                        (click)="target.set({ position, purchase })"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        class="secondary-button"
+                        [attr.aria-label]="'Remove purchase of ' + (purchase.purchaseDate | appDate)"
+                        (click)="purchaseToRemove.set(purchase)"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2"><strong>Total</strong></td>
+            <td class="num">
+              <strong>{{ money(store.totals().invested) }}</strong>
+            </td>
+            <td colspan="2"></td>
+            <td class="num">
+              <strong>{{ money(store.totals().currentValue) }}</strong>
+            </td>
+            <td class="num" [class]="gain(store.totals().profit)">
+              <strong>{{ signedMoney(store.totals().profit) }}</strong>
+            </td>
+            <td class="num" [class]="gain(store.totals().profit)">
+              <strong>{{ percent(store.totals().profitPercent) }}</strong>
+            </td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    @if (store.loadingFunds()) {
+      <p class="price-note" role="status">Loading the latest NAVs…</p>
+    } @else if (notValued() > 0) {
+      <p class="price-note">
+        Current value and profit leave out {{ money(notValued()) }} of what you invested, because its units or NAV are not known. Edit those
+        purchases to add the units.
+      </p>
+    }
+  } @else if (store.loading()) {
+    <p class="price-note" role="status">Loading your mutual funds…</p>
+  } @else if (!store.error()) {
+    <p class="price-note">No purchases yet. Open a fund on the Mutual Funds page and choose Buy to save what you invested.</p>
+  }
+</section>
+
+@if (store.positions().length && !store.loadingFunds()) {
+  <section aria-labelledby="funds-analysis-heading">
+    <div class="heading">
+      <h3 id="funds-analysis-heading">Where your mutual fund money is</h3>
+      <div role="group" aria-label="Mutual fund amounts to show" class="row-actions">
+        <button type="button" class="secondary-button" [attr.aria-pressed]="basis() === 'invested'" (click)="basis.set('invested')">
+          Invested
+        </button>
+        <button type="button" class="secondary-button" [attr.aria-pressed]="basis() === 'currentValue'" (click)="basis.set('currentValue')">
+          Current value
+        </button>
+      </div>
+    </div>
+    @if (basis() === 'currentValue' && store.totals().currentValue === null) {
+      <p class="price-note">No current value yet. Add the units of your purchases.</p>
+    } @else {
+      <div class="cards">
+        <app-fund-share-card heading="By category" hint="The type and category of each fund." [slices]="byCategory()"></app-fund-share-card>
+        <app-fund-share-card
+          heading="By company size"
+          hint="Large, mid or small by the fund's category, not by the companies it holds today."
+          [slices]="bySize()"
+        ></app-fund-share-card>
+        <app-fund-share-card
+          heading="By sector"
+          hint="Looks through each fund to the sectors in its last published portfolio."
+          [slices]="bySector()"
+        ></app-fund-share-card>
+      </div>
+    }
+  </section>
+}
+
+@if (target(); as open) {
+  <app-mf-purchase-dialog
+    [schemeCode]="open.position.schemeCode"
+    [fundName]="open.position.name"
+    [purchase]="open.purchase"
+    [initialPlan]="open.position.planType"
+    (closed)="target.set(null)"
+    (saved)="onSaved()"
+  ></app-mf-purchase-dialog>
+}
+@if (purchaseToRemove(); as purchase) {
+  <app-confirm-dialog heading="Delete this purchase?" (cancelled)="purchaseToRemove.set(null)" (confirmed)="confirmRemove(purchase)">
+    <p>
+      {{ purchase.fundName }}, bought {{ purchase.purchaseDate | appDate }} for {{ money(purchase.amount) }}, will be deleted. This cannot
+      be undone.
+    </p>
+  </app-confirm-dialog>
+}

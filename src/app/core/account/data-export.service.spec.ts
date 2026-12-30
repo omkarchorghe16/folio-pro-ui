@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { ProfileService } from '../auth/profile.service';
 import { CryptoCatalogService } from '../crypto/crypto-catalog.service';
+import { MutualFundPurchasesService } from '../mutual-funds/mutual-fund-purchases.service';
 import { PortfolioEntriesService } from '../portfolio/portfolio-entries.service';
 import { StockHoldingsService } from '../portfolio/stock-holdings.service';
 import { PreferencesService } from '../preferences/preferences.service';
@@ -21,6 +22,7 @@ describe('DataExportService', () => {
             listHoldings: (_: number, market: string) => (market === 'India' ? throwError(() => new Error('x')) : of([{ symbol: 'AAPL' }])),
           },
         },
+        { provide: MutualFundPurchasesService, useValue: { listPurchases: () => of([{ schemeCode: '100001' }]) } },
         { provide: WatchlistsService, useValue: { getWatchlists: () => of([]) } },
         { provide: CryptoCatalogService, useValue: { getCatalog: () => crypto } },
       ],
@@ -39,6 +41,7 @@ describe('DataExportService', () => {
       settings: { dateFormat: 'ISO' },
       portfolioEntries: { US: { market: 'US' }, India: { market: 'India' } },
       stockHoldings: { US: [{ symbol: 'AAPL' }], India: null },
+      mutualFundPurchases: [{ schemeCode: '100001' }],
       watchlists: { US: [], India: [] },
       crypto: { categories: [], coins: [] },
     });

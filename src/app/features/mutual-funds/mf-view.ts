@@ -1,5 +1,5 @@
 import { changeTone } from '../../core/format/change-tone';
-import { MfCategory, MfGroup, MfShare } from '../../core/mutual-funds/mutual-fund.models';
+import { MfCategory, MfFundDetail, MfGroup, MfPlanType, MfShare } from '../../core/mutual-funds/mutual-fund.models';
 import { SectorSegment } from '../../core/sectors/sector-research.models';
 import { numberLocale } from '../../core/preferences/display-format';
 
@@ -80,4 +80,10 @@ export function allCategoryKeys(views: readonly GroupView[]): string[] {
 
 export function toSegments(shares: readonly MfShare[]): SectorSegment[] {
   return shares.map((share) => ({ name: share.name, sharePercent: share.percent }));
+}
+
+/** The latest NAV of the plan; null while the fund is not loaded or the catalog has none. The catalog's own NAV is the Direct plan's. */
+export function planNav(fund: MfFundDetail | null | undefined, planType: MfPlanType): { nav: number; navDate: string | null } | null {
+  const plan = planType === 'DIRECT' ? fund : fund?.plans.find((other) => other.planType?.toUpperCase() === planType);
+  return plan?.nav ? { nav: plan.nav, navDate: plan.navDate } : null;
 }

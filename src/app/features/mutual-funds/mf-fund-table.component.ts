@@ -33,6 +33,8 @@ export class MfFundTableComponent {
   readonly favorites = input<ReadonlySet<string>>(new Set());
   readonly opened = output<string>();
   readonly favorite = output<MfFundRow>();
+  /** The person wants to record a purchase of the fund. */
+  readonly bought = output<MfFundRow>();
 
   readonly columns: Column[] = [
     { key: 'AUM', label: 'Fund size' },

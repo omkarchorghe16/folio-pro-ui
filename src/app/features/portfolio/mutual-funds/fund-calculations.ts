@@ -1,0 +1,174 @@
+/** Values the person's mutual fund purchases with the latest NAV, and splits them by category, company size and sector. */
+import { MfFundDetail, MfPlanType, MfPurchase } from '../../../core/mutual-funds/mutual-fund.models';
+import { planNav } from '../../mutual-funds/mf-view';
+
+/** All purchases of one plan of one fund. */
+export interface FundPosition {
+  /** Scheme code and plan. */
+  key: string;
+  schemeCode: string;
+  planType: MfPlanType;
+  name: string;
+  /** Null while its details are not loaded. */
+  fund: MfFundDetail | null;
+  /** Newest first. */
+  purchases: MfPurchase[];
+  invested: number;
+  /** Of the purchases with units; null when none has them. */
+  units: number | null;
+  nav: number | null;
+  navDate: string | null;
+  /** What the purchases with units cost; value and profit are about these only. */
+  valuedInvested: number;
+  currentValue: number | null;
+  profit: number | null;
+  profitPercent: number | null;
+}
+
+export interface FundTotals {
+  invested: number;
+  /** Null when no purchase can be valued. */
+  currentValue: number | null;
+  valuedInvested: number;
+  profit: number | null;
+  profitPercent: number | null;
+}
+
+export type FundBasis = 'invested' | 'currentValue';
+
+export interface FundSlice {
+  name: string;
+  amount: number;
+  /** Percent of the total. */
+  share: number;
+  /** Largest first. */
+  funds: { key: string; name: string; amount: number; share: number }[];
+}
+
+export const NOT_BROKEN_DOWN = 'Cash and not broken down';
+const NO_CATEGORY = 'Category not loaded';
+
+const SIZE_BY_CATEGORY: Readonly<Record<string, string>> = {
+  'equity-large-cap': 'Large cap',
+  'equity-large-and-midcap': 'Large and mid cap',
+  'equity-mid-cap': 'Mid cap',
+  'equity-small-cap': 'Small cap',
+};
+
+/** Largest invested first. */
+export function toPositions(purchases: readonly MfPurchase[], funds: ReadonlyMap<string, MfFundDetail>): FundPosition[] {
+  const byKey = new Map<string, MfPurchase[]>();
+  for (const purchase of purchases) {
+    const key = `${purchase.schemeCode}-${purchase.planType}`;
+    byKey.set(key, [...(byKey.get(key) ?? []), purchase]);
+  }
+  return [...byKey]
+    .map(([key, own]) => toPosition(key, own, funds.get(own[0].schemeCode) ?? null))
+    .sort((first, second) => second.invested - first.invested);
+}
+
+function toPosition(key: string, purchases: MfPurchase[], fund: MfFundDetail | null): FundPosition {
+  const { schemeCode, planType, fundName } = purchases[0];
+  const withUnits = purchases.filter((purchase) => purchase.units);
+  const units = withUnits.length ? sum(withUnits, (purchase) => purchase.units ?? 0) : null;
+  const latest = planNav(fund, planType);
+  const currentValue = units !== null && latest ? units * latest.nav : null;
+  const valuedInvested = currentValue === null ? 0 : sum(withUnits, (purchase) => purchase.amount);
+  return {
+    key,
+    schemeCode,
+    planType,
+    name: fund?.name ?? fundName,
+    fund,
+    purchases,
+    invested: sum(purchases, (purchase) => purchase.amount),
+    units,
+    nav: latest?.nav ?? null,
+    navDate: latest?.navDate ?? null,
+    valuedInvested,
+    currentValue,
+    ...profitOf(currentValue, valuedInvested),
+  };
+}
+
+export function totalFunds(positions: readonly FundPosition[]): FundTotals {
+  const valued = positions.filter((position) => position.currentValue !== null);
+  const currentValue = valued.length ? sum(valued, (position) => position.currentValue ?? 0) : null;
+  const valuedInvested = sum(valued, (position) => position.valuedInvested);
+  return {
+    invested: sum(positions, (position) => position.invested),
+    currentValue,
+    valuedInvested,
+    ...profitOf(currentValue, valuedInvested),
+  };
+}
+
+export function sliceByCategory(positions: readonly FundPosition[], basis: FundBasis): FundSlice[] {
+  return slice(positions, basis, ({ fund }) => [
+    { name: fund ? `${fund.category.group}: ${fund.category.name}` : NO_CATEGORY, percent: 100 },
+  ]);
+}
+
+/** By the category's rule about company size, not by the companies a fund holds today. */
+export function sliceBySize(positions: readonly FundPosition[], basis: FundBasis): FundSlice[] {
+  return slice(positions, basis, ({ fund }) => [{ name: sizeOf(fund), percent: 100 }]);
+}
+
+function sizeOf(fund: MfFundDetail | null): string {
+  if (!fund) {
+    return NO_CATEGORY;
+  }
+  return fund.category.group === 'Equity' ? (SIZE_BY_CATEGORY[fund.category.key] ?? 'Any company size') : 'Not equity funds';
+}
+
+/** Looks through each fund to the sectors it holds. What a fund does not explain is a slice of its own. */
+export function sliceBySector(positions: readonly FundPosition[], basis: FundBasis): FundSlice[] {
+  return slice(positions, basis, ({ fund }) => {
+    // Short positions have a negative weight and are left out; more than 100% (borrowed money) is scaled back.
+    const sectors = (fund?.sectorAllocation ?? []).filter((sector) => sector.percent > 0);
+    const known = sum(sectors, (sector) => sector.percent);
+    const scale = known > 100 ? 100 / known : 1;
+    const parts = sectors.map((sector) => ({ name: sector.name, percent: sector.percent * scale }));
+    const rest = 100 - known;
+    return rest > 0.05 ? [...parts, { name: NOT_BROKEN_DOWN, percent: rest }] : parts;
+  });
+}
+
+function slice(
+  positions: readonly FundPosition[],
+  basis: FundBasis,
+  partsOf: (position: FundPosition) => { name: string; percent: number }[],
+): FundSlice[] {
+  const total = sum(positions, (position) => position[basis] ?? 0);
+  const shareOf = (amount: number): number => (total === 0 ? 0 : (amount / total) * 100);
+  const byName = new Map<string, FundSlice['funds']>();
+  for (const position of positions) {
+    const whole = position[basis];
+    if (whole === null) {
+      continue;
+    }
+    for (const { name, percent } of partsOf(position)) {
+      const amount = (whole * percent) / 100;
+      byName.set(name, [...(byName.get(name) ?? []), { key: position.key, name: position.name, amount, share: shareOf(amount) }]);
+    }
+  }
+  return [...byName]
+    .map(([name, funds]) => {
+      const amount = sum(funds, (fund) => fund.amount);
+      return { name, amount, share: shareOf(amount), funds: funds.sort(byAmount) };
+    })
+    .sort(byAmount);
+}
+
+function profitOf(currentValue: number | null, invested: number): { profit: number | null; profitPercent: number | null } {
+  const profit = currentValue === null ? null : currentValue - invested;
+  return { profit, profitPercent: profit === null || invested === 0 ? null : (profit / invested) * 100 };
+}
+
+function sum<T>(items: readonly T[], valueOf: (item: T) => number): number {
+  return items.reduce((total, item) => total + valueOf(item), 0);
+}
+
+function byAmount(first: { amount: number }, second: { amount: number }): number {
+  return second.amount - first.amount;
+}

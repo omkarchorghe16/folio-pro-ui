@@ -24,6 +24,8 @@ export class MfFundDetailComponent {
   readonly schemeCode = input.required<string>();
   readonly favorite = input(false);
   readonly favoriteToggled = output<MfFundDetail>();
+  /** The person wants to record a purchase of the fund. */
+  readonly bought = output<MfFundDetail>();
   /** Emits the loaded fund, so the page can name it. */
   readonly loadedFund = output<MfFundDetail>();
 

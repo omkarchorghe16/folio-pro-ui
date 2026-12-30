@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1>Portfolio</h1>
-        <p>Your US and India asset types and stock holdings, each in its own currency.</p>
+        <p>Your US and India asset types, stock holdings and mutual funds, each in its own currency.</p>
       </div>
       <div class="page-tools">
         <span class="data-note">Stocks and ETFs from your holdings · other amounts as you entered them</span>
@@ -66,6 +66,9 @@
             </div>
           }
         </section>
+        @if (showsFunds()) {
+          <app-funds-widget (opened)="openTab('mutual-funds')"></app-funds-widget>
+        }
       </div>
       <div [hidden]="activeTab() !== 'allocation'">
         <app-sector-allocation [states]="holdings()"></app-sector-allocation>
@@ -80,6 +83,11 @@
       @for (country of countries(); track trackMarket($index, country)) {
         <div [hidden]="activeTab() !== holdingsTab(country.market)">
           <app-stock-holdings-panel [market]="country.market"></app-stock-holdings-panel>
+        </div>
+      }
+      @if (showsFunds()) {
+        <div [hidden]="activeTab() !== 'mutual-funds'">
+          <app-funds-panel></app-funds-panel>
         </div>
       }
     </div>

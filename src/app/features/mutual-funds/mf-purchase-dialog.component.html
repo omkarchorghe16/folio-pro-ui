@@ -1,0 +1,46 @@
+<app-dialog [heading]="heading()" [dismissible]="!saving()" (closed)="closed.emit()">
+  <p>{{ fundName() }}</p>
+  <form (submit)="save($event)" novalidate>
+    <label
+      >Plan
+      <select (change)="setPlan($event)">
+        <option value="DIRECT" [selected]="planType() === 'DIRECT'">Direct (bought without a distributor)</option>
+        <option value="REGULAR" [selected]="planType() === 'REGULAR'">Regular (through a bank or distributor)</option>
+      </select>
+    </label>
+    <label
+      >Date of purchase
+      <input type="date" [max]="today" [value]="purchaseDate()" (input)="purchaseDate.set(textOf($event))" />
+    </label>
+    <label
+      >Amount invested (INR)
+      <span class="money-field"
+        ><span aria-hidden="true">₹</span>
+        <input type="text" inputmode="decimal" autocomplete="off" [value]="amount()" (input)="amount.set(textOf($event))"
+      /></span>
+    </label>
+    <label
+      >Units allotted (optional)
+      <input type="text" inputmode="decimal" autocomplete="off" [value]="units()" (input)="units.set(textOf($event))" />
+    </label>
+    @if (nav(); as latest) {
+      <p class="dialog-hint">
+        Latest NAV: <strong>{{ rupees(latest.nav) }}</strong> on {{ latest.navDate | appDate }}.
+        <button type="button" class="secondary-button" [disabled]="amountValue() === null" (click)="fillUnits()">
+          Work out units at this NAV
+        </button>
+      </p>
+    } @else if (navNote()) {
+      <p class="dialog-hint" role="status">{{ navNote() }}</p>
+    }
+    <p class="dialog-hint">
+      Your statement shows the units. The latest NAV is right only for a purchase made now; for an older one enter the units from the
+      statement. Without units, current value and profit are shown as —. This only records what you bought; no order is placed.
+    </p>
+    <app-error-banner [message]="error()" />
+    <footer class="dialog-actions">
+      <button type="button" class="secondary-button" [disabled]="saving()" (click)="closed.emit()">Cancel</button>
+      <button type="submit" class="primary-button" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+    </footer>
+  </form>
+</app-dialog>

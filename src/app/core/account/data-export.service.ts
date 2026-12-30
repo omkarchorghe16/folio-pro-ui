@@ -3,6 +3,7 @@ import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { ProfileService } from '../auth/profile.service';
 import { currentUserId } from '../auth/current-user';
 import { CryptoCatalogService } from '../crypto/crypto-catalog.service';
+import { MutualFundPurchasesService } from '../mutual-funds/mutual-fund-purchases.service';
 import { PreferencesService } from '../preferences/preferences.service';
 import { PortfolioEntriesService } from '../portfolio/portfolio-entries.service';
 import { StockHoldingsService } from '../portfolio/stock-holdings.service';
@@ -20,6 +21,7 @@ export interface DataExport {
   settings: unknown;
   portfolioEntries: Partial<Record<WatchlistMarket, unknown>>;
   stockHoldings: Partial<Record<WatchlistMarket, unknown>>;
+  mutualFundPurchases: unknown;
   watchlists: Partial<Record<WatchlistMarket, unknown>>;
   crypto: unknown;
 }
@@ -34,6 +36,7 @@ export class DataExportService {
   private readonly preferences = inject(PreferencesService);
   private readonly entries = inject(PortfolioEntriesService);
   private readonly holdings = inject(StockHoldingsService);
+  private readonly mutualFundPurchases = inject(MutualFundPurchasesService);
   private readonly watchlists = inject(WatchlistsService);
   private readonly crypto = inject(CryptoCatalogService);
 
@@ -63,6 +66,7 @@ export class DataExportService {
       settings: part('settings', this.preferences.load()),
       portfolioEntries: byMarket('portfolio entries', (market) => this.entries.getSummary(userId, market)),
       stockHoldings: byMarket('stock holdings', (market) => this.holdings.listHoldings(userId, market)),
+      mutualFundPurchases: part('mutual fund purchases', this.mutualFundPurchases.listPurchases()),
       watchlists: byMarket('watchlists', (market) => this.watchlists.getWatchlists(market)),
       crypto: part('crypto', this.crypto.getCatalog()),
     }).pipe(map((data) => ({ exportedAt: new Date().toISOString(), unavailable: [...unavailable].sort(), ...data })));

@@ -217,6 +217,35 @@ export interface MfPreferences {
   fundOrders: Record<string, string[]>;
 }
 
+// ---- Purchases (folio-portfolio-api, /api/v1/users/{id}/mutual-fund-purchases) ----
+
+/** A Regular plan pays a distributor, so its NAV is lower than the Direct plan's. */
+export type MfPlanType = 'DIRECT' | 'REGULAR';
+
+/** What can be changed about a purchase; all of it is replaced. */
+export interface MfPurchaseChangeRequest {
+  planType: MfPlanType;
+  /** yyyy-MM-dd */
+  purchaseDate: string;
+  /** Rupees. */
+  amount: number;
+  /** Null when not known: the purchase then has no current value. */
+  units: number | null;
+}
+
+export interface MfPurchaseRequest extends MfPurchaseChangeRequest {
+  /** The fund's code in the catalog, for either plan. */
+  schemeCode: string;
+  fundName: string;
+}
+
+/** One purchase or SIP instalment. The backend leaves units out when there are none. */
+export interface MfPurchase extends Omit<MfPurchaseRequest, 'units'> {
+  id: number;
+  userId: number;
+  units?: number | null;
+}
+
 // ---- AI analysis of a category or a fund (folio-market-feed-svc, /api/mutual-funds/analysis) ----
 
 export type MfSubjectKind = 'CATEGORY' | 'FUND';

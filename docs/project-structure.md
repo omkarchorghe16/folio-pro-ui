@@ -15,7 +15,7 @@ src/
       watchlists/         lists, CSV import and export, saved columns (8081); AI analysis of a stock (8082)
       market/             combined US and India market data, symbol search, FMP and Tapetide (8082)
       portfolio/          monthly entries, stock holdings and their prices (8081, 8082), watchlist models (wealth.models.ts)
-      sectors/  screener/ sector research and lists (8082), favorites and order (8081); the AI stock screener (8082)
+      sectors/  screener/ sector research and lists (8082), favorites, order and purchases (8081); the AI stock screener (8082)
       etf/  crypto/       catalog (8081) and AI analyses (8082)
       ipo/                IPO screen (8082), favorites and order (8081)
       mutual-funds/       catalog, sync status and AI analysis (8082), favorites and order (8081)

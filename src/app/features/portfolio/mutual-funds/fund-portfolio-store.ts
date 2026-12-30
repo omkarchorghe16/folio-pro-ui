@@ -1,0 +1,90 @@
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { apiErrorMessage } from '../../../core/http/api-error';
+import { MfFundDetail, MfPurchase } from '../../../core/mutual-funds/mutual-fund.models';
+import { MutualFundPurchasesService } from '../../../core/mutual-funds/mutual-fund-purchases.service';
+import { MutualFundService } from '../../../core/mutual-funds/mutual-fund.service';
+import { toPositions, totalFunds } from './fund-calculations';
+
+/**
+ * The person's mutual fund purchases (folio-portfolio-api) with each fund's NAV, category and sectors
+ * (folio-market-feed-svc), for the widget and the tab of the Portfolio page. Provide it on the page component.
+ */
+@Injectable()
+export class FundPortfolioStore {
+  /** Until the purchases are known; the funds' details can still be on their way. */
+  readonly loading = signal(true);
+  readonly loadingFunds = signal(false);
+  readonly error = signal('');
+  readonly removeError = signal('');
+  private readonly purchases = signal<MfPurchase[]>([]);
+  private readonly funds = signal<ReadonlyMap<string, MfFundDetail>>(new Map());
+
+  readonly positions = computed(() => toPositions(this.purchases(), this.funds()));
+  readonly totals = computed(() => totalFunds(this.positions()));
+  /** Funds whose details could not be loaded; they have no value and no category. */
+  readonly failedFunds = computed(() =>
+    this.loadingFunds()
+      ? []
+      : this.positions()
+          .filter((position) => !position.fund)
+          .map((position) => position.name),
+  );
+
+  private readonly purchasesService = inject(MutualFundPurchasesService);
+  private readonly fundService = inject(MutualFundService);
+  private readonly destroyRef = inject(DestroyRef);
+  private loadSubscription?: Subscription;
+
+  /** What is already shown stays while loading and when it fails. */
+  load(): void {
+    this.loadSubscription?.unsubscribe();
+    this.loading.set(true);
+    this.error.set('');
+    this.loadSubscription = this.purchasesService
+      .listPurchases()
+      .pipe(
+        tap((purchases) => {
+          this.purchases.set(purchases);
+          this.loading.set(false);
+          this.loadingFunds.set(purchases.length > 0);
+        }),
+        switchMap((purchases) => {
+          const codes = [...new Set(purchases.map((purchase) => purchase.schemeCode))];
+          return codes.length ? forkJoin(codes.map((code) => this.readFund(code))) : of([]);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (loaded) => {
+          this.loadingFunds.set(false);
+          this.funds.update((known) => new Map([...known, ...loaded.flatMap((entry) => (entry ? [entry] : []))]));
+        },
+        error: (failure: unknown) => {
+          this.loading.set(false);
+          this.loadingFunds.set(false);
+          this.error.set(apiErrorMessage(failure, 'Your mutual funds could not be loaded.'));
+        },
+      });
+  }
+
+  remove(purchase: MfPurchase): void {
+    this.removeError.set('');
+    this.purchasesService
+      .deletePurchase(purchase.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.purchases.update((all) => all.filter((other) => other.id !== purchase.id)),
+        error: (failure: unknown) => this.removeError.set(apiErrorMessage(failure, 'The purchase could not be removed.')),
+      });
+  }
+
+  /** Null when the fund cannot be read, so that the others still show. */
+  private readFund(code: string) {
+    return this.fundService.getFund(code).pipe(
+      map((fund): [string, MfFundDetail] | null => [code, fund]),
+      catchError(() => of(null)),
+    );
+  }
+}

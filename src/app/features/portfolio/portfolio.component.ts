@@ -15,6 +15,9 @@ import { HoldingsState } from '../dashboard/sector-allocation-calculations';
 import { SectorAllocationComponent } from '../dashboard/sector-allocation.component';
 import { SizePicks } from '../dashboard/size-picks';
 import { StockHoldingsPanelComponent } from '../dashboard/stock-holdings-panel.component';
+import { FundPortfolioStore } from './mutual-funds/fund-portfolio-store';
+import { FundsPanelComponent } from './mutual-funds/funds-panel.component';
+import { FundsWidgetComponent } from './mutual-funds/funds-widget.component';
 import { PortfolioGoals } from './insights/portfolio-goals';
 import { PortfolioInsightsComponent } from './insights/portfolio-insights.component';
 
@@ -31,6 +34,8 @@ interface EntryDialogTarget {
   imports: [
     ShellComponent,
     AssetBreakdownTableComponent,
+    FundsPanelComponent,
+    FundsWidgetComponent,
     PortfolioEntryDialogComponent,
     PortfolioInsightsComponent,
     PrivacyToggleComponent,
@@ -38,7 +43,7 @@ interface EntryDialogTarget {
     StockHoldingsPanelComponent,
     TabBarComponent,
   ],
-  providers: [AmountPrivacy, HoldingFactsStore, PortfolioGoals, PortfolioStore, SizePicks],
+  providers: [AmountPrivacy, FundPortfolioStore, HoldingFactsStore, PortfolioGoals, PortfolioStore, SizePicks],
   templateUrl: './portfolio.component.html',
   styleUrl: './portfolio.component.scss',
 })
@@ -57,12 +62,15 @@ export class PortfolioComponent implements OnInit {
   /** The countries the person's role may use on this page. */
   private readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('portfolio', market)));
   readonly countries = computed(() => this.shownMarkets().map((market) => this.store.view(market, this.holdings()[market])));
+  /** Mutual funds are Indian, and only for who may open that page. */
+  readonly showsFunds = computed(() => this.shownMarkets().includes('India') && this.features.isEnabled('mutual-funds'));
   readonly tabs = computed(() => [
     { id: 'all', label: 'All portfolios' },
     { id: 'allocation', label: 'Sectors & company size' },
     { id: 'rebalance', label: 'Rebalance' },
     { id: 'performance', label: 'Performance & risk' },
     ...this.shownMarkets().map((market) => ({ id: this.holdingsTab(market), label: `${market} holdings` })),
+    ...(this.showsFunds() ? [{ id: 'mutual-funds', label: 'Mutual funds' }] : []),
   ]);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -72,6 +80,7 @@ export class PortfolioComponent implements OnInit {
     const asked = this.query()?.get('tab');
     return this.tabs().find(({ id }) => id === asked)?.id ?? 'all';
   });
+  private readonly funds = inject(FundPortfolioStore);
   private readonly holdingPanels = viewChildren(StockHoldingsPanelComponent);
 
   constructor() {
@@ -81,6 +90,9 @@ export class PortfolioComponent implements OnInit {
 
   ngOnInit(): void {
     this.shownMarkets().forEach((market) => this.store.load(market));
+    if (this.showsFunds()) {
+      this.funds.load();
+    }
   }
 
   /** Back leaves the page instead of going through the tabs one by one. */

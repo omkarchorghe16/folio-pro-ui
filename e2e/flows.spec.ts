@@ -1885,6 +1885,99 @@ test.describe('portfolio', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a mutual fund is bought on its page, then tracked and split on the portfolio page', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const fund = {
+      schemeCode: '100001',
+      name: 'Sample Large Cap Fund Direct Growth',
+      amcCode: 'SAMPLE',
+      amcName: 'Sample Mutual Fund',
+      categoryKey: 'equity-large-cap',
+      categoryName: 'Large Cap',
+      groupName: 'Equity',
+      nav: 25,
+      navDate: '2026-12-24',
+    };
+    const purchases: Record<string, unknown>[] = [];
+    await stubBackends(page, [
+      { url: /\/api\/mutual-funds\/funds\?/, body: { funds: [fund], page: 0, size: 25, total: 1 } },
+      { url: /\/api\/mutual-funds\/analysis/, body: { analyses: [], pending: [], failures: [], providers: [] } },
+      {
+        url: /\/api\/mutual-funds\/groups/,
+        body: {
+          groups: [
+            {
+              name: 'Equity',
+              fundCount: 1,
+              categories: [{ key: 'equity-large-cap', group: 'Equity', name: 'Large Cap', helperText: null, fundCount: 1, aumCrore: 1 }],
+            },
+          ],
+          fundCount: 1,
+          dataAsOf: '2026-12-24',
+        },
+      },
+      {
+        url: /\/api\/mutual-funds\/funds\/100001$/,
+        body: {
+          ...fund,
+          category: { key: 'equity-large-cap', group: 'Equity', name: 'Large Cap' },
+          plans: [],
+          sectorAllocation: [
+            { name: 'Financial', percent: 60 },
+            { name: 'Technology', percent: 35 },
+          ],
+        },
+      },
+    ]);
+    await page.route(/\/mutual-fund-purchases$/, (route) => {
+      if (route.request().method() === 'POST') {
+        purchases.push({ id: purchases.length + 1, userId: 7, ...route.request().postDataJSON() });
+        return route.fulfill({ status: 201, json: purchases.at(-1) });
+      }
+      return route.fulfill({ json: purchases });
+    });
+
+    await page.goto('/mutual-funds');
+    await page.getByRole('button', { name: /Large Cap \(1\)/ }).click();
+    await page.getByRole('button', { name: `Buy ${fund.name}` }).click();
+    const popup = page.getByRole('dialog', { name: 'Add to portfolio' });
+    await popup.getByLabel('Date of purchase').fill('2026-01-05');
+    await popup.getByLabel(/Amount invested/).fill('10000');
+    await popup.getByLabel(/Units allotted/).fill('500');
+    await page.screenshot({ path: 'test-results/fund-buy.png' });
+    await popup.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('link', { name: 'See your mutual funds' }).click();
+
+    const panel = page.getByRole('region', { name: 'Your mutual funds' });
+    await expect(panel).toContainText('₹12,500');
+    await expect(panel).toContainText('+25.00%');
+    await expect(page.getByRole('region', { name: 'By category' })).toContainText('Equity: Large Cap');
+    await expect(page.getByRole('region', { name: 'By company size' })).toContainText('Large cap');
+    await expect(page.getByRole('region', { name: 'By sector' })).toContainText('Financial');
+    await panel.getByRole('button', { name: `Purchases of ${fund.name}` }).click();
+    await expect(panel).toContainText('Bought 05 Jan 2026');
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await page.screenshot({ path: `test-results/funds-${theme}.png`, fullPage: true });
+    }
+
+    await page.getByRole('tab', { name: 'All portfolios' }).click();
+    const widget = page.getByRole('region', { name: 'Mutual funds', exact: true });
+    await expect(widget).toContainText('₹12,500');
+    await widget.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/funds-widget.png' });
+    await page.getByRole('button', { name: 'Hide amounts' }).click();
+    await expect(widget.getByText(/₹\d/)).toHaveCount(0);
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    await widget.getByRole('button', { name: 'Open mutual funds' }).click();
+    await page.screenshot({ path: 'test-results/funds-phone.png', fullPage: true });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+
   test('tabs show one part at a time, work with the keyboard and stay open after a refresh', async ({ page }) => {
     const errors = collectScriptErrors(page);
     await stubBackends(page);

@@ -5,7 +5,7 @@
 | `/login` | Sign in with email and password; the admin signs in with the name `admin` (no `@`). The left side tells what Folio Pro is for (headline, intro, four points and an illustration of an AI analysis card, from `BRAND` in `core/site/site-info.ts`; the illustration is hidden on a phone). Signed-out visitors of any other screen land here. **Forgot password?** opens `/forgot-password`. | folio-accounts-api (8083) |
 | `/register` | Registration: names, email, password and country are required; date of birth, work and money, risk and goals and the investment focus are optional. A hidden field catches robots and a consent line links the Terms and Privacy pages. When it works the page shows the **recovery code** once (Copy, Download, a box to tick) before Go to sign in. When the admin has closed registration the page says so. Lists come from the service; its field messages show beside the fields. | folio-accounts-api (8083) |
 | `/dashboard` | Dashboard: summary cards and Portfolio allocation; every dollar and rupee amount is shown in whole units (no cents or paise), percentages keep their decimals | live: folio-portfolio-api (monthly entries) |
-| `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector and by company size, rebalance, performance and risk, US and India stocks & ETFs, in tabs | live: folio-portfolio-api (monthly entries, holdings) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
+| `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector and by company size, rebalance, performance and risk, US and India stocks & ETFs, and mutual funds, in tabs | live: folio-portfolio-api (monthly entries, holdings, mutual fund purchases) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/stocks` | **Stock screener**: market (US or India), drop-down filters (sector, industry, market cap, P/E, ROE, debt ratio, dividend yield, revenue growth, net profit margin) and a search box; the AI (Gemini, then Groq) lists the stocks that fit | live: saved and new AI lists from folio-market-feed-svc (`/api/screener`); sectors and industries from the sector catalog |
 | `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new AI analysis; with nothing saved, it waits for the **Fetch AI** button |
 | `/crypto` | **Crypto** (US only): the user's coins grouped by type, with AI analysis of a coin or a group | live: folio-portfolio-api (own tables `crypto_*`, V22) + saved analyses from folio-market-feed-svc |
@@ -374,6 +374,17 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   A card saves after a second's pause, at the end of a spoken phrase, on leaving a line and on leaving the page, shows
   **Saving…**, **Saved** or **Not saved** with **Try again**, and holds up to 20,000 characters. Only its owner sees it, the
   admin included.
+- **Buying a mutual fund**: **Buy** on a row of a fund table, or on a fund's own view, opens a popup that records a purchase (it places
+  no order): plan (Direct or Regular), date, amount and, optionally, the units allotted. A button works the units out from the latest
+  NAV, which is right only for a purchase made now. Each purchase or SIP instalment is its own row in 8081
+  (`mutual_fund_purchases`, V31).
+- **Mutual funds on the Portfolio page** (hidden without the India market or the Mutual Funds page): a **widget** under All
+  portfolios (invested, current value, profit, number of funds) and a **Mutual funds** tab. The tab lists each fund and plan with
+  its purchases (buy more, edit, remove) and splits the money, invested or current value, **by category**, **by company size**
+  (from the fund's category: large, mid, small, any size, not equity) and **by sector** (each fund's sector weights applied to
+  its amount; the part a fund does not explain is a line of its own). The value is units times the latest NAV of the plan bought. A
+  purchase without units has no value and is left out of value and profit, which the page says. These amounts are not added to
+  the typed **Mutual funds** amount of All portfolios or the Dashboard.
 - **Mutual Funds** (`/mutual-funds`, **Mutual Funds** in the top bar) is India only and laid out like the Crypto page. On the
   left: a filter (category or type name), **Top funds and fund houses** (the landing view), the user's **favorite categories**
   and **favorite funds**, then the **fund types** (Equity, Debt, Hybrid, Commodities, Other), each opening its **categories**,
