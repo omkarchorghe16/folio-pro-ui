@@ -16,6 +16,11 @@
   @if (store.removeError()) {
     <p class="dialog-error" role="alert">{{ store.removeError() }}</p>
   }
+  @if (store.salesError()) {
+    <p class="dialog-error" role="status">
+      {{ store.salesError() }} <button type="button" class="secondary-button" (click)="store.load()">Try again</button>
+    </p>
+  }
   @if (store.failedFunds().length) {
     <p class="dialog-error" role="status">
       Details could not be loaded, so there is no value or category for: {{ store.failedFunds().join(', ') }}.
@@ -79,6 +84,15 @@
                   <button
                     type="button"
                     class="secondary-button"
+                    [attr.aria-label]="'Sell ' + position.name"
+                    [disabled]="store.loadingFunds()"
+                    (click)="saleTarget.set({ plan: position, sale: null })"
+                  >
+                    Sell
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-button"
                     [attr.aria-label]="'Investments in ' + position.name"
                     [attr.aria-expanded]="openKeys().has(position.key)"
                     (click)="toggle(position.key)"
@@ -97,6 +111,9 @@
                     {{ quantity(entry.units) }}
                     @if (entry.isEstimated) {
                       <small class="as-of">from past NAVs</small>
+                    }
+                    @if (entry.soldUnits) {
+                      <small class="as-of">{{ quantity(entry.soldUnits) }} sold</small>
                     }
                   </td>
                   <td colspan="5"></td>
@@ -150,8 +167,8 @@
       </table>
     </div>
     <p class="price-note">
-      Yearly return (XIRR) takes the date of every purchase into account. It is shown once the first purchase with units is a year old and
-      every date is known. Past returns do not promise future returns.
+      Units you sold are left out here. Yearly return (XIRR) takes the date of every purchase into account. It is shown once the first
+      purchase with units is a year old and every date is known. Past returns do not promise future returns.
       @if (store.monthlySips()) {
         Your running SIPs invest {{ money(store.monthlySips()) }} a month and are added by themselves. Units from past NAVs are an estimate;
         your statement can differ slightly.
@@ -167,10 +184,16 @@
     }
   } @else if (store.loading()) {
     <p class="price-note" role="status">Loading your mutual funds…</p>
+  } @else if (store.sold().length) {
+    <p class="price-note">You hold no mutual funds now. What you sold is below.</p>
   } @else if (!store.error()) {
     <p class="price-note">Nothing saved yet. Open a fund on the Mutual Funds page and choose Buy to save what you invested.</p>
   }
 </section>
+
+@if (store.sold().length) {
+  <app-sold-funds (changed)="changeSale($event)"></app-sold-funds>
+}
 
 @if (store.positions().length && !store.loadingFunds()) {
   <section aria-labelledby="funds-analysis-heading">
@@ -233,8 +256,15 @@
     (saved)="onSaved()"
   ></app-mf-purchase-dialog>
 }
+@if (saleTarget(); as open) {
+  <app-fund-sale-dialog [plan]="open.plan" [sale]="open.sale" (closed)="saleTarget.set(null)" (saved)="onSaved()"></app-fund-sale-dialog>
+}
 @if (entryToRemove(); as entry) {
   <app-confirm-dialog heading="Delete this investment?" (cancelled)="entryToRemove.set(null)" (confirmed)="confirmRemove(entry.purchase)">
     <p>{{ entry.purchase.fundName }}: {{ labelOf(entry) }} will be deleted. This cannot be undone.</p>
+    @if (entry.soldUnits) {
+      <p>Part of it was sold. Without it, that sale has no cost or profit.</p>
+    }
+    <p>Did you sell it? Then choose Sell instead, so that its profit is kept.</p>
   </app-confirm-dialog>
 }

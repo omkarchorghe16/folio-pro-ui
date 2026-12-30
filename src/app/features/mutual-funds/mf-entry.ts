@@ -8,6 +8,14 @@ export interface DatedAmount {
   amount: number;
 }
 
+/** Units bought on one day and what they cost. */
+export interface UnitLot {
+  /** yyyy-MM-dd; null when not known. */
+  date: string | null;
+  amount: number;
+  units: number;
+}
+
 export type EntryValues = Omit<MfPurchase, 'id' | 'userId' | 'fundName'>;
 
 export interface MfEntry {
@@ -17,8 +25,10 @@ export interface MfEntry {
   units: number | null;
   /** What those units cost. */
   valuedInvested: number;
-  /** When the money for the units was paid; null when a date is not known. */
-  payments: DatedAmount[] | null;
+  /** The units by the day they were bought; they add up to units and valuedInvested. */
+  lots: UnitLot[];
+  /** Taken off the figures above, because they were sold. */
+  soldUnits: number;
   /** Some units come from past NAVs and not from the person. */
   isEstimated: boolean;
   /** The last SIP instalment counted. */
@@ -63,7 +73,8 @@ function lumpSumEntry(purchase: MfPurchase, instalments: readonly MfInstalment[]
     invested,
     units,
     valuedInvested: units === null ? 0 : invested,
-    payments: purchase.purchaseDate ? [{ date: purchase.purchaseDate, amount: invested }] : null,
+    lots: units === null ? [] : [{ date: purchase.purchaseDate ?? null, amount: invested, units }],
+    soldUnits: 0,
     isEstimated: units !== null && !purchase.units,
     countedUntil: null,
   };
@@ -78,20 +89,16 @@ function sipEntry(purchase: MfPurchase, instalments: readonly MfInstalment[] | n
   const laterWithUnits = later.filter(({ units }) => units !== null);
   const hasUnits = totals.units !== null || laterWithUnits.length > 0;
   const statedAndValued = totals.units === null ? 0 : totals.amount;
-  // The person's own total, spread over the months in which it was paid.
-  const paidBefore = sumOf(before, ({ amount }) => amount);
-  const statedPayments =
-    statedAndValued === 0
-      ? []
-      : paidBefore > 0
-        ? before.map(({ date, amount }) => ({ date, amount: (amount * statedAndValued) / paidBefore }))
-        : null;
   return {
     purchase,
     invested: totals.amount + sumOf(later, ({ amount }) => amount),
     units: hasUnits ? (totals.units ?? 0) + sumOf(laterWithUnits, ({ units }) => units ?? 0) : null,
     valuedInvested: statedAndValued + sumOf(laterWithUnits, ({ amount }) => amount),
-    payments: statedPayments && [...statedPayments, ...laterWithUnits.map(({ date, amount }) => ({ date, amount }))],
+    lots: [
+      ...(totals.units === null ? [] : spread(totals.amount, totals.units, before)),
+      ...laterWithUnits.map(({ date, amount, units }) => ({ date, amount, units: units ?? 0 })),
+    ],
+    soldUnits: 0,
     isEstimated: laterWithUnits.length > 0 || (totals.units !== null && !purchase.units),
     countedUntil: dues.at(-1)?.date ?? totalsDate ?? null,
   };
@@ -105,6 +112,20 @@ function statedTotals({ amount, units }: MfPurchase, before: readonly Due[]): { 
     return { amount, units: units ?? (bought ? (bought * amount) / paid : null) };
   }
   return { amount: units && bought ? (paid * units) / bought : paid, units: units ?? null };
+}
+
+/** The person's own totals, over the months in which they were paid; one lot without a date when those are not known. */
+function spread(amount: number, units: number, before: readonly Due[]): UnitLot[] {
+  const paid = sumOf(before, (due) => due.amount);
+  if (!paid) {
+    return [{ date: null, amount, units }];
+  }
+  const bought = before.every((due) => due.units !== null) ? sumOf(before, (due) => due.units ?? 0) : 0;
+  return before.map((due) => ({
+    date: due.date,
+    amount: (amount * due.amount) / paid,
+    units: units * (bought ? (due.units ?? 0) / bought : due.amount / paid),
+  }));
 }
 
 /** The months that have passed, so that the amount invested is right also while past NAVs cannot be read. */

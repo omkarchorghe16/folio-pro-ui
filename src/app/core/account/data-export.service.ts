@@ -4,6 +4,7 @@ import { ProfileService } from '../auth/profile.service';
 import { currentUserId } from '../auth/current-user';
 import { CryptoCatalogService } from '../crypto/crypto-catalog.service';
 import { MutualFundPurchasesService } from '../mutual-funds/mutual-fund-purchases.service';
+import { MutualFundSalesService } from '../mutual-funds/mutual-fund-sales.service';
 import { PreferencesService } from '../preferences/preferences.service';
 import { PortfolioEntriesService } from '../portfolio/portfolio-entries.service';
 import { StockHoldingsService } from '../portfolio/stock-holdings.service';
@@ -22,6 +23,7 @@ export interface DataExport {
   portfolioEntries: Partial<Record<WatchlistMarket, unknown>>;
   stockHoldings: Partial<Record<WatchlistMarket, unknown>>;
   mutualFundPurchases: unknown;
+  mutualFundSales: unknown;
   watchlists: Partial<Record<WatchlistMarket, unknown>>;
   crypto: unknown;
 }
@@ -37,6 +39,7 @@ export class DataExportService {
   private readonly entries = inject(PortfolioEntriesService);
   private readonly holdings = inject(StockHoldingsService);
   private readonly mutualFundPurchases = inject(MutualFundPurchasesService);
+  private readonly mutualFundSales = inject(MutualFundSalesService);
   private readonly watchlists = inject(WatchlistsService);
   private readonly crypto = inject(CryptoCatalogService);
 
@@ -67,6 +70,7 @@ export class DataExportService {
       portfolioEntries: byMarket('portfolio entries', (market) => this.entries.getSummary(userId, market)),
       stockHoldings: byMarket('stock holdings', (market) => this.holdings.listHoldings(userId, market)),
       mutualFundPurchases: part('mutual fund purchases', this.mutualFundPurchases.listPurchases()),
+      mutualFundSales: part('mutual fund sales', this.mutualFundSales.listSales()),
       watchlists: byMarket('watchlists', (market) => this.watchlists.getWatchlists(market)),
       crypto: part('crypto', this.crypto.getCatalog()),
     }).pipe(map((data) => ({ exportedAt: new Date().toISOString(), unavailable: [...unavailable].sort(), ...data })));

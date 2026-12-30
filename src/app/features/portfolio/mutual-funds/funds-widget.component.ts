@@ -17,14 +17,14 @@ import { FundPortfolioStore } from './fund-portfolio-store';
           <span class="eyebrow">India · INR</span>
           <h2 id="funds-widget-heading">Mutual funds</h2>
         </div>
-        @if (store.positions().length) {
+        @if (facts().length) {
           <button type="button" class="secondary-button" (click)="opened.emit()">Open mutual funds</button>
         }
       </header>
       @if (store.error()) {
         <p role="alert">{{ store.error() }} <button type="button" class="secondary-button" (click)="store.load()">Try again</button></p>
       }
-      @if (store.positions().length) {
+      @if (facts().length) {
         <dl>
           @for (fact of facts(); track fact.label) {
             <div>
@@ -51,6 +51,13 @@ export class FundsWidgetComponent {
   readonly facts = computed(() => {
     const { invested, currentValue, profit, profitPercent, yearlyReturn } = this.store.totals();
     const monthly = this.store.monthlySips();
+    const { sales, profit: soldProfit } = this.store.soldTotals();
+    const sold = sales
+      ? [{ label: 'Profit from sales', value: this.mask(formatSignedMoney(soldProfit, 'INR')), tone: gainClass(soldProfit) }]
+      : [];
+    if (!this.store.positions().length) {
+      return sold;
+    }
     const tone = gainClass(profit);
     return [
       { label: 'Invested', value: this.mask(formatMoney(invested, 'INR')), tone: '' },
@@ -60,6 +67,7 @@ export class FundsWidgetComponent {
       { label: 'Yearly return', value: formatSignedPercent(yearlyReturn), tone: gainClass(yearlyReturn) },
       ...(monthly ? [{ label: 'SIPs per month', value: this.mask(formatMoney(monthly, 'INR')), tone: '' }] : []),
       { label: 'Funds', value: String(this.store.positions().length), tone: '' },
+      ...sold,
     ];
   });
 }

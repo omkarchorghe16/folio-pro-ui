@@ -16,7 +16,7 @@ describe('mutual fund entries', () => {
       isEstimated: true,
       countedUntil: '2026-04-05',
     });
-    expect(toEntry(sip, months, TODAY).payments).toHaveLength(4);
+    expect(toEntry(sip, months, TODAY).lots).toHaveLength(4);
   });
 
   it('takes the totals of a statement and adds only the later months', () => {
@@ -24,7 +24,8 @@ describe('mutual fund entries', () => {
 
     expect(entry).toMatchObject({ invested: 4100, units: 225, valuedInvested: 4100 });
     // The stated amount is spread over the months in which it was paid.
-    expect(entry.payments!.map(({ amount }) => amount)).toEqual([1050, 1050, 1000, 1000]);
+    expect(entry.lots.map(({ amount }) => amount)).toEqual([1050, 1050, 1000, 1000]);
+    expect(entry.lots.map(({ units }) => Math.round(units))).toEqual([107, 53, 40, 25]);
   });
 
   it('works out the missing one of amount and units from the average price of those months', () => {
@@ -37,7 +38,11 @@ describe('mutual fund entries', () => {
 
     expect(instalmentQuery(entry)).toMatchObject({ startDate: '2026-03-05', amount: 1000, endDate: null });
     // The instalment of 5 March is part of the totals.
-    expect(toEntry(entry, months.slice(2), TODAY)).toMatchObject({ invested: 10000, units: 625, payments: null });
+    expect(toEntry(entry, months.slice(2), TODAY)).toMatchObject({
+      invested: 10000,
+      units: 625,
+      lots: [{ date: null, amount: 9000, units: 600 }, { date: '2026-04-05' }],
+    });
   });
 
   it('still knows what was invested when past NAVs cannot be read', () => {

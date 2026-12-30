@@ -122,6 +122,12 @@ export const FEATURE_PARITY: ParityGroup[] = [
         iosNote: 'Portfolio, a market, Allocation.',
       },
       { feature: 'Holdings with live prices; add, edit, delete', web: 'Yes.', ios: 'done', iosNote: '' },
+      {
+        feature: 'Mutual funds you bought and sold',
+        web: 'Lump sums, SIPs and sales with value, profit, yearly return, overlap and sold funds.',
+        ios: 'none',
+        iosNote: '',
+      },
       { feature: "This month's entries and asset types", web: 'Amounts, add, rename, hide, delete.', ios: 'done', iosNote: '' },
       { feature: 'Hide amounts', web: 'A switch, and a default in Settings.', ios: 'done', iosNote: 'Eye button on Portfolio.' },
       { feature: 'Sector suggestion for a new holding', web: 'Yes.', ios: 'done', iosNote: '' },

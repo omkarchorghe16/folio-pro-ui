@@ -1,10 +1,10 @@
 /** Values the person's mutual fund purchases with the latest NAV, and splits them by category, company size and sector. */
 import { MfFundDetail, MfPlanType } from '../../../core/mutual-funds/mutual-fund.models';
-import { MfEntry, isRunningSip } from '../../mutual-funds/mf-entry';
+import { DatedAmount, MfEntry, UnitLot, isRunningSip } from '../../mutual-funds/mf-entry';
 import { planNav } from '../../mutual-funds/mf-view';
 import { yearlyReturn } from './fund-yearly-return';
 
-/** All entries of one plan of one fund. */
+/** All entries of one plan of one fund, without what was sold. */
 export interface FundPosition {
   /** Scheme code and plan. */
   key: string;
@@ -61,11 +61,16 @@ const SIZE_BY_CATEGORY: Readonly<Record<string, string>> = {
   'equity-small-cap': 'Small cap',
 };
 
+/** The two plans of a fund have different NAVs, so they are held and sold apart. */
+export function planKey({ schemeCode, planType }: { schemeCode: string; planType: MfPlanType }): string {
+  return `${schemeCode}-${planType}`;
+}
+
 /** Largest invested first. */
 export function toPositions(entries: readonly MfEntry[], funds: ReadonlyMap<string, MfFundDetail>): FundPosition[] {
   const byKey = new Map<string, MfEntry[]>();
   for (const entry of entries) {
-    const key = `${entry.purchase.schemeCode}-${entry.purchase.planType}`;
+    const key = planKey(entry.purchase);
     byKey.set(key, [...(byKey.get(key) ?? []), entry]);
   }
   return [...byKey]
@@ -120,13 +125,14 @@ export function totalFunds(positions: readonly FundPosition[]): FundTotals {
 
 /** One unknown date makes the whole rate unknown. */
 function yearlyReturnOf(entries: readonly MfEntry[], value: number | null, valueDate: string | null): number | null {
-  return entries.some(({ payments }) => !payments)
-    ? null
-    : yearlyReturn(
-        entries.flatMap(({ payments }) => payments ?? []),
-        value,
-        valueDate,
-      );
+  const dated = datedAmounts(entries.flatMap(({ lots }) => lots));
+  return dated && yearlyReturn(dated, value, valueDate);
+}
+
+/** Null when a date is not known. */
+export function datedAmounts(lots: readonly UnitLot[]): DatedAmount[] | null {
+  const dated = lots.flatMap(({ date, amount }) => (date ? [{ date, amount }] : []));
+  return dated.length === lots.length ? dated : null;
 }
 
 /** What the running SIPs invest each month. */
@@ -191,7 +197,7 @@ function slice(
     .sort(byAmount);
 }
 
-function profitOf(currentValue: number | null, invested: number): { profit: number | null; profitPercent: number | null } {
+export function profitOf(currentValue: number | null, invested: number): { profit: number | null; profitPercent: number | null } {
   const profit = currentValue === null ? null : currentValue - invested;
   return { profit, profitPercent: profit === null || invested === 0 ? null : (profit / invested) * 100 };
 }

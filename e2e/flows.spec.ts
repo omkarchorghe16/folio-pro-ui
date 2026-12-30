@@ -2143,6 +2143,95 @@ test.describe('portfolio', () => {
     expect(errors).toEqual([]);
   });
 
+  test('units of a mutual fund are sold, shown with their profit, and held again when the sale is undone', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const purchase = { userId: 7, planType: 'DIRECT', schemeCode: '100001', fundName: 'Sample One Fund' };
+    let sales: Record<string, unknown>[] = [];
+    await stubBackends(page, [
+      {
+        url: /\/mutual-fund-purchases$/,
+        body: [
+          { ...purchase, id: 1, purchaseDate: '2024-12-24', amount: 10000, units: 500 },
+          { ...purchase, id: 2, purchaseDate: '2025-12-24', amount: 11000, units: 500 },
+        ],
+      },
+      {
+        url: /\/api\/mutual-funds\/funds\/100001$/,
+        body: {
+          schemeCode: '100001',
+          name: 'Sample One Fund',
+          category: { key: 'equity-flexi-cap', group: 'Equity', name: 'Flexi Cap' },
+          nav: 24.2,
+          navDate: '2026-12-24',
+          plans: [],
+          sectorAllocation: [],
+          holdings: [],
+        },
+      },
+      {
+        url: /\/api\/mutual-funds\/funds\/100001\/instalments/,
+        body: { instalments: [{ date: '2026-12-24', navDate: '2026-12-24', nav: 24.2, amount: 1, units: 0.0413 }] },
+      },
+    ]);
+    await page.route(/\/mutual-fund-sales(\/1)?$/, (route) => {
+      const method = route.request().method();
+      if (method === 'POST') {
+        sales = [{ id: 1, userId: 7, ...route.request().postDataJSON() }];
+      } else if (method === 'DELETE') {
+        sales = [];
+      }
+      return route.fulfill(method === 'GET' ? { json: sales } : method === 'POST' ? { status: 201, json: sales[0] } : { status: 204 });
+    });
+
+    await page.goto('/portfolio?tab=mutual-funds');
+    await page.getByRole('button', { name: 'Sell Sample One Fund' }).click();
+    const popup = page.getByRole('dialog', { name: 'Sell units' });
+    await popup.getByLabel(/Date of the sale/).fill('2026-12-24');
+    await expect(popup.getByLabel(/How much did you sell/)).toContainText('Everything: 1,000 units');
+    await expect(popup.getByLabel(/Amount received/)).toHaveValue('24200');
+    await popup.getByLabel(/How much did you sell/).selectOption('part');
+    await popup.getByLabel(/Units sold/).fill('1200');
+    await popup.getByRole('button', { name: 'Save sale' }).click();
+    await expect(popup.getByRole('alert')).toContainText('at most 1,000 units');
+    await popup.getByLabel(/Units sold/).fill('500');
+    // The oldest 500 units, which cost 10,000.
+    await expect(popup).toContainText('These units cost ₹10,000: a profit of ₹2,100 (+21.00%)');
+    await page.screenshot({ path: 'test-results/fund-sell.png' });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.screenshot({ path: 'test-results/fund-sell-phone.png' });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await popup.getByRole('button', { name: 'Save sale' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(sales[0]).toMatchObject({ schemeCode: '100001', planType: 'DIRECT', saleDate: '2026-12-24', units: 500, amount: 12100 });
+
+    const sold = page.getByRole('region', { name: 'Sold mutual funds', exact: true });
+    await expect(sold.getByRole('row', { name: /Sample One Fund/ })).toContainText('+₹2,100');
+    await expect(sold.getByRole('row', { name: /Sample One Fund/ })).toContainText('+10.00%');
+    const held = page.getByRole('region', { name: 'Your mutual funds' });
+    await expect(held.getByRole('row', { name: /Sample One Fund/ })).toContainText('₹11,000');
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await page.screenshot({ path: `test-results/fund-sold-${theme}.png`, fullPage: true });
+    }
+    await page.setViewportSize({ width: 390, height: 800 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    await page.getByRole('tab', { name: 'All portfolios' }).click();
+    const widget = page.getByRole('region', { name: 'Mutual funds', exact: true });
+    await expect(widget).toContainText('Profit from sales+₹2,100');
+    await widget.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/fund-sold-widget.png' });
+    await widget.getByRole('button', { name: 'Open mutual funds' }).click();
+
+    await sold.getByRole('button', { name: /Undo the sale of/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Undo sale' }).click();
+    await expect(sold).toHaveCount(0);
+    await expect(held.getByRole('row', { name: /Sample One Fund/ })).toContainText('₹21,000');
+    expect(errors).toEqual([]);
+  });
+
   test('the mutual funds tab shows the yearly return and what the funds and own stocks have in common', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const purchase = { userId: 7, planType: 'DIRECT', purchaseDate: '2024-12-24', amount: 10000 };

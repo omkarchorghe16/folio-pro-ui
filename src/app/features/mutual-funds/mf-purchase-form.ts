@@ -143,6 +143,10 @@ export function positiveAmount(text: string): number | null {
   return positive(text, MAX_AMOUNT_DECIMALS);
 }
 
+export function positiveUnits(text: string): number | null {
+  return positive(text, MAX_UNIT_DECIMALS);
+}
+
 function positive(text: string, decimals: number): number | null {
   const value = parseDecimal(text, MAX_INTEGER_DIGITS, decimals);
   return value !== null && value > 0 ? value : null;

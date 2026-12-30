@@ -3,6 +3,7 @@ import { of, throwError } from 'rxjs';
 import { ProfileService } from '../auth/profile.service';
 import { CryptoCatalogService } from '../crypto/crypto-catalog.service';
 import { MutualFundPurchasesService } from '../mutual-funds/mutual-fund-purchases.service';
+import { MutualFundSalesService } from '../mutual-funds/mutual-fund-sales.service';
 import { PortfolioEntriesService } from '../portfolio/portfolio-entries.service';
 import { StockHoldingsService } from '../portfolio/stock-holdings.service';
 import { PreferencesService } from '../preferences/preferences.service';
@@ -23,6 +24,7 @@ describe('DataExportService', () => {
           },
         },
         { provide: MutualFundPurchasesService, useValue: { listPurchases: () => of([{ schemeCode: '100001' }]) } },
+        { provide: MutualFundSalesService, useValue: { listSales: () => of([{ schemeCode: '100002' }]) } },
         { provide: WatchlistsService, useValue: { getWatchlists: () => of([]) } },
         { provide: CryptoCatalogService, useValue: { getCatalog: () => crypto } },
       ],
@@ -42,6 +44,7 @@ describe('DataExportService', () => {
       portfolioEntries: { US: { market: 'US' }, India: { market: 'India' } },
       stockHoldings: { US: [{ symbol: 'AAPL' }], India: null },
       mutualFundPurchases: [{ schemeCode: '100001' }],
+      mutualFundSales: [{ schemeCode: '100002' }],
       watchlists: { US: [], India: [] },
       crypto: { categories: [], coins: [] },
     });

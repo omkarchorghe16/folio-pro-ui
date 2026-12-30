@@ -1,0 +1,110 @@
+<section class="card holdings-panel" aria-labelledby="sold-funds-heading">
+  <div class="holdings-header">
+    <div>
+      <span class="eyebrow">India · INR</span>
+      <h2 id="sold-funds-heading">Sold mutual funds</h2>
+      <p class="price-note">What each sale brought in, against what those units had cost. The oldest units count as sold first.</p>
+    </div>
+  </div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Sold mutual funds table">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Fund</th>
+          <th scope="col">Bought</th>
+          <th scope="col">Sold</th>
+          <th scope="col" class="num">Units</th>
+          <th scope="col" class="num">Cost</th>
+          <th scope="col" class="num">Received</th>
+          <th scope="col" class="num">Profit</th>
+          <th scope="col" class="num">Profit %</th>
+          <th scope="col" class="num">Yearly return</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (sold of store.sold(); track sold.sale.id) {
+          <tr>
+            <th scope="row" class="name">
+              {{ sold.sale.fundName }}
+              @if (sold.sale.planType === 'REGULAR') {
+                <small class="as-of">Regular plan</small>
+              }
+            </th>
+            <td>
+              @if (sold.boughtFrom) {
+                {{ sold.boughtFrom | appDate }}
+                @if (sold.boughtUntil !== sold.boughtFrom) {
+                  <small class="as-of">to {{ sold.boughtUntil | appDate }}</small>
+                }
+              } @else {
+                {{ missing }}
+              }
+            </td>
+            <td>{{ sold.sale.saleDate | appDate }}</td>
+            <td class="num">{{ quantity(sold.sale.units) }}</td>
+            <td class="num">{{ money(sold.cost) }}</td>
+            <td class="num">{{ money(sold.sale.amount) }}</td>
+            <td class="num" [class]="gain(sold.profit)">{{ signedMoney(sold.profit) }}</td>
+            <td class="num" [class]="gain(sold.profit)">{{ percent(sold.profitPercent) }}</td>
+            <td class="num" [class]="gain(sold.yearlyReturn)">{{ percent(sold.yearlyReturn) }}</td>
+            <td>
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="edit-button"
+                  [attr.aria-label]="'Edit the sale of ' + sold.sale.fundName + ' on ' + (sold.sale.saleDate | appDate)"
+                  [disabled]="store.loadingFunds()"
+                  (click)="changed.emit(sold.sale)"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="secondary-button"
+                  [attr.aria-label]="'Undo the sale of ' + sold.sale.fundName + ' on ' + (sold.sale.saleDate | appDate)"
+                  (click)="saleToUndo.set(sold.sale)"
+                >
+                  Undo sale
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4"><strong>Total</strong></td>
+          <td class="num">
+            <strong>{{ money(totals().cost) }}</strong>
+          </td>
+          <td class="num">
+            <strong>{{ money(totals().received) }}</strong>
+          </td>
+          <td class="num" [class]="gain(totals().profit)">
+            <strong>{{ signedMoney(totals().profit) }}</strong>
+          </td>
+          <td class="num" [class]="gain(totals().profit)">
+            <strong>{{ percent(totals().profitPercent) }}</strong>
+          </td>
+          <td colspan="2"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <p class="price-note">
+    Before tax. Yearly return is shown when the first of the sold units was held for a year or more.
+    @if (!store.loadingFunds() && totals().withoutCost) {
+      The total leaves out {{ money(totals().withoutCost) }} received for units whose purchase is not saved or whose units are not known.
+    }
+  </p>
+</section>
+
+@if (saleToUndo(); as sale) {
+  <app-confirm-dialog heading="Undo this sale?" action="Undo sale" (cancelled)="saleToUndo.set(null)" (confirmed)="undo(sale)">
+    <p>
+      {{ sale.fundName }}: the sale of {{ quantity(sale.units) }} units on {{ sale.saleDate | appDate }} will be deleted, and the units
+      count as held again.
+    </p>
+  </app-confirm-dialog>
+}

@@ -257,6 +257,25 @@ export interface MfPurchase extends Partial<MfPurchaseChangeRequest> {
   planType: MfPlanType;
 }
 
+/** What can be changed about a sale. The date is yyyy-MM-dd, the amount what was received in rupees. */
+export interface MfSaleChangeRequest {
+  saleDate: string;
+  units: number;
+  amount: number;
+}
+
+export interface MfSaleRequest extends MfSaleChangeRequest {
+  schemeCode: string;
+  fundName: string;
+  planType: MfPlanType;
+}
+
+/** Units that were sold. The purchases they came from stay as they were. */
+export interface MfSale extends MfSaleRequest {
+  id: number;
+  userId: number;
+}
+
 /** One monthly purchase of a SIP, bought at the NAV of its day or of the next working day. */
 export interface MfInstalment {
   date: string;

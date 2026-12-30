@@ -2,14 +2,16 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { apiErrorMessage } from '../../../core/http/api-error';
-import { MfFundDetail, MfInstalment, MfPurchase } from '../../../core/mutual-funds/mutual-fund.models';
+import { MfFundDetail, MfInstalment, MfPurchase, MfSale } from '../../../core/mutual-funds/mutual-fund.models';
 import { MutualFundPurchasesService } from '../../../core/mutual-funds/mutual-fund-purchases.service';
+import { MutualFundSalesService } from '../../../core/mutual-funds/mutual-fund-sales.service';
 import { MutualFundService } from '../../../core/mutual-funds/mutual-fund.service';
 import { instalmentQuery, localDay, toEntry } from '../../mutual-funds/mf-entry';
 import { monthlySips, toPositions, totalFunds } from './fund-calculations';
+import { applySales, totalSales } from './fund-sales';
 
 /**
- * The person's SIPs and lump sums (folio-portfolio-api) with each fund's NAV, category and sectors and the SIP instalments
+ * The person's SIPs, lump sums and sales (folio-portfolio-api) with each fund's NAV, category and sectors and the SIP instalments
  * (folio-market-feed-svc), for the widget and the tab of the Portfolio page. Provide it on the page component.
  */
 @Injectable()
@@ -19,17 +21,26 @@ export class FundPortfolioStore {
   readonly loadingFunds = signal(false);
   readonly error = signal('');
   readonly removeError = signal('');
+  /** Without the sales, everything bought still counts as held. */
+  readonly salesError = signal('');
   private readonly purchases = signal<MfPurchase[]>([]);
+  readonly sales = signal<readonly MfSale[]>([]);
   private readonly funds = signal<ReadonlyMap<string, MfFundDetail>>(new Map());
 
   /** By purchase id; missing when an entry needs none or they could not be read. */
   private readonly instalments = signal<ReadonlyMap<number, MfInstalment[]>>(new Map());
   private readonly today = localDay();
 
-  private readonly entries = computed(() =>
+  /** As bought, before any sale. */
+  readonly entries = computed(() =>
     this.purchases().map((purchase) => toEntry(purchase, this.instalments().get(purchase.id) ?? null, this.today)),
   );
-  readonly positions = computed(() => toPositions(this.entries(), this.funds()));
+  private readonly afterSales = computed(() => applySales(this.entries(), this.sales(), this.today));
+  /** What is still held. */
+  readonly positions = computed(() => toPositions(this.afterSales().held, this.funds()));
+  /** Newest first. */
+  readonly sold = computed(() => this.afterSales().sold);
+  readonly soldTotals = computed(() => totalSales(this.sold()));
   readonly totals = computed(() => totalFunds(this.positions()));
   /** What the running SIPs invest each month. */
   readonly monthlySips = computed(() => monthlySips(this.entries(), this.today));
@@ -51,6 +62,7 @@ export class FundPortfolioStore {
   );
 
   private readonly purchasesService = inject(MutualFundPurchasesService);
+  private readonly salesService = inject(MutualFundSalesService);
   private readonly fundService = inject(MutualFundService);
   private readonly destroyRef = inject(DestroyRef);
   private loadSubscription?: Subscription;
@@ -60,15 +72,19 @@ export class FundPortfolioStore {
     this.loadSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
-    this.loadSubscription = this.purchasesService
-      .listPurchases()
+    this.loadSubscription = forkJoin({
+      purchases: this.purchasesService.listPurchases(),
+      sales: this.salesService.listSales().pipe(catchError(() => of(null))),
+    })
       .pipe(
-        tap((purchases) => {
+        tap(({ purchases, sales }) => {
           this.purchases.set(purchases);
+          this.salesError.set(sales ? '' : 'Your sales could not be loaded, so units you sold may still count as held.');
+          this.sales.update((known) => sales ?? known);
           this.loading.set(false);
           this.loadingFunds.set(purchases.length > 0);
         }),
-        switchMap((purchases) => {
+        switchMap(({ purchases }) => {
           const codes = [...new Set(purchases.map((purchase) => purchase.schemeCode))];
           return codes.length
             ? forkJoin({
@@ -102,6 +118,18 @@ export class FundPortfolioStore {
       .subscribe({
         next: () => this.purchases.update((all) => all.filter((other) => other.id !== purchase.id)),
         error: (failure: unknown) => this.removeError.set(apiErrorMessage(failure, 'The investment could not be removed.')),
+      });
+  }
+
+  /** The units of the sale are held again. */
+  undoSale(sale: MfSale): void {
+    this.removeError.set('');
+    this.salesService
+      .deleteSale(sale.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.sales.update((all) => all.filter((other) => other.id !== sale.id)),
+        error: (failure: unknown) => this.removeError.set(apiErrorMessage(failure, 'The sale could not be undone.')),
       });
   }
 

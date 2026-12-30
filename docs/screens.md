@@ -394,6 +394,12 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   its amount; the part a fund does not explain is a line of its own). The value is units times the latest NAV of the plan bought. An
   entry without units (no date, or past NAVs not readable) has no value and is left out of value and profit, which the page says. These amounts are not added to
   the typed **Mutual funds** amount of All portfolios or the Dashboard.
+  - **Sell** records that all or some units of a fund were sold (date, units, amount received; the amount is filled in with the NAV of
+    that day until another one is typed). The oldest units count as sold first. The purchases are never changed: what is left is
+    worked out, and a fund with nothing left leaves the list, unless its SIP still runs. **Remove** is for an entry made by mistake.
+  - **Sold mutual funds** lists every sale with its cost, amount received, profit, profit % and yearly return (`—` when held for less
+    than a year), and a total; Edit changes a sale and **Undo sale** makes its units held again. The widget shows **Profit from
+    sales**. A sale of units whose purchase is not known has no cost and is left out of the total, which the page says.
   - **Yearly return** (XIRR), per fund, in total and on the widget: the one yearly rate that explains the value from the dates and
     amounts of the purchases with units. `—` until the first of them is a year old and every date is known, because a few weeks scaled to a year mislead.
   - **Companies you hold more than once**: through two or more funds, or through a fund and as an own India stock, with the amount

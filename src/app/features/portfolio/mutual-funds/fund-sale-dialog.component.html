@@ -1,0 +1,45 @@
+<app-dialog [heading]="sale() ? 'Change this sale' : 'Sell units'" [dismissible]="!saving()" (closed)="closed.emit()">
+  <p>{{ plan().name }}{{ plan().planType === 'REGULAR' ? ' (Regular plan)' : '' }}</p>
+  <form (submit)="save($event)" novalidate>
+    <label
+      >Date of the sale
+      <input type="date" [max]="today" [value]="saleDate()" (input)="setDate($event)" />
+    </label>
+    <label
+      >How much did you sell?
+      <select (change)="setAll($event)">
+        <option value="all" [selected]="isAll()">Everything: {{ availableText() }} units</option>
+        <option value="part" [selected]="!isAll()">Only some units</option>
+      </select>
+    </label>
+    @if (!isAll()) {
+      <label
+        >Units sold (you had {{ availableText() }})
+        <input type="text" inputmode="decimal" autocomplete="off" [value]="unitsText()" (input)="setUnits($event)" />
+      </label>
+    }
+    <label
+      >Amount received (INR)
+      <span class="money-field"
+        ><span aria-hidden="true">₹</span>
+        <input type="text" inputmode="decimal" autocomplete="off" [value]="amountText()" (input)="setAmount($event)"
+      /></span>
+    </label>
+    <p class="dialog-hint" role="status">{{ preview() }}</p>
+    <p class="dialog-hint">
+      The amount is units × NAV. If your statement shows another one, for example after an exit load, enter that. This only records what you
+      sold; no order is placed.
+    </p>
+    @if (hasRunningSip()) {
+      <p class="dialog-hint">
+        This fund has a running SIP, which goes on adding units every month. If you stopped it, open Investments, choose Edit and enter its
+        last instalment.
+      </p>
+    }
+    <app-error-banner [message]="error()" />
+    <footer class="dialog-actions">
+      <button type="button" class="secondary-button" [disabled]="saving()" (click)="closed.emit()">Cancel</button>
+      <button type="submit" class="primary-button" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save sale' }}</button>
+    </footer>
+  </form>
+</app-dialog>
