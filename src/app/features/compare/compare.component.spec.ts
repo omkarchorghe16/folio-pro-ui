@@ -111,6 +111,19 @@ describe('CompareComponent', () => {
     expect(text()).toContain('Nothing to compare yet');
   });
 
+  it('says what is compared and refuses another kind or country', () => {
+    const { componentInstance: compare } = fixture;
+    compare.showKind('etf');
+    compare.showMarket('US');
+    fixture.detectChanges();
+    expect(text()).toContain('Only US ETFs are compared with each other.');
+    compare.choose(compare.left, { ...etf('AAA'), kind: 'stock' });
+    compare.choose(compare.left, { ...etf('AAA'), market: 'India' });
+    expect(compare.left.pick()).toBeNull();
+    compare.choose(compare.left, etf('AAA'));
+    expect(compare.left.pick()?.id).toBe('AAA');
+  });
+
   it('has mutual funds for India only and no country for coins', () => {
     fixture.componentInstance.showKind('fund');
     fixture.detectChanges();

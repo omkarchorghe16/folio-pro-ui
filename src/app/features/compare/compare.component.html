@@ -24,6 +24,10 @@
     </div>
     <app-tab-bar [tabs]="tabs()" [active]="kind()" label="What to compare" panelId="compare-panel" (opened)="showKind($event)" />
     <div id="compare-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + kind()">
+      <p class="research-note rule">
+        Only {{ allowed() }} are compared with each other. Another tab{{ kind() === 'crypto' ? '' : ' or country' }} starts a new
+        comparison.
+      </p>
       <div class="halves">
         @for (half of sides; track half.id) {
           @let side = half.side;
@@ -36,7 +40,8 @@
                 [kind]="kind()"
                 [market]="market()"
                 [takenId]="half.other.pick()?.id ?? null"
-                (picked)="side.choose($event)"
+                [allowed]="allowed()"
+                (picked)="choose(side, $event)"
               />
             }
             @if (side.pick(); as pick) {

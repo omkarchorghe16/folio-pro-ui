@@ -13,22 +13,30 @@ import { Tab, TabBarComponent } from '../../shared/ui/tab-bar.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { ComparePickerComponent } from './compare-picker.component';
 import { CompareSide } from './compare-side';
-import { CompareKind, CompareSourceService } from './compare-source.service';
+import { CompareKind, ComparePick, CompareSourceService } from './compare-source.service';
 import { TopicRow, compareTopics, hasMoreThanFacts } from './compare-topics';
 
 /** A tab with what its search box asks for, and the menu page whose access switch also counts here. */
 interface KindTab extends Tab {
   id: CompareKind;
   noun: string;
+  plural: string;
   example: string;
   feature: string | null;
 }
 
 const KINDS: readonly KindTab[] = [
-  { id: 'stock', label: 'Stocks', noun: 'stock', example: 'Ticker or company', feature: null },
-  { id: 'etf', label: 'ETFs', noun: 'ETF', example: 'Ticker or fund name', feature: 'etfs' },
-  { id: 'fund', label: 'Mutual funds', noun: 'mutual fund', example: 'Fund or fund house', feature: 'mutual-funds' },
-  { id: 'crypto', label: 'Crypto', noun: 'coin', example: 'One of your coins: ticker or name', feature: 'crypto' },
+  { id: 'stock', label: 'Stocks', noun: 'stock', plural: 'stocks', example: 'Ticker or company', feature: null },
+  { id: 'etf', label: 'ETFs', noun: 'ETF', plural: 'ETFs', example: 'Ticker or fund name', feature: 'etfs' },
+  {
+    id: 'fund',
+    label: 'Mutual funds',
+    noun: 'mutual fund',
+    plural: 'mutual funds',
+    example: 'Fund or fund house',
+    feature: 'mutual-funds',
+  },
+  { id: 'crypto', label: 'Crypto', noun: 'coin', plural: 'coins', example: 'One of your coins: ticker or name', feature: 'crypto' },
 ];
 
 const MARKETS: readonly WatchlistMarket[] = ['US', 'India'];
@@ -75,6 +83,9 @@ export class CompareComponent {
   readonly market = computed(() =>
     this.allowsMarket(this.chosenMarket()) ? this.chosenMarket() : (MARKETS.find((market) => this.allowsMarket(market)) ?? 'US'),
   );
+
+  /** What both sides must be: "India stocks"; coins have no country. */
+  readonly allowed = computed(() => (this.kind() === 'crypto' ? this.tab().plural : `${this.market()} ${this.tab().plural}`));
 
   readonly left = new CompareSide('First', this.source, this.destroyRef);
   readonly right = new CompareSide('Second', this.source, this.destroyRef);
@@ -124,6 +135,13 @@ export class CompareComponent {
       this.chosenMarket.set(market);
       rememberMarket('compare', market);
       this.clear();
+    }
+  }
+
+  /** Only like is compared with like: something of another kind or country never fills a side. */
+  choose(side: CompareSide, pick: ComparePick): void {
+    if (pick.kind === this.kind() && (pick.kind === 'crypto' || pick.market === this.market())) {
+      side.choose(pick);
     }
   }
 

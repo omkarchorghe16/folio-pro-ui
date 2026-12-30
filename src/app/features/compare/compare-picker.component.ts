@@ -54,7 +54,11 @@ const DEBOUNCE_MILLISECONDS = 250;
         } @else if (!matches()) {
           <p role="status">Searching…</p>
         } @else if (!matches()!.length) {
-          <p role="status">Nothing matches “{{ query() }}”.{{ kind() === 'crypto' ? ' Add the coin on the Crypto page first.' : '' }}</p>
+          <p role="status">
+            No match for “{{ query() }}”. Only {{ allowed() }} are listed here.{{
+              kind() === 'crypto' ? ' Add the coin on the Crypto page first.' : ''
+            }}
+          </p>
         }
       </div>
     }
@@ -68,6 +72,8 @@ export class ComparePickerComponent {
   readonly placeholder = input('');
   readonly kind = input.required<CompareKind>();
   readonly market = input.required<WatchlistMarket>();
+  /** What can be found here, such as "India stocks". */
+  readonly allowed = input.required<string>();
   /** What the other side shows: it is not offered here. */
   readonly takenId = input<string | null>(null);
   readonly picked = output<ComparePick>();

@@ -430,7 +430,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
 - **Compare** (`/compare`, in the top bar and the side menu) has four tabs (**Stocks**, **ETFs**, **Mutual funds**, **Crypto**; one whose
   own page is off for the role is left out) and one country for both sides (**US** or **India**; mutual funds are India only,
   coins have no country). Each half has a search box over the chosen kind and country (coins: the person's own coins); changing
-  the tab or the country empties both. **Figures** (market values, or a fund's catalog figures) come first, then the **AI
+  the tab or the country empties both, so only like is compared with like; the page and an empty search say so. **Figures** (market values, or a fund's catalog figures) come first, then the **AI
   analysis** in the reading order of every analysis. Each figure is one row with its name in the middle: the names AIs use for
   one figure are matched (`compare-labels.ts`), figures both sides have come first, and a dash means the side has none. The
   better value is green with a ✓ only where that is clear (expense ratio, margins, returns, debt ratio), never for P/E, size
