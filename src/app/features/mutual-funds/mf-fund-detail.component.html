@@ -58,7 +58,7 @@
       <p class="research-note">This fund is not open for new investment through Groww.</p>
     }
 
-    <div class="ipo-cards">
+    <div class="mf-overview">
       <section class="card research-card">
         <h4>Returns</h4>
         <div class="table-wrap" tabindex="0" role="group" aria-label="Returns table">
@@ -85,64 +85,66 @@
         </div>
         <p class="research-note">1 year and longer are annualised. Past returns do not promise future returns.</p>
       </section>
-      <section class="card research-card">
-        <h4>Risk</h4>
-        <dl class="ipo-facts">
-          <div>
-            <dt>Riskometer</dt>
-            <dd>{{ f.risk ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt>Standard deviation</dt>
-            <dd>{{ figure(f.returns.standardDeviation) }}</dd>
-          </div>
-          <div>
-            <dt>Sharpe ratio</dt>
-            <dd>{{ figure(f.returns.sharpeRatio) }}</dd>
-          </div>
-          <div>
-            <dt>Sortino ratio</dt>
-            <dd>{{ figure(f.returns.sortinoRatio) }}</dd>
-          </div>
-          <div>
-            <dt>Alpha</dt>
-            <dd>{{ figure(f.returns.alpha) }}</dd>
-          </div>
-          <div>
-            <dt>Beta</dt>
-            <dd>{{ figure(f.returns.beta) }}</dd>
-          </div>
-        </dl>
-      </section>
-      <section class="card research-card">
-        <h4>Costs and how to invest</h4>
-        <dl class="ipo-facts">
-          <div>
-            <dt>Expense ratio</dt>
-            <dd>{{ percent(f.expenseRatio) }}</dd>
-          </div>
-          <div>
-            <dt>Exit load</dt>
-            <dd>{{ f.exitLoad ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt>Minimum SIP</dt>
-            <dd>{{ rupees(f.minSip) }}</dd>
-          </div>
-          <div>
-            <dt>Minimum lumpsum</dt>
-            <dd>{{ rupees(f.minLumpsum) }}</dd>
-          </div>
-          <div>
-            <dt>Lock-in</dt>
-            <dd>{{ f.lockIn ?? 'None' }}</dd>
-          </div>
-          <div>
-            <dt>Portfolio turnover</dt>
-            <dd>{{ percent(f.portfolioTurnover) }}</dd>
-          </div>
-        </dl>
-      </section>
+      <div class="mf-stack">
+        <section class="card research-card">
+          <h4>Risk</h4>
+          <dl class="ipo-facts mf-fact-columns">
+            <div>
+              <dt>Riskometer</dt>
+              <dd>{{ f.risk ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>Standard deviation</dt>
+              <dd>{{ figure(f.returns.standardDeviation) }}</dd>
+            </div>
+            <div>
+              <dt>Sharpe ratio</dt>
+              <dd>{{ figure(f.returns.sharpeRatio) }}</dd>
+            </div>
+            <div>
+              <dt>Sortino ratio</dt>
+              <dd>{{ figure(f.returns.sortinoRatio) }}</dd>
+            </div>
+            <div>
+              <dt>Alpha</dt>
+              <dd>{{ figure(f.returns.alpha) }}</dd>
+            </div>
+            <div>
+              <dt>Beta</dt>
+              <dd>{{ figure(f.returns.beta) }}</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="card research-card">
+          <h4>Costs and how to invest</h4>
+          <dl class="ipo-facts mf-fact-columns">
+            <div>
+              <dt>Expense ratio</dt>
+              <dd>{{ percent(f.expenseRatio) }}</dd>
+            </div>
+            <div>
+              <dt>Minimum SIP</dt>
+              <dd>{{ rupees(f.minSip) }}</dd>
+            </div>
+            <div>
+              <dt>Minimum lumpsum</dt>
+              <dd>{{ rupees(f.minLumpsum) }}</dd>
+            </div>
+            <div>
+              <dt>Lock-in</dt>
+              <dd>{{ f.lockIn ?? 'None' }}</dd>
+            </div>
+            <div>
+              <dt>Portfolio turnover</dt>
+              <dd>{{ percent(f.portfolioTurnover) }}</dd>
+            </div>
+            <div [class.mf-long]="(f.exitLoad?.length ?? 0) > 30">
+              <dt>Exit load</dt>
+              <dd>{{ f.exitLoad ?? '—' }}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
       <section class="card research-card">
         <h4>About the fund</h4>
         <dl class="ipo-facts">
@@ -171,8 +173,39 @@
         }
       </section>
       <section class="card research-card">
+        <h4>Fund house</h4>
+        <dl class="ipo-facts">
+          <div>
+            <dt>Name</dt>
+            <dd>{{ f.amc.name }}</dd>
+          </div>
+          <div>
+            <dt>Assets managed</dt>
+            <dd>{{ crore(f.amc.aumCrore) }}</dd>
+          </div>
+          <div>
+            <dt>Rank by size</dt>
+            <dd>{{ f.amc.rank ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Funds here</dt>
+            <dd>{{ f.amc.fundCount }}</dd>
+          </div>
+          <div>
+            <dt>Website</dt>
+            <dd>
+              @if (f.amc.website) {
+                <a class="link-button" [href]="websiteOf(f.amc.website)" target="_blank" rel="noopener noreferrer">{{ f.amc.website }}</a>
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+        </dl>
+      </section>
+      <section class="card research-card mf-wide">
         <h4>Fund managers</h4>
-        <ul class="ipo-ai-list">
+        <ul class="ipo-ai-list mf-managers">
           @for (manager of f.managers; track manager.name) {
             <li>
               <div class="head">
@@ -192,32 +225,6 @@
             <li class="research-note">Not saved yet.</li>
           }
         </ul>
-      </section>
-      <section class="card research-card">
-        <h4>Fund house</h4>
-        <dl class="ipo-facts">
-          <div>
-            <dt>Name</dt>
-            <dd>{{ f.amc.name }}</dd>
-          </div>
-          <div>
-            <dt>Assets managed</dt>
-            <dd>{{ crore(f.amc.aumCrore) }}</dd>
-          </div>
-          <div>
-            <dt>Rank by size</dt>
-            <dd>{{ f.amc.rank ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt>Funds here</dt>
-            <dd>{{ f.amc.fundCount }}</dd>
-          </div>
-        </dl>
-        @if (f.amc.website) {
-          <p>
-            <a class="link-button" [href]="websiteOf(f.amc.website)" target="_blank" rel="noopener noreferrer">{{ f.amc.website }}</a>
-          </p>
-        }
       </section>
     </div>
 

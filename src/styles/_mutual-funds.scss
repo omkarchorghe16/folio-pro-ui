@@ -138,4 +138,63 @@
     padding-top: 10px;
     border-top: 1px solid var(--color-border);
   }
+  /* A fund's figures: pairs of cards of about the same height, so none is stretched into an empty column. */
+  .mf-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .mf-wide {
+    grid-column: 1 / -1;
+  }
+  .mf-stack {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 14px;
+    min-width: 0;
+  }
+  .mf-overview .ipo-facts {
+    gap: 0 var(--space-5);
+  }
+  .mf-overview .ipo-facts div {
+    padding: 7px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .mf-overview .ipo-facts + p {
+    margin-top: var(--space-3);
+  }
+  .mf-overview dt,
+  .mf-overview tbody th {
+    flex: none;
+    white-space: nowrap;
+  }
+  .mf-overview .mf-fact-columns {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  }
+  /* A sentence instead of a figure: under its label, over the whole card. */
+  .mf-overview .ipo-facts .mf-long {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: var(--space-1);
+  }
+  .mf-overview .mf-long dd {
+    text-align: left;
+  }
+  .mf-managers {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  }
+  .mf-managers li {
+    align-content: start;
+  }
+  /* Narrower columns on a phone, so less of the returns table has to be scrolled to. */
+  @media (max-width: 480px) {
+    .mf-overview table th,
+    .mf-overview table td {
+      padding-inline: 6px;
+    }
+    .mf-overview thead th {
+      white-space: normal;
+    }
+  }
 }

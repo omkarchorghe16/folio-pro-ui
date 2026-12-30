@@ -1978,6 +1978,62 @@ test.describe('portfolio', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the figures of a fund stand in even rows, however many managers it has', async ({ page }) => {
+    const fund = { schemeCode: '100001', name: 'Sample Flexi Cap Fund', nav: 25, navDate: '2026-12-24' };
+    const category = { key: 'equity-flexi-cap', group: 'Equity', name: 'Flexi Cap', helperText: null, fundCount: 1, aumCrore: 1 };
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await stubBackends(page, [
+      { url: /\/api\/mutual-funds\/funds\?/, body: { funds: [fund], page: 0, size: 25, total: 1 } },
+      { url: /\/api\/mutual-funds\/analysis/, body: { analyses: [], pending: [], failures: [], providers: [] } },
+      {
+        url: /\/api\/mutual-funds\/groups/,
+        body: { groups: [{ name: 'Equity', fundCount: 1, categories: [category] }], fundCount: 1, dataAsOf: '2026-12-24' },
+      },
+      {
+        url: /\/api\/mutual-funds\/funds\/100001$/,
+        body: {
+          ...fund,
+          category,
+          amc: { code: 'sample', name: 'Sample Mutual Fund', fundCount: 1 },
+          returns: { return1y: 7.4, categoryReturn1y: 9.1, rank1y: 21, rankCount1y: 38 },
+          exitLoad: 'Exit load of 2% if redeemed within 365 days and 1% if redeemed after 365 days but before 730 days.',
+          managers: [1, 2, 3, 4, 5, 6, 7].map((number) => ({
+            name: `Manager ${number}`,
+            experience: 'Worked in fund research before. '.repeat(6),
+          })),
+          plans: [],
+          holdings: [],
+          sectorAllocation: [],
+          assetAllocation: [],
+        },
+      },
+    ]);
+    await page.goto('/mutual-funds');
+    await page.getByRole('button', { name: /Flexi Cap \(1\)/ }).click();
+    await page.locator('table').getByRole('button', { name: fund.name, exact: true }).click();
+
+    const box = async (heading: string) =>
+      (await page
+        .locator('.mf-overview .card')
+        .filter({ has: page.getByRole('heading', { name: heading, exact: true }) })
+        .boundingBox())!;
+    const [returns, risk, costs, about, house, managers] = [
+      await box('Returns'),
+      await box('Risk'),
+      await box('Costs and how to invest'),
+      await box('About the fund'),
+      await box('Fund house'),
+      await box('Fund managers'),
+    ];
+    expect(risk.y).toBeCloseTo(returns.y, 0);
+    expect(costs.y + costs.height).toBeCloseTo(returns.y + returns.height, 0);
+    expect(house.y).toBeCloseTo(about.y, 0);
+    expect(managers.width).toBeGreaterThan(returns.width * 1.9);
+    // Every column of the returns is in view.
+    const hidden = await page.getByRole('group', { name: 'Returns table' }).evaluate((table) => table.scrollWidth - table.clientWidth);
+    expect(hidden).toBe(0);
+  });
+
   test('a SIP goes on by itself, and opening the fund again shows it for a new monthly amount', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const fund = { schemeCode: '100001', name: 'Sample Flexi Cap Fund', nav: 25, navDate: '2026-12-24' };
