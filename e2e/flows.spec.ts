@@ -1994,6 +1994,8 @@ test.describe('portfolio', () => {
         body: {
           ...fund,
           category,
+          availableForInvestment: true,
+          detailSyncedAt: '2026-12-26T09:00:00Z',
           amc: { code: 'sample', name: 'Sample Mutual Fund', fundCount: 1 },
           returns: { return1y: 7.4, categoryReturn1y: 9.1, rank1y: 21, rankCount1y: 38 },
           exitLoad: 'Exit load of 2% if redeemed within 365 days and 1% if redeemed after 365 days but before 730 days.',
@@ -2008,9 +2010,27 @@ test.describe('portfolio', () => {
         },
       },
     ]);
+    // The fund's answer waits, so its loading outlines can be looked at.
+    let answer = (): void => undefined;
+    const waiting = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(/\/api\/mutual-funds\/funds\/100001$/, async (route) => {
+      await waiting;
+      await route.fallback();
+    });
     await page.goto('/mutual-funds');
     await page.getByRole('button', { name: /Flexi Cap \(1\)/ }).click();
     await page.locator('table').getByRole('button', { name: fund.name, exact: true }).click();
+
+    await expect(page.getByText('Loading the fund…')).toBeVisible();
+    const cards = page.locator('.mf-overview .card');
+    await expect(cards).toHaveCount(6);
+    const outline = (await cards.first().boundingBox())!;
+    await page.screenshot({ path: 'test-results/fund-loading.png' });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.screenshot({ path: 'test-results/fund-loading-phone.png' });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    answer();
+    await expect(page.getByRole('heading', { name: fund.name, level: 2 })).toBeVisible();
 
     const box = async (heading: string) =>
       (await page
@@ -2025,6 +2045,10 @@ test.describe('portfolio', () => {
       await box('Fund house'),
       await box('Fund managers'),
     ];
+    // The cards come where their outlines were.
+    expect([returns.x, returns.width]).toEqual([outline.x, outline.width]);
+    expect(Math.abs(returns.y - outline.y)).toBeLessThan(10);
+    expect(Math.abs(returns.height - outline.height)).toBeLessThan(40);
     expect(risk.y).toBeCloseTo(returns.y, 0);
     expect(costs.y + costs.height).toBeCloseTo(returns.y + returns.height, 0);
     expect(house.y).toBeCloseTo(about.y, 0);

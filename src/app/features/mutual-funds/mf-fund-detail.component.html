@@ -1,5 +1,18 @@
 @if (!loaded()) {
-  <p class="research-note" role="status">Loading the fund…</p>
+  <section class="card research-card mf-detail mf-loading">
+    <p class="research-note" role="status">Loading the fund…</p>
+    <!-- Outlines where the figures will stand, so the page does not jump. -->
+    <div class="mf-overview" aria-hidden="true">
+      <div class="card research-card mf-outline mf-outline-tall"></div>
+      <div class="mf-stack">
+        <div class="card research-card mf-outline"></div>
+        <div class="card research-card mf-outline"></div>
+      </div>
+      <div class="card research-card mf-outline mf-outline-tall"></div>
+      <div class="card research-card mf-outline mf-outline-tall"></div>
+      <div class="card research-card mf-outline mf-wide"></div>
+    </div>
+  </section>
 }
 @if (loaded()?.error; as error) {
   <p class="research-error" role="alert">{{ error }}</p>

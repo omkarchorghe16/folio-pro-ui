@@ -374,6 +374,8 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   A card saves after a second's pause, at the end of a spoken phrase, on leaving a line and on leaving the page, shows
   **Saving…**, **Saved** or **Not saved** with **Try again**, and holds up to 20,000 characters. Only its owner sees it, the
   admin included.
+- **A fund's details**: Returns beside Risk and Costs, About beside Fund house, then the managers in a row of their own. While the
+  fund loads, outlines of these cards stand in their places.
 - **Buying a mutual fund**: **Buy** on a row of a fund table, or on a fund's own view, opens a popup that records an investment (it
   places no order). Everything but one way to know the amount is optional: **SIP** or **lump sum**, plan (Direct or Regular), start or
   purchase date, monthly SIP amount, amount invested, units and average price (any two give the third). Entries are rows in 8081
