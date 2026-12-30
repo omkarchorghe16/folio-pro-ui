@@ -7,8 +7,11 @@ import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog.compon
 import { toggled } from '../../../shared/utils/sets';
 import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
 import { MfPurchaseDialogComponent } from '../../mutual-funds/mf-purchase-dialog.component';
+import { HoldingFactsStore } from '../../dashboard/holding-facts-store';
 import { rupees } from '../../mutual-funds/mf-view';
 import { FundBasis, FundPosition, sliceByCategory, sliceBySector, sliceBySize } from './fund-calculations';
+import { fundPairs, fundsWithoutShares, repeatedCompanies } from './fund-overlap';
+import { FundPairsCardComponent } from './fund-pairs-card.component';
 import { FundPortfolioStore } from './fund-portfolio-store';
 import { FundShareCardComponent } from './fund-share-card.component';
 
@@ -16,13 +19,16 @@ import { FundShareCardComponent } from './fund-share-card.component';
 @Component({
   selector: 'app-funds-panel',
   standalone: true,
-  imports: [AppDatePipe, ConfirmDialogComponent, FundShareCardComponent, MfPurchaseDialogComponent, RouterLink],
+  imports: [AppDatePipe, ConfirmDialogComponent, FundPairsCardComponent, FundShareCardComponent, MfPurchaseDialogComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './funds-panel.component.html',
   styleUrls: ['../../dashboard/stock-holdings-panel.component.scss', './funds-panel.component.scss'],
 })
 export class FundsPanelComponent {
   readonly store = inject(FundPortfolioStore);
+  /** The India stocks & ETFs table of the same page. */
+  private readonly holdings = inject(HoldingFactsStore);
+  private readonly stocks = computed(() => this.holdings.states().India);
   readonly missing = MISSING;
   readonly rupees = rupees;
   readonly percent = formatSignedPercent;
@@ -37,6 +43,21 @@ export class FundsPanelComponent {
   readonly byCategory = computed(() => sliceByCategory(this.store.positions(), this.basis()));
   readonly bySize = computed(() => sliceBySize(this.store.positions(), this.basis()));
   readonly bySector = computed(() => sliceBySector(this.store.positions(), this.basis()));
+  readonly repeated = computed(() => repeatedCompanies(this.store.positions(), this.stocks()?.rows ?? [], this.basis()));
+  readonly pairs = computed(() => fundPairs(this.store.positions()));
+  readonly pairsEmptyText = computed(() =>
+    new Set(this.store.positions().map(({ schemeCode }) => schemeCode)).size > 1
+      ? 'Your funds have no company in common.'
+      : 'Shown when you hold two or more funds.',
+  );
+  readonly withoutShares = computed(() => fundsWithoutShares(this.store.positions()));
+  readonly stockNote = computed(() => {
+    const stocks = this.stocks();
+    if (stocks?.failed) {
+      return 'Your India stocks could not be loaded, so they are not compared.';
+    }
+    return !stocks || stocks.loading ? 'Your India stocks are still loading.' : '';
+  });
   readonly notValued = computed(() => this.store.totals().invested - this.store.totals().valuedInvested);
 
   private readonly mask = injectAmountMask();

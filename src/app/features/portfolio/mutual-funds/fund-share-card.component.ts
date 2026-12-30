@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
-import { formatMoney, formatShare } from '../../dashboard/dashboard-format';
+import { MISSING, formatMoney, formatShare } from '../../dashboard/dashboard-format';
 import { FundSlice } from './fund-calculations';
 
 const SLICES_SHOWN = 8;
@@ -29,11 +29,15 @@ const SLICES_SHOWN = 8;
             @for (fund of slice.funds; track fund.key) {
               <li>
                 <span>{{ fund.name }}</span>
-                <span class="amount">{{ money(fund.amount) }}</span><span class="share">{{ share(fund.share) }}</span>
+                <span class="amount">{{ money(fund.amount) }}</span><span class="share">{{
+                  fund.share === null ? missing : share(fund.share)
+                }}</span>
               </li>
             }
           </ul>
         </details>
+      } @empty {
+        <p class="note">{{ emptyText() }}</p>
       }
       @if (slices().length > limit) {
         <button type="button" class="secondary-button more" [attr.aria-expanded]="showAll()" (click)="showAll.set(!showAll())">
@@ -42,15 +46,7 @@ const SLICES_SHOWN = 8;
       }
     </section>
   `,
-  styleUrl: '../../dashboard/sector-allocation-card.component.scss',
-  styles: `
-    h4 {
-      margin: 0;
-    }
-    h4 + .note {
-      margin: var(--space-1) 0 var(--space-3);
-    }
-  `,
+  styleUrls: ['../../dashboard/sector-allocation-card.component.scss', './fund-card.scss'],
 })
 export class FundShareCardComponent {
   readonly heading = input.required<string>();
@@ -58,13 +54,16 @@ export class FundShareCardComponent {
   /** Largest first. */
   readonly slices = input.required<readonly FundSlice[]>();
 
+  readonly emptyText = input('');
+
+  readonly missing = MISSING;
   readonly limit = SLICES_SHOWN;
   readonly showAll = signal(false);
   readonly shown = computed(() => (this.showAll() ? this.slices() : this.slices().slice(0, SLICES_SHOWN)));
   readonly share = formatShare;
   private readonly mask = injectAmountMask();
 
-  money(value: number): string {
+  money(value: number | null): string {
     return this.mask(formatMoney(value, 'INR'));
   }
 

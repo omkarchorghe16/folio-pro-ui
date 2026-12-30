@@ -1,6 +1,7 @@
 /** Values the person's mutual fund purchases with the latest NAV, and splits them by category, company size and sector. */
 import { MfFundDetail, MfPlanType, MfPurchase } from '../../../core/mutual-funds/mutual-fund.models';
 import { planNav } from '../../mutual-funds/mf-view';
+import { DatedAmount, yearlyReturn } from './fund-yearly-return';
 
 /** All purchases of one plan of one fund. */
 export interface FundPosition {
@@ -23,6 +24,8 @@ export interface FundPosition {
   currentValue: number | null;
   profit: number | null;
   profitPercent: number | null;
+  /** Percent per year (XIRR) of the same purchases; null in the first year. */
+  yearlyReturn: number | null;
 }
 
 export interface FundTotals {
@@ -32,6 +35,8 @@ export interface FundTotals {
   valuedInvested: number;
   profit: number | null;
   profitPercent: number | null;
+  /** Percent per year (XIRR) of the same purchases; null in the first year. */
+  yearlyReturn: number | null;
 }
 
 export type FundBasis = 'invested' | 'currentValue';
@@ -42,7 +47,7 @@ export interface FundSlice {
   /** Percent of the total. */
   share: number;
   /** Largest first. */
-  funds: { key: string; name: string; amount: number; share: number }[];
+  funds: { key: string; name: string; amount: number | null; share: number | null }[];
 }
 
 export const NOT_BROKEN_DOWN = 'Cash and not broken down';
@@ -88,6 +93,7 @@ function toPosition(key: string, purchases: MfPurchase[], fund: MfFundDetail | n
     valuedInvested,
     currentValue,
     ...profitOf(currentValue, valuedInvested),
+    yearlyReturn: yearlyReturn(datedAmounts(withUnits), currentValue, latest?.navDate ?? null),
   };
 }
 
@@ -95,12 +101,24 @@ export function totalFunds(positions: readonly FundPosition[]): FundTotals {
   const valued = positions.filter((position) => position.currentValue !== null);
   const currentValue = valued.length ? sum(valued, (position) => position.currentValue ?? 0) : null;
   const valuedInvested = sum(valued, (position) => position.valuedInvested);
+  const bought = valued.flatMap(({ purchases }) => purchases.filter((purchase) => purchase.units));
+  // NAVs of different funds can be a day or so apart; the newest date stands for all.
+  const valueDate =
+    valued
+      .map(({ navDate }) => navDate ?? '')
+      .sort()
+      .at(-1) || null;
   return {
     invested: sum(positions, (position) => position.invested),
     currentValue,
     valuedInvested,
     ...profitOf(currentValue, valuedInvested),
+    yearlyReturn: yearlyReturn(datedAmounts(bought), currentValue, valueDate),
   };
+}
+
+function datedAmounts(purchases: readonly MfPurchase[]): DatedAmount[] {
+  return purchases.map(({ purchaseDate, amount }) => ({ date: purchaseDate, amount }));
 }
 
 export function sliceByCategory(positions: readonly FundPosition[], basis: FundBasis): FundSlice[] {
@@ -154,7 +172,7 @@ function slice(
   }
   return [...byName]
     .map(([name, funds]) => {
-      const amount = sum(funds, (fund) => fund.amount);
+      const amount = sum(funds, (fund) => fund.amount ?? 0);
       return { name, amount, share: shareOf(amount), funds: funds.sort(byAmount) };
     })
     .sort(byAmount);
@@ -169,6 +187,6 @@ function sum<T>(items: readonly T[], valueOf: (item: T) => number): number {
   return items.reduce((total, item) => total + valueOf(item), 0);
 }
 
-function byAmount(first: { amount: number }, second: { amount: number }): number {
-  return second.amount - first.amount;
+function byAmount(first: { amount: number | null }, second: { amount: number | null }): number {
+  return (second.amount ?? 0) - (first.amount ?? 0);
 }

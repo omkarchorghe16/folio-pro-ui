@@ -36,6 +36,7 @@
             <th scope="col" class="num">Current value</th>
             <th scope="col" class="num">Profit</th>
             <th scope="col" class="num">Profit %</th>
+            <th scope="col" class="num">Yearly return</th>
             <th scope="col">Actions</th>
           </tr>
         </thead>
@@ -57,6 +58,7 @@
               <td class="num">{{ money(position.currentValue) }}</td>
               <td class="num" [class]="gain(position.profit)">{{ signedMoney(position.profit) }}</td>
               <td class="num" [class]="gain(position.profit)">{{ percent(position.profitPercent) }}</td>
+              <td class="num" [class]="gain(position.yearlyReturn)">{{ percent(position.yearlyReturn) }}</td>
               <td>
                 <div class="row-actions">
                   <button
@@ -85,7 +87,7 @@
                   <td colspan="2">Bought {{ purchase.purchaseDate | appDate }}</td>
                   <td class="num">{{ money(purchase.amount) }}</td>
                   <td class="num">{{ quantity(purchase.units) }}</td>
-                  <td colspan="4"></td>
+                  <td colspan="5"></td>
                   <td>
                     <div class="row-actions">
                       <button
@@ -127,11 +129,18 @@
             <td class="num" [class]="gain(store.totals().profit)">
               <strong>{{ percent(store.totals().profitPercent) }}</strong>
             </td>
+            <td class="num" [class]="gain(store.totals().yearlyReturn)">
+              <strong>{{ percent(store.totals().yearlyReturn) }}</strong>
+            </td>
             <td></td>
           </tr>
         </tfoot>
       </table>
     </div>
+    <p class="price-note">
+      Yearly return (XIRR) takes the date of every purchase into account. It is shown once the first purchase with units is a year old. Past
+      returns do not promise future returns.
+    </p>
     @if (store.loadingFunds()) {
       <p class="price-note" role="status">Loading the latest NAVs…</p>
     } @else if (notValued() > 0) {
@@ -175,7 +184,24 @@
           hint="Looks through each fund to the sectors in its last published portfolio."
           [slices]="bySector()"
         ></app-fund-share-card>
+        <app-fund-share-card
+          heading="Companies you hold more than once"
+          hint="Held through two or more funds, or through a fund and as your own India stock. Percent of your mutual funds and India stocks together."
+          [slices]="repeated()"
+          emptyText="No company is held more than once."
+        ></app-fund-share-card>
+        <app-fund-pairs-card [pairs]="pairs()" [emptyText]="pairsEmptyText()"></app-fund-pairs-card>
       </div>
+      <p class="price-note">
+        Companies come from each fund's last published portfolio and are matched by name, so a company that changed its name can be missed.
+        Only shares count: no futures, options or bonds, and not what your ETFs hold.
+        @if (stockNote(); as note) {
+          {{ note }}
+        }
+        @if (withoutShares().length) {
+          No shares are listed for: {{ withoutShares().join(', ') }}.
+        }
+      </p>
     }
   </section>
 }

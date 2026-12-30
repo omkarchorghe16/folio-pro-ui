@@ -49,13 +49,14 @@ export class FundsWidgetComponent {
   private readonly mask = injectAmountMask();
 
   readonly facts = computed(() => {
-    const { invested, currentValue, profit, profitPercent } = this.store.totals();
+    const { invested, currentValue, profit, profitPercent, yearlyReturn } = this.store.totals();
     const tone = gainClass(profit);
     return [
       { label: 'Invested', value: this.mask(formatMoney(invested, 'INR')), tone: '' },
       { label: 'Current value', value: this.mask(formatMoney(currentValue, 'INR')), tone: '' },
       { label: 'Profit', value: this.mask(formatSignedMoney(profit, 'INR')), tone },
       { label: 'Profit %', value: formatSignedPercent(profitPercent), tone },
+      { label: 'Yearly return', value: formatSignedPercent(yearlyReturn), tone: gainClass(yearlyReturn) },
       { label: 'Funds', value: String(this.store.positions().length), tone: '' },
     ];
   });

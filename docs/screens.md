@@ -379,12 +379,19 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   NAV, which is right only for a purchase made now. Each purchase or SIP instalment is its own row in 8081
   (`mutual_fund_purchases`, V31).
 - **Mutual funds on the Portfolio page** (hidden without the India market or the Mutual Funds page): a **widget** under All
-  portfolios (invested, current value, profit, number of funds) and a **Mutual funds** tab. The tab lists each fund and plan with
+  portfolios (invested, current value, profit, yearly return, number of funds) and a **Mutual funds** tab. The tab lists each fund and plan with
   its purchases (buy more, edit, remove) and splits the money, invested or current value, **by category**, **by company size**
   (from the fund's category: large, mid, small, any size, not equity) and **by sector** (each fund's sector weights applied to
   its amount; the part a fund does not explain is a line of its own). The value is units times the latest NAV of the plan bought. A
   purchase without units has no value and is left out of value and profit, which the page says. These amounts are not added to
   the typed **Mutual funds** amount of All portfolios or the Dashboard.
+  - **Yearly return** (XIRR), per fund, in total and on the widget: the one yearly rate that explains the value from the dates and
+    amounts of the purchases with units. `—` until the first of them is a year old, because a few weeks scaled to a year mislead.
+  - **Companies you hold more than once**: through two or more funds, or through a fund and as an own India stock, with the amount
+    behind each (fund amount times the company's weight).
+  - **Overlap between funds**: for every two funds, the smaller of the two weights of each common company, added up.
+  - Both use shares only (no futures, options or bonds, and not what ETFs hold) from each fund's last published portfolio. Companies
+    are matched by name, as the catalog has no company code; `RENAMED` in `fund-overlap.ts` lists known name changes.
 - **Mutual Funds** (`/mutual-funds`, **Mutual Funds** in the top bar) is India only and laid out like the Crypto page. On the
   left: a filter (category or type name), **Top funds and fund houses** (the landing view), the user's **favorite categories**
   and **favorite funds**, then the **fund types** (Equity, Debt, Hybrid, Commodities, Other), each opening its **categories**,

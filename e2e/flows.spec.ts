@@ -1978,6 +1978,83 @@ test.describe('portfolio', () => {
     expect(errors).toEqual([]);
   });
 
+  test('the mutual funds tab shows the yearly return and what the funds and own stocks have in common', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const purchase = { userId: 7, planType: 'DIRECT', purchaseDate: '2024-12-24', amount: 10000 };
+    const fund = (schemeCode: string, name: string, companies: Record<string, number>) => ({
+      url: new RegExp(`/api/mutual-funds/funds/${schemeCode}$`),
+      body: {
+        schemeCode,
+        name,
+        category: { key: 'equity-flexi-cap', group: 'Equity', name: 'Flexi Cap' },
+        nav: 24.2,
+        navDate: '2026-12-24',
+        plans: [],
+        sectorAllocation: [{ name: 'Financial', percent: 60 }],
+        holdings: Object.entries(companies).map(([companyName, weightPercent]) => ({
+          companyName,
+          weightPercent,
+          sectorName: 'Financial',
+          instrumentName: 'Equity',
+          assetClass: 'Equity',
+        })),
+      },
+    });
+    await stubBackends(page, [
+      {
+        url: /\/mutual-fund-purchases$/,
+        body: [
+          { ...purchase, id: 1, schemeCode: '100001', fundName: 'Sample One', units: 500 },
+          { ...purchase, id: 2, schemeCode: '100002', fundName: 'Sample Two', units: 500 },
+        ],
+      },
+      fund('100001', 'Sample One Fund', { 'Sample Bank Ltd': 10, 'Sample Steel Ltd': 5, 'Sample Foods Ltd': 4 }),
+      fund('100002', 'Sample Two Fund', { 'Sample Bank Ltd': 8, 'Sample Steel Ltd': 7 }),
+      {
+        url: /\/stock-holdings\/India$/,
+        body: [
+          {
+            id: 3,
+            userId: 7,
+            country: 'India',
+            currency: 'INR',
+            symbol: 'SFOODS',
+            exchange: 'NSE',
+            name: 'SAMPLE FOODS LIMITED',
+            assetType: 'STOCK',
+            quantity: 10,
+            averageCost: 500,
+          },
+        ],
+      },
+    ]);
+
+    await page.goto('/portfolio?tab=mutual-funds');
+    // 10,000 grew to 12,100 in two years.
+    await expect(page.getByRole('row', { name: /Sample One Fund/ })).toContainText('+10.00%');
+    const repeated = page.getByRole('region', { name: 'Companies you hold more than once' });
+    await expect(repeated.locator('summary')).toHaveText([
+      /SAMPLE FOODS LIMITED.*₹5,400/,
+      /Sample Bank Ltd.*₹1,800/,
+      /Sample Steel Ltd.*₹1,200/,
+    ]);
+    await repeated.locator('summary').first().click();
+    await expect(repeated.getByRole('listitem').first()).toContainText('Your own shares (SFOODS)');
+    const pairs = page.getByRole('region', { name: 'Overlap between funds' });
+    await expect(pairs.locator('summary')).toContainText('13.0%');
+    await pairs.locator('summary').click();
+    await expect(pairs.getByRole('listitem')).toHaveCount(2);
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await page.screenshot({ path: `test-results/overlap-${theme}.png`, fullPage: true });
+    }
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.screenshot({ path: 'test-results/overlap-phone.png', fullPage: true });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+
   test('tabs show one part at a time, work with the keyboard and stay open after a refresh', async ({ page }) => {
     const errors = collectScriptErrors(page);
     await stubBackends(page);
