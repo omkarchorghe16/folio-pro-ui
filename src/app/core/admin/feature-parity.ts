@@ -209,8 +209,8 @@ export const FEATURE_PARITY: ParityGroup[] = [
       {
         feature: 'Compare',
         web: 'Two stocks, ETFs, mutual funds or coins side by side: figures and AI analyses.',
-        ios: 'none',
-        iosNote: 'Not in the app.',
+        ios: 'done',
+        iosNote: 'Under Research, in a phone layout: names stay at the top, long texts one below the other.',
       },
       {
         feature: 'IPO',
