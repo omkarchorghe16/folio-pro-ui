@@ -7,17 +7,9 @@ import { BadgeComponent, BadgeTone } from '../../../shared/ui/badge.component';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog.component';
 import { formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
 import { FundPortfolioStore } from './fund-portfolio-store';
-import { NOTABLE_CHANGE, SaleVerdict, reviewSale } from './fund-sale-review';
+import { NOTABLE_CHANGE, SaleVerdict, VERDICTS, reviewSale } from './fund-sale-review';
 import { SoldFund } from './fund-sales';
 import { heldText, soldReturnText } from './fund-yearly-text';
-
-const VERDICTS: Readonly<Record<SaleVerdict, { text: string; tone: BadgeTone }>> = {
-  good: { text: 'Good sale', tone: 'positive' },
-  early: { text: 'Sold too early', tone: 'warning' },
-  same: { text: 'About the same', tone: 'neutral' },
-  new: { text: 'Too soon to say', tone: 'neutral' },
-  unknown: { text: 'Not known', tone: 'neutral' },
-};
 
 /** Every mutual fund sale: what it earned, and whether selling was good by what the same units would be worth now. */
 @Component({

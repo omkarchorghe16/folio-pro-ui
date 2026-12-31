@@ -6,6 +6,7 @@ import { MutualFundPurchasesService } from '../mutual-funds/mutual-fund-purchase
 import { MutualFundSalesService } from '../mutual-funds/mutual-fund-sales.service';
 import { PortfolioEntriesService } from '../portfolio/portfolio-entries.service';
 import { StockHoldingsService } from '../portfolio/stock-holdings.service';
+import { StockSalesService } from '../portfolio/stock-sales.service';
 import { PreferencesService } from '../preferences/preferences.service';
 import { WatchlistsService } from '../watchlists/watchlists.service';
 import { DataExportService } from './data-export.service';
@@ -23,6 +24,7 @@ describe('DataExportService', () => {
             listHoldings: (_: number, market: string) => (market === 'India' ? throwError(() => new Error('x')) : of([{ symbol: 'AAPL' }])),
           },
         },
+        { provide: StockSalesService, useValue: { listSales: (market: string) => of([{ symbol: `SOLD-${market}` }]) } },
         { provide: MutualFundPurchasesService, useValue: { listPurchases: () => of([{ schemeCode: '100001' }]) } },
         { provide: MutualFundSalesService, useValue: { listSales: () => of([{ schemeCode: '100002' }]) } },
         { provide: WatchlistsService, useValue: { getWatchlists: () => of([]) } },
@@ -43,6 +45,7 @@ describe('DataExportService', () => {
       settings: { dateFormat: 'ISO' },
       portfolioEntries: { US: { market: 'US' }, India: { market: 'India' } },
       stockHoldings: { US: [{ symbol: 'AAPL' }], India: null },
+      stockSales: { US: [{ symbol: 'SOLD-US' }], India: [{ symbol: 'SOLD-India' }] },
       mutualFundPurchases: [{ schemeCode: '100001' }],
       mutualFundSales: [{ schemeCode: '100002' }],
       watchlists: { US: [], India: [] },

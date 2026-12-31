@@ -8,6 +8,7 @@ import { MutualFundSalesService } from '../mutual-funds/mutual-fund-sales.servic
 import { PreferencesService } from '../preferences/preferences.service';
 import { PortfolioEntriesService } from '../portfolio/portfolio-entries.service';
 import { StockHoldingsService } from '../portfolio/stock-holdings.service';
+import { StockSalesService } from '../portfolio/stock-sales.service';
 import { WatchlistMarket } from '../portfolio/wealth.models';
 import { WatchlistsService } from '../watchlists/watchlists.service';
 
@@ -22,6 +23,7 @@ export interface DataExport {
   settings: unknown;
   portfolioEntries: Partial<Record<WatchlistMarket, unknown>>;
   stockHoldings: Partial<Record<WatchlistMarket, unknown>>;
+  stockSales: Partial<Record<WatchlistMarket, unknown>>;
   mutualFundPurchases: unknown;
   mutualFundSales: unknown;
   watchlists: Partial<Record<WatchlistMarket, unknown>>;
@@ -38,6 +40,7 @@ export class DataExportService {
   private readonly preferences = inject(PreferencesService);
   private readonly entries = inject(PortfolioEntriesService);
   private readonly holdings = inject(StockHoldingsService);
+  private readonly stockSales = inject(StockSalesService);
   private readonly mutualFundPurchases = inject(MutualFundPurchasesService);
   private readonly mutualFundSales = inject(MutualFundSalesService);
   private readonly watchlists = inject(WatchlistsService);
@@ -69,6 +72,7 @@ export class DataExportService {
       settings: part('settings', this.preferences.load()),
       portfolioEntries: byMarket('portfolio entries', (market) => this.entries.getSummary(userId, market)),
       stockHoldings: byMarket('stock holdings', (market) => this.holdings.listHoldings(userId, market)),
+      stockSales: byMarket('stock sales', (market) => this.stockSales.listSales(market)),
       mutualFundPurchases: part('mutual fund purchases', this.mutualFundPurchases.listPurchases()),
       mutualFundSales: part('mutual fund sales', this.mutualFundSales.listSales()),
       watchlists: byMarket('watchlists', (market) => this.watchlists.getWatchlists(market)),

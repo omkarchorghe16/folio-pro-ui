@@ -1,9 +1,18 @@
 /** Was it good to sell? Compares what a sale brought in with what the same units would be worth now. */
 import { MfFundDetail, MfSale } from '../../../core/mutual-funds/mutual-fund.models';
+import { BadgeTone } from '../../../shared/ui/badge.component';
 import { planNav } from '../../mutual-funds/mf-view';
 
 /** good: they would be worth less now. early: more. new: no NAV after the sale yet. unknown: the fund could not be read. */
 export type SaleVerdict = 'good' | 'early' | 'same' | 'new' | 'unknown';
+
+export const VERDICTS: Readonly<Record<SaleVerdict, { text: string; tone: BadgeTone }>> = {
+  good: { text: 'Good sale', tone: 'positive' },
+  early: { text: 'Sold too early', tone: 'warning' },
+  same: { text: 'About the same', tone: 'neutral' },
+  new: { text: 'Too soon to say', tone: 'neutral' },
+  unknown: { text: 'Not known', tone: 'neutral' },
+};
 
 /** Percent; a smaller change since the sale says nothing. */
 export const NOTABLE_CHANGE = 5;
@@ -23,7 +32,7 @@ export function reviewSale(sale: MfSale, fund: MfFundDetail | undefined): SaleRe
   if (!latest?.navDate || latest.navDate <= sale.saleDate) {
     return { verdict: latest ? 'new' : 'unknown', worth: null, navDate: null, change: null, changePercent: null };
   }
-  return review(sale.units * latest.nav, sale.amount, latest.navDate);
+  return reviewWorth(sale.units * latest.nav, sale.amount, latest.navDate);
 }
 
 /** All sales that have a NAV after them, together. */
@@ -40,11 +49,12 @@ export function reviewSales(sales: readonly MfSale[], funds: ReadonlyMap<string,
     }
   }
   return followed
-    ? { ...review(worth, received, navDate), followed }
+    ? { ...reviewWorth(worth, received, navDate), followed }
     : { verdict: 'unknown', worth: null, navDate: null, change: null, changePercent: null, followed };
 }
 
-function review(worth: number, received: number, navDate: string): SaleReview {
+/** navDate: the day of the price that `worth` comes from. */
+export function reviewWorth(worth: number, received: number, navDate: string): SaleReview {
   const change = worth - received;
   const changePercent = (change / received) * 100;
   const verdict = changePercent > NOTABLE_CHANGE ? 'early' : changePercent < -NOTABLE_CHANGE ? 'good' : 'same';

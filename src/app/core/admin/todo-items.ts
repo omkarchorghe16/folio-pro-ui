@@ -424,6 +424,11 @@ export const IOS_TODO: TodoGroup[] = [
           'The web popup takes units, an amount in rupees or everything, works out the other figure and shows what stays in the fund (2026-12-31). Sold funds are also followed: worth now, the change since the sale and whether it was good. The split of the fund money is always the latest value of what is still held, and nothing shows more than two decimals. The Mutual funds amount of the India portfolio is the live value of the funds still held, with the typed amount as a choice.',
       },
       {
+        item: 'Sell stocks and ETFs, and see their overlap',
+        detail:
+          'The web has Sell, a sold table and the split and overlap cards in the US and India holdings tabs since 2026-12-31 (stock-sales in folio-portfolio-api, /api/market/us/etf-holdings in folio-market-feed-svc). The phone has none of it yet.',
+      },
+      {
         item: 'Page access with its own iOS switches',
         detail:
           "Admin > Page access by role has separate iOS switches since 2026-12-30, but the iOS app still follows the web app's. The app has to ask with platform=IOS, its admin screen needs the choice Web, iOS or Android, and an admin sees every page with the hidden ones marked Off for users.",

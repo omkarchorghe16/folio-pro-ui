@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { Currency } from '../../../core/portfolio/portfolio-entries.models';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { MISSING, formatMoney, formatShare } from '../../dashboard/dashboard-format';
 import { FundSlice } from './fund-calculations';
 
 const SLICES_SHOWN = 8;
 
-/** One way to split the mutual funds, as ranked bars. A line opens to the funds in it. */
+/** One way to split what is held, as ranked bars. A line opens to the funds, or the stocks and ETFs, in it. */
 @Component({
   selector: 'app-fund-share-card',
   standalone: true,
@@ -54,6 +55,7 @@ export class FundShareCardComponent {
   /** Largest first. */
   readonly slices = input.required<readonly FundSlice[]>();
 
+  readonly currency = input<Currency>('INR');
   readonly emptyText = input('');
 
   readonly missing = MISSING;
@@ -64,7 +66,7 @@ export class FundShareCardComponent {
   private readonly mask = injectAmountMask();
 
   money(value: number | null): string {
-    return this.mask(formatMoney(value, 'INR'));
+    return this.mask(formatMoney(value, this.currency()));
   }
 
   widthOf(slice: FundSlice): number {

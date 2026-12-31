@@ -10,17 +10,17 @@ import { DialogComponent } from '../../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../../shared/ui/error-banner.component';
 import { formatExactQuantity, formatMoney, formatQuantity, formatSignedPercent } from '../../dashboard/dashboard-format';
 import { MfEntry, isRunningSip, localDay } from '../../mutual-funds/mf-entry';
-import { positiveAmount, positiveUnits, toText } from '../../mutual-funds/mf-purchase-form';
+import { positiveAmount, positiveUnits } from '../../mutual-funds/mf-purchase-form';
 import { rupees } from '../../mutual-funds/mf-view';
 import { planKey, profitOf } from './fund-calculations';
+import { SaleFigures, SaleMode } from '../sale-figures';
 import { FundPortfolioStore } from './fund-portfolio-store';
 import { NO_UNITS, applySales, availableUnits } from './fund-sales';
 
 const TYPING_PAUSE_MS = 400;
+const UNIT_DECIMALS = 4;
 const DRAFT_ID = Number.MAX_SAFE_INTEGER;
 
-/** What the person types: the units, or the money received. */
-type SaleMode = 'units' | 'amount' | 'all';
 const MODES: readonly { mode: SaleMode; name: string }[] = [
   { mode: 'units', name: 'Units' },
   { mode: 'amount', name: 'Amount (₹)' },
@@ -50,24 +50,7 @@ const NO_NAV: DayNav = { isLoading: false, nav: null, navDate: null };
   imports: [DialogComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fund-sale-dialog.component.html',
-  // A long option must not make the fields wider than the popup on a phone.
-  styles: `
-    form {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .how-much {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: end;
-      gap: var(--space-3);
-    }
-    label,
-    select,
-    input {
-      min-width: 0;
-      max-width: 100%;
-    }
-  `,
+  styleUrl: '../sale-dialog.scss',
 })
 export class FundSaleDialogComponent implements OnInit {
   readonly plan = input.required<SoldPlan>();
@@ -79,11 +62,6 @@ export class FundSaleDialogComponent implements OnInit {
   readonly today = localDay();
   readonly saleDate = signal(this.today);
   readonly modes = MODES;
-  readonly mode = signal<SaleMode>('units');
-  /** Null while the units follow from the amount and the NAV. */
-  private readonly typedUnits = signal<string | null>('');
-  /** Null while the amount follows from the units and the NAV. */
-  private readonly typedAmount = signal<string | null>(null);
   readonly error = signal('');
   readonly saving = signal(false);
   private readonly dayNav = signal<DayNav>(NO_NAV);
@@ -96,22 +74,14 @@ export class FundSaleDialogComponent implements OnInit {
   private readonly otherSales = computed(() => this.store.sales().filter(({ id }) => id !== this.sale()?.id));
   readonly available = computed(() => availableUnits(this.store.entries(), this.otherSales(), planKey(this.plan()), this.saleDate()));
   readonly availableText = computed(() => formatExactQuantity(Number(this.available().toFixed(4))));
-  private readonly unitsText = computed(() => {
-    if (this.mode() === 'all') {
-      return toText(Number(this.available().toFixed(4)));
-    }
-    const amount = positiveAmount(this.typedAmount() ?? '');
-    const { nav } = this.dayNav();
-    return this.typedUnits() ?? (amount && nav ? toText(Number((amount / nav).toFixed(4))) : '');
-  });
-  private readonly amountText = computed(() => {
-    const units = positiveUnits(this.unitsText());
-    const { nav } = this.dayNav();
-    return this.typedAmount() ?? (units && nav ? toText(Number((units * nav).toFixed(2))) : '');
-  });
-  /** The box beside the drop-down, and the other figure under it. */
-  readonly mainText = computed(() => (this.mode() === 'amount' ? this.amountText() : this.unitsText()));
-  readonly otherText = computed(() => (this.mode() === 'amount' ? this.unitsText() : this.amountText()));
+  private readonly figures = new SaleFigures(
+    this.available,
+    computed(() => this.dayNav().nav),
+    UNIT_DECIMALS,
+  );
+  readonly mode = this.figures.mode;
+  readonly mainText = this.figures.mainText;
+  readonly otherText = this.figures.otherText;
   readonly hasRunningSip = computed(() =>
     this.store.entries().some(({ purchase }) => planKey(purchase) === planKey(this.plan()) && isRunningSip(purchase, this.today)),
   );
@@ -139,55 +109,29 @@ export class FundSaleDialogComponent implements OnInit {
     const sale = this.sale();
     if (sale) {
       this.saleDate.set(sale.saleDate);
-      this.typedUnits.set(toText(sale.units));
-      this.typedAmount.set(toText(sale.amount));
+      this.figures.fill(sale.units, sale.amount);
     }
   }
 
   setDate(event: Event): void {
     this.saleDate.set(valueOf(event));
-    this.refill();
+    this.figures.refill();
+    this.error.set('');
   }
 
-  /** Both figures stay as they are, but from now on the other one of the two is worked out. */
   setMode(event: Event): void {
-    const mode = valueOf(event) as SaleMode;
-    const [units, amount] = [this.unitsText(), this.amountText()];
-    if (mode === 'amount') {
-      this.typedUnits.set(this.typedAmount()?.trim() ? units : null);
-      this.typedAmount.set(amount);
-    } else {
-      if (this.typedUnits() === null) {
-        this.typedAmount.set(null);
-      }
-      this.typedUnits.set(units);
-    }
-    this.mode.set(mode);
-    this.refill();
+    this.figures.setMode(valueOf(event) as SaleMode);
+    this.error.set('');
   }
 
   setMain(event: Event): void {
-    if (this.mode() === 'amount') {
-      this.typedAmount.set(valueOf(event));
-      this.typedUnits.set(null);
-      this.error.set('');
-      return;
-    }
-    // Typing over "Everything" means some units.
-    this.mode.set('units');
-    this.typedUnits.set(valueOf(event));
-    this.refill();
+    this.figures.setMain(valueOf(event));
+    this.error.set('');
   }
 
   setOther(event: Event): void {
-    (this.mode() === 'amount' ? this.typedUnits : this.typedAmount).set(valueOf(event));
+    this.figures.setOther(valueOf(event));
     this.error.set('');
-  }
-
-  /** An emptied figure stays empty while the person types another one, and is worked out again for other units or another day. */
-  private refill(): void {
-    this.error.set('');
-    (this.mode() === 'amount' ? this.typedUnits : this.typedAmount).update((typed) => typed?.trim() || null);
   }
 
   save(event: Event): void {
@@ -218,8 +162,8 @@ export class FundSaleDialogComponent implements OnInit {
   private read(): { request: MfSaleChangeRequest | null; problem: string } {
     const saleDate = this.saleDate();
     const available = this.available();
-    const units = positiveUnits(this.unitsText());
-    const amount = positiveAmount(this.amountText());
+    const units = positiveUnits(this.figures.unitsText());
+    const amount = positiveAmount(this.figures.amountText());
     const refuse = (problem: string) => ({ request: null, problem });
     if (!saleDate || saleDate > this.today) {
       return refuse('Enter the date of the sale, today or earlier.');

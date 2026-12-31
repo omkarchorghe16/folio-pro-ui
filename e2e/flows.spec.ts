@@ -2518,6 +2518,138 @@ test.describe('portfolio', () => {
     expect(errors).toEqual([]);
   });
 
+  test('sells a US stock, follows the sale and shows what the ETFs and own stocks have in common', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const base = { userId: 7, country: 'US', currency: 'USD', averageCost: 100 };
+    let holdings: Record<string, unknown>[] = [
+      {
+        ...base,
+        id: 1,
+        symbol: 'CHIP',
+        name: 'Chip Makers, Inc. - Class A Common Stock',
+        assetType: 'STOCK',
+        quantity: 10,
+        sector: 'Technology',
+      },
+      { ...base, id: 2, symbol: 'ONE', name: 'Sample One ETF', assetType: 'ETF', quantity: 10 },
+      { ...base, id: 3, symbol: 'TWO', name: 'Sample Two ETF', assetType: 'ETF', quantity: 5 },
+      { ...base, id: 4, symbol: 'SILVER', name: 'Sample Silver Trust', assetType: 'ETF', quantity: 1 },
+    ];
+    let sales: Record<string, unknown>[] = [];
+    const company = (name: string, id: string, weightPercent: number) => ({ name, ids: [id], weightPercent });
+    const price = (symbol: string, value: number) => ({ symbol, price: { value, source: 'Test', asOf: null } });
+    await stubBackends(page, [
+      {
+        url: /\/api\/market\/us$/,
+        method: 'POST',
+        body: { rows: [price('CHIP', 150), price('ONE', 100), price('TWO', 100), price('SILVER', 100)], refreshing: [] },
+      },
+      {
+        url: /\/api\/market\/us\/etf-holdings$/,
+        method: 'POST',
+        body: {
+          rows: [
+            {
+              symbol: 'ONE',
+              status: 'READY',
+              asOf: '2026-09-30',
+              companies: [company('Robots Ltd', 'CUSIP:2', 20), company('CHIP MAKERS INC', 'CUSIP:1', 10)],
+            },
+            { symbol: 'SILVER', status: 'NO_COMPANIES', companies: [] },
+            {
+              symbol: 'TWO',
+              status: 'READY',
+              asOf: '2026-10-31',
+              companies: [company('Robot Systems', 'CUSIP:2', 30), company('Chip Makers', 'CUSIP:1', 8)],
+            },
+          ],
+          refreshing: [],
+        },
+      },
+    ]);
+    await page.route(/\/stock-holdings\/US$/, (route) => route.fulfill({ json: holdings }));
+    await page.route(/\/stock-sales\/US(\/9)?$/, (route) => {
+      const method = route.request().method();
+      if (method === 'POST') {
+        const sent = route.request().postDataJSON();
+        sales = [{ ...base, id: 9, symbol: 'CHIP', name: 'Chip Makers, Inc.', assetType: 'STOCK', ...sent }];
+        holdings = holdings.map((one) => (one['id'] === sent.holdingId ? { ...one, quantity: 10 - sent.quantity } : one));
+        return route.fulfill({ status: 201, json: sales[0] });
+      }
+      if (method === 'DELETE') {
+        sales = [];
+        holdings = holdings.map((one) => (one['id'] === 1 ? { ...one, quantity: 10 } : one));
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill({ json: sales });
+    });
+
+    await page.goto('/portfolio?tab=us-holdings');
+    const sold = page.getByRole('region', { name: 'Sold US stocks & ETFs', exact: true });
+    await expect(page.getByRole('button', { name: 'Sell CHIP' })).toBeVisible();
+    await expect(sold).toHaveCount(0);
+
+    const hidden = await page
+      .getByRole('button', { name: 'Remove CHIP' })
+      .evaluate((button) => button.getBoundingClientRect().right - button.closest('.table-wrap')!.getBoundingClientRect().right);
+    expect(hidden).toBeLessThanOrEqual(0);
+
+    // Own shares 1,500, 10% of 1,000 and 8% of 500.
+    const repeated = page.getByRole('region', { name: 'Companies you hold more than once' });
+    await expect(repeated.locator('summary')).toHaveText([/Chip Makers, Inc\..*\$1,640/, /Robots Ltd.*\$350/]);
+    const pairs = page.getByRole('region', { name: 'Overlap between ETFs' });
+    await expect(pairs.locator('summary strong')).toHaveText(['ONE', 'TWO', '28.00%']);
+    await expect(page.getByText('No company shares are reported for: SILVER.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'By category' }).locator('summary').first()).toContainText('ETF: type not set');
+
+    await page.getByRole('button', { name: 'Sell CHIP' }).click();
+    const popup = page.getByRole('dialog', { name: 'Sell CHIP' });
+    await popup.getByLabel('Date of the sale').fill('2026-06-24');
+    await popup.getByLabel(/How much did you sell/).selectOption('Everything');
+    await expect(popup.getByLabel(/Amount received/)).toHaveValue('1500');
+    await expect(popup).toContainText('After this sale you hold no CHIP.');
+    await popup.getByLabel(/How much did you sell/).selectOption('Shares');
+    await popup.getByLabel('Shares sold').fill('11');
+    await popup.getByRole('button', { name: 'Save sale' }).click();
+    await expect(popup.getByRole('alert')).toContainText('at most 10 shares');
+    await popup.getByLabel('Shares sold').fill('4');
+    await popup.getByLabel(/Selling price per share/).fill('200');
+    await expect(popup.getByLabel(/Amount received/)).toHaveValue('800');
+    await popup.getByLabel(/Date you bought them/).fill('2024-06-24');
+    await expect(popup).toContainText('These shares cost $400: a profit of $400 (+100.00%).');
+    await expect(popup).toContainText('After this sale you hold 6 shares, now worth $900.');
+    await page.screenshot({ path: 'test-results/stock-sell.png' });
+    await popup.getByRole('button', { name: 'Save sale' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(sales[0]).toMatchObject({ holdingId: 1, saleDate: '2026-06-24', boughtDate: '2024-06-24', quantity: 4, amount: 800 });
+
+    const row = sold.getByRole('row', { name: /CHIP/ });
+    await expect(row).toContainText('+$400');
+    await expect(row).toContainText('+41.42%');
+    // 4 shares at 150 are worth 600 now, a quarter less than was received.
+    await expect(row).toContainText('$600');
+    await expect(row).toContainText('Good sale');
+    await expect(row).toContainText('-25.00% since sale');
+    // The analysis counts the 6 shares that are left.
+    await expect(repeated.locator('summary').first()).toContainText('$1,040');
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await page.screenshot({ path: `test-results/stock-sold-${theme}.png`, fullPage: true });
+    }
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.screenshot({ path: 'test-results/stock-sold-phone.png', fullPage: true });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    await sold.getByRole('button', { name: /Remove the sale of CHIP/ }).click();
+    await expect(page.getByRole('dialog')).toContainText('the shares go back to your US holdings');
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(sold).toHaveCount(0);
+    await expect(repeated.locator('summary').first()).toContainText('$1,640');
+    expect(errors).toEqual([]);
+  });
+
   test('a fund without a usable date says so instead of a dash, and the total goes on with the others', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const purchase = { userId: 7, planType: 'DIRECT' };

@@ -25,7 +25,24 @@ export interface FundPair {
   companies: { name: string; firstWeight: number; secondWeight: number; common: number }[];
 }
 
-interface Company {
+/** A fund or ETF with the companies whose shares it holds, by a key that is the same in every one of them. */
+export interface Basket {
+  key: string;
+  name: string;
+  /** What the person holds of it is worth; null when that is not known. */
+  amount: number | null;
+  companies: ReadonlyMap<string, Company>;
+}
+
+/** Shares the person holds themselves. */
+export interface OwnShares {
+  companyKey: string;
+  companyName: string;
+  symbol: string;
+  amount: number | null;
+}
+
+export interface Company {
   name: string;
   weight: number;
 }
@@ -78,14 +95,18 @@ export function fundsWithoutShares(positions: readonly FundPosition[]): string[]
 
 /** Every two funds with a company in common, most alike first. */
 export function fundPairs(positions: readonly FundPosition[]): FundPair[] {
-  const funds = distinctFunds(positions).map(({ schemeCode, name, fund }) => ({
-    schemeCode,
-    name: displayName({ name }),
-    companies: companiesOf(fund),
-  }));
-  return funds
+  return basketPairs(distinctFunds(positions).map((position) => ({ ...toBasket(position), name: displayName({ name: position.name }) })));
+}
+
+function toBasket({ schemeCode, name, currentValue, fund }: FundPosition): Basket {
+  return { key: schemeCode, name, amount: currentValue, companies: companiesOf(fund) };
+}
+
+/** Every two baskets with a company in common, most alike first. */
+export function basketPairs(baskets: readonly Basket[]): FundPair[] {
+  return baskets
     .flatMap((first, place) =>
-      funds.slice(place + 1).map((second) => {
+      baskets.slice(place + 1).map((second) => {
         const companies = [...first.companies]
           .flatMap(([key, { name, weight }]) => {
             const other = second.companies.get(key);
@@ -93,7 +114,7 @@ export function fundPairs(positions: readonly FundPosition[]): FundPair[] {
           })
           .sort((one, two) => two.common - one.common);
         return {
-          key: `${first.schemeCode}-${second.schemeCode}`,
+          key: `${first.key}-${second.key}`,
           first: first.name,
           second: second.name,
           overlap: companies.reduce((sum, company) => sum + company.common, 0),
@@ -107,13 +128,23 @@ export function fundPairs(positions: readonly FundPosition[]): FundPair[] {
 
 /**
  * Companies reached in at least two ways, largest amount first. Shares are percent of the mutual funds and the India stocks
- * together. ETFs are left out, because what they hold is not known. A stock without an amount is listed without one.
+ * together. ETFs are left out, because what India's ETFs hold is not known. A stock without an amount is listed without one.
  */
 export function repeatedCompanies(positions: readonly FundPosition[], stocks: readonly HoldingRow[]): FundSlice[] {
-  const direct = stocks.filter(({ holding }) => holding.assetType === 'STOCK');
-  const total =
-    positions.reduce((sum, position) => sum + (position.currentValue ?? 0), 0) +
-    direct.reduce((sum, row) => sum + (row.currentValue ?? 0), 0);
+  const direct = stocks
+    .filter(({ holding }) => holding.assetType === 'STOCK')
+    .map(({ holding, currentValue }) => ({
+      companyKey: companyKey(holding.name),
+      companyName: holding.name,
+      symbol: holding.symbol,
+      amount: currentValue,
+    }));
+  return companiesHeldTwice(positions.map(toBasket), direct);
+}
+
+/** The same for any baskets. Shares are percent of the baskets and the own shares together. */
+export function companiesHeldTwice(baskets: readonly Basket[], own: readonly OwnShares[]): FundSlice[] {
+  const total = [...baskets, ...own].reduce((sum, { amount }) => sum + (amount ?? 0), 0);
   const shareOf = (amount: number): number => (total ? (amount / total) * 100 : 0);
   const byCompany = new Map<string, { name: string; ways: Map<string, FundSlice['funds'][number]> }>();
   const add = (key: string, company: string, way: string, name: string, amount: number | null): void => {
@@ -124,13 +155,12 @@ export function repeatedCompanies(positions: readonly FundPosition[], stocks: re
     byCompany.set(key, entry);
   };
 
-  for (const { holding, ...row } of direct) {
-    add(companyKey(holding.name), holding.name, 'stock', `Your own shares (${holding.symbol})`, row.currentValue);
+  for (const { companyKey: key, companyName, symbol, amount } of own) {
+    add(key, companyName, 'stock', `Your own shares (${symbol})`, amount);
   }
-  for (const position of positions) {
-    const amount = position.currentValue;
-    for (const [key, { name, weight }] of companiesOf(position.fund)) {
-      add(key, name, position.schemeCode, position.name, amount === null ? null : (amount * weight) / 100);
+  for (const { key: way, name: basketName, amount, companies } of baskets) {
+    for (const [key, { name, weight }] of companies) {
+      add(key, name, way, basketName, amount === null ? null : (amount * weight) / 100);
     }
   }
   return [...byCompany.values()]

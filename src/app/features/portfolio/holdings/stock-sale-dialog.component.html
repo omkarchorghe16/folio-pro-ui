@@ -1,0 +1,50 @@
+<app-dialog [heading]="sale() ? 'Change this sale' : 'Sell ' + target().symbol" [dismissible]="!saving()" (closed)="closed.emit()">
+  <p>{{ target().symbol }} · {{ target().name }}</p>
+  <form (submit)="save($event)" novalidate>
+    <label
+      >Date of the sale
+      <input type="date" [max]="today" [value]="saleDate()" (input)="saleDate.set(textOf($event))" />
+    </label>
+    <label
+      >Selling price per share ({{ currency() }})
+      <input type="text" inputmode="decimal" autocomplete="off" [value]="price()" (input)="setPrice($event)" />
+    </label>
+    <div class="how-much">
+      <label
+        >How much did you sell?
+        <select (change)="setMode($event)">
+          @for (option of modes; track option.mode) {
+            <option [value]="option.mode" [selected]="figures.mode() === option.mode">{{ option.name }}</option>
+          }
+        </select>
+      </label>
+      <label
+        >{{ figures.mode() === 'amount' ? amountLabel() : 'Shares sold' }}
+        <input type="text" inputmode="decimal" autocomplete="off" [value]="figures.mainText()" (input)="setMain($event)" />
+      </label>
+    </div>
+    <p class="dialog-hint">You can sell up to {{ availableText() }} shares.</p>
+    <label
+      >{{ figures.mode() === 'amount' ? 'Shares sold' : amountLabel() }}
+      <input type="text" inputmode="decimal" autocomplete="off" [value]="figures.otherText()" (input)="setOther($event)" />
+    </label>
+    <label
+      >Date you bought them (optional)
+      <input type="date" [max]="saleDate() || today" [value]="boughtDate()" (input)="boughtDate.set(textOf($event))" />
+    </label>
+    <div role="status">
+      @for (line of preview(); track $index) {
+        <p class="dialog-hint">{{ line }}</p>
+      }
+    </div>
+    <p class="dialog-hint">
+      Shares and amount follow from each other by the price. If you received another amount, for example after charges, enter that. The date
+      you bought them is only for the yearly return. This only records what you sold; no order is placed.
+    </p>
+    <app-error-banner [message]="error()" />
+    <footer class="dialog-actions">
+      <button type="button" class="secondary-button" [disabled]="saving()" (click)="closed.emit()">Cancel</button>
+      <button type="submit" class="primary-button" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save sale' }}</button>
+    </footer>
+  </form>
+</app-dialog>

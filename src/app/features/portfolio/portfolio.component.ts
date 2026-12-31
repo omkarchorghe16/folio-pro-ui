@@ -18,6 +18,8 @@ import { StockHoldingsPanelComponent } from '../dashboard/stock-holdings-panel.c
 import { FundPortfolioStore } from './mutual-funds/fund-portfolio-store';
 import { FundsPanelComponent } from './mutual-funds/funds-panel.component';
 import { FundsWidgetComponent } from './mutual-funds/funds-widget.component';
+import { HoldingsAnalysisComponent } from './holdings/holdings-analysis.component';
+import { SoldStocksComponent } from './holdings/sold-stocks.component';
 import { PortfolioGoals } from './insights/portfolio-goals';
 import { PortfolioInsightsComponent } from './insights/portfolio-insights.component';
 
@@ -36,10 +38,12 @@ interface EntryDialogTarget {
     AssetBreakdownTableComponent,
     FundsPanelComponent,
     FundsWidgetComponent,
+    HoldingsAnalysisComponent,
     PortfolioEntryDialogComponent,
     PortfolioInsightsComponent,
     PrivacyToggleComponent,
     SectorAllocationComponent,
+    SoldStocksComponent,
     StockHoldingsPanelComponent,
     TabBarComponent,
   ],

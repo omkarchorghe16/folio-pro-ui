@@ -18,6 +18,11 @@
   display: flex;
   gap: 7px;
 }
+// Two buttons a line when the table is short of room, so that none is cut off.
+.row-actions {
+  flex-wrap: wrap;
+  min-width: 130px;
+}
 .price-note {
   margin: 6px 0 0;
   color: var(--color-text-muted);

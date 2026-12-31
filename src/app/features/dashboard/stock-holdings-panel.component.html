@@ -82,6 +82,16 @@
                   <button
                     type="button"
                     class="secondary-button"
+                    [attr.aria-label]="'Sell ' + row.holding.symbol"
+                    [disabled]="!row.holding.quantity"
+                    [title]="row.holding.quantity ? '' : 'Choose Edit and enter the quantity first'"
+                    (click)="toSell.set(row)"
+                  >
+                    Sell
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-button"
                     [attr.aria-label]="'Remove ' + row.holding.symbol"
                     [disabled]="removingId() === row.holding.id"
                     (click)="holdingToRemove.set(row.holding)"
@@ -138,8 +148,12 @@
     (saved)="onSaved()"
   ></app-stock-holding-dialog>
 }
+@if (saleTarget(); as target) {
+  <app-stock-sale-dialog [market]="market()" [target]="target" (closed)="toSell.set(null)" (saved)="onSold()"></app-stock-sale-dialog>
+}
 @if (holdingToRemove(); as holding) {
   <app-confirm-dialog [heading]="'Delete ' + holding.symbol + '?'" (cancelled)="holdingToRemove.set(null)" (confirmed)="confirmRemove()">
     <p>{{ holding.symbol }} will be deleted from your {{ market() }} holdings. This cannot be undone.</p>
+    <p>Did you sell it? Then choose Sell instead, so that its profit is kept.</p>
   </app-confirm-dialog>
 }

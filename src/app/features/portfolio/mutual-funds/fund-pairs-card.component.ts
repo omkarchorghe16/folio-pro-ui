@@ -16,9 +16,9 @@ const PARTLY_THE_SAME = 25;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card sector-card" aria-label="Overlap between funds">
-      <h4>Overlap between funds</h4>
-      <p class="note">How much of two funds is in the same companies. 100% would be the same portfolio.</p>
+    <section class="card sector-card" [attr.aria-label]="'Overlap between ' + kind()">
+      <h4>Overlap between {{ kind() }}</h4>
+      <p class="note">How much of two {{ kind() }} is in the same companies. 100% would be the same portfolio.</p>
       @for (pair of shown(); track pair.key; let first = $first) {
         <details [open]="first">
           <summary>
@@ -81,6 +81,8 @@ export class FundPairsCardComponent {
   /** Most alike first. */
   readonly pairs = input.required<readonly FundPair[]>();
   readonly emptyText = input.required<string>();
+  /** What the pairs are of, in a sentence. */
+  readonly kind = input('funds');
 
   readonly pairLimit = PAIRS_SHOWN;
   readonly companyLimit = COMPANIES_SHOWN;

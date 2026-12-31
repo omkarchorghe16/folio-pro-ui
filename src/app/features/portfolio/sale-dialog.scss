@@ -1,0 +1,16 @@
+// A long option must not make the fields wider than the popup on a phone.
+form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.how-much {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-3);
+}
+label,
+select,
+input {
+  min-width: 0;
+  max-width: 100%;
+}

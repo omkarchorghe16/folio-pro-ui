@@ -106,7 +106,17 @@ the address (`?tab=`), so a refresh or a bookmark opens it again:
 | Sectors & company size | `allocation` | sector cards and company size cards, US and India |
 | Rebalance | `rebalance` | Target vs actual, Concentration check, Theme exposure |
 | Performance & risk | `performance` | Portfolio map, Gain and loss by holding, Risk level, Growth over time |
-| US holdings, India holdings | `us-holdings`, `india-holdings` | the stocks & ETFs table of the country (only countries the role may see) |
+| US holdings, India holdings | `us-holdings`, `india-holdings` | the stocks & ETFs table of the country with **Sell**, what was sold, and where the money is (only countries the role may see); see "US and India holdings" below |
+
+**US and India holdings** (`portfolio/holdings/`):
+
+- **Sell** takes shares off a holding (date, price, shares, amount or everything; the day of purchase is optional). The popup shows the profit
+  and what is left. The average buy price stays, and a holding sold completely leaves the table. A holding without a quantity cannot be sold.
+- **Sold stocks & ETFs** appears after the first sale: invested, received, profit, yearly return (only with the day of purchase), **Worth now** and the same
+  **Result** as Sold mutual funds. Edit and Remove change the holding too: removing a sale puts the shares back.
+- **Where your money is** splits the current value by category (stocks, and ETFs by their type), company size and sector, and lists the **companies
+  held more than once**. US: own shares and ETFs, with **Overlap between ETFs**, from each ETF's last quarterly report to the SEC; it needs the
+  contact address `SEC_CONTACT_EMAIL` in folio-market-feed-svc, else the page says it is not set. India: own shares and mutual funds; what India's ETFs hold is not known.
 
 Closed tabs are hidden, not removed: all tabs read the holdings tables, and choices made in a tab stay.
 

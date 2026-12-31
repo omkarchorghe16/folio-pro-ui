@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, filter, interval } from 'rxjs';
 import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
@@ -10,7 +10,8 @@ import { HoldingPricesService } from '../../core/portfolio/holding-prices.servic
 import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
 import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
 import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
-import { toHoldingRow, totalHoldings } from './holding-calculations';
+import { SaleTarget, StockSaleDialogComponent } from '../portfolio/holdings/stock-sale-dialog.component';
+import { HoldingRow, toHoldingRow, totalHoldings } from './holding-calculations';
 import { HoldingsState } from './sector-allocation-calculations';
 import { StockHoldingDialogComponent } from './stock-holding-dialog.component';
 import { currentUserId } from '../../core/auth/current-user';
@@ -21,13 +22,16 @@ const INDIA_REFRESH_MS = 60_000;
 @Component({
   selector: 'app-stock-holdings-panel',
   standalone: true,
-  imports: [ConfirmDialogComponent, StockHoldingDialogComponent],
+  imports: [ConfirmDialogComponent, StockHoldingDialogComponent, StockSaleDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-holdings-panel.component.html',
   styleUrl: './stock-holdings-panel.component.scss',
 })
 export class StockHoldingsPanelComponent implements OnInit {
   readonly market = input.required<WatchlistMarket>();
+
+  /** Shares were sold, so there is a new sale to show. */
+  readonly sold = output<void>();
 
   readonly missing = MISSING;
   readonly holdings = signal<StockHolding[]>([]);
@@ -40,6 +44,21 @@ export class StockHoldingsPanelComponent implements OnInit {
   readonly holdingToRemove = signal<StockHolding | null>(null);
   readonly dialogOpen = signal(false);
   readonly editedHolding = signal<StockHolding | null>(null);
+  /** The row being sold; null while the popup is closed. */
+  readonly toSell = signal<HoldingRow | null>(null);
+  readonly saleTarget = computed((): SaleTarget | null => {
+    const row = this.toSell();
+    return (
+      row && {
+        holdingId: row.holding.id,
+        symbol: row.holding.symbol,
+        name: row.holding.name,
+        held: row.holding.quantity ?? 0,
+        averageCost: row.holding.averageCost,
+        price: row.price,
+      }
+    );
+  });
   private readonly pricesBySymbol = signal<ReadonlyMap<string, HoldingPrice>>(new Map());
 
   readonly currency = computed(() => currencyOf(this.market()));
@@ -105,6 +124,12 @@ export class StockHoldingsPanelComponent implements OnInit {
   onSaved(): void {
     this.dialogOpen.set(false);
     this.loadHoldings();
+  }
+
+  onSold(): void {
+    this.toSell.set(null);
+    this.loadHoldings();
+    this.sold.emit();
   }
 
   /** The person confirmed in the popup. */
