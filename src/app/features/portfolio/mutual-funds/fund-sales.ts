@@ -6,7 +6,7 @@ import { monthsBetween, yearlyReturn } from './fund-yearly-return';
 
 /** Units have 4 decimals and SIP units are an estimate, so less than this is nothing. */
 export const NO_UNITS = 0.001;
-const NO_MONEY = 0.005;
+export const NO_MONEY = 0.005;
 
 export interface SoldFund {
   sale: MfSale;

@@ -56,8 +56,6 @@ export interface FundTotals {
   yearlyReturnState: YearlyReturnState;
 }
 
-export type FundBasis = 'invested' | 'currentValue';
-
 export interface FundSlice {
   name: string;
   amount: number;
@@ -235,15 +233,14 @@ export function monthlySips(entries: readonly MfEntry[], today: string): number 
   return sum(entries, ({ purchase }) => (isRunningSip(purchase, today) ? (purchase.sipAmount ?? 0) : 0));
 }
 
-export function sliceByCategory(positions: readonly FundPosition[], basis: FundBasis): FundSlice[] {
-  return slice(positions, basis, ({ fund }) => [
-    { name: fund ? `${fund.category.group}: ${fund.category.name}` : NO_CATEGORY, percent: 100 },
-  ]);
+/** By what the funds are worth now. A fund without a value is left out. */
+export function sliceByCategory(positions: readonly FundPosition[]): FundSlice[] {
+  return slice(positions, ({ fund }) => [{ name: fund ? `${fund.category.group}: ${fund.category.name}` : NO_CATEGORY, percent: 100 }]);
 }
 
 /** Looks through each fund to the sectors it holds. What a fund does not explain is a slice of its own. */
-export function sliceBySector(positions: readonly FundPosition[], basis: FundBasis): FundSlice[] {
-  return slice(positions, basis, ({ fund }) => {
+export function sliceBySector(positions: readonly FundPosition[]): FundSlice[] {
+  return slice(positions, ({ fund }) => {
     // Short positions have a negative weight and are left out; more than 100% (borrowed money) is scaled back.
     const sectors = (fund?.sectorAllocation ?? []).filter((sector) => sector.percent > 0);
     const known = sum(sectors, (sector) => sector.percent);
@@ -254,16 +251,12 @@ export function sliceBySector(positions: readonly FundPosition[], basis: FundBas
   });
 }
 
-function slice(
-  positions: readonly FundPosition[],
-  basis: FundBasis,
-  partsOf: (position: FundPosition) => { name: string; percent: number }[],
-): FundSlice[] {
-  const total = sum(positions, (position) => position[basis] ?? 0);
+function slice(positions: readonly FundPosition[], partsOf: (position: FundPosition) => { name: string; percent: number }[]): FundSlice[] {
+  const total = sum(positions, (position) => position.currentValue ?? 0);
   const shareOf = (amount: number): number => (total === 0 ? 0 : (amount / total) * 100);
   const byName = new Map<string, FundSlice['funds']>();
   for (const position of positions) {
-    const whole = position[basis];
+    const whole = position.currentValue;
     if (whole === null) {
       continue;
     }

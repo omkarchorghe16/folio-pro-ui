@@ -110,7 +110,7 @@ function againstSimilarFunds({ positions }: PatternFacts): FundPattern {
         key,
         name,
         detail: `${period}: ${formatShare(own)}, category ${formatShare(average)}${mixed ? '. Funds of this category differ a lot, so it is not counted' : ''}`,
-        value: `${ahead > 0 ? '+' : ''}${ahead.toFixed(1)} points`,
+        value: `${ahead > 0 ? '+' : ''}${ahead.toFixed(2)} points`,
         sign: Math.abs(ahead) < BEHIND_POINTS || mixed ? 0 : ahead,
       }))
       .sort((first, second) => parseFloat(first.value) - parseFloat(second.value)),

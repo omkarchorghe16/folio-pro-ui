@@ -4,7 +4,7 @@ import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { DeleteButtonComponent } from '../../shared/components/delete-button/delete-button.component';
 import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { HeldAssetType, ValueSource, ValueSources } from './portfolio-valuation';
-import { MISSING, formatMoney, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
+import { MISSING, formatMoney, formatShare, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
 
 /** An asset type or sub asset type whose delete icon was used. */
 export interface DeleteTarget {
@@ -127,7 +127,7 @@ export class AssetBreakdownTableComponent {
   }
 
   shareText(share: number | null): string {
-    return share === null ? MISSING : `${share.toFixed(1)}%`;
+    return share === null ? MISSING : formatShare(share);
   }
 
   private shareOf(value: number): number | null {

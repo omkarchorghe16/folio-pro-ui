@@ -11,7 +11,7 @@ import { PrivacyToggleComponent } from '../../shared/components/privacy-toggle/p
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AmountPrivacy } from '../../shared/state/amount-privacy';
 import { SourceChange } from './asset-breakdown-table.component';
-import { MISSING, formatMoney, formatSignedMoney, formatSignedPercent } from './dashboard-format';
+import { MISSING, formatMoney, formatShare, formatSignedMoney, formatSignedPercent } from './dashboard-format';
 import { HoldingStatesService } from './holding-states.service';
 import { PortfolioEntryDialogComponent } from './portfolio-entry-dialog.component';
 import { CountryPortfolio, MARKETS, PortfolioStore } from './portfolio-store';
@@ -122,7 +122,7 @@ export class DashboardComponent implements OnInit {
   }
 
   allocation(asset: PortfolioAssetSummary): string {
-    return asset.allocationPercent === null || asset.allocationPercent === undefined ? MISSING : `${asset.allocationPercent.toFixed(1)}%`;
+    return asset.allocationPercent === null || asset.allocationPercent === undefined ? MISSING : formatShare(asset.allocationPercent);
   }
 
   trackMarket(_index: number, country: CountryView): string {

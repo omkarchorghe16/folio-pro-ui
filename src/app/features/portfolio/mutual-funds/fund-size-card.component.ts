@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { formatMoney, formatShare } from '../../dashboard/dashboard-format';
-import { FundBasis, FundPosition } from './fund-calculations';
+import { FundPosition } from './fund-calculations';
 import { FUND_SIZE_NAMES, fundSizes } from './fund-sizes';
 
 /** Large, mid and small cap of all funds together and of each fund, as one bar and its figures. */
@@ -47,12 +47,11 @@ import { FUND_SIZE_NAMES, fundSizes } from './fund-sizes';
 })
 export class FundSizeCardComponent {
   readonly positions = input.required<readonly FundPosition[]>();
-  readonly basis = input.required<FundBasis>();
 
   protected readonly names = FUND_SIZE_NAMES;
   protected readonly percent = formatShare;
   protected readonly rows = computed(() => {
-    const { all, funds } = fundSizes(this.positions(), this.basis());
+    const { all, funds } = fundSizes(this.positions());
     // With one fund, both would say the same.
     return all && funds.length > 1 ? [all, ...funds] : funds;
   });

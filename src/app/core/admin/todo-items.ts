@@ -421,7 +421,7 @@ export const IOS_TODO: TodoGroup[] = [
       {
         item: 'Sell a mutual fund by amount',
         detail:
-          'The web popup takes units, an amount in rupees or everything, works out the other figure and shows what stays in the fund (2026-12-31). Sold funds are also followed: worth now, the change since the sale and whether it was good.',
+          'The web popup takes units, an amount in rupees or everything, works out the other figure and shows what stays in the fund (2026-12-31). Sold funds are also followed: worth now, the change since the sale and whether it was good. The split of the fund money is always the latest value of what is still held, and nothing shows more than two decimals.',
       },
       {
         item: 'Page access with its own iOS switches',

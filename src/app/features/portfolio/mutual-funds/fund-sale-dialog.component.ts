@@ -8,7 +8,7 @@ import { MutualFundService } from '../../../core/mutual-funds/mutual-fund.servic
 import { formatDate } from '../../../core/preferences/display-format';
 import { DialogComponent } from '../../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../../shared/ui/error-banner.component';
-import { formatMoney, formatQuantity, formatSignedPercent } from '../../dashboard/dashboard-format';
+import { formatExactQuantity, formatMoney, formatQuantity, formatSignedPercent } from '../../dashboard/dashboard-format';
 import { MfEntry, isRunningSip, localDay } from '../../mutual-funds/mf-entry';
 import { positiveAmount, positiveUnits, toText } from '../../mutual-funds/mf-purchase-form';
 import { rupees } from '../../mutual-funds/mf-view';
@@ -95,7 +95,7 @@ export class FundSaleDialogComponent implements OnInit {
 
   private readonly otherSales = computed(() => this.store.sales().filter(({ id }) => id !== this.sale()?.id));
   readonly available = computed(() => availableUnits(this.store.entries(), this.otherSales(), planKey(this.plan()), this.saleDate()));
-  readonly availableText = computed(() => formatQuantity(Number(this.available().toFixed(4))));
+  readonly availableText = computed(() => formatExactQuantity(Number(this.available().toFixed(4))));
   private readonly unitsText = computed(() => {
     if (this.mode() === 'all') {
       return toText(Number(this.available().toFixed(4)));
@@ -280,7 +280,7 @@ export class FundSaleDialogComponent implements OnInit {
     const value = nav === null ? null : units * nav;
     const worth =
       value === null ? '' : `, now worth ${formatMoney(value, 'INR')} (${formatSignedPercent(profitOf(value, invested).profitPercent)})`;
-    return `After this sale you hold ${formatQuantity(Number(units.toFixed(4)))} units: ${formatMoney(invested, 'INR')} invested${worth}.`;
+    return `After this sale you hold ${formatQuantity(units)} units: ${formatMoney(invested, 'INR')} invested${worth}.`;
   }
 
   /** The NAV of the day, or the latest one when the day has none yet. */

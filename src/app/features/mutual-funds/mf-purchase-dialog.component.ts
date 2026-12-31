@@ -8,7 +8,7 @@ import { MutualFundService } from '../../core/mutual-funds/mutual-fund.service';
 import { formatDate } from '../../core/preferences/display-format';
 import { DialogComponent } from '../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
-import { formatMoney, formatQuantity } from '../dashboard/dashboard-format';
+import { formatMoney, formatExactQuantity } from '../dashboard/dashboard-format';
 import { entryLabel, instalmentQuery, isRunningSip, localDay, toEntry } from './mf-entry';
 import { FormResult, PurchaseForm, keepPast, positiveAmount, readForm, toForm, toText } from './mf-purchase-form';
 import { rupees } from './mf-view';
@@ -272,7 +272,7 @@ export class MfPurchaseDialogComponent implements OnInit {
     }
     return units === null
       ? dayText
-      : `${dayText}${this.isSip() ? 'So far' : 'This comes to'}: ${formatMoney(invested, 'INR')} invested, ${formatQuantity(Number(units.toFixed(3)))} units, average price ${rupees(invested / units)}.`;
+      : `${dayText}${this.isSip() ? 'So far' : 'This comes to'}: ${formatMoney(invested, 'INR')} invested, ${formatExactQuantity(Number(units.toFixed(3)))} units, average price ${rupees(invested / units)}.`;
   }
 }
 

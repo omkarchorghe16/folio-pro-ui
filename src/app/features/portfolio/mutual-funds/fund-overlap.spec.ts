@@ -5,7 +5,7 @@ import { companyKey, fundPairs, fundsWithoutShares, repeatedCompanies } from './
 
 const position = (
   schemeCode: string,
-  invested: number,
+  currentValue: number,
   holdings: [string, number, string?][],
   planType: 'DIRECT' | 'REGULAR' = 'DIRECT',
 ): FundPosition =>
@@ -14,15 +14,14 @@ const position = (
     schemeCode,
     planType,
     name: `Fund ${schemeCode}`,
-    invested,
-    currentValue: null,
+    currentValue,
     fund: {
       holdings: holdings.map(([companyName, weightPercent, instrumentName = 'Equity']) => ({ companyName, weightPercent, instrumentName })),
     } as unknown as MfFundDetail,
   }) as FundPosition;
 
-const stock = (symbol: string, name: string, invested: number | null, assetType = 'STOCK'): HoldingRow =>
-  ({ holding: { symbol, name, assetType }, invested, currentValue: null }) as HoldingRow;
+const stock = (symbol: string, name: string, currentValue: number | null, assetType = 'STOCK'): HoldingRow =>
+  ({ holding: { symbol, name, assetType }, currentValue }) as HoldingRow;
 
 describe('fund overlap', () => {
   it('sees the same company behind different spellings and former names', () => {
@@ -56,11 +55,9 @@ describe('fund overlap', () => {
     const both = [position('1', 1000, [['Alpha Ltd', 10]]), position('1', 500, [['Alpha Ltd', 10]], 'REGULAR')];
 
     expect(fundPairs(both)).toEqual([]);
-    expect(repeatedCompanies(both, [], 'invested')).toEqual([]);
+    expect(repeatedCompanies(both, [])).toEqual([]);
     // Both plans count as one way to hold the company.
-    expect(repeatedCompanies(both, [stock('ALPHA', 'Alpha Ltd', 500)], 'invested')[0].funds.map(({ amount }) => amount)).toEqual([
-      500, 150,
-    ]);
+    expect(repeatedCompanies(both, [stock('ALPHA', 'Alpha Ltd', 500)])[0].funds.map(({ amount }) => amount)).toEqual([500, 150]);
   });
 
   it('lists companies held through several funds or also directly, with their part of everything', () => {
@@ -72,7 +69,7 @@ describe('fund overlap', () => {
       ]),
       position('2', 500, [['Alpha Ltd', 10]]),
     ];
-    const result = repeatedCompanies(positions, [stock('BETA', 'BETA LIMITED', 500), stock('BEES', 'Gamma', 100, 'ETF')], 'invested');
+    const result = repeatedCompanies(positions, [stock('BETA', 'BETA LIMITED', 500), stock('BEES', 'Gamma', 100, 'ETF')]);
 
     expect(result.map(({ name, amount, share }) => [name, amount, share])).toEqual([
       ['BETA LIMITED', 700, 35],
@@ -81,8 +78,8 @@ describe('fund overlap', () => {
     expect(result[0].funds.map(({ name }) => name)).toEqual(['Your own shares (BETA)', 'Fund 1']);
   });
 
-  it('keeps an own stock without a quantity, with no amount instead of zero', () => {
-    const [company] = repeatedCompanies([position('1', 1000, [['Beta Ltd', 20]])], [stock('BETA', 'Beta Ltd', null)], 'invested');
+  it('keeps an own stock without a price or a quantity, with no amount instead of zero', () => {
+    const [company] = repeatedCompanies([position('1', 1000, [['Beta Ltd', 20]])], [stock('BETA', 'Beta Ltd', null)]);
 
     expect(company.amount).toBe(200);
     expect(company.funds.at(-1)).toMatchObject({ name: 'Your own shares (BETA)', amount: null, share: null });

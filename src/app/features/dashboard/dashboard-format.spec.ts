@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MISSING, formatMoney, formatSignedMoney } from './dashboard-format';
+import { MISSING, formatExactQuantity, formatMoney, formatQuantity, formatShare, formatSignedMoney } from './dashboard-format';
 
 describe('dashboard money', () => {
   it('rounds dollars and rupees to whole units, with the digit grouping of each currency', () => {
@@ -23,5 +23,24 @@ describe('dashboard money', () => {
   it('shows a dash for a missing value', () => {
     expect(formatMoney(null, 'USD')).toBe(MISSING);
     expect(formatSignedMoney(undefined, 'INR')).toBe(MISSING);
+  });
+});
+
+describe('dashboard decimals', () => {
+  it('shows a share with two decimals', () => {
+    expect(formatShare(12.345)).toBe('12.35%');
+    expect(formatShare(50)).toBe('50.00%');
+  });
+
+  it('shows units with at most two decimals, and never a holding as zero', () => {
+    expect(formatQuantity(1234.5678)).toBe('1,234.57');
+    expect(formatQuantity(10)).toBe('10');
+    expect(formatQuantity(0.00012)).toBe('<0.01');
+    expect(formatQuantity(0)).toBe('0');
+    expect(formatQuantity(null)).toBe(MISSING);
+  });
+
+  it('keeps every decimal where units are typed or checked', () => {
+    expect(formatExactQuantity(1234.56781234)).toBe('1,234.56781234');
   });
 });

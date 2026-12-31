@@ -1787,18 +1787,18 @@ test.describe('portfolio', () => {
 
     const card = page.getByRole('region', { name: 'US by company size' });
     const line = (name: string) => card.locator('details').filter({ has: page.locator('summary', { hasText: name }) });
-    await expect(line('Large cap').locator('summary')).toContainText('50.0%');
-    await expect(line('Mid cap').locator('summary')).toContainText('20.0%');
-    await expect(line('Small cap').locator('summary')).toContainText('10.0%');
-    await expect(line('Size not set').locator('summary')).toContainText('20.0%');
+    await expect(line('Large cap').locator('summary')).toContainText('50.00%');
+    await expect(line('Mid cap').locator('summary')).toContainText('20.00%');
+    await expect(line('Small cap').locator('summary')).toContainText('10.00%');
+    await expect(line('Size not set').locator('summary')).toContainText('20.00%');
 
     await line('Size not set').locator('summary').click();
     await card.scrollIntoViewIfNeeded();
     await page.screenshot({ path: 'test-results/sizes.png' });
     await card.getByLabel('Size of THEME').selectOption('Small cap');
-    await expect(line('Small cap').locator('summary')).toContainText('30.0%');
+    await expect(line('Small cap').locator('summary')).toContainText('30.00%');
     await page.reload();
-    await expect(line('Small cap').locator('summary')).toContainText('30.0%');
+    await expect(line('Small cap').locator('summary')).toContainText('30.00%');
     await expect(line('Size not set')).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'India by company size' })).toBeVisible();
     expect(errors).toEqual([]);
@@ -1859,20 +1859,20 @@ test.describe('portfolio', () => {
     await expect(target).toContainText('Add about $300');
 
     const check = card('Concentration check');
-    await expect(check).toContainText('AAPL holding, 50.0%');
+    await expect(check).toContainText('AAPL holding, 50.00%');
     await expect(check).toContainText('$400 above the limit');
     await check.getByLabel('Most in one holding %').fill('60');
     await check.getByLabel('Most in one holding %').press('Tab');
     await expect(check).not.toContainText('AAPL holding');
 
-    await expect(card('Theme exposure')).toContainText('The technology themes together are 80.0%');
+    await expect(card('Theme exposure')).toContainText('The technology themes together are 80.00%');
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
       await page.screenshot({ path: `test-results/rebalance-${theme}.png`, fullPage: true });
     }
     await page.getByRole('tab', { name: 'Performance & risk' }).click();
     await expect(card('Target vs actual')).toHaveCount(0);
-    await expect(card('Portfolio map')).toContainText('AAPL: 50.0% of the value, +25.00%');
+    await expect(card('Portfolio map')).toContainText('AAPL: 50.00% of the value, +25.00%');
     await expect(card('Gain and loss by holding')).toContainText('+$100 (+25.00%)');
     await expect(card('Risk level')).toContainText('Beta 1.32');
     await expect(card('Risk level')).toContainText('no reliable beta: TINY');
@@ -1975,7 +1975,7 @@ test.describe('portfolio', () => {
     await expect(panel).toContainText('₹12,500');
     await expect(panel).toContainText('+25.00%');
     await expect(page.getByRole('region', { name: 'By category' })).toContainText('Equity: Large Cap');
-    await expect(page.getByRole('region', { name: 'By company size' })).toContainText('Large cap 70.0%');
+    await expect(page.getByRole('region', { name: 'By company size' })).toContainText('Large cap 70.00%');
     await expect(panel).toContainText('Valued with the latest NAV in the catalog, of 24 Dec 2026.');
     await expect(panel.getByRole('row', { name: /Sample Large Cap/ })).toContainText(/11 months\s*\+25\.00% so far/);
     await expect(page.getByRole('region', { name: 'By sector' })).toContainText('Financial');
@@ -2255,14 +2255,17 @@ test.describe('portfolio', () => {
     for (const row of [/Sample One Fund/, /Total/]) {
       await expect(held.getByRole('row', { name: row })).toContainText(/₹11,000.*₹12,100.*\+₹1,100.*\+10\.00%/);
     }
+    // The split counts what is left, at today's value.
+    await expect(page.getByRole('region', { name: 'By category' }).locator('summary')).toContainText('₹12,100');
+    await expect(page.getByRole('button', { name: 'Current value' })).toHaveCount(0);
     const patterns = page.getByRole('region', { name: 'Patterns to learn from' });
     await expect(patterns.locator('details')).toHaveCount(5);
     await expect(patterns).toContainText('Every unit you sold was held for more than a year.');
-    // 0.8% of 12,100, and the fund is 2 points behind its category.
+    // 0.80% of 12,100, and the fund is 2 points behind its category.
     await patterns.getByText('Yearly cost').click();
     await expect(patterns).toContainText('0.80% of ₹12,100');
     await patterns.getByText('Against similar funds').click();
-    await expect(patterns).toContainText('-2.0 points');
+    await expect(patterns).toContainText('-2.00 points');
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
       await page.screenshot({ path: `test-results/fund-sold-${theme}.png`, fullPage: true });
@@ -2299,7 +2302,7 @@ test.describe('portfolio', () => {
       schemeCode: `10000${id}`,
       fundName: names[id - 1],
       saleDate,
-      units: 500,
+      units: 500.1234,
       amount,
     });
     await stubBackends(page, [
@@ -2314,7 +2317,7 @@ test.describe('portfolio', () => {
             fundName: names[0],
             purchaseDate: '2023-12-24',
             amount: 100000,
-            units: 500,
+            units: 500.1234,
           },
           {
             id: 2,
@@ -2324,7 +2327,7 @@ test.describe('portfolio', () => {
             fundName: names[1],
             purchaseDate: '2025-12-24',
             amount: 90000,
-            units: 500,
+            units: 500.1234,
           },
         ],
       },
@@ -2346,12 +2349,13 @@ test.describe('portfolio', () => {
     ]);
     await page.goto('/portfolio?tab=mutual-funds');
     const table = page.getByRole('region', { name: 'Sold mutual funds', exact: true });
-    await expect(table.getByRole('row', { name: /Large Cap/ })).toContainText(/₹1,20,000|₹120,000/);
-    await expect(table.getByRole('row', { name: /Large Cap/ })).toContainText('-20.00%');
+    await expect(table.getByRole('row', { name: /Large Cap/ })).toContainText('₹1,20,030');
+    await expect(table.getByRole('row', { name: /Large Cap/ })).toContainText('-19.98% since sale');
     await expect(table.getByRole('row', { name: /Large Cap/ })).toContainText('Good sale');
     await expect(table.getByRole('row', { name: /Value Fund/ })).toContainText(/\+11\.11%\s*in 5 months/);
     await expect(table.getByRole('row', { name: /Value Fund/ })).toContainText('Sold too early');
     await expect(table.getByRole('row', { name: /Small Cap/ })).toContainText('About the same');
+    await expect(table.getByRole('row', { name: /Large Cap/ })).toContainText('500.12');
     await expect(table).toContainText('would be worth now, on 24 Dec 2026');
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
@@ -2401,6 +2405,11 @@ test.describe('portfolio', () => {
       fund('100001', 'Sample One Fund', { 'Sample Bank Ltd': 10, 'Sample Steel Ltd': 5, 'Sample Foods Ltd': 4 }),
       fund('100002', 'Sample Two Fund', { 'Sample Bank Ltd': 8, 'Sample Steel Ltd': 7 }),
       {
+        url: /\/api\/market\/india$/,
+        method: 'POST',
+        body: { rows: [{ symbol: 'SFOODS', price: { value: 550, source: 'NSE', asOf: null } }], refreshing: [] },
+      },
+      {
         url: /\/stock-holdings\/India$/,
         body: [
           {
@@ -2425,18 +2434,19 @@ test.describe('portfolio', () => {
     await expect(held.getByRole('row', { name: /Sample One Fund/ })).toContainText('+10.00%');
     const repeated = page.getByRole('region', { name: 'Companies you hold more than once' });
     await expect(repeated.locator('summary')).toHaveText([
-      /SAMPLE FOODS LIMITED.*₹5,400/,
-      /Sample Bank Ltd.*₹1,800/,
-      /Sample Steel Ltd.*₹1,200/,
+      // At today's prices: 10 shares at 550 and 4% of 12,100.
+      /SAMPLE FOODS LIMITED.*₹5,984/,
+      /Sample Bank Ltd.*₹2,178/,
+      /Sample Steel Ltd.*₹1,452/,
     ]);
     await repeated.locator('summary').first().click();
     await expect(repeated.getByRole('listitem').first()).toContainText('Your own shares (SFOODS)');
     const pairs = page.getByRole('region', { name: 'Overlap between funds' });
-    await expect(pairs.locator('summary')).toContainText('13.0%');
-    await expect(pairs.locator('summary')).toContainText('2 companies in both. Most: Sample Bank Ltd 8.0%, Sample Steel Ltd 5.0%');
-    await expect(pairs.locator('summary strong')).toHaveText(['Sample One Fund', 'Sample Two Fund', '13.0%']);
+    await expect(pairs.locator('summary')).toContainText('13.00%');
+    await expect(pairs.locator('summary')).toContainText('2 companies in both. Most: Sample Bank Ltd 8.00%, Sample Steel Ltd 5.00%');
+    await expect(pairs.locator('summary strong')).toHaveText(['Sample One Fund', 'Sample Two Fund', '13.00%']);
     // The most alike pair is open from the start.
-    await expect(pairs.getByRole('row', { name: /Sample Bank Ltd/ })).toHaveText(/10\.0%\s*8\.0%\s*8\.0%/);
+    await expect(pairs.getByRole('row', { name: /Sample Bank Ltd/ })).toHaveText(/10\.00%\s*8\.00%\s*8\.00%/);
     await expect(pairs.getByRole('row')).toHaveCount(3);
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
@@ -2508,7 +2518,7 @@ test.describe('portfolio', () => {
     const sizes = page.getByRole('region', { name: 'By company size' });
     await expect(sizes.locator('.fund')).toHaveCount(4);
     await expect(sizes.locator('.fund').filter({ hasText: 'Infrastructure' })).toContainText(
-      /Large cap 40.0%\s*Mid cap 30.0%\s*Small cap 20.0%/,
+      /Large cap 40.00%\s*Mid cap 30.00%\s*Small cap 20.00%/,
     );
 
     // The four buttons of a fund stand on one line, inside the table's width.

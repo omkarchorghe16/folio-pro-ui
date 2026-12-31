@@ -142,6 +142,13 @@ throwaway databases.
   amounts come from them unless the user chose the typed amount (`portfolio-valuation.ts`, `PortfolioStore`; the choice
   is in 8081 `portfolio_manual_values`); do not copy holdings values into the monthly entries. Money and quantities on
   these two pages go through `AmountPrivacy` (`shared/state/amount-privacy.ts`), so that the eye button hides them. The growth charts are hidden for now.
+- **Decimals on the Dashboard and Portfolio page, every card, table and widget** (owner, 2026-12-31): never more than two, always through
+  `features/dashboard/dashboard-format.ts`, never `toFixed` or a number pipe in a component. Percentages and shares: exactly two
+  (`formatSignedPercent`, `formatShare`). Shares and units: at most two (`formatQuantity`; less than 0.01 shows as `<0.01`). Money: whole
+  rupees and dollars (`formatMoney`). NAV: at most two (`rupees`). Only popups where units are typed or checked show every saved decimal
+  (`formatExactQuantity`), because a rounded number can be more than what is held. Round only what is shown, never what is calculated or saved.
+- **What is sold is not counted as held** (owner, 2026-12-31): current amounts, splits, overlaps and fund counts use
+  `FundPortfolioStore.held` at the latest NAV; sold units appear only in Sold mutual funds, the patterns about sales and Profit from sales.
 - Every screen uses a real backend; there is no mock data service. A new screen starts with its own typed service.
 
 - Colors: never write a hex color in a component or style sheet. Use a theme variable (`var(--panel)`, `var(--text)`, `var(--primary)`, ...) or, for a color without a name, `var(--c-<hex>)` after adding it to **both** blocks (dark and light) of `styles/_theme.scss`. Dark is the default; light is `:root[data-theme='light']`. Check a new screen in both themes. Exceptions: white on a colored button or logo tile, the chart palette, the QR code and the print styles.

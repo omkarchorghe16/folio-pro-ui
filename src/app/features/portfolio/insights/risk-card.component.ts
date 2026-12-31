@@ -20,7 +20,7 @@ import { ValuedHolding, marketRisk, rangePercent } from './insight-calculations'
       } @else {
         <p>
           Beta <strong>{{ risk().beta!.toFixed(2) }}</strong>: when the market moves 1%, these holdings have tended to move about
-          {{ risk().beta!.toFixed(1) }}%. It covers {{ share(risk().covered) }} of the value.
+          {{ risk().beta!.toFixed(2) }}%. It covers {{ share(risk().covered) }} of the value.
           @if (risk().leftOut.length) {
             Left out, no reliable beta: {{ risk().leftOut.join(', ') }}.
           }

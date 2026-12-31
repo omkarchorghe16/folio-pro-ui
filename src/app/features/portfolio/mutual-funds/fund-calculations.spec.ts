@@ -62,21 +62,25 @@ describe('fund calculations', () => {
   });
 
   it('splits by category and the sectors inside the funds', () => {
-    const positions = toPositions([purchase(1, '1', 1000), purchase(2, '2', 600), purchase(3, '3', 400)], funds);
+    const positions = toPositions(
+      // 1000, 600 and 400 at the NAV of 20, whatever was paid. The last has no units, so no value.
+      [purchase(1, '1', 100, 50), purchase(2, '2', 900, 30), purchase(3, '3', 400, 20), purchase(4, '2', 700, undefined, 'REGULAR')],
+      funds,
+    );
     const shares = (slices: { name: string; share: number }[]) => slices.map(({ name, share }) => [name, Math.round(share)]);
 
-    expect(shares(sliceByCategory(positions, 'invested'))).toEqual([
+    expect(shares(sliceByCategory(positions))).toEqual([
       ['Equity: Large Cap', 50],
       ['Equity: Small Cap', 30],
       ['Debt: Liquid', 20],
     ]);
     // Technology: 30% of 1000 and all of 600. Unexplained: 10% of 1000 and all of 400.
-    expect(shares(sliceBySector(positions, 'invested'))).toEqual([
+    expect(shares(sliceBySector(positions))).toEqual([
       ['Technology', 45],
       ['Financial', 30],
       [NOT_BROKEN_DOWN, 25],
     ]);
-    expect(sliceBySector(positions, 'invested')[0].funds.map(({ amount }) => amount)).toEqual([600, 300]);
+    expect(sliceBySector(positions)[0].funds.map(({ amount }) => amount)).toEqual([600, 300]);
   });
 
   it('never shows more than the whole when a fund holds more than 100%', () => {
@@ -87,7 +91,7 @@ describe('fund calculations', () => {
         ['Futures', -50],
       ]),
     ]);
-    const slices = sliceBySector(toPositions([purchase(1, '1', 1000)], borrowed), 'invested');
+    const slices = sliceBySector(toPositions([purchase(1, '1', 800, 50)], borrowed));
 
     expect(slices.map(({ name, amount }) => [name, Math.round(amount)])).toEqual([
       ['Financial', 600],

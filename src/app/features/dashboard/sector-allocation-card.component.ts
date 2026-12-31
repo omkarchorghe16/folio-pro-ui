@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { injectAmountMask } from '../../shared/state/amount-privacy';
-import { MISSING, formatMoney } from './dashboard-format';
+import { MISSING, formatMoney, formatShare } from './dashboard-format';
 import { AllocationBasis, HoldingsState, allocateBySector } from './sector-allocation-calculations';
 
 const SECTORS_SHOWN = 8;
@@ -48,7 +48,7 @@ export class SectorAllocationCardComponent {
   }
 
   percent(share: number): string {
-    return `${share.toFixed(1)}%`;
+    return formatShare(share);
   }
 
   symbols(holdings: readonly { symbol: string }[]): string {

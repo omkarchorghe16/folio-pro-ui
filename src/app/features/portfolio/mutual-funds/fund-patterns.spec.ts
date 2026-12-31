@@ -93,10 +93,10 @@ describe('mutual fund patterns', () => {
     // Fund 2 by its one year; the thematic fund is shown and not counted.
     expect(pattern).toMatchObject({ tone: 'watch', finding: '2 of 3 funds returned less than the average of their category.' });
     expect(pattern.rows.map(({ name, value, sign }) => [name, value, Math.sign(sign)])).toEqual([
-      ['Fund 3', '-10.0 points', 0],
-      ['Fund 2', '-4.0 points', -1],
-      ['Fund 1', '-2.0 points', -1],
-      ['Fund 4', '-0.5 points', 0],
+      ['Fund 3', '-10.00 points', 0],
+      ['Fund 2', '-4.00 points', -1],
+      ['Fund 1', '-2.00 points', -1],
+      ['Fund 4', '-0.50 points', 0],
     ]);
   });
 
@@ -131,7 +131,7 @@ describe('mutual fund patterns', () => {
     expect(crowded.finding).toBe('You have 1 category with more than one fund and 1 pair of funds with mostly the same companies.');
     expect(crowded.rows.map(({ detail, value }) => [detail, value])).toEqual([
       ['Fund 1, Fund 2', '2 funds'],
-      ['and Fund 2', '62.0% the same'],
+      ['and Fund 2', '62.00% the same'],
     ]);
     expect(find(title, entries, [], [fund('1'), ...themes]).tone).toBe('fine');
     expect(find(title, [bought(1, '1', null), bought(2, '1', null, 'REGULAR')], [], [fund('1')]).tone).toBe('unknown');

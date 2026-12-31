@@ -38,7 +38,7 @@ import { StockHoldingsService } from '../../core/portfolio/stock-holdings.servic
 import { UsSymbolsService } from '../../core/market/us-symbols.service';
 import { DialogComponent } from '../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
-import { currencySymbol, formatMoney, formatQuantity, parseDecimal } from './dashboard-format';
+import { currencySymbol, formatMoney, formatExactQuantity, parseDecimal } from './dashboard-format';
 import { currentUserId } from '../../core/auth/current-user';
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -288,7 +288,7 @@ export class StockHoldingDialogComponent implements OnInit, AfterViewInit {
   }
 
   quantityText(value: number): string {
-    return formatQuantity(value);
+    return formatExactQuantity(value);
   }
 
   money(value: number): string {

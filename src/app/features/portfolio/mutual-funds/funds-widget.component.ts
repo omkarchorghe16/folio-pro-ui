@@ -68,7 +68,7 @@ export class FundsWidgetComponent {
       { label: 'Profit %', value: formatSignedPercent(profitPercent), tone },
       { label: 'Yearly return', value: yearlyReturnText(totals), tone: yearlyReturnState === 'SHORT' ? tone : gainClass(yearlyReturn) },
       ...(monthly ? [{ label: 'SIPs per month', value: this.mask(formatMoney(monthly, 'INR')), tone: '' }] : []),
-      { label: 'Funds', value: String(this.store.positions().length), tone: '' },
+      { label: 'Funds', value: String(this.store.held().length), tone: '' },
       ...sold,
     ];
   });

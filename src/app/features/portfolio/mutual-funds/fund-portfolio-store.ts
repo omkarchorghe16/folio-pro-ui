@@ -9,7 +9,7 @@ import { MutualFundService } from '../../../core/mutual-funds/mutual-fund.servic
 import { instalmentQuery, localDay, toEntry } from '../../mutual-funds/mf-entry';
 import { monthlySips, toPositions, totalFunds } from './fund-calculations';
 import { reviewSales } from './fund-sale-review';
-import { applySales, totalSales } from './fund-sales';
+import { NO_MONEY, applySales, totalSales } from './fund-sales';
 
 /**
  * The person's SIPs, lump sums and sales (folio-portfolio-api) with each fund's NAV, category and sectors and the SIP instalments
@@ -40,6 +40,8 @@ export class FundPortfolioStore {
   private readonly afterSales = computed(() => applySales(this.entries(), this.sales(), this.today));
   /** What is still held. */
   readonly positions = computed(() => toPositions(this.afterSales().held, this.funds()));
+  /** Without a fund that is all sold while its SIP still runs. What the money is in now is worked out from these. */
+  readonly held = computed(() => this.positions().filter(({ invested }) => invested >= NO_MONEY));
   /** Newest first. */
   readonly sold = computed(() => this.afterSales().sold);
   readonly soldTotals = computed(() => totalSales(this.sold()));

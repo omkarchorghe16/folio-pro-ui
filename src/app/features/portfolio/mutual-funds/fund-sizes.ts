@@ -1,7 +1,7 @@
 /** How much of a fund is in large, mid and small companies, from the companies in its last published portfolio. */
 import { MfFundDetail } from '../../../core/mutual-funds/mutual-fund.models';
 import { SIZE_NAMES, sizeOfCompany } from '../../dashboard/size-allocation-calculations';
-import { FundBasis, FundPosition, displayName } from './fund-calculations';
+import { FundPosition, displayName } from './fund-calculations';
 import { isShare } from './fund-overlap';
 
 export type FundSize = 'LARGE' | 'MID' | 'SMALL' | 'FOREIGN' | 'UNKNOWN' | 'REST';
@@ -33,8 +33,8 @@ export interface FundSizeRow {
 
 const RUPEES_PER_CRORE = 1e7;
 const ALWAYS_SHOWN: readonly FundSize[] = ['LARGE', 'MID', 'SMALL'];
-/** Less than this rounds to 0.0%. */
-const TOO_SMALL = 0.05;
+/** Less than this rounds to 0.00%. */
+const TOO_SMALL = 0.005;
 
 /** Percent of the fund by company size; empty when no holdings are published. */
 export function sizesOf(fund: MfFundDetail | null): Map<FundSize, number> {
@@ -65,12 +65,12 @@ export function sizesOf(fund: MfFundDetail | null): Map<FundSize, number> {
 }
 
 /** Each fund with its sizes, and all of them together, weighted by the money in each. */
-export function fundSizes(positions: readonly FundPosition[], basis: FundBasis): { all: FundSizeRow | null; funds: FundSizeRow[] } {
+export function fundSizes(positions: readonly FundPosition[]): { all: FundSizeRow | null; funds: FundSizeRow[] } {
   const together = new Map<FundSize, number>();
   let total = 0;
   const funds = positions.map((position): FundSizeRow => {
     const sizes = sizesOf(position.fund);
-    const amount = position[basis];
+    const amount = position.currentValue;
     if (sizes.size && amount) {
       total += amount;
       sizes.forEach((percent, size) => together.set(size, (together.get(size) ?? 0) + percent * amount));

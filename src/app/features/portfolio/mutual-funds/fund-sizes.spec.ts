@@ -14,13 +14,12 @@ const fund = (holdings: Holding[]): MfFundDetail =>
     })),
   }) as unknown as MfFundDetail;
 
-const position = (key: string, invested: number, holdings: Holding[]): FundPosition =>
+const position = (key: string, currentValue: number, holdings: Holding[]): FundPosition =>
   ({
     key,
     name: `Fund ${key} Direct Growth`,
     planType: 'DIRECT',
-    invested,
-    currentValue: null,
+    currentValue,
     fund: fund(holdings),
   }) as unknown as FundPosition;
 
@@ -50,7 +49,7 @@ describe('fund sizes', () => {
   });
 
   it('puts all funds together by the money in each', () => {
-    const { all, funds } = fundSizes([position('1', 3000, [[100, 200_000]]), position('2', 1000, [[80, 1000]])], 'invested');
+    const { all, funds } = fundSizes([position('1', 3000, [[100, 200_000]]), position('2', 1000, [[80, 1000]])]);
 
     expect(all?.shares).toEqual([
       { size: 'LARGE', percent: 75 },
@@ -62,7 +61,7 @@ describe('fund sizes', () => {
   });
 
   it('says nothing about a fund without published holdings, and never more than the whole', () => {
-    expect(fundSizes([position('1', 1000, [])], 'invested')).toMatchObject({ all: null, funds: [{ shares: [] }] });
+    expect(fundSizes([position('1', 1000, [])])).toMatchObject({ all: null, funds: [{ shares: [] }] });
     expect(
       sizesOf(
         fund([

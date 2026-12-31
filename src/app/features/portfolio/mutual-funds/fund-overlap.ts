@@ -1,7 +1,7 @@
 /** Companies held through more than one fund, or through a fund and directly as a stock. */
 import { MfFundDetail } from '../../../core/mutual-funds/mutual-fund.models';
 import { HoldingRow } from '../../dashboard/holding-calculations';
-import { FundBasis, FundPosition, FundSlice, displayName } from './fund-calculations';
+import { FundPosition, FundSlice, displayName } from './fund-calculations';
 
 /** Futures and options are left out: they are often the other side of the same shares, with a negative weight. */
 const SHARE_INSTRUMENTS: readonly string[] = ['equity', 'foreign - equity'];
@@ -109,10 +109,11 @@ export function fundPairs(positions: readonly FundPosition[]): FundPair[] {
  * Companies reached in at least two ways, largest amount first. Shares are percent of the mutual funds and the India stocks
  * together. ETFs are left out, because what they hold is not known. A stock without an amount is listed without one.
  */
-export function repeatedCompanies(positions: readonly FundPosition[], stocks: readonly HoldingRow[], basis: FundBasis): FundSlice[] {
+export function repeatedCompanies(positions: readonly FundPosition[], stocks: readonly HoldingRow[]): FundSlice[] {
   const direct = stocks.filter(({ holding }) => holding.assetType === 'STOCK');
   const total =
-    positions.reduce((sum, position) => sum + (position[basis] ?? 0), 0) + direct.reduce((sum, row) => sum + (row[basis] ?? 0), 0);
+    positions.reduce((sum, position) => sum + (position.currentValue ?? 0), 0) +
+    direct.reduce((sum, row) => sum + (row.currentValue ?? 0), 0);
   const shareOf = (amount: number): number => (total ? (amount / total) * 100 : 0);
   const byCompany = new Map<string, { name: string; ways: Map<string, FundSlice['funds'][number]> }>();
   const add = (key: string, company: string, way: string, name: string, amount: number | null): void => {
@@ -124,10 +125,10 @@ export function repeatedCompanies(positions: readonly FundPosition[], stocks: re
   };
 
   for (const { holding, ...row } of direct) {
-    add(companyKey(holding.name), holding.name, 'stock', `Your own shares (${holding.symbol})`, row[basis]);
+    add(companyKey(holding.name), holding.name, 'stock', `Your own shares (${holding.symbol})`, row.currentValue);
   }
   for (const position of positions) {
-    const amount = position[basis];
+    const amount = position.currentValue;
     for (const [key, { name, weight }] of companiesOf(position.fund)) {
       add(key, name, position.schemeCode, position.name, amount === null ? null : (amount * weight) / 100);
     }

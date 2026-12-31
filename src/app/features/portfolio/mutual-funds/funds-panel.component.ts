@@ -9,7 +9,7 @@ import { MfPurchaseDialogComponent } from '../../mutual-funds/mf-purchase-dialog
 import { HoldingFactsStore } from '../../dashboard/holding-facts-store';
 import { MfEntry, entryLabel, localDay } from '../../mutual-funds/mf-entry';
 import { rupees } from '../../mutual-funds/mf-view';
-import { FundBasis, FundPosition, FundTotals, planKey, sliceByCategory, sliceBySector } from './fund-calculations';
+import { FundPosition, FundTotals, planKey, sliceByCategory, sliceBySector } from './fund-calculations';
 import { FundEntriesDialogComponent } from './fund-entries-dialog.component';
 import { fundPairs, fundsWithoutShares, repeatedCompanies } from './fund-overlap';
 import { FundPairsCardComponent } from './fund-pairs-card.component';
@@ -62,17 +62,23 @@ export class FundsPanelComponent {
   /** A fund bought more than once, while the person picks the investment to edit. */
   readonly choosing = signal<FundPosition | null>(null);
   readonly toRemove = signal<{ position: FundPosition; entries: readonly MfEntry[] } | null>(null);
-  readonly basis = signal<FundBasis>('invested');
-  readonly byCategory = computed(() => sliceByCategory(this.store.positions(), this.basis()));
-  readonly bySector = computed(() => sliceBySector(this.store.positions(), this.basis()));
-  readonly repeated = computed(() => repeatedCompanies(this.store.positions(), this.stocks()?.rows ?? [], this.basis()));
-  readonly pairs = computed(() => fundPairs(this.store.positions()));
+  readonly byCategory = computed(() => sliceByCategory(this.store.held()));
+  readonly bySector = computed(() => sliceBySector(this.store.held()));
+  readonly repeated = computed(() => repeatedCompanies(this.store.held(), this.stocks()?.rows ?? []));
+  readonly pairs = computed(() => fundPairs(this.store.held()));
   readonly pairsEmptyText = computed(() =>
-    new Set(this.store.positions().map(({ schemeCode }) => schemeCode)).size > 1
+    new Set(this.store.held().map(({ schemeCode }) => schemeCode)).size > 1
       ? 'Your funds have no company in common.'
       : 'Shown when you hold two or more funds.',
   );
-  readonly withoutShares = computed(() => fundsWithoutShares(this.store.positions()));
+  readonly withoutShares = computed(() => fundsWithoutShares(this.store.held()));
+  /** Funds still held that have no value, so the split leaves them out. */
+  readonly withoutValue = computed(() =>
+    this.store
+      .held()
+      .filter(({ currentValue }) => currentValue === null)
+      .map(({ name }) => name),
+  );
   readonly stockNote = computed(() => {
     const stocks = this.stocks();
     if (stocks?.failed) {

@@ -37,15 +37,25 @@ export function formatSignedPercent(value: OptionalNumber): string {
   return `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
 }
 
-/** A part of the whole, 12.3 to "12.3%". */
+/** A part of the whole, 12.3 to "12.30%". */
 export function formatShare(value: number): string {
-  return `${value.toFixed(1)}%`;
+  return `${value.toFixed(2)}%`;
 }
 
+/** Shares or units, with at most two decimals. A holding too small for that, such as a part of a coin, is "<0.01" and never 0. */
 export function formatQuantity(value: OptionalNumber): string {
+  return value && value > 0 && value < 0.01 ? '<0.01' : quantityText(value, 2);
+}
+
+/** Every decimal that is saved; only where the person types or checks a number of units, because a rounded one can be too many. */
+export function formatExactQuantity(value: OptionalNumber): string {
+  return quantityText(value, 8);
+}
+
+function quantityText(value: OptionalNumber, decimals: number): string {
   return value === null || value === undefined
     ? MISSING
-    : new Intl.NumberFormat(numberLocale(false), { maximumFractionDigits: 8 }).format(value);
+    : new Intl.NumberFormat(numberLocale(false), { maximumFractionDigits: decimals }).format(value);
 }
 
 /** CSS class for a gain or loss; none for zero or missing. */

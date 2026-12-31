@@ -63,10 +63,10 @@ export class FundPatternsCardComponent {
 
   readonly patterns = computed(() =>
     fundPatterns({
-      positions: this.store.positions(),
+      positions: this.store.held(),
       sold: this.store.sold(),
       funds: this.store.funds(),
-      pairs: fundPairs(this.store.positions()),
+      pairs: fundPairs(this.store.held()),
       money: (amount) => this.mask(formatMoney(amount, 'INR')),
     }),
   );

@@ -4,7 +4,7 @@
 |---|---|---|
 | `/login` | Sign in with email and password; the admin signs in with the name `admin` (no `@`). The left side tells what Folio Pro is for (headline, intro, four points and an illustration of an AI analysis card, from `BRAND` in `core/site/site-info.ts`; the illustration is hidden on a phone). Signed-out visitors of any other screen land here. **Forgot password?** opens `/forgot-password`. | folio-accounts-api (8083) |
 | `/register` | Registration: names, email, password and country are required; date of birth, work and money, risk and goals and the investment focus are optional. A hidden field catches robots and a consent line links the Terms and Privacy pages. When it works the page shows the **recovery code** once (Copy, Download, a box to tick) before Go to sign in. When the admin has closed registration the page says so. Lists come from the service; its field messages show beside the fields. | folio-accounts-api (8083) |
-| `/dashboard` | Dashboard: summary cards and Portfolio allocation; every dollar and rupee amount is shown in whole units (no cents or paise), percentages keep their decimals | live: folio-portfolio-api (monthly entries) |
+| `/dashboard` | Dashboard: summary cards and Portfolio allocation; every dollar and rupee amount is shown in whole units (no cents or paise), percentages have two decimals | live: folio-portfolio-api (monthly entries) |
 | `/portfolio` | **Portfolio**: All portfolios tables, Stocks & ETFs by sector and by company size, rebalance, performance and risk, US and India stocks & ETFs, and mutual funds, in tabs | live: folio-portfolio-api (monthly entries, holdings, mutual fund purchases) + Finnhub, FMP and Upstox prices via folio-market-feed-svc |
 | `/stocks` | **Stock screener**: market (US or India), drop-down filters (sector, industry, market cap, P/E, ROE, debt ratio, dividend yield, revenue growth, net profit margin) and a search box; the AI (Gemini, then Groq) lists the stocks that fit | live: saved and new AI lists from folio-market-feed-svc (`/api/screener`); sectors and industries from the sector catalog |
 | `/stock/{us\|india}/{symbol}` | **Stock or ETF analysis** of one security, opened from the search box in the top bar, or in a new tab from any company name or ticker in an AI answer (Sectors, ETFs, IPO, stock analysis, the screener). A symbol that the symbol list names an ETF gets the ETF analysis | live: saved market values, your watchlists and the saved or new AI analysis; with nothing saved, it waits for the **Fetch AI** button |
@@ -390,8 +390,8 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
 - **Mutual funds on the Portfolio page** (hidden without the India market or the Mutual Funds page): a **widget** under All
   portfolios (invested, current value, profit, yearly return, SIPs per month, number of funds) and a **Mutual funds** tab. The tab lists each fund and plan with
   Buy more, Sell, Edit and Remove on one line (Edit asks which investment when a fund was bought more than once; Remove deletes all of a
-  fund's investments from the database after a question), the day of the NAVs stands above the table, and it splits the money, invested or
-  current value, **by category**, **by company size** (large, mid and small cap of all funds and of each fund, from the companies it holds:
+  fund's investments from the database after a question), the day of the NAVs stands above the table, and it splits what the funds still
+  held are worth now (sold units never count) **by category**, **by company size** (large, mid and small cap of all funds and of each fund, from the companies it holds:
   their value on NSE against the AMFI limits the stocks use; foreign companies, companies whose size is not known and cash or bonds are
   shown apart) and **by sector** (each fund's sector weights applied to
   its amount; the part a fund does not explain is a line of its own). The value is units times the latest NAV of the plan bought. An
@@ -401,9 +401,9 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
     drop-down says what the box beside it is: **Units**, **Amount** or **Everything**; the other figure follows from the NAV of that day until
     another one is typed. Before saving, the popup shows the profit and what stays in the fund. The oldest units count as sold first. The purchases are never changed: what is left is
     worked out, and a fund with nothing left leaves the list, unless its SIP still runs. **Remove** is for an entry made by mistake.
-  - **Sold mutual funds** follows every sale after it was made: cost, amount received, profit, profit % and yearly return (for less than
-    a year the profit in the months held), then **Worth now** (the same units at the latest NAV), **Since sale** (that against the amount
-    received) and a **Result**: **Good sale** (at least 5% less now), **Sold too early** (at least 5% more), **About the same** or **Too soon
+  - **Sold mutual funds** follows every sale after it was made: units, invested, amount received, profit, profit % and yearly return (for less than
+    a year the profit in the months held), then **Worth now** (the same units at the latest NAV) and a **Result** with the
+    change since the sale (worth now against the amount received): **Good sale** (at least 5% less now), **Sold too early** (at least 5% more), **About the same** or **Too soon
     to say** (no NAV after the sale yet), per sale and in total (`fund-sale-review.ts`). Edit changes a sale and **Remove** deletes it, so
     its units are held again. The widget shows **Profit from sales**. A sale of units whose purchase is not known has no cost and is left
     out of the profit total, which the page says, but it is still followed.
