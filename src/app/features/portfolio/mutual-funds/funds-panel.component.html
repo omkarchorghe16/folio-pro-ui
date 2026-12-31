@@ -3,7 +3,7 @@
     <div>
       <span class="eyebrow">India · INR</span>
       <h2 id="funds-heading">Your mutual funds</h2>
-      <p class="price-note">Valued with the latest NAV in the catalog, usually of the last working day.</p>
+      <p class="price-note">Valued with the latest NAV in the catalog{{ navDates() }}.</p>
     </div>
     <a class="primary-button" routerLink="/mutual-funds">＋ Find a fund to add</a>
   </div>
@@ -64,13 +64,25 @@
               <td>{{ position.fund?.category?.name ?? missing }}</td>
               <td class="num">{{ money(position.invested) }}</td>
               <td class="num">{{ quantity(position.units) }}</td>
-              <td class="num">
-                {{ rupees(position.nav) }}<small class="as-of">{{ position.navDate | appDate }}</small>
-              </td>
+              <td class="num">{{ rupees(position.nav) }}</td>
               <td class="num">{{ money(position.currentValue) }}</td>
               <td class="num" [class]="gain(position.profit)">{{ signedMoney(position.profit) }}</td>
               <td class="num" [class]="gain(position.profit)">{{ percent(position.profitPercent) }}</td>
-              <td class="num" [class]="gain(position.yearlyReturn)">{{ percent(position.yearlyReturn) }}</td>
+              <td class="num" [class]="gain(position.yearlyReturn)">
+                @if (position.yearlyReturnState === 'NO_DATE' || position.yearlyReturnState === 'WRONG_DATE') {
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    [attr.aria-label]="yearlyText(position) + ' of ' + position.name"
+                    [title]="dateHint(position)"
+                    (click)="edit(position)"
+                  >
+                    {{ yearlyText(position) }}
+                  </button>
+                } @else {
+                  {{ yearlyText(position) }}
+                }
+              </td>
               <td>
                 <div class="row-actions">
                   <button
@@ -90,56 +102,20 @@
                   >
                     Sell
                   </button>
+                  <button type="button" class="edit-button" [attr.aria-label]="'Edit ' + position.name" (click)="edit(position)">
+                    Edit
+                  </button>
                   <button
                     type="button"
                     class="secondary-button"
-                    [attr.aria-label]="'Investments in ' + position.name"
-                    [attr.aria-expanded]="openKeys().has(position.key)"
-                    (click)="toggle(position.key)"
+                    [attr.aria-label]="'Remove ' + position.name"
+                    (click)="toRemove.set({ position, entries: position.entries })"
                   >
-                    Investments ({{ position.entries.length }})
+                    Remove
                   </button>
                 </div>
               </td>
             </tr>
-            @if (openKeys().has(position.key)) {
-              @for (entry of position.entries; track entry.purchase.id) {
-                <tr>
-                  <td colspan="2">{{ labelOf(entry) }}</td>
-                  <td class="num">{{ money(entry.invested) }}</td>
-                  <td class="num">
-                    {{ quantity(entry.units) }}
-                    @if (entry.isEstimated) {
-                      <small class="as-of">from past NAVs</small>
-                    }
-                    @if (entry.soldUnits) {
-                      <small class="as-of">{{ quantity(entry.soldUnits) }} sold</small>
-                    }
-                  </td>
-                  <td colspan="5"></td>
-                  <td>
-                    <div class="row-actions">
-                      <button
-                        type="button"
-                        class="edit-button"
-                        [attr.aria-label]="'Edit ' + labelOf(entry)"
-                        (click)="target.set({ position, purchase: entry.purchase })"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        class="secondary-button"
-                        [attr.aria-label]="'Remove ' + labelOf(entry)"
-                        (click)="entryToRemove.set(entry)"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            }
           }
         </tbody>
         <tfoot>
@@ -159,7 +135,7 @@
               <strong>{{ percent(store.totals().profitPercent) }}</strong>
             </td>
             <td class="num" [class]="gain(store.totals().yearlyReturn)">
-              <strong>{{ percent(store.totals().yearlyReturn) }}</strong>
+              <strong>{{ yearlyText(store.totals()) }}</strong>
             </td>
             <td></td>
           </tr>
@@ -167,8 +143,16 @@
       </table>
     </div>
     <p class="price-note">
-      Units you sold are left out here. Yearly return (XIRR) takes the date of every purchase into account. It is shown once the first
-      purchase with units is a year old and every date is known. Past returns do not promise future returns.
+      Units you sold are left out here. Yearly return (XIRR) takes the date of every purchase into account; under a year it would mislead,
+      so it is not worked out yet. Past returns do not promise future returns.
+      @if (hasEstimatedReturn()) {
+        ≈ means that the start date of a SIP is not saved, so its months are worked out from the total and the monthly amount. Choose Edit
+        to add the start date.
+      }
+      @if (store.totals().withoutYearlyReturn.length) {
+        The total yearly return leaves out {{ store.totals().withoutYearlyReturn.join(', ') }}, because a date is missing or cannot be
+        right.
+      }
       @if (store.monthlySips()) {
         Your running SIPs invest {{ money(store.monthlySips()) }} a month and are added by themselves. Units from past NAVs are an estimate;
         your statement can differ slightly.
@@ -217,11 +201,7 @@
     } @else {
       <div class="cards">
         <app-fund-share-card heading="By category" hint="The type and category of each fund." [slices]="byCategory()"></app-fund-share-card>
-        <app-fund-share-card
-          heading="By company size"
-          hint="Large, mid or small by the fund's category, not by the companies it holds today."
-          [slices]="bySize()"
-        ></app-fund-share-card>
+        <app-fund-size-card [positions]="store.positions()" [basis]="basis()"></app-fund-size-card>
         <app-fund-share-card
           heading="By sector"
           hint="Looks through each fund to the sectors in its last published portfolio."
@@ -263,10 +243,23 @@
 @if (saleTarget(); as open) {
   <app-fund-sale-dialog [plan]="open.plan" [sale]="open.sale" (closed)="saleTarget.set(null)" (saved)="onSaved()"></app-fund-sale-dialog>
 }
-@if (entryToRemove(); as entry) {
-  <app-confirm-dialog heading="Delete this investment?" (cancelled)="entryToRemove.set(null)" (confirmed)="confirmRemove(entry.purchase)">
-    <p>{{ entry.purchase.fundName }}: {{ labelOf(entry) }} will be deleted. This cannot be undone.</p>
-    @if (entry.soldUnits) {
+@if (choosing(); as position) {
+  <app-fund-entries-dialog
+    [position]="position"
+    (closed)="choosing.set(null)"
+    (edited)="editEntry(position, $event)"
+    (removed)="removeEntry(position, $event)"
+  ></app-fund-entries-dialog>
+}
+@if (toRemove(); as open) {
+  <app-confirm-dialog heading="Delete this investment?" (cancelled)="toRemove.set(null)" (confirmed)="confirmRemove(open.entries)">
+    <p>{{ open.position.name }}: this is deleted from your portfolio and from the database. It cannot be undone.</p>
+    <ul>
+      @for (entry of open.entries; track entry.purchase.id) {
+        <li>{{ labelOf(entry) }}</li>
+      }
+    </ul>
+    @if (hasSold(open.entries)) {
       <p>Part of it was sold. Without it, that sale has no cost or profit.</p>
     }
     <p>Did you sell it? Then choose Sell instead, so that its profit is kept.</p>

@@ -175,6 +175,8 @@ export interface MfFundDetail {
     rating: string | null;
     weightPercent: number | null;
     marketValueCrore: number | null;
+    /** What the whole company is worth on NSE; null when it is not a share, not listed or not recognised by its name. */
+    companyMarketCapCrore?: number | null;
   }[];
   sectorAllocation: MfShare[];
   assetAllocation: MfShare[];

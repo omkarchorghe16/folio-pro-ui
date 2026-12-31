@@ -23,6 +23,10 @@ export type FeatureMarket = 'US' | 'INDIA';
 export const ACCESS_ROLES = ['ADMIN', 'USER'] as const;
 export type AccessRole = (typeof ACCESS_ROLES)[number];
 
+/** The apps with page switches of their own, as the accounts service spells them. */
+export const APP_PLATFORMS = ['WEB', 'IOS', 'ANDROID'] as const;
+export type AppPlatform = (typeof APP_PLATFORMS)[number];
+
 /** One page with whether each role may open it (admin matrix). */
 export interface FeatureAccess {
   key: string;
@@ -109,18 +113,18 @@ export class FeatureFlagsService {
     );
   }
 
-  /** Admin only: every page with the access of every role. */
-  loadAccess(): Observable<FeatureAccess[]> {
-    return this.http.get<FeatureAccess[]>(accountsUrl('/api/v1/admin/features'));
+  /** Admin only: every page of one app with the access of every role. */
+  loadAccess(platform: AppPlatform): Observable<FeatureAccess[]> {
+    return this.http.get<FeatureAccess[]>(accountsUrl('/api/v1/admin/features'), { params: { platform } });
   }
 
   /**
-   * Admin only: saves several switches at once (the Submit button of the access page). Each change names a page and a role and
+   * Admin only: saves several switches of one app at once (the Submit button of the access page). Each change names a page and a role and
    * only the switches that changed; every other switch keeps its value, and all changes are saved together or none are.
-   * Answers the whole matrix.
+   * Answers the whole matrix of that app.
    */
-  saveAccess(changes: AccessChange[]): Observable<FeatureAccess[]> {
-    return this.http.put<FeatureAccess[]>(accountsUrl('/api/v1/admin/features'), { changes });
+  saveAccess(platform: AppPlatform, changes: AccessChange[]): Observable<FeatureAccess[]> {
+    return this.http.put<FeatureAccess[]>(accountsUrl('/api/v1/admin/features'), { changes }, { params: { platform } });
   }
 
   /** Forgets the list, for example at sign out. */

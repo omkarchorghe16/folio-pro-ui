@@ -1,0 +1,54 @@
+summary {
+  grid-template-columns: minmax(0, 1fr) auto 10px;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-1);
+}
+.funds {
+  display: grid;
+  gap: 2px;
+  font-size: 0.82rem;
+}
+.and,
+.result small,
+.short {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+}
+.result {
+  text-align: right;
+}
+.result strong {
+  display: block;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.bar,
+.short {
+  grid-column: 1 / -1;
+}
+.bar {
+  grid-row: auto;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+}
+.table-wrap {
+  padding: 0 var(--space-1) var(--space-3);
+}
+th,
+td {
+  padding: 7px 6px;
+  font-size: 0.74rem;
+}
+th {
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  vertical-align: bottom;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.more {
+  margin: 0 0 var(--space-3);
+}

@@ -74,7 +74,7 @@ describe('AdminAccessComponent', () => {
     (button('Submit') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(service.saveAccess).toHaveBeenCalledTimes(1);
-    expect(service.saveAccess).toHaveBeenCalledWith([
+    expect(service.saveAccess).toHaveBeenCalledWith('WEB', [
       { key: 'ipo', role: 'USER', indiaEnabled: false },
       { key: 'crypto', role: 'USER', isEnabled: true },
     ]);
@@ -116,5 +116,33 @@ describe('AdminAccessComponent', () => {
     service.loadAccess.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     fixture.componentInstance.ngOnInit();
     expect(fixture.componentInstance.error()).toContain('not reachable');
+  });
+
+  it('has a table of its own for each phone app, for users only, and keeps unsaved ticks while another app is shown', () => {
+    expect(service.loadAccess).toHaveBeenCalledWith('WEB');
+    tick('Crypto for Users');
+    button('iOS').click();
+    fixture.detectChanges();
+
+    expect(service.loadAccess).toHaveBeenLastCalledWith('IOS');
+    expect(box('IPO for Users').checked).toBe(true);
+    expect(box('IPO for Admins')).toBeNull();
+    expect(root().textContent).toContain('an admin sees every page in the iOS app');
+    // The unsaved tick belongs to the web app: it is named on its button and not sent with the iOS change.
+    expect(box('Crypto for Users').checked).toBe(false);
+    expect(root().querySelector('.platforms')!.textContent!.replace(/\s+/g, ' ')).toContain('Web (1 unsaved)');
+    tick('IPO for Users');
+    service.saveAccess.mockReturnValue(of([{ ...MATRIX[0], access: { ADMIN: true, USER: false } }, MATRIX[1], MATRIX[2]]));
+    button('Submit').click();
+    fixture.detectChanges();
+    expect(service.saveAccess).toHaveBeenCalledExactlyOnceWith('IOS', [{ key: 'ipo', role: 'USER', isEnabled: false }]);
+    expect(service.load).not.toHaveBeenCalled();
+    expect(box('IPO for Users').checked).toBe(false);
+
+    fixture.componentInstance.choose('WEB');
+    fixture.detectChanges();
+    expect(service.loadAccess).toHaveBeenCalledTimes(2);
+    expect(box('IPO for Users').checked).toBe(true);
+    expect(box('Crypto for Users').checked).toBe(true);
   });
 });

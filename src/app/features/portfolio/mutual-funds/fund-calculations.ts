@@ -1,8 +1,14 @@
-/** Values the person's mutual fund purchases with the latest NAV, and splits them by category, company size and sector. */
+/** Values the person's mutual fund purchases with the latest NAV, and splits them by category and sector. */
 import { MfFundDetail, MfPlanType } from '../../../core/mutual-funds/mutual-fund.models';
-import { DatedAmount, MfEntry, UnitLot, isRunningSip } from '../../mutual-funds/mf-entry';
+import { DatedAmount, MfEntry, UnitLot, isRunningSip, monthlyUntil } from '../../mutual-funds/mf-entry';
 import { planNav } from '../../mutual-funds/mf-view';
-import { yearlyReturn } from './fund-yearly-return';
+import { daysBetween, isShort, yearlyReturn } from './fund-yearly-return';
+
+/**
+ * KNOWN; ESTIMATED: a SIP without a start date, whose months follow from its totals and monthly amount; SHORT: the first purchase
+ * is less than a year old; NO_DATE: a purchase date is missing; WRONG_DATE: a date before the fund existed; NONE: no value.
+ */
+export type YearlyReturnState = 'KNOWN' | 'ESTIMATED' | 'SHORT' | 'NO_DATE' | 'WRONG_DATE' | 'NONE';
 
 /** All entries of one plan of one fund, without what was sold. */
 export interface FundPosition {
@@ -25,19 +31,23 @@ export interface FundPosition {
   currentValue: number | null;
   profit: number | null;
   profitPercent: number | null;
-  /** Percent per year (XIRR) of the same purchases; null in the first year, or when a date is not known. */
+  /** Percent per year (XIRR) of the same purchases; null when `yearlyReturnState` says why. */
   yearlyReturn: number | null;
+  yearlyReturnState: YearlyReturnState;
 }
 
 export interface FundTotals {
+  /** Funds that the yearly return leaves out, because a date is missing or cannot be right. */
+  withoutYearlyReturn: string[];
   invested: number;
   /** Null when no purchase can be valued. */
   currentValue: number | null;
   valuedInvested: number;
   profit: number | null;
   profitPercent: number | null;
-  /** Percent per year (XIRR) of the same purchases; null in the first year, or when a date is not known. */
+  /** Percent per year (XIRR) of the same purchases; null when `yearlyReturnState` says why. */
   yearlyReturn: number | null;
+  yearlyReturnState: YearlyReturnState;
 }
 
 export type FundBasis = 'invested' | 'currentValue';
@@ -54,12 +64,13 @@ export interface FundSlice {
 export const NOT_BROKEN_DOWN = 'Cash and not broken down';
 const NO_CATEGORY = 'Category not loaded';
 
-const SIZE_BY_CATEGORY: Readonly<Record<string, string>> = {
-  'equity-large-cap': 'Large cap',
-  'equity-large-and-midcap': 'Large and mid cap',
-  'equity-mid-cap': 'Mid cap',
-  'equity-small-cap': 'Small cap',
-};
+/** The end of every name in the catalog ("Direct Growth"); it says nothing in a card. */
+const PLAN_IN_NAME = /[\s-]+(direct|regular)?[\s-]*(plan)?[\s-]*growth$/i;
+
+/** The fund's name without its plan, which only a Regular plan is marked with. */
+export function displayName({ name, planType }: { name: string; planType?: MfPlanType }): string {
+  return `${name.replace(PLAN_IN_NAME, '')}${planType === 'REGULAR' ? ' (Regular)' : ''}`;
+}
 
 /** The two plans of a fund have different NAVs, so they are held and sold apart. */
 export function planKey({ schemeCode, planType }: { schemeCode: string; planType: MfPlanType }): string {
@@ -99,7 +110,7 @@ function toPosition(key: string, entries: MfEntry[], fund: MfFundDetail | null):
     valuedInvested,
     currentValue,
     ...profitOf(currentValue, valuedInvested),
-    yearlyReturn: yearlyReturnOf(withUnits, currentValue, latest?.navDate ?? null),
+    ...yearlyReturnOf(purchaseDates(withUnits, planType, fund), currentValue, latest?.navDate ?? null),
   };
 }
 
@@ -107,7 +118,16 @@ export function totalFunds(positions: readonly FundPosition[]): FundTotals {
   const valued = positions.filter((position) => position.currentValue !== null);
   const currentValue = valued.length ? sum(valued, (position) => position.currentValue ?? 0) : null;
   const valuedInvested = sum(valued, (position) => position.valuedInvested);
-  const bought = valued.flatMap(({ entries }) => entries.filter((entry) => entry.units !== null));
+  const dated = valued.map(({ entries, planType, fund, name, currentValue: value }) => ({
+    name,
+    value: value ?? 0,
+    dates: purchaseDates(
+      entries.filter((entry) => entry.units !== null),
+      planType,
+      fund,
+    ),
+  }));
+  const counted = dated.filter(({ dates }) => dates.amounts);
   // NAVs of different funds can be a day or so apart; the newest date stands for all.
   const valueDate =
     valued
@@ -119,14 +139,67 @@ export function totalFunds(positions: readonly FundPosition[]): FundTotals {
     currentValue,
     valuedInvested,
     ...profitOf(currentValue, valuedInvested),
-    yearlyReturn: yearlyReturnOf(bought, currentValue, valueDate),
+    ...yearlyReturnOf(
+      {
+        amounts: counted.length ? counted.flatMap(({ dates }) => dates.amounts ?? []) : null,
+        state: counted.some(({ dates }) => dates.state === 'ESTIMATED')
+          ? 'ESTIMATED'
+          : counted.length
+            ? 'KNOWN'
+            : (dated[0]?.dates.state ?? 'NONE'),
+      },
+      sum(counted, ({ value }) => value),
+      valueDate,
+    ),
+    withoutYearlyReturn: dated.filter(({ dates }) => !dates.amounts).map(({ name }) => displayName({ name })),
   };
 }
 
-/** One unknown date makes the whole rate unknown. */
-function yearlyReturnOf(entries: readonly MfEntry[], value: number | null, valueDate: string | null): number | null {
-  const dated = datedAmounts(entries.flatMap(({ lots }) => lots));
-  return dated && yearlyReturn(dated, value, valueDate);
+interface PurchaseDates {
+  /** Null when a date is missing or cannot be right. */
+  amounts: DatedAmount[] | null;
+  state: YearlyReturnState;
+}
+
+function yearlyReturnOf(
+  { amounts, state }: PurchaseDates,
+  value: number | null,
+  valueDate: string | null,
+): { yearlyReturn: number | null; yearlyReturnState: YearlyReturnState } {
+  if (!amounts?.length || !value || !valueDate) {
+    return { yearlyReturn: null, yearlyReturnState: amounts || !value ? 'NONE' : state };
+  }
+  if (isShort(amounts, valueDate)) {
+    return { yearlyReturn: null, yearlyReturnState: 'SHORT' };
+  }
+  const rate = yearlyReturn(amounts, value, valueDate);
+  return { yearlyReturn: rate, yearlyReturnState: rate === null ? 'NONE' : state };
+}
+
+/** Units can be bought some weeks before a fund's launch date, while it is first offered. */
+const FIRST_OFFER_DAYS = 45;
+
+/** What was paid on which day. A SIP without a start date gets one instalment a month back from the day of its totals. */
+function purchaseDates(entries: readonly MfEntry[], planType: MfPlanType, fund: MfFundDetail | null): PurchaseDates {
+  const lots = entries.flatMap(({ purchase, lots }) => lots.map((lot) => ({ ...lot, purchase })));
+  // The catalog knows the launch of the Direct plan only; a Regular plan can be older.
+  const launch = planType === 'DIRECT' ? fund?.launchDate : null;
+  if (launch && lots.some(({ date }) => date && daysBetween(date, launch) > FIRST_OFFER_DAYS)) {
+    return { amounts: null, state: 'WRONG_DATE' };
+  }
+  const amounts: DatedAmount[] = [];
+  let state: YearlyReturnState = 'KNOWN';
+  for (const { date, amount, purchase } of lots) {
+    if (date) {
+      amounts.push({ date, amount });
+    } else if (purchase.investmentType === 'SIP' && purchase.sipAmount && purchase.totalsDate) {
+      amounts.push(...monthlyUntil(purchase.totalsDate, amount, purchase.sipAmount));
+      state = 'ESTIMATED';
+    } else {
+      return { amounts: null, state: 'NO_DATE' };
+    }
+  }
+  return { amounts, state };
 }
 
 /** Null when a date is not known. */
@@ -144,18 +217,6 @@ export function sliceByCategory(positions: readonly FundPosition[], basis: FundB
   return slice(positions, basis, ({ fund }) => [
     { name: fund ? `${fund.category.group}: ${fund.category.name}` : NO_CATEGORY, percent: 100 },
   ]);
-}
-
-/** By the category's rule about company size, not by the companies a fund holds today. */
-export function sliceBySize(positions: readonly FundPosition[], basis: FundBasis): FundSlice[] {
-  return slice(positions, basis, ({ fund }) => [{ name: sizeOf(fund), percent: 100 }]);
-}
-
-function sizeOf(fund: MfFundDetail | null): string {
-  if (!fund) {
-    return NO_CATEGORY;
-  }
-  return fund.category.group === 'Equity' ? (SIZE_BY_CATEGORY[fund.category.key] ?? 'Any company size') : 'Not equity funds';
 }
 
 /** Looks through each fund to the sectors it holds. What a fund does not explain is a slice of its own. */

@@ -6,22 +6,28 @@ const DAYS_PER_YEAR = 365;
 const HIGHEST_RATE = 1e6;
 const STEPS = 100;
 
+export function daysBetween(from: string, until: string): number {
+  return (Date.parse(until) - Date.parse(from)) / DAY;
+}
+
+/** The first purchase is less than a year old. */
+export function isShort(purchases: readonly DatedAmount[], valueDate: string): boolean {
+  return purchases.every(({ date }) => daysBetween(date, valueDate) < DAYS_PER_YEAR);
+}
+
 /**
  * Percent per year. Null when the first purchase is less than a year old (a few good weeks would turn into a huge yearly
  * figure), and when no rate fits.
  */
 export function yearlyReturn(purchases: readonly DatedAmount[], value: number | null, valueDate: string | null): number | null {
-  if (!value || !valueDate || !purchases.length) {
+  if (!value || !valueDate || !purchases.length || isShort(purchases, valueDate)) {
     return null;
   }
   // A purchase newer than the NAV counts as made on the day of the value.
   const flows = purchases.map(({ date, amount }) => ({
     amount,
-    years: Math.max(0, (Date.parse(valueDate) - Date.parse(date)) / DAY / DAYS_PER_YEAR),
+    years: Math.max(0, daysBetween(date, valueDate) / DAYS_PER_YEAR),
   }));
-  if (Math.max(...flows.map(({ years }) => years)) < 1) {
-    return null;
-  }
   // What the purchases would be worth at a rate only rises with the rate, so halving the range always finds the answer.
   const worthAt = (rate: number): number => flows.reduce((sum, { amount, years }) => sum + amount * (1 + rate) ** years, 0);
   let low = -1;

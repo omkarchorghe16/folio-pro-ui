@@ -1,6 +1,36 @@
 @if (error()) {
   <app-error-banner [message]="error()" />
 }
+<div class="platforms" role="group" aria-label="App">
+  @for (option of platforms; track option) {
+    <button
+      type="button"
+      class="secondary-button"
+      [attr.aria-pressed]="platform() === option"
+      [disabled]="saving()"
+      (click)="choose(option)"
+    >
+      {{ platformNames[option] }}
+      @if (countOf(option); as unsaved) {
+        ({{ unsaved }} unsaved)
+      }
+    </button>
+  }
+</div>
+@switch (platform()) {
+  @case ('IOS') {
+    <p class="note" role="note">
+      These switches are for users; an admin sees every page in the iOS app. <strong>Not in use yet:</strong> until the iOS app is updated,
+      it follows the Web switches.
+    </p>
+  }
+  @case ('ANDROID') {
+    <p class="note" role="note">
+      These switches are for users; an admin will see every page in the Android app. <strong>Not in use yet:</strong> there is no Android
+      app so far, so every page starts off.
+    </p>
+  }
+}
 <div class="card table-card" tabindex="0" role="group" aria-label="Which role may open which page, and use which market table">
   <table>
     <caption class="sr-only">
@@ -9,12 +39,12 @@
     <thead>
       <tr>
         <th scope="col" rowspan="2" class="page-col">Page</th>
-        @for (role of roles; track role) {
+        @for (role of roles(); track role) {
           <th scope="colgroup" colspan="3" class="group">{{ roleName(role) }}</th>
         }
       </tr>
       <tr>
-        @for (role of roles; track role) {
+        @for (role of roles(); track role) {
           <th scope="col" class="sub first">Open</th>
           <th scope="col" class="sub">US</th>
           <th scope="col" class="sub">India</th>
@@ -25,7 +55,7 @@
       @for (page of draft(); track page.key) {
         <tr>
           <th scope="row">{{ page.label }}</th>
-          @for (role of roles; track role) {
+          @for (role of roles(); track role) {
             @for (sw of switches; track sw) {
               <td class="cell" [class.first]="sw === 'page'" [class.changed]="differs(page.key, role, sw)">
                 @if (has(page, sw)) {
@@ -46,7 +76,7 @@
         </tr>
       } @empty {
         <tr>
-          <td colspan="7">{{ loaded() ? '—' : 'Loading…' }}</td>
+          <td [attr.colspan]="1 + 3 * roles().length">{{ loading() ? 'Loading…' : '—' }}</td>
         </tr>
       }
     </tbody>
@@ -65,7 +95,9 @@
   watchlist pages have no markets. A highlighted box is a change not saved yet: nothing reaches the database until you press Submit, and
   only the boxes you changed are updated.
 </p>
-<p class="note">
-  Profile, Admin, Logs and Page access are always open to admins, and Profile to everyone. Turning a page off for a role hides it from the
-  menus and sends a direct visit to the dashboard.
-</p>
+@if (platform() === 'WEB') {
+  <p class="note">
+    Profile, Admin, Logs and Page access are always open to admins, and Profile to everyone. Turning a page off for a role hides it from the
+    menus and sends a direct visit to the dashboard.
+  </p>
+}

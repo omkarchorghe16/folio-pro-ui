@@ -865,16 +865,16 @@ test.describe('flows', () => {
       page,
       [
         { url: /\/api\/v1\/accounts\/features$/, body: features },
-        { url: /\/api\/v1\/admin\/features$/, body: matrix(true) },
-        { url: /\/api\/v1\/admin\/features$/, method: 'PUT', body: matrix(false) },
+        { url: /\/api\/v1\/admin\/features\?platform=\w+$/, body: matrix(true) },
+        { url: /\/api\/v1\/admin\/features\?platform=\w+$/, method: 'PUT', body: matrix(false) },
       ],
       { role: 'ADMIN' },
     );
-    await page.route(/\/api\/v1\/admin\/features$/, (route) => {
+    await page.route(/\/api\/v1\/admin\/features\?platform=\w+$/, (route) => {
       if (route.request().method() !== 'PUT') {
         return route.fallback();
       }
-      sent.push(route.request().postDataJSON());
+      sent.push([new URL(route.request().url()).searchParams.get('platform'), route.request().postDataJSON()]);
       return route.fallback();
     });
     await page.goto('/admin');
@@ -886,7 +886,24 @@ test.describe('flows', () => {
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.getByRole('status')).toHaveText('Saved 1 change.');
     await expect(page.getByRole('checkbox', { name: 'Crypto for Users' })).not.toBeChecked();
-    expect(sent).toEqual([{ changes: [{ key: 'crypto', role: 'USER', isEnabled: false }] }]);
+    const change = { changes: [{ key: 'crypto', role: 'USER', isEnabled: false }] };
+    expect(sent).toEqual([['WEB', change]]);
+
+    // The iOS app has its own switches, for users only.
+    await page.getByRole('button', { name: 'iOS', exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Crypto for Admins' })).toHaveCount(0);
+    await page.getByRole('checkbox', { name: 'Crypto for Users' }).uncheck();
+    await expect(page.getByRole('button', { name: 'iOS (1 unsaved)' })).toBeVisible();
+    await page.screenshot({ path: 'test-results/access-ios.png' });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.screenshot({ path: 'test-results/access-ios-phone.png', fullPage: true });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByRole('status')).toHaveText('Saved 1 change.');
+    expect(sent).toEqual([
+      ['WEB', change],
+      ['IOS', change],
+    ]);
 
     const rail = page.getByRole('complementary', { name: 'Tracking tools' });
     await expect(rail.getByRole('link').nth(-3)).toHaveText(/Admin/);
@@ -1926,10 +1943,15 @@ test.describe('portfolio', () => {
             { name: 'Financial', percent: 60 },
             { name: 'Technology', percent: 35 },
           ],
+          holdings: [{ companyName: 'Sample Bank Ltd', instrumentName: 'Equity', weightPercent: 70, companyMarketCapCrore: 200000 }],
         },
       },
     ]);
-    await page.route(/\/mutual-fund-purchases$/, (route) => {
+    await page.route(/\/mutual-fund-purchases(\/1)?$/, (route) => {
+      if (route.request().method() === 'DELETE') {
+        purchases.pop();
+        return route.fulfill({ status: 204 });
+      }
       if (route.request().method() === 'POST') {
         purchases.push({ id: purchases.length + 1, userId: 7, ...route.request().postDataJSON() });
         return route.fulfill({ status: 201, json: purchases.at(-1) });
@@ -1953,10 +1975,10 @@ test.describe('portfolio', () => {
     await expect(panel).toContainText('₹12,500');
     await expect(panel).toContainText('+25.00%');
     await expect(page.getByRole('region', { name: 'By category' })).toContainText('Equity: Large Cap');
-    await expect(page.getByRole('region', { name: 'By company size' })).toContainText('Large cap');
+    await expect(page.getByRole('region', { name: 'By company size' })).toContainText('Large cap 70.0%');
+    await expect(panel).toContainText('Valued with the latest NAV in the catalog, of 24 Dec 2026.');
+    await expect(panel.getByRole('row', { name: /Sample Large Cap/ })).toContainText('Under 1 year');
     await expect(page.getByRole('region', { name: 'By sector' })).toContainText('Financial');
-    await panel.getByRole('button', { name: `Investments in ${fund.name}` }).click();
-    await expect(panel).toContainText('Purchase of ₹10,000 on 05 Jan 2026');
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
       await page.screenshot({ path: `test-results/funds-${theme}.png`, fullPage: true });
@@ -1975,6 +1997,13 @@ test.describe('portfolio', () => {
     await page.screenshot({ path: 'test-results/funds-phone.png', fullPage: true });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+
+    await panel.getByRole('button', { name: `Remove ${fund.name}` }).click();
+    const question = page.getByRole('dialog', { name: 'Delete this investment?' });
+    await expect(question).toContainText('on 05 Jan 2026');
+    await question.getByRole('button', { name: 'Delete' }).click();
+    await expect(panel).toContainText('Nothing saved yet');
+    expect(purchases).toEqual([]);
     expect(errors).toEqual([]);
   });
 
@@ -2137,9 +2166,9 @@ test.describe('portfolio', () => {
     const panel = page.getByRole('region', { name: 'Your mutual funds' });
     await expect(panel).toContainText('Your running SIPs invest ₹7,000 a month');
     await expect(panel).toContainText('₹18,750');
-    await panel.getByRole('button', { name: `Investments in ${fund.name}` }).click();
-    await expect(panel).toContainText('SIP of ₹7,000 a month since 05 Oct 2024');
-    await page.screenshot({ path: 'test-results/sip-panel.png' });
+    await panel.getByRole('button', { name: `Edit ${fund.name}` }).click();
+    await expect(popup.getByLabel(/SIP amount per month/)).toHaveValue('7000');
+    await popup.getByRole('button', { name: 'Cancel' }).click();
     expect(errors).toEqual([]);
   });
 
@@ -2186,6 +2215,11 @@ test.describe('portfolio', () => {
     });
 
     await page.goto('/portfolio?tab=mutual-funds');
+    // Bought twice, so Edit asks which one.
+    await page.getByRole('button', { name: 'Edit Sample One Fund' }).click();
+    const which = page.getByRole('dialog', { name: 'Which investment?' });
+    await expect(which.getByRole('listitem')).toHaveCount(2);
+    await which.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('button', { name: 'Sell Sample One Fund' }).click();
     const popup = page.getByRole('dialog', { name: 'Sell units' });
     await popup.getByLabel(/Date of the sale/).fill('2026-12-24');
@@ -2297,7 +2331,8 @@ test.describe('portfolio', () => {
 
     await page.goto('/portfolio?tab=mutual-funds');
     // 10,000 grew to 12,100 in two years.
-    await expect(page.getByRole('row', { name: /Sample One Fund/ })).toContainText('+10.00%');
+    const held = page.getByRole('region', { name: 'Your mutual funds' });
+    await expect(held.getByRole('row', { name: /Sample One Fund/ })).toContainText('+10.00%');
     const repeated = page.getByRole('region', { name: 'Companies you hold more than once' });
     await expect(repeated.locator('summary')).toHaveText([
       /SAMPLE FOODS LIMITED.*₹5,400/,
@@ -2308,8 +2343,11 @@ test.describe('portfolio', () => {
     await expect(repeated.getByRole('listitem').first()).toContainText('Your own shares (SFOODS)');
     const pairs = page.getByRole('region', { name: 'Overlap between funds' });
     await expect(pairs.locator('summary')).toContainText('13.0%');
-    await pairs.locator('summary').click();
-    await expect(pairs.getByRole('listitem')).toHaveCount(2);
+    await expect(pairs.locator('summary')).toContainText('2 companies in both. Most: Sample Bank Ltd 8.0%, Sample Steel Ltd 5.0%');
+    await expect(pairs.locator('summary strong')).toHaveText(['Sample One Fund', 'Sample Two Fund', '13.0%']);
+    // The most alike pair is open from the start.
+    await expect(pairs.getByRole('row', { name: /Sample Bank Ltd/ })).toHaveText(/10\.0%\s*8\.0%\s*8\.0%/);
+    await expect(pairs.getByRole('row')).toHaveCount(3);
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
       await page.screenshot({ path: `test-results/overlap-${theme}.png`, fullPage: true });
@@ -2318,6 +2356,89 @@ test.describe('portfolio', () => {
     await page.screenshot({ path: 'test-results/overlap-phone.png', fullPage: true });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('a fund without a usable date says so instead of a dash, and the total goes on with the others', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const purchase = { userId: 7, planType: 'DIRECT' };
+    const sip = { ...purchase, investmentType: 'SIP', sipAmount: 1000, totalsDate: '2026-12-24' };
+    const holding = (companyName: string, weightPercent: number, companyMarketCapCrore: number | null) => ({
+      companyName,
+      weightPercent,
+      companyMarketCapCrore,
+      sectorName: 'Financial',
+      instrumentName: 'Equity',
+    });
+    const fund = (schemeCode: string, name: string, launchDate: string, holdings: unknown[]) => ({
+      url: new RegExp(`/api/mutual-funds/funds/${schemeCode}$`),
+      body: {
+        schemeCode,
+        name,
+        launchDate,
+        category: { key: 'equity-elss', group: 'Equity', name: 'ELSS' },
+        nav: 24.2,
+        navDate: '2026-12-24',
+        plans: [],
+        sectorAllocation: [{ name: 'Financial', percent: 60 }],
+        holdings,
+      },
+    });
+    await stubBackends(page, [
+      {
+        url: /\/mutual-fund-purchases$/,
+        body: [
+          { ...purchase, id: 1, schemeCode: '100001', fundName: 'One', purchaseDate: '2021-01-01', amount: 10000, units: 500 },
+          { ...sip, id: 2, schemeCode: '100002', fundName: 'Two', amount: 30000, units: 1500 },
+          { ...sip, id: 3, schemeCode: '100003', fundName: 'Three', amount: 8000, units: 350 },
+        ],
+      },
+      { url: /\/instalments/, body: { instalments: [] } },
+      fund('100001', 'Sample House Infrastructure Fund Direct Growth', '2025-12-05', [
+        holding('Sample Bank Ltd', 40, 200000),
+        holding('Sample Steel Ltd', 30, 50000),
+        holding('Sample Foods Ltd', 20, 900),
+      ]),
+      fund('100002', 'Sample House ELSS Tax Saver Fund Direct Growth', '2015-12-28', [
+        holding('Sample Bank Ltd', 60, 200000),
+        holding('Sample Steel Ltd', 20, 50000),
+        holding('Sample Not Listed Ltd', 5, null),
+      ]),
+      fund('100003', 'Sample Value Fund Direct Growth', '2006-03-13', [holding('Sample Bank Ltd', 30, 200000)]),
+    ]);
+
+    await page.goto('/portfolio?tab=mutual-funds');
+    const held = page.getByRole('region', { name: 'Your mutual funds' });
+    await expect(held.getByRole('row', { name: /ELSS Tax Saver/ })).toContainText(/≈ \+\d/);
+    await expect(held.getByRole('row', { name: /Value Fund/ })).toContainText('Under 1 year');
+    await expect(held.getByRole('row', { name: /Total/ })).toContainText(/≈ \+\d/);
+    await expect(held).toContainText('The total yearly return leaves out Sample House Infrastructure Fund');
+    const sizes = page.getByRole('region', { name: 'By company size' });
+    await expect(sizes.locator('.fund')).toHaveCount(4);
+    await expect(sizes.locator('.fund').filter({ hasText: 'Infrastructure' })).toContainText(
+      /Large cap 40.0%\s*Mid cap 30.0%\s*Small cap 20.0%/,
+    );
+
+    // The four buttons of a fund stand on one line, inside the table's width.
+    const buttons = held.getByRole('row', { name: /Value Fund/ }).locator('.row-actions button');
+    await expect(buttons).toHaveText(['Buy more', 'Sell', 'Edit', 'Remove']);
+    const tops = await buttons.evaluateAll((all) => all.map((button) => Math.round(button.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await page.screenshot({ path: `test-results/funds-dates-${theme}.png`, fullPage: true });
+    }
+    const hidden = await held
+      .getByRole('region', { name: 'Mutual funds table' })
+      .evaluate((table) => table.scrollWidth - table.clientWidth);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.screenshot({ path: 'test-results/funds-dates-phone.png', fullPage: true });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    await held.getByRole('button', { name: /Check the date/ }).click();
+    await expect(page.getByRole('dialog').getByLabel(/Date of purchase/)).toHaveValue('2021-01-01');
     expect(errors).toEqual([]);
   });
 

@@ -28,7 +28,7 @@ const SLICES_SHOWN = 8;
           <ul>
             @for (fund of slice.funds; track fund.key) {
               <li>
-                <span>{{ fund.name }}</span>
+                <strong>{{ fund.name }}</strong>
                 <span class="amount">{{ money(fund.amount) }}</span><span class="share">{{
                   fund.share === null ? missing : share(fund.share)
                 }}</span>

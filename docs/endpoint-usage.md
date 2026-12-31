@@ -14,7 +14,7 @@ The same table is on the Admin > **Endpoints** page (`/admin/endpoints`), where 
 
 | Method | Path | What it does | Takes | Answers | Web | iOS | Called by |
 |---|---|---|---|---|---|---|---|
-| GET | `/api/v1/accounts/features` | List the pages and whether the caller\'s role may open them. The web app hides the pages that are off for the role of the signed-in person. | — | 200 | features/feature-flags.service.ts | Account/PageSwitches.swift | Web and iOS |
+| GET | `/api/v1/accounts/features` | List the pages and whether the caller\'s role may open them. Each app hides the pages that are off for the role of the signed-in person. platform is WEB (also when left out), IOS or ANDROID; in a phone app every page is on for an admin. | platform (query) | 200 | features/feature-flags.service.ts | Account/PageSwitches.swift | Web and iOS |
 
 ### Accounts
 
@@ -82,8 +82,8 @@ The same table is on the Admin > **Endpoints** page (`/admin/endpoints`), where 
 
 | Method | Path | What it does | Takes | Answers | Web | iOS | Called by |
 |---|---|---|---|---|---|---|---|
-| GET | `/api/v1/admin/features` | List every page with the access of each role | — | 200 | features/feature-flags.service.ts | Admin/AdminAccountsService.swift | Web and iOS |
-| PUT | `/api/v1/admin/features` | Change several page and market switches at once. Used by the Admin page's Submit button. Each change names a page and a role and any of isEnabled, usEnabled and indiaEnabled; only the switches named are changed, every other switch keeps its value. All changes are saved together or none are: 404 for an unknown page; 400 for a role that does not exist, a change that names no switch, or a market the page does not have. Answers the whole matrix. | body FeatureBatchRequest | 200 | features/feature-flags.service.ts | Admin/AdminAccountsService.swift | Web and iOS |
+| GET | `/api/v1/admin/features` | List every page with the access of each role. One app at a time: platform is WEB (also when left out), IOS or ANDROID. In a phone app an admin sees every page, so access.ADMIN is always true there. | platform (query) | 200 | features/feature-flags.service.ts | Admin/AdminAccountsService.swift | Web and iOS |
+| PUT | `/api/v1/admin/features` | Change several page and market switches at once. Used by the Admin page's Submit button. Each change names a page and a role and any of isEnabled, usEnabled and indiaEnabled; only the switches named are changed, every other switch keeps its value. All changes are saved together or none are: 404 for an unknown page; 400 for a role that does not exist, a change that names no switch, a market the page does not have, or the role ADMIN for a phone app. platform is the app to change: WEB (also when left out), IOS or ANDROID. Answers the whole matrix of that app. | platform (query); body FeatureBatchRequest | 200 | features/feature-flags.service.ts | Admin/AdminAccountsService.swift | Web and iOS |
 | PUT | `/api/v1/admin/features/{key}/roles/{role}` | Let a role open a page, or not. 404 for an unknown page; 400 for a role other than ADMIN or USER. Applies to everyone of the role. | key* (path), role* (path); body FeatureUpdateRequest | 200 | not called: Replaced by the batch call behind the Submit button of Page access by role. | not called | Neither |
 | PUT | `/api/v1/admin/features/{key}/roles/{role}/markets/{market}` | Let a role use one market (US or INDIA) on a page, or not. 404 for an unknown page; 400 for a role or market that does not exist, and for a market the page does not have (for example India on the US Watchlist). Applies to everyone of the role. | key* (path), role* (path), market* (path); body FeatureUpdateRequest | 200 | not called: Replaced by the batch call behind the Submit button of Page access by role. | not called | Neither |
 

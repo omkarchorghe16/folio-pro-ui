@@ -3,8 +3,10 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import {
   ACCESS_ROLES,
+  APP_PLATFORMS,
   AccessChange,
   AccessRole,
+  AppPlatform,
   FeatureAccess,
   FeatureFlagsService,
   FeatureMarket,
@@ -14,8 +16,15 @@ import {
 type Switch = 'page' | FeatureMarket;
 const SWITCHES: readonly Switch[] = ['page', 'US', 'INDIA'];
 
+const PLATFORM_NAMES: Readonly<Record<AppPlatform, string>> = { WEB: 'Web', IOS: 'iOS', ANDROID: 'Android' };
+/** In a phone app an admin sees every page, so only users have switches there. */
+const MOBILE_ROLES: readonly AccessRole[] = ['USER'];
+
+type Matrices = Readonly<Partial<Record<AppPlatform, FeatureAccess[]>>>;
+
 /**
- * Page access by role (admin only): one compact row per page, and for each role three switches on the same line (the page,
+ * Page access by app and role (admin only): the web app, iOS and Android each have a table of their own, and what is ticked in
+ * one stays there while another is shown. One compact row per page, and for each role three switches on the same line (the page,
  * its US part and its India part; a dash where the page has no such part). Ticking and unticking only changes the table on
  * screen; **Submit** sends the switches that differ from what is saved in one call (`PUT /api/v1/admin/features`), and
  * only those are changed in the database. **Discard** goes back to what is saved. The saved choice applies to everyone of the
@@ -32,27 +41,72 @@ const SWITCHES: readonly Switch[] = ['page', 'US', 'INDIA'];
 export class AdminAccessComponent implements OnInit {
   private readonly service = inject(FeatureFlagsService);
 
-  readonly roles = ACCESS_ROLES;
+  readonly platforms = APP_PLATFORMS;
+  readonly platformNames = PLATFORM_NAMES;
+  readonly platform = signal<AppPlatform>('WEB');
+  readonly roles = computed(() => (this.platform() === 'WEB' ? ACCESS_ROLES : MOBILE_ROLES));
   readonly switches = SWITCHES;
   /** What is saved in the database. */
-  readonly saved = signal<FeatureAccess[]>([]);
+  private readonly savedByPlatform = signal<Matrices>({});
+  readonly saved = computed(() => this.savedByPlatform()[this.platform()] ?? []);
   /** What the table shows: the saved values with the admin's ticks and unticks on top. */
-  readonly draft = signal<FeatureAccess[]>([]);
-  readonly loaded = signal(false);
+  private readonly draftByPlatform = signal<Matrices>({});
+  readonly draft = computed(() => this.draftByPlatform()[this.platform()] ?? []);
+  readonly loading = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
   readonly message = signal('');
 
   /** The switches that differ from what is saved, grouped by page and role: exactly what Submit sends. */
-  readonly changes = computed<AccessChange[]>(() => {
-    const saved = new Map(this.saved().map((page) => [page.key, page]));
+  readonly changes = computed(() => this.changesOf(this.platform()));
+  readonly count = computed(() => this.countOf(this.platform()));
+  readonly status = computed(() => {
+    const count = this.count();
+    return count ? `${count} unsaved ${count === 1 ? 'change' : 'changes'}` : this.message();
+  });
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  /** Shows another app's switches; unsaved ticks of the one before are kept. */
+  choose(platform: AppPlatform): void {
+    this.platform.set(platform);
+    this.message.set('');
+    this.error.set('');
+    if (!this.savedByPlatform()[platform]) {
+      this.load();
+    }
+  }
+
+  countOf(platform: AppPlatform): number {
+    return this.changesOf(platform).reduce((sum, change) => sum + Object.keys(change).length - 2, 0);
+  }
+
+  private load(): void {
+    const platform = this.platform();
+    this.loading.set(true);
+    this.service.loadAccess(platform).subscribe({
+      next: (matrix) => {
+        this.show(platform, matrix);
+        this.loading.set(false);
+      },
+      error: (failure: unknown) => {
+        this.loading.set(false);
+        this.error.set(accountsErrorMessage(failure, 'The page access could not be loaded.'));
+      },
+    });
+  }
+
+  private changesOf(platform: AppPlatform): AccessChange[] {
+    const saved = new Map(this.savedByPlatform()[platform]?.map((page) => [page.key, page]));
     const changes: AccessChange[] = [];
-    for (const page of this.draft()) {
+    for (const page of this.draftByPlatform()[platform] ?? []) {
       const before = saved.get(page.key);
       if (!before) {
         continue;
       }
-      for (const role of this.roles) {
+      for (const role of ACCESS_ROLES) {
         const change: AccessChange = { key: page.key, role };
         if (this.value(page, role, 'page') !== this.value(before, role, 'page')) {
           change.isEnabled = this.value(page, role, 'page');
@@ -68,25 +122,6 @@ export class AdminAccessComponent implements OnInit {
       }
     }
     return changes;
-  });
-
-  readonly count = computed(() => this.changes().reduce((sum, change) => sum + Object.keys(change).length - 2, 0));
-  readonly status = computed(() => {
-    const count = this.count();
-    return count ? `${count} unsaved ${count === 1 ? 'change' : 'changes'}` : this.message();
-  });
-
-  ngOnInit(): void {
-    this.service.loadAccess().subscribe({
-      next: (matrix) => {
-        this.show(matrix);
-        this.loaded.set(true);
-      },
-      error: (failure: unknown) => {
-        this.loaded.set(true);
-        this.error.set(accountsErrorMessage(failure, 'The page access could not be loaded.'));
-      },
-    });
   }
 
   roleName(role: AccessRole): string {
@@ -118,8 +153,8 @@ export class AdminAccessComponent implements OnInit {
     const on = (event.target as HTMLInputElement).checked;
     this.message.set('');
     this.error.set('');
-    this.draft.update((pages) =>
-      pages.map((page) => {
+    this.setDraft(
+      this.draft().map((page) => {
         if (page.key !== key) {
           return page;
         }
@@ -133,7 +168,7 @@ export class AdminAccessComponent implements OnInit {
   }
 
   discard(): void {
-    this.draft.set(this.saved());
+    this.setDraft(this.saved());
     this.message.set('');
     this.error.set('');
   }
@@ -144,15 +179,18 @@ export class AdminAccessComponent implements OnInit {
       return;
     }
     const count = this.count();
+    const platform = this.platform();
     this.saving.set(true);
     this.error.set('');
-    this.service.saveAccess(changes).subscribe({
+    this.service.saveAccess(platform, changes).subscribe({
       next: (matrix) => {
-        this.show(matrix);
+        this.show(platform, matrix);
         this.saving.set(false);
         this.message.set(`Saved ${count} ${count === 1 ? 'change' : 'changes'}.`);
-        // The admin's own menu follows a change to the admin role at once.
-        this.service.load().subscribe();
+        if (platform === 'WEB') {
+          // The admin's own menu follows a change to the admin role at once.
+          this.service.load().subscribe();
+        }
       },
       error: (failure: unknown) => {
         // The table keeps the ticks so nothing is lost; the database kept its old values (all or none).
@@ -162,8 +200,12 @@ export class AdminAccessComponent implements OnInit {
     });
   }
 
-  private show(matrix: FeatureAccess[]): void {
-    this.saved.set(matrix);
-    this.draft.set(matrix);
+  private show(platform: AppPlatform, matrix: FeatureAccess[]): void {
+    this.savedByPlatform.update((all) => ({ ...all, [platform]: matrix }));
+    this.draftByPlatform.update((all) => ({ ...all, [platform]: matrix }));
+  }
+
+  private setDraft(matrix: FeatureAccess[]): void {
+    this.draftByPlatform.update((all) => ({ ...all, [this.platform()]: matrix }));
   }
 }

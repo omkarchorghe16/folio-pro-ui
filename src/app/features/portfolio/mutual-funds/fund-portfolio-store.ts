@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { Subscription, catchError, concatMap, forkJoin, from, map, of, switchMap, tap } from 'rxjs';
 import { apiErrorMessage } from '../../../core/http/api-error';
 import { MfFundDetail, MfInstalment, MfPurchase, MfSale } from '../../../core/mutual-funds/mutual-fund.models';
 import { MutualFundPurchasesService } from '../../../core/mutual-funds/mutual-fund-purchases.service';
@@ -111,13 +111,16 @@ export class FundPortfolioStore {
       });
   }
 
-  remove(purchase: MfPurchase): void {
+  /** Deletes them on the server, one after the other; each one that is gone leaves the page, also when a later one fails. */
+  remove(purchases: readonly MfPurchase[]): void {
     this.removeError.set('');
-    this.purchasesService
-      .deletePurchase(purchase.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    from(purchases)
+      .pipe(
+        concatMap(({ id }) => this.purchasesService.deletePurchase(id).pipe(map(() => id))),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: () => this.purchases.update((all) => all.filter((other) => other.id !== purchase.id)),
+        next: (id) => this.purchases.update((all) => all.filter((other) => other.id !== id)),
         error: (failure: unknown) => this.removeError.set(apiErrorMessage(failure, 'The investment could not be removed.')),
       });
   }

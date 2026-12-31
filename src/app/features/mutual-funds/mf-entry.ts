@@ -139,13 +139,28 @@ function duesWithoutNav(purchase: MfPurchase, today: string): Due[] {
   const [year, month, day] = start.split('-').map(Number);
   const dues: Due[] = [];
   for (let passed = 0; ; passed++) {
-    const lastDay = new Date(Date.UTC(year, month + passed, 0)).getUTCDate();
-    const date = new Date(Date.UTC(year, month - 1 + passed, Math.min(day, lastDay))).toISOString().slice(0, 10);
+    const date = sameDay(year, month + passed, day);
     if (date > until) {
       return dues;
     }
     dues.push({ date, amount: sipAmount, units: null });
   }
+}
+
+/** The day of a month counted from January of the year (13 is the next January, 0 the last December), or the month's last day. */
+function sameDay(year: number, month: number, day: number): string {
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+/** A century; a mistyped monthly amount must not fill the memory. */
+const MOST_MONTHS = 1200;
+
+/** An amount paid in monthly instalments of about `instalment`, the last one on `until`. */
+export function monthlyUntil(until: string, amount: number, instalment: number): DatedAmount[] {
+  const [year, month, day] = until.split('-').map(Number);
+  const months = Math.min(MOST_MONTHS, Math.max(1, Math.round(amount / instalment)));
+  return Array.from({ length: months }, (_, back) => ({ date: sameDay(year, month - back, day), amount: amount / months }));
 }
 
 export function isRunningSip({ investmentType, sipAmount, sipEndDate }: MfPurchase, today: string): boolean {

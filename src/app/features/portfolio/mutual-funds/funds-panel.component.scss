@@ -15,10 +15,20 @@
   gap: var(--space-4);
   margin-bottom: 20px;
 }
+/* The size card is the tall one: the category and the sector card stand one above the other beside it. */
+@media (min-width: 1000px) {
+  app-fund-size-card {
+    grid-row: span 2;
+  }
+}
 tbody th {
   color: var(--color-text);
   font-weight: 600;
   text-align: left;
   text-transform: none;
   letter-spacing: normal;
+}
+.holdings-panel .row-actions {
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }

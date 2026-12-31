@@ -89,7 +89,7 @@ throwaway databases.
   Sectors layout, `RowReorder` and `DonutChartComponent`; `MfStore` (`mf-store.ts`) holds the catalog, favorites, order and
   saves, and its helpers are in `mf-view.ts`. **Buy** records a purchase (`MfPurchaseDialogComponent`, `MutualFundPurchasesService`,
   `mutual_fund_purchases`, V31), which `features/portfolio/mutual-funds` values and splits. An entry is a SIP or a lump sum; `mf-entry.ts` is the only place that says
-  what one comes to (typed totals first, then instalments from past NAVs). Without units it has no value (`—`). A company the catalog lists under a former name goes into `RENAMED` in `fund-overlap.ts`. `MfSyncStatusComponent` must keep explaining a Groww 429 pause (`pausedUntil`): the backend never retries a 429
+  what one comes to (typed totals first, then instalments from past NAVs). Without units it has no value (`—`). The size of the companies in a fund comes from `companyMarketCapCrore` (8082, by name) and `SIZE_LIMITS`, never from an AI; a renamed company that shows as "Size not known" goes into `CompanyMarketCapService` there. A company the catalog lists under a former name goes into `RENAMED` in `fund-overlap.ts`. `MfSyncStatusComponent` must keep explaining a Groww 429 pause (`pausedUntil`): the backend never retries a 429
   and refuses syncs until the pause ends, so the page must not offer a way around it. Keep "Data as of" and the market-risk
   disclaimer on every view. The analysis prompts (`mf-category-analysis-prompt.txt`, `mf-fund-analysis-prompt.txt`) are the
   owner's files in folio-market-feed-svc.
@@ -134,7 +134,7 @@ throwaway databases.
   `docker/nginx.conf.template`. Tests and e2e flows use `stubBackends(page, [], { signedIn: false })` to start signed out. The token carries a session id and
   works only while that sign-in is active, so a 401 from the accounts service on a call that needs the token means the
   sign-in was ended (from another device, by an admin, or by a password change): `authInterceptor` drops the session and goes
-  to `/login`. Menu pages can be switched off by the admin (`core/features`, table `feature_flags` in folio-accounts-api): `authGuard` refreshes the list, `featureGuard('<key>')` closes a route and `ShellComponent` hides the links, so a new menu page needs a key in the `V4` migration style, a guard on its route and an `isEnabled` check in the shell. Sign out is the last button of the side menu. The Profile page and the registration form share their field rules in `core/auth/account-form.ts`.
+  to `/login`. Menu pages can be switched off by the admin (`core/features`, table `feature_flags` in folio-accounts-api): `authGuard` refreshes the list, `featureGuard('<key>')` closes a route and `ShellComponent` hides the links, so a new menu page needs a key in the `V4` migration style, rows in `role_feature_access` and `mobile_feature_access` (iOS and Android, separate switches), a guard on its route and an `isEnabled` check in the shell. Sign out is the last button of the side menu. The Profile page and the registration form share their field rules in `core/auth/account-form.ts`.
 - Dashboard and Portfolio page: US and India amounts are never converted or added together. The dashboard has the summary
   cards and Portfolio allocation; the Portfolio page (`features/portfolio`) has All portfolios, Stocks & ETFs by sector and
   the stocks & ETFs panels, reusing the components in `features/dashboard`. Stock holdings are valued in the browser

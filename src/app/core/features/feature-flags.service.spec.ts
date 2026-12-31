@@ -47,15 +47,15 @@ describe('FeatureFlagsService and featureGuard', () => {
 
   it('loads the access matrix and saves only the switches that changed, in one call', () => {
     const matrix = [{ key: 'crypto', label: 'Crypto', access: { ADMIN: true, USER: false } }];
-    service.loadAccess().subscribe((value) => expect(value).toEqual(matrix));
-    http.expectOne('http://localhost:8083/api/v1/admin/features').flush(matrix);
+    service.loadAccess('IOS').subscribe((value) => expect(value).toEqual(matrix));
+    http.expectOne('http://localhost:8083/api/v1/admin/features?platform=IOS').flush(matrix);
     service
-      .saveAccess([
+      .saveAccess('IOS', [
         { key: 'crypto', role: 'USER', isEnabled: true },
         { key: 'ipo', role: 'USER', indiaEnabled: false },
       ])
       .subscribe();
-    const request = http.expectOne('http://localhost:8083/api/v1/admin/features');
+    const request = http.expectOne('http://localhost:8083/api/v1/admin/features?platform=IOS');
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({
       changes: [

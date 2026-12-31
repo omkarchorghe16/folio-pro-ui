@@ -258,10 +258,16 @@ export const FEATURE_PARITY: ParityGroup[] = [
         iosNote: 'More, Admin, People and recovery.',
       },
       {
-        feature: 'Admin accounts, sign-in activity, page access, website details',
+        feature: 'Admin accounts, sign-in activity, page access (web switches), website details',
         web: 'Own pages.',
         ios: 'done',
         iosNote: 'More, Admin (with Switch off for an admin).',
+      },
+      {
+        feature: 'Page access: separate switches for iOS and Android',
+        web: 'Page access by role, buttons Web, iOS and Android.',
+        ios: 'none',
+        iosNote: 'The app still follows the web switches.',
       },
       { feature: 'ETF types CSV import', web: 'Admin account only.', ios: 'done', iosNote: 'ETFs, Import, admin account only.' },
       {

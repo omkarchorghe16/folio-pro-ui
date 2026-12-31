@@ -1,7 +1,7 @@
 /** Companies held through more than one fund, or through a fund and directly as a stock. */
 import { MfFundDetail } from '../../../core/mutual-funds/mutual-fund.models';
 import { HoldingRow } from '../../dashboard/holding-calculations';
-import { FundBasis, FundPosition, FundSlice } from './fund-calculations';
+import { FundBasis, FundPosition, FundSlice, displayName } from './fund-calculations';
 
 /** Futures and options are left out: they are often the other side of the same shares, with a negative weight. */
 const SHARE_INSTRUMENTS: readonly string[] = ['equity', 'foreign - equity'];
@@ -21,8 +21,8 @@ export interface FundPair {
   second: string;
   /** Percent of the two funds that is the same: the smaller of the two weights of each common company, added up. */
   overlap: number;
-  /** Largest common part first. */
-  companies: { name: string; firstWeight: number; secondWeight: number }[];
+  /** Largest common part first; `common` is the smaller of the two weights. */
+  companies: { name: string; firstWeight: number; secondWeight: number; common: number }[];
 }
 
 interface Company {
@@ -45,11 +45,16 @@ export function companyKey(name: string): string {
   return RENAMED[key] ?? key;
 }
 
+export function isShare({ instrumentName }: MfFundDetail['holdings'][number]): boolean {
+  return SHARE_INSTRUMENTS.includes(instrumentName?.trim().toLowerCase() ?? '');
+}
+
 /** The companies whose shares a fund holds, by key. */
 function companiesOf(fund: MfFundDetail | null): Map<string, Company> {
   const companies = new Map<string, Company>();
-  for (const { companyName, instrumentName, weightPercent } of fund?.holdings ?? []) {
-    if (!weightPercent || weightPercent < 0 || !SHARE_INSTRUMENTS.includes(instrumentName?.trim().toLowerCase() ?? '')) {
+  for (const holding of fund?.holdings ?? []) {
+    const { companyName, weightPercent } = holding;
+    if (!weightPercent || weightPercent < 0 || !isShare(holding)) {
       continue;
     }
     const key = companyKey(companyName);
@@ -73,31 +78,31 @@ export function fundsWithoutShares(positions: readonly FundPosition[]): string[]
 
 /** Every two funds with a company in common, most alike first. */
 export function fundPairs(positions: readonly FundPosition[]): FundPair[] {
-  const funds = distinctFunds(positions).map(({ schemeCode, name, fund }) => ({ schemeCode, name, companies: companiesOf(fund) }));
+  const funds = distinctFunds(positions).map(({ schemeCode, name, fund }) => ({
+    schemeCode,
+    name: displayName({ name }),
+    companies: companiesOf(fund),
+  }));
   return funds
     .flatMap((first, place) =>
       funds.slice(place + 1).map((second) => {
         const companies = [...first.companies]
           .flatMap(([key, { name, weight }]) => {
             const other = second.companies.get(key);
-            return other ? [{ name, firstWeight: weight, secondWeight: other.weight }] : [];
+            return other ? [{ name, firstWeight: weight, secondWeight: other.weight, common: Math.min(weight, other.weight) }] : [];
           })
-          .sort((one, two) => commonPart(two) - commonPart(one));
+          .sort((one, two) => two.common - one.common);
         return {
           key: `${first.schemeCode}-${second.schemeCode}`,
           first: first.name,
           second: second.name,
-          overlap: companies.reduce((sum, company) => sum + commonPart(company), 0),
+          overlap: companies.reduce((sum, company) => sum + company.common, 0),
           companies,
         };
       }),
     )
     .filter(({ companies }) => companies.length)
     .sort((one, two) => two.overlap - one.overlap);
-}
-
-function commonPart({ firstWeight, secondWeight }: { firstWeight: number; secondWeight: number }): number {
-  return Math.min(firstWeight, secondWeight);
 }
 
 /**

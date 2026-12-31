@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { formatMoney, formatSignedMoney, formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
 import { FundPortfolioStore } from './fund-portfolio-store';
+import { yearlyReturnText } from './fund-yearly-text';
 
 /** The mutual funds in short, on the first tab of the Portfolio page. */
 @Component({
@@ -49,7 +50,8 @@ export class FundsWidgetComponent {
   private readonly mask = injectAmountMask();
 
   readonly facts = computed(() => {
-    const { invested, currentValue, profit, profitPercent, yearlyReturn } = this.store.totals();
+    const totals = this.store.totals();
+    const { invested, currentValue, profit, profitPercent, yearlyReturn } = totals;
     const monthly = this.store.monthlySips();
     const { sales, profit: soldProfit } = this.store.soldTotals();
     const sold = sales
@@ -64,7 +66,7 @@ export class FundsWidgetComponent {
       { label: 'Current value', value: this.mask(formatMoney(currentValue, 'INR')), tone: '' },
       { label: 'Profit', value: this.mask(formatSignedMoney(profit, 'INR')), tone },
       { label: 'Profit %', value: formatSignedPercent(profitPercent), tone },
-      { label: 'Yearly return', value: formatSignedPercent(yearlyReturn), tone: gainClass(yearlyReturn) },
+      { label: 'Yearly return', value: yearlyReturnText(totals), tone: gainClass(yearlyReturn) },
       ...(monthly ? [{ label: 'SIPs per month', value: this.mask(formatMoney(monthly, 'INR')), tone: '' }] : []),
       { label: 'Funds', value: String(this.store.positions().length), tone: '' },
       ...sold,

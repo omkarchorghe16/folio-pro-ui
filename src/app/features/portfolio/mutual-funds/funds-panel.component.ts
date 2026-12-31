@@ -1,22 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MfPurchase, MfSale } from '../../../core/mutual-funds/mutual-fund.models';
-import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { formatDate } from '../../../core/preferences/display-format';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog.component';
-import { toggled } from '../../../shared/utils/sets';
 import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
 import { MfPurchaseDialogComponent } from '../../mutual-funds/mf-purchase-dialog.component';
 import { HoldingFactsStore } from '../../dashboard/holding-facts-store';
 import { MfEntry, entryLabel, localDay } from '../../mutual-funds/mf-entry';
 import { rupees } from '../../mutual-funds/mf-view';
-import { FundBasis, FundPosition, planKey, sliceByCategory, sliceBySector, sliceBySize } from './fund-calculations';
+import { FundBasis, FundPosition, FundTotals, planKey, sliceByCategory, sliceBySector } from './fund-calculations';
+import { FundEntriesDialogComponent } from './fund-entries-dialog.component';
 import { fundPairs, fundsWithoutShares, repeatedCompanies } from './fund-overlap';
 import { FundPairsCardComponent } from './fund-pairs-card.component';
 import { FundPatternsCardComponent } from './fund-patterns-card.component';
 import { FundPortfolioStore } from './fund-portfolio-store';
 import { FundSaleDialogComponent, SoldPlan } from './fund-sale-dialog.component';
 import { FundShareCardComponent } from './fund-share-card.component';
+import { FundSizeCardComponent } from './fund-size-card.component';
+import { yearlyReturnText } from './fund-yearly-text';
 import { SoldFundsComponent } from './sold-funds.component';
 
 /** The Mutual funds tab: every fund bought with its SIPs and lump sums, value and profit, and where the money is. */
@@ -24,11 +26,12 @@ import { SoldFundsComponent } from './sold-funds.component';
   selector: 'app-funds-panel',
   standalone: true,
   imports: [
-    AppDatePipe,
     ConfirmDialogComponent,
+    FundEntriesDialogComponent,
     FundPairsCardComponent,
     FundSaleDialogComponent,
     FundShareCardComponent,
+    FundSizeCardComponent,
     FundPatternsCardComponent,
     MfPurchaseDialogComponent,
     RouterLink,
@@ -48,16 +51,17 @@ export class FundsPanelComponent {
   readonly percent = formatSignedPercent;
   readonly gain = gainClass;
 
-  /** Funds whose purchases are listed. */
-  readonly openKeys = signal<ReadonlySet<string>>(new Set());
+  readonly yearlyText = (of: FundPosition | FundTotals): string => yearlyReturnText(of);
+
   /** The purchase being entered (null purchase) or changed; null while the popup is closed. */
   readonly target = signal<{ position: FundPosition; purchase: MfPurchase | null } | null>(null);
   /** The sale being entered (null sale) or changed; null while the popup is closed. */
   readonly saleTarget = signal<{ plan: SoldPlan; sale: MfSale | null } | null>(null);
-  readonly entryToRemove = signal<MfEntry | null>(null);
+  /** A fund bought more than once, while the person picks the investment to edit. */
+  readonly choosing = signal<FundPosition | null>(null);
+  readonly toRemove = signal<{ position: FundPosition; entries: readonly MfEntry[] } | null>(null);
   readonly basis = signal<FundBasis>('invested');
   readonly byCategory = computed(() => sliceByCategory(this.store.positions(), this.basis()));
-  readonly bySize = computed(() => sliceBySize(this.store.positions(), this.basis()));
   readonly bySector = computed(() => sliceBySector(this.store.positions(), this.basis()));
   readonly repeated = computed(() => repeatedCompanies(this.store.positions(), this.stocks()?.rows ?? [], this.basis()));
   readonly pairs = computed(() => fundPairs(this.store.positions()));
@@ -75,6 +79,20 @@ export class FundsPanelComponent {
     return !stocks || stocks.loading ? 'Your India stocks are still loading.' : '';
   });
   readonly notValued = computed(() => this.store.totals().invested - this.store.totals().valuedInvested);
+
+  /** ", of 24 Dec 2026", or the first and last day when the funds' NAVs are of different days. */
+  readonly navDates = computed(() => {
+    const days = this.store
+      .positions()
+      .flatMap(({ navDate }) => navDate ?? [])
+      .sort();
+    if (!days.length) {
+      return '';
+    }
+    const [first, last] = [days[0], days[days.length - 1]];
+    return first === last ? `, of ${formatDate(last)}` : `, of ${formatDate(first)} to ${formatDate(last)}`;
+  });
+  readonly hasEstimatedReturn = computed(() => this.store.positions().some(({ yearlyReturnState }) => yearlyReturnState === 'ESTIMATED'));
 
   private readonly today = localDay();
   private readonly mask = injectAmountMask();
@@ -95,8 +113,32 @@ export class FundsPanelComponent {
     return entryLabel(purchase, this.today, (amount) => this.money(amount));
   }
 
-  toggle(key: string): void {
-    this.openKeys.update((keys) => toggled(keys, key));
+  dateHint({ yearlyReturnState, fund }: FundPosition): string {
+    return yearlyReturnState === 'WRONG_DATE'
+      ? `The purchase date is before this fund began (${formatDate(fund?.launchDate)}). Correct it to see the yearly return.`
+      : 'Add the date of purchase to see the yearly return.';
+  }
+
+  edit(position: FundPosition): void {
+    if (position.entries.length === 1) {
+      this.editEntry(position, position.entries[0]);
+    } else {
+      this.choosing.set(position);
+    }
+  }
+
+  editEntry(position: FundPosition, { purchase }: MfEntry): void {
+    this.choosing.set(null);
+    this.target.set({ position, purchase });
+  }
+
+  removeEntry(position: FundPosition, entry: MfEntry): void {
+    this.choosing.set(null);
+    this.toRemove.set({ position, entries: [entry] });
+  }
+
+  hasSold(entries: readonly MfEntry[]): boolean {
+    return entries.some(({ soldUnits }) => soldUnits > 0);
   }
 
   changeSale(sale: MfSale): void {
@@ -110,8 +152,8 @@ export class FundsPanelComponent {
     this.store.load();
   }
 
-  confirmRemove(purchase: MfPurchase): void {
-    this.entryToRemove.set(null);
-    this.store.remove(purchase);
+  confirmRemove(entries: readonly MfEntry[]): void {
+    this.toRemove.set(null);
+    this.store.remove(entries.map(({ purchase }) => purchase));
   }
 }

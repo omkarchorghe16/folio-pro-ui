@@ -1,6 +1,6 @@
 import { MfFundDetail } from '../../../core/mutual-funds/mutual-fund.models';
 import { MfEntry, toEntry } from '../../mutual-funds/mf-entry';
-import { NOT_BROKEN_DOWN, monthlySips, sliceByCategory, sliceBySector, sliceBySize, toPositions, totalFunds } from './fund-calculations';
+import { NOT_BROKEN_DOWN, displayName, monthlySips, sliceByCategory, sliceBySector, toPositions, totalFunds } from './fund-calculations';
 
 const purchase = (
   id: number,
@@ -60,7 +60,7 @@ describe('fund calculations', () => {
     expect(totalFunds(positions)).toMatchObject({ invested: 1500, currentValue: null, profit: null, profitPercent: null });
   });
 
-  it('splits by category, company size and the sectors inside the funds', () => {
+  it('splits by category and the sectors inside the funds', () => {
     const positions = toPositions([purchase(1, '1', 1000), purchase(2, '2', 600), purchase(3, '3', 400)], funds);
     const shares = (slices: { name: string; share: number }[]) => slices.map(({ name, share }) => [name, Math.round(share)]);
 
@@ -68,11 +68,6 @@ describe('fund calculations', () => {
       ['Equity: Large Cap', 50],
       ['Equity: Small Cap', 30],
       ['Debt: Liquid', 20],
-    ]);
-    expect(shares(sliceBySize(positions, 'invested'))).toEqual([
-      ['Large cap', 50],
-      ['Small cap', 30],
-      ['Not equity funds', 20],
     ]);
     // Technology: 30% of 1000 and all of 600. Unexplained: 10% of 1000 and all of 400.
     expect(shares(sliceBySector(positions, 'invested'))).toEqual([
@@ -103,7 +98,43 @@ describe('fund calculations', () => {
     const dated = purchase(1, '1', 1000, 60, 'DIRECT', '2024-12-24');
 
     expect(toPositions([dated], funds)[0].yearlyReturn).toBeCloseTo(9.54, 1);
-    expect(toPositions([dated, purchase(2, '1', 500, 20)], funds)[0].yearlyReturn).toBeNull();
+    expect(toPositions([dated, purchase(2, '1', 500, 20)], funds)[0]).toMatchObject({ yearlyReturn: null, yearlyReturnState: 'NO_DATE' });
+  });
+
+  const sipTotals = (id: number, amount: number, units: number): MfEntry =>
+    toEntry(
+      { ...purchase(id, '1', amount, units).purchase, investmentType: 'SIP', sipAmount: 100, totalsDate: '2026-12-24' },
+      null,
+      '2026-12-24',
+    );
+
+  it('estimates the yearly return of a SIP without a start date from its totals and monthly amount', () => {
+    const [position] = toPositions([sipTotals(1, 2400, 150)], funds);
+
+    // 24 months of 100 became 3,000: about 23% a year, as a spreadsheet's XIRR gives for these dates.
+    expect(position.yearlyReturnState).toBe('ESTIMATED');
+    expect(position.yearlyReturn).toBeGreaterThan(20);
+    expect(position.yearlyReturn).toBeLessThan(30);
+    expect(toPositions([sipTotals(1, 1200, 70)], funds)[0]).toMatchObject({ yearlyReturn: null, yearlyReturnState: 'SHORT' });
+  });
+
+  it('asks to check a date before the fund began, and leaves that fund out of the total', () => {
+    const young = new Map(funds);
+    young.set('2', { ...funds.get('2')!, launchDate: '2025-12-05' });
+    const good = purchase(1, '1', 1000, 60, 'DIRECT', '2024-12-24');
+    const positions = toPositions([good, purchase(2, '2', 900, 60, 'DIRECT', '2021-01-01')], young);
+
+    expect(positions[1]).toMatchObject({ yearlyReturn: null, yearlyReturnState: 'WRONG_DATE' });
+    expect(totalFunds(positions)).toMatchObject({ yearlyReturnState: 'KNOWN', withoutYearlyReturn: ['Fund 2'] });
+    expect(totalFunds(positions).yearlyReturn).toBeCloseTo(9.54, 1);
+    // Units bought in the first offer, some weeks before.
+    expect(toPositions([purchase(2, '2', 900, 60, 'DIRECT', '2025-11-20')], young)[0].yearlyReturnState).toBe('KNOWN');
+  });
+
+  it('leaves the plan out of a name in the cards', () => {
+    expect(displayName({ name: 'Sample ELSS Tax Saver Direct Growth' })).toBe('Sample ELSS Tax Saver');
+    expect(displayName({ name: 'Sample Fund - Direct Plan - Growth', planType: 'REGULAR' })).toBe('Sample Fund (Regular)');
+    expect(displayName({ name: 'Sample Growth Opportunities Fund' })).toBe('Sample Growth Opportunities Fund');
   });
 
   it('adds up the running SIPs', () => {

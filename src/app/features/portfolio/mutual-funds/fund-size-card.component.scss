@@ -1,0 +1,77 @@
+.card {
+  height: 100%;
+  padding: 20px;
+}
+.note {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+}
+.fund {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: 0.8rem;
+}
+.line span {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.split {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+.all .split {
+  height: 18px;
+}
+.split span {
+  flex-basis: 0;
+}
+.size-large {
+  background: var(--color-primary);
+}
+.size-mid {
+  background: color-mix(in srgb, var(--color-primary) 62%, var(--color-surface));
+}
+.size-small {
+  background: color-mix(in srgb, var(--color-primary) 38%, var(--color-surface));
+}
+.size-foreign {
+  background: var(--color-accent);
+}
+.size-unknown {
+  background: color-mix(in srgb, var(--color-text-muted) 80%, var(--color-surface));
+}
+.size-rest {
+  background: color-mix(in srgb, var(--color-text-muted) 45%, var(--color-surface));
+}
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  list-style: none;
+}
+li strong {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: var(--radius-sm);
+}
