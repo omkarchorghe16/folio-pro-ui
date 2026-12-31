@@ -6,6 +6,7 @@ import { AI_PROVIDER_NAMES } from '../../core/sectors/sector-research.models';
 import { AiFailureComponent } from '../../shared/components/ai-failure/ai-failure.component';
 import { AnalysisSectionsComponent } from '../../shared/components/analysis-sections/analysis-sections.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { StockTableComponent } from '../../shared/components/stock-table/stock-table.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
@@ -43,7 +44,7 @@ const MARKETS: readonly WatchlistMarket[] = ['US', 'India'];
 
 /**
  * Two stocks, ETFs, mutual funds or coins side by side: their saved figures, then their saved AI analyses topic by topic.
- * An AI provider is asked only when the person presses Fetch AI on a side.
+ * An AI provider is asked only when the person presses Fetch AI on a side that has no saved analysis.
  */
 @Component({
   selector: 'app-compare',
@@ -56,6 +57,7 @@ const MARKETS: readonly WatchlistMarket[] = ['US', 'India'];
     ComparePickerComponent,
     EmptyStateComponent,
     ShellComponent,
+    StockTableComponent,
     TabBarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

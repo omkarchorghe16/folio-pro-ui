@@ -466,8 +466,10 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   analysis** in the reading order of every analysis. Each figure is one row with its name in the middle: the names AIs use for
   one figure are matched (`compare-labels.ts`), figures both sides have come first, and a dash means the side has none. The
   better value is green with a ✓ only where that is clear (expense ratio, margins, returns, debt ratio), never for P/E, size
-  or beta, nor for AI returns over several years (a total and a yearly figure cannot be told apart). A side without a saved
-  analysis says so; only its **Fetch AI** button asks an AI, and the result is the one shown on the kind's own page.
+  or beta, nor for AI returns over several years (a total and a yearly figure cannot be told apart). A side with a saved
+  analysis shows it and has no button. A side without one has **Fetch AI**: it looks in the
+  database once more and asks an AI only when there is still nothing, with the same prompt and details (sector, watchlists, ETF types) as the
+  kind's own page. The answer is saved in the same place, so both pages always show the same content, only laid out differently.
 - **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India** (chosen from the **ETFs** drop-down; `/etfs/us`, `/etfs/india`), and on the left a filter
   that finds ETFs by symbol or name (and types by name), then the user's **favorite ETF types** (each opens to show all its ETFs), then the **ETF types** (S&P 500, Nasdaq 100,
   Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type

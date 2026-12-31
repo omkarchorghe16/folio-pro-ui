@@ -1,7 +1,8 @@
 import { CryptoAnalysisContent } from '../../core/crypto/crypto.models';
 import { EtfAnalysisContent } from '../../core/etf/etf.models';
 import { MfAnalysisContent } from '../../core/mutual-funds/mutual-fund.models';
-import { AnalysisNewsItem, AnalysisSection, FundamentalsContent } from '../../core/sectors/sector-research.models';
+import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { AnalysisNewsItem, AnalysisSection, FundamentalsContent, SizeClass } from '../../core/sectors/sector-research.models';
 import { StockAnalysisContent } from '../../core/watchlists/stock-analysis.models';
 import { ReadingStage, stageOf } from '../../shared/components/analysis-sections/reading-stage';
 import { TONE_OF_EFFECT } from '../../shared/utils/analysis-tone';
@@ -13,7 +14,7 @@ import { Fact, Point, Topic, aiFact, texts } from './compare-topics';
  * gives the same topics, some of them empty, so that the two sides line up.
  */
 
-export function stockTopics(c: StockAnalysisContent): Topic[] {
+export function stockTopics(c: StockAnalysisContent, market: WatchlistMarket): Topic[] {
   const extra = freeParts(c.sections, c.news);
   const book = c.orderBook;
   return [
@@ -31,9 +32,13 @@ export function stockTopics(c: StockAnalysisContent): Topic[] {
       title: 'Order book',
       facts: book?.amount
         ? [
-            aiFact('Order book', String(book.amount), book.asOf),
+            aiFact('Order book', orderAmount(book.amount, market), book.asOf),
             ...(book.yearsOfRevenue === null ? [] : [aiFact('Years of revenue', String(book.yearsOfRevenue))]),
             ...(book.percentOfMarketValue === null ? [] : [aiFact('Share of market value', percent(book.percentOfMarketValue))]),
+            ...book.history.map(({ period, amount }): Fact => {
+              const label = `Order book, ${period}`;
+              return { key: label.toLowerCase(), label, value: orderAmount(amount, market) };
+            }),
           ]
         : [],
       texts: book?.amount ? texts(book.note) : [],
@@ -49,6 +54,7 @@ export function stockTopics(c: StockAnalysisContent): Topic[] {
       points: c.peers.map((peer) => ({
         title: nameAndTicker(peer.name, peer.symbol),
         badge: peer.peRatio ? `P/E ${peer.peRatio}` : undefined,
+        about: texts(size(peer.scale, peer.marketCap), peer.niche).join(' · '),
         detail: peer.comparison,
       })),
     },
@@ -64,6 +70,7 @@ export function stockTopics(c: StockAnalysisContent): Topic[] {
     extra('more'),
     listTopic('research', 'Research further', c.verdict?.researchFurther),
     listTopic('watch', 'Watch', c.verdict?.watch),
+    { id: 'notes', title: 'Notes', texts: texts(c.notes) },
   ];
 }
 
@@ -86,13 +93,18 @@ export function etfTopics(c: EtfAnalysisContent): Topic[] {
       ),
     },
     { id: 'sectors', title: 'Sector split', facts: shares(c.sectors) },
+    { id: 'stocks', title: 'Stocks it holds', stocks: c.stocks ?? [] },
     extra('business'),
     fundamentalsTopic(c.fundamentals),
     extra('numbers'),
     {
       id: 'alternatives',
       title: 'Similar ETFs',
-      points: c.alternatives.map((item) => ({ title: nameAndTicker(item.name, item.symbol), detail: item.comparison })),
+      points: c.alternatives.map((item) => ({
+        title: nameAndTicker(item.name, item.symbol),
+        about: size(item.scale, item.aum),
+        detail: item.comparison,
+      })),
     },
     extra('position'),
     performanceTopic('Performance', c.performance),
@@ -106,6 +118,7 @@ export function etfTopics(c: EtfAnalysisContent): Topic[] {
     extra('more'),
     listTopic('research', 'Research further', c.verdict?.researchFurther),
     listTopic('avoid', 'Avoid', c.verdict?.avoid),
+    { id: 'notes', title: 'Notes', texts: texts(c.notes) },
   ];
 }
 
@@ -132,7 +145,7 @@ export function fundTopics(c: MfAnalysisContent): Topic[] {
     {
       id: 'performance',
       title: 'Performance and risk figures',
-      facts: metrics(c.performance?.risk ?? []),
+      facts: [...asOf(c.performance?.asOf), ...metrics(c.performance?.risk ?? [])],
       texts: texts(c.performance?.summary),
     },
     extra('price'),
@@ -145,6 +158,7 @@ export function fundTopics(c: MfAnalysisContent): Topic[] {
     extra('more'),
     listTopic('research', 'Research further', c.verdict?.researchFurther),
     listTopic('avoid', 'Avoid', c.verdict?.avoid),
+    { id: 'notes', title: 'Notes', texts: texts(c.notes) },
   ];
 }
 
@@ -191,6 +205,7 @@ export function cryptoTopics(c: CryptoAnalysisContent): Topic[] {
     extra('more'),
     listTopic('research', 'Research further', c.verdict?.researchFurther),
     listTopic('avoid', 'Avoid', c.verdict?.avoid),
+    { id: 'notes', title: 'Notes', texts: texts(c.notes) },
   ];
 }
 
@@ -241,6 +256,7 @@ function fundamentalsTopic(fundamentals: FundamentalsContent | null | undefined)
     id: 'fundamentals',
     title: 'Fundamentals',
     facts: [
+      ...asOf(fundamentals?.asOf),
       ...groups
         .filter((group) => group.rating)
         .map((group): Fact => ({
@@ -279,11 +295,7 @@ function performanceTopic(
   return {
     id: 'performance',
     title,
-    facts: [
-      ...(performance?.asOf ? [{ key: 'as of', label: 'As of', value: performance.asOf }] : []),
-      ...returns,
-      ...metrics(performance?.risk ?? []),
-    ],
+    facts: [...asOf(performance?.asOf), ...returns, ...metrics(performance?.risk ?? [])],
     texts: texts(performance?.notes),
   };
 }
@@ -329,6 +341,23 @@ function share(label: string, value: number | null, key?: string | null): Fact {
 
 function percent(value: number | null): string {
   return value === null ? '—' : `${value}%`;
+}
+
+function asOf(day: string | null | undefined): Fact[] {
+  return day ? [{ key: 'as of', label: 'As of', value: day }] : [];
+}
+
+/** In the unit the analysis uses: US$ billion, or ₹ crore. */
+function orderAmount(amount: number | null, market: WatchlistMarket): string {
+  if (amount === null) {
+    return '—';
+  }
+  return market === 'India' ? `₹${amount.toLocaleString('en-IN')} Cr` : `US$${amount.toLocaleString('en-US')} billion`;
+}
+
+/** "Small · $1.2B"; empty when the AI gave neither. */
+function size(scale: SizeClass | undefined, amount: string | null | undefined): string {
+  return texts(scale ? words(scale) : '', amount).join(' · ');
 }
 
 function nameAndTicker(name: string, symbol: string | null): string {

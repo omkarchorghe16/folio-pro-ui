@@ -1,5 +1,6 @@
 import { StockAnalysisContent } from '../../core/watchlists/stock-analysis.models';
-import { stockTopics } from './compare-analysis';
+import { EtfAnalysisContent } from '../../core/etf/etf.models';
+import { etfTopics, stockTopics } from './compare-analysis';
 import { factKey, periodLabel, readFigure } from './compare-labels';
 import { Fact, aiFact, compareFacts, compareTopics } from './compare-topics';
 
@@ -114,7 +115,7 @@ describe('comparing two sides', () => {
       notes: null,
       sections: [{ title: 'Business risks', text: 'One supplier.', bullets: [], columns: [], rows: [] }],
     });
-    const rows = compareTopics(stockTopics(content('LOW', '1Y', 12)), stockTopics(content('HIGH', '1 Year', 30)));
+    const rows = compareTopics(stockTopics(content('LOW', '1Y', 12), 'US'), stockTopics(content('HIGH', '1 Year', 30), 'US'));
     expect(rows.map((row) => row.id)).toEqual(['summary', 'verdict', 'performance', 'more-risk']);
     expect(rows[1].facts.map((row) => [row.label, row.better])).toEqual([
       ['Attractiveness', null],
@@ -124,7 +125,49 @@ describe('comparing two sides', () => {
     ]);
     expect(rows[2].facts[0]).toMatchObject({ label: 'Return, 1 year', better: 'right' });
 
-    const long = compareTopics(stockTopics(content('LOW', '3Y', 12)), stockTopics(content('LOW', '3Y', 30)));
+    const long = compareTopics(stockTopics(content('LOW', '3Y', 12), 'US'), stockTopics(content('LOW', '3Y', 30), 'US'));
     expect(long[2].facts[0].better).toBeNull();
+  });
+});
+
+describe('the topics of a saved analysis', () => {
+  const nothing = { summary: 'S', keyFacts: [], performance: null, drivers: [], risks: [], verdict: null, notes: 'Check the filing.' };
+
+  it('keep all that the page of a stock shows: size and niche of a peer, the order book in its currency, the closing notes', () => {
+    const topics = stockTopics(
+      {
+        ...nothing,
+        business: null,
+        segments: [],
+        strengths: [],
+        weaknesses: [],
+        valuation: null,
+        outlook: null,
+        peers: [{ name: 'Rival', symbol: 'RVL', scale: 'SMALL', marketCap: '₹900 Cr', niche: 'Radar', peRatio: '20', comparison: null }],
+        orderBook: {
+          amount: 74000,
+          asOf: '2026',
+          history: [{ period: '2025', amount: 71000 }],
+          yearsOfRevenue: null,
+          percentOfMarketValue: null,
+          note: '',
+        },
+      },
+      'India',
+    );
+    const topic = (id: string) => topics.find((one) => one.id === id);
+    expect(topic('peers')?.points?.[0].about).toBe('Small · ₹900 Cr · Radar');
+    expect(topic('order-book')?.facts?.map(({ label, value }) => [label, value])).toEqual([
+      ['Order book', '₹74,000 Cr'],
+      ['Order book, 2025', '₹71,000 Cr'],
+    ]);
+    expect(topic('notes')?.texts).toEqual(['Check the filing.']);
+  });
+
+  it('keep the table of stocks of an ETF', () => {
+    const stocks = [{ name: 'Chip Makers', symbol: 'CHIP', capSize: 'LARGE', weightPercent: 5 }];
+    const content = { ...nothing, objective: null, holdings: [], sectors: [], alternatives: [], suitability: null, taxation: null, stocks };
+    const rows = compareTopics(etfTopics(content as unknown as EtfAnalysisContent), []);
+    expect(rows.find(({ id }) => id === 'stocks')).toMatchObject({ hasDetails: true, left: { stocks } });
   });
 });

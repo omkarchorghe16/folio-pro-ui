@@ -1,4 +1,4 @@
-import { AnalysisNewsItem, AnalysisSection } from '../../core/sectors/sector-research.models';
+import { AnalysisNewsItem, AnalysisSection, StockRow } from '../../core/sectors/sector-research.models';
 import { AnalysisTone } from '../../shared/utils/analysis-tone';
 import { ReadingStage } from '../../shared/components/analysis-sections/reading-stage';
 import { BetterWhen, betterWhen, factKey, readFigure } from './compare-labels';
@@ -18,6 +18,8 @@ export interface Fact {
 /** One finding: a strength, a risk, a peer. */
 export interface Point {
   title: string;
+  /** A short line of facts under the title: a peer's size and niche. */
+  about?: string;
   detail?: string | null;
   badge?: string;
   /** LOW to VERY_HIGH colours the badge as on the analysis pages. */
@@ -32,6 +34,8 @@ export interface Topic {
   facts?: Fact[];
   texts?: string[];
   points?: Point[];
+  /** The table of the stocks an ETF holds. */
+  stocks?: StockRow[];
   /** Parts the prompt named freely. Their titles differ per analysis, so they are lined up by reading stage. */
   sections?: AnalysisSection[];
   stage?: ReadingStage;
@@ -81,7 +85,7 @@ export function compareTopics(left: readonly Topic[], right: readonly Topic[]): 
 
 /** True when the topic holds texts, findings or free parts, not only figures. */
 export function hasMoreThanFacts(topic: Topic | null): boolean {
-  return !!(topic?.texts?.length || topic?.points?.length || topic?.sections?.length || topic?.news?.length);
+  return !!(topic?.texts?.length || topic?.points?.length || topic?.stocks?.length || topic?.sections?.length || topic?.news?.length);
 }
 
 /** One row per figure: first what both sides have, then what only one of them has, each in the order of its side. */

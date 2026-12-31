@@ -76,15 +76,15 @@ export class CompareSide {
     }
   }
 
-  /** Asks for a new analysis; it uses the AI service's quota and replaces the saved one. */
+  /** Shows what is saved by now; only when that is nothing is an AI asked, which uses its quota and saves the answer. */
   fetchAi(): void {
     const pick = this.pick();
     if (pick) {
       this.requesting.set(true);
       this.actions$.next({
         pick,
-        call: this.source.request(pick, this.figures()),
-        fallback: 'A new analysis could not be requested.',
+        call: this.source.savedOrNew(pick, this.figures()),
+        fallback: 'The analysis could not be fetched.',
       });
     }
   }

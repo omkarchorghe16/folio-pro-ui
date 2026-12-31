@@ -16,7 +16,21 @@ const content = {
   suitability: null,
   taxation: null,
   verdict: null,
-  notes: null,
+  notes: 'Check the factsheet.',
+  stocks: [
+    {
+      name: 'Sample Chips With A Long Company Name',
+      symbol: 'CHIP',
+      capSize: 'LARGE',
+      sector: 'Information Technology',
+      weightPercent: 7.1,
+      marketCap: '$3 trillion',
+      peRatio: '30',
+      returnOnEquity: '40%',
+      revenueGrowth: '12%',
+      dividendYield: '0.5%',
+    },
+  ],
 };
 const saved = (cost: string) => ({
   analyses: [
@@ -71,6 +85,10 @@ for (const width of [1280, 390]) {
 
     const second = page.getByRole('region', { name: 'Second ETF' });
     await expect(second).toContainText('Not analysed yet');
+    // The first has a saved analysis, so there is nothing to fetch.
+    const first = page.getByRole('region', { name: 'First ETF' });
+    await expect(first).toContainText('This is the saved analysis');
+    await expect(first.getByRole('button', { name: 'Fetch AI' })).toHaveCount(0);
     await second.getByRole('button', { name: 'Fetch AI' }).click();
 
     const row = page.getByRole('row', { name: /Expense Ratio/ });
@@ -79,6 +97,9 @@ for (const width of [1280, 390]) {
     const price = page.getByRole('row', { name: /Price/ });
     await expect(price.getByRole('cell').first()).toHaveText('$612.50');
     await expect(price.getByRole('cell').last()).toHaveText('$563.10');
+    await expect(page.locator('[data-topic="stocks"]').getByRole('row', { name: /Sample Chips/ })).toHaveCount(2);
+    await expect(page.locator('[data-topic="notes"]')).toContainText('Check the factsheet.');
+    await page.screenshot({ path: `test-results/compare-${width}.png`, fullPage: true });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);

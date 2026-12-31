@@ -79,18 +79,80 @@ describe('CompareComponent', () => {
     ]);
   });
 
-  it('asks the AI only for the side whose Fetch AI is pressed', () => {
+  it('asks the AI only for a side without a saved analysis, with the ETF types its own page sends', () => {
     choose(analysed('0.09%'), NOTHING);
     expect(text()).toContain('Not analysed yet. Press Fetch AI');
-    buttons('Fetch AI')[1].click();
+    expect(text()).toContain("This is the saved analysis, the same as on the ETF's own page.");
+    // The side with a saved analysis has no button.
+    expect(buttons('Fetch AI')).toHaveLength(1);
+    buttons('Fetch AI')[0].click();
+    fixture.detectChanges();
+    // The database is asked again first.
+    analysisOf('BBB').flush(NOTHING);
+    http
+      .expectOne((request) => request.url.endsWith('/etf-catalog/us'))
+      .flush({
+        market: 'US',
+        etfs: [{ id: 5, symbol: 'BBB', favorite: false }],
+        categories: [
+          { id: 1, kind: 'TYPE', name: 'S&P 500', etfIds: [5] },
+          { id: 2, kind: 'TYPE', name: 'Gold', etfIds: [] },
+        ],
+      });
     fixture.detectChanges();
     const request = analysisOf('BBB', 'POST');
-    expect(request.request.body.symbol).toBe('BBB');
-    expect(buttons('Fetch AI').map((button) => button.disabled)).toEqual([false, true]);
+    expect(request.request.body).toEqual({ symbol: 'BBB', name: 'BBB fund', types: ['S&P 500'] });
+    expect(buttons('Fetch AI').map((button) => button.disabled)).toEqual([true]);
     request.flush(analysed('0.19%'));
     fixture.detectChanges();
     expect(text()).not.toContain('Not analysed yet');
     expect(text()).toContain('0.19%');
+  });
+
+  it('shows an analysis that was saved on another page meanwhile, without asking the AI', () => {
+    choose(NOTHING, NOTHING);
+    buttons('Fetch AI')[0].click();
+    analysisOf('AAA').flush(analysed('0.07%'));
+    fixture.detectChanges();
+    expect(text()).toContain('0.07%');
+    http.expectNone((request) => request.method === 'POST' && request.url.endsWith('/analysis'));
+  });
+
+  it('does not ask the AI when the database cannot be read', () => {
+    choose(NOTHING, NOTHING);
+    buttons('Fetch AI')[0].click();
+    analysisOf('AAA').flush({}, { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    expect(page().querySelector('[role="alert"]')).not.toBeNull();
+    http.expectNone((request) => request.method === 'POST' && request.url.endsWith('/analysis'));
+  });
+
+  it('asks for a stock with its sector and the watchlists that hold it', () => {
+    const { componentInstance: compare } = fixture;
+    const isStock = (method: string) => (request: { method: string; url: string }) =>
+      request.method === method && request.url === '/api/stocks/us/analysis';
+    compare.showMarket('US');
+    compare.left.choose({ kind: 'stock', market: 'US', id: 'CHIP', ticker: 'CHIP', name: 'Chip Makers' });
+    http.expectOne(isStock('GET')).flush(NOTHING);
+    http.expectOne('/api/market/us').flush({
+      rows: [{ symbol: 'CHIP', sector: { value: 'Technology' }, industry: { value: 'Semiconductors' } }],
+      refreshing: [],
+    });
+    compare.left.fetchAi();
+    http.expectOne(isStock('GET')).flush(NOTHING);
+    http
+      .expectOne((request) => request.url.endsWith('/api/v1/watchlists'))
+      .flush([
+        { name: 'AI chips', items: [{ symbol: 'chip' }] },
+        { name: 'Banks', items: [{ symbol: 'BANK' }] },
+      ]);
+    expect(http.expectOne(isStock('POST')).request.body).toEqual({
+      symbol: 'CHIP',
+      name: 'Chip Makers',
+      sector: 'Technology',
+      industry: 'Semiconductors',
+      watchlists: 'AI chips',
+    });
   });
 
   it('shows the saved market values, and says so when they cannot be loaded', () => {

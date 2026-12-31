@@ -52,9 +52,16 @@
                     <span class="ticker">{{ pick.ticker }}</span>
                   }
                 </h2>
-                <button type="button" class="research-button primary" [disabled]="!side.analysis() || side.busy()" (click)="side.fetchAi()">
-                  Fetch AI
-                </button>
+                @if (!side.analysis()?.written) {
+                  <button
+                    type="button"
+                    class="research-button primary"
+                    [disabled]="!side.analysis() || side.busy()"
+                    (click)="side.fetchAi()"
+                  >
+                    Fetch AI
+                  </button>
+                }
               </div>
               @if (side.figuresError()) {
                 <p class="research-error" role="alert">{{ side.figuresError() }}</p>
@@ -88,13 +95,14 @@
                       <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }}</span>
                     }
                   </p>
+                  <p class="research-note">This is the saved analysis, the same as on the {{ tab().noun }}'s own page.</p>
                 }
               } @else if (side.isMissing()) {
                 <p class="research-note" role="status">
                   @if (side.analysis()?.hasNoProvider) {
                     Not analysed yet, and no AI service is available now.
                   } @else {
-                    Not analysed yet. Press Fetch AI to write the analysis; it uses the AI service's quota.
+                    Not analysed yet. Press Fetch AI to write the analysis; it uses the AI service's quota and is saved for every page.
                   }
                 </p>
               }
@@ -186,12 +194,22 @@
                                     >
                                   }
                                 </div>
+                                @if (point.about) {
+                                  <div class="tile-note">{{ point.about }}</div>
+                                }
                                 @if (point.detail) {
                                   <div class="note">{{ point.detail }}</div>
                                 }
                               </li>
                             }
                           </ul>
+                        }
+                        @if (content.stocks; as stocks) {
+                          @if (stocks.length) {
+                            <div class="stocks">
+                              <app-stock-table [rows]="stocks" weightOf="ETF" />
+                            </div>
+                          }
                         }
                         @if (content.sections?.length || content.news?.length) {
                           <div class="free-parts">
