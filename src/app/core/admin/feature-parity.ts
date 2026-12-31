@@ -125,8 +125,9 @@ export const FEATURE_PARITY: ParityGroup[] = [
       {
         feature: 'Mutual funds you bought and sold',
         web: 'Lump sums, SIPs and sales with value, profit, yearly return, overlap, sold funds and patterns to learn from.',
-        ios: 'none',
-        iosNote: '',
+        ios: 'partial',
+        iosNote:
+          'Portfolio, India, Mutual funds: buy, sell, undo, yearly return and patterns. No split by category, size or sector, and no list of companies held twice.',
       },
       { feature: "This month's entries and asset types", web: 'Amounts, add, rename, hide, delete.', ios: 'done', iosNote: '' },
       { feature: 'Hide amounts', web: 'A switch, and a default in Settings.', ios: 'done', iosNote: 'Eye button on Portfolio.' },

@@ -414,6 +414,21 @@ export const IOS_TODO: TodoGroup[] = [
     title: 'Next, in this order',
     items: [
       {
+        item: 'Your mutual funds: splits (31 December)',
+        detail:
+          'On the phone, the split of your own funds by category, company size and sector, and the companies held more than once. The web has them.',
+      },
+      {
+        item: 'Install on the iPhone again (by 4 January 2027)',
+        detail:
+          'When the owner asks: the installed copy stops opening on that day. Then try Your mutual funds there with real funds; so far only demo data and stub servers were used.',
+      },
+      {
+        item: 'Two design rules into dev-standards',
+        detail:
+          'A tap beside a popup closes it, and rows are dragged by holding them: both are only in the iOS copy, and the next sync would overwrite them.',
+      },
+      {
         item: 'Accessibility checks',
         detail: 'Only trying VoiceOver by hand on the iPhone is left; large text, contrast and cut-off text were fixed on 2026-12-28.',
       },
@@ -442,7 +457,11 @@ export const IOS_TODO: TodoGroup[] = [
         detail: 'Adding types and ETFs, notes, export. CSV import of types is on the phone for the admin account.',
       },
       { item: 'Crypto, web only', detail: 'Notes.' },
-      { item: 'Mutual Funds, web only', detail: 'The fund house filter inside a category table.' },
+      {
+        item: 'Mutual Funds, web only',
+        detail:
+          'The fund house filter inside a category table; for your own funds the split by category, company size and sector and the companies held more than once.',
+      },
       { item: 'Admin links', detail: 'No links to the log dashboard or Swagger.' },
       { item: 'Analyses', detail: 'Sectors and industries are added on the web only.' },
       { item: 'Architecture diagram', detail: 'A separate iOS diagram (its sign in, tokens, calls and anonymous mode) is not started.' },
