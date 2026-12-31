@@ -13,6 +13,7 @@ import { rupees } from '../../mutual-funds/mf-view';
 import { FundBasis, FundPosition, planKey, sliceByCategory, sliceBySector, sliceBySize } from './fund-calculations';
 import { fundPairs, fundsWithoutShares, repeatedCompanies } from './fund-overlap';
 import { FundPairsCardComponent } from './fund-pairs-card.component';
+import { FundPatternsCardComponent } from './fund-patterns-card.component';
 import { FundPortfolioStore } from './fund-portfolio-store';
 import { FundSaleDialogComponent, SoldPlan } from './fund-sale-dialog.component';
 import { FundShareCardComponent } from './fund-share-card.component';
@@ -28,6 +29,7 @@ import { SoldFundsComponent } from './sold-funds.component';
     FundPairsCardComponent,
     FundSaleDialogComponent,
     FundShareCardComponent,
+    FundPatternsCardComponent,
     MfPurchaseDialogComponent,
     RouterLink,
     SoldFundsComponent,

@@ -2161,6 +2161,8 @@ test.describe('portfolio', () => {
           schemeCode: '100001',
           name: 'Sample One Fund',
           category: { key: 'equity-flexi-cap', group: 'Equity', name: 'Flexi Cap' },
+          expenseRatio: 0.8,
+          returns: { return3y: 10, categoryReturn3y: 12 },
           nav: 24.2,
           navDate: '2026-12-24',
           plans: [],
@@ -2209,11 +2211,21 @@ test.describe('portfolio', () => {
     await expect(sold.getByRole('row', { name: /Sample One Fund/ })).toContainText('+10.00%');
     const held = page.getByRole('region', { name: 'Your mutual funds' });
     await expect(held.getByRole('row', { name: /Sample One Fund/ })).toContainText('₹11,000');
+    const patterns = page.getByRole('region', { name: 'Patterns to learn from' });
+    await expect(patterns.locator('details')).toHaveCount(5);
+    await expect(patterns).toContainText('Every unit you sold was held for more than a year.');
+    // 0.8% of 12,100, and the fund is 2 points behind its category.
+    await patterns.getByText('Yearly cost').click();
+    await expect(patterns).toContainText('0.80% of ₹12,100');
+    await patterns.getByText('Against similar funds').click();
+    await expect(patterns).toContainText('-2.0 points');
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
       await page.screenshot({ path: `test-results/fund-sold-${theme}.png`, fullPage: true });
     }
     await page.setViewportSize({ width: 390, height: 800 });
+    await patterns.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/fund-patterns-phone.png' });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await page.setViewportSize({ width: 1440, height: 1000 });

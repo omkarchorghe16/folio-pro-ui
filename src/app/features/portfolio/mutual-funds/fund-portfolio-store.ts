@@ -25,7 +25,8 @@ export class FundPortfolioStore {
   readonly salesError = signal('');
   private readonly purchases = signal<MfPurchase[]>([]);
   readonly sales = signal<readonly MfSale[]>([]);
-  private readonly funds = signal<ReadonlyMap<string, MfFundDetail>>(new Map());
+  /** By scheme code, also of funds that are all sold. */
+  readonly funds = signal<ReadonlyMap<string, MfFundDetail>>(new Map());
 
   /** By purchase id; missing when an entry needs none or they could not be read. */
   private readonly instalments = signal<ReadonlyMap<number, MfInstalment[]>>(new Map());

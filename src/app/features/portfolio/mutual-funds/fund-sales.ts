@@ -19,6 +19,8 @@ export interface SoldFund {
   /** The first and last day the sold units were bought; null when a date is not known. */
   boughtFrom: string | null;
   boughtUntil: string | null;
+  /** The sold units by the day they were bought, as far as known. */
+  lots: readonly UnitLot[];
 }
 
 export interface SalesTotals {
@@ -77,6 +79,7 @@ function toSold(sale: MfSale, taken: readonly UnitLot[], isComplete: boolean): S
     yearlyReturn: dated && yearlyReturn(dated, sale.amount, sale.saleDate),
     boughtFrom: dated?.at(0)?.date ?? null,
     boughtUntil: dated?.at(-1)?.date ?? null,
+    lots: taken,
   };
 }
 

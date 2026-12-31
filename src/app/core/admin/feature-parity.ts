@@ -124,7 +124,7 @@ export const FEATURE_PARITY: ParityGroup[] = [
       { feature: 'Holdings with live prices; add, edit, delete', web: 'Yes.', ios: 'done', iosNote: '' },
       {
         feature: 'Mutual funds you bought and sold',
-        web: 'Lump sums, SIPs and sales with value, profit, yearly return, overlap and sold funds.',
+        web: 'Lump sums, SIPs and sales with value, profit, yearly return, overlap, sold funds and patterns to learn from.',
         ios: 'none',
         iosNote: '',
       },

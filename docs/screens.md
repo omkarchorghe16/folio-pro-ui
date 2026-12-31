@@ -400,6 +400,12 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   - **Sold mutual funds** lists every sale with its cost, amount received, profit, profit % and yearly return (`—` when held for less
     than a year), and a total; Edit changes a sale and **Undo sale** makes its units held again. The widget shows **Profit from
     sales**. A sale of units whose purchase is not known has no cost and is left out of the total, which the page says.
+  - **Patterns to learn from** checks five habits, each marked Worth a look, Fine or Nothing yet, and opens to the funds behind it:
+    **Sold too early?** (sold units at the latest NAV; from 5% more), **Against similar funds** (the fund's published 3 year return,
+    or 1 year, against its category average; from 1 point behind), **Short holds** (sold units held for a year or less, with today's
+    exit load; no debt funds), **Too much of the same** (two or more funds of one category, or two funds at least 50% the same;
+    sectoral, thematic and similar mixed categories do not count) and **Yearly cost** (expense ratio times value, and what a Regular
+    plan adds). The limits are in `fund-patterns.ts`.
   - **Yearly return** (XIRR), per fund, in total and on the widget: the one yearly rate that explains the value from the dates and
     amounts of the purchases with units. `—` until the first of them is a year old and every date is known, because a few weeks scaled to a year mislead.
   - **Companies you hold more than once**: through two or more funds, or through a fund and as an own India stock, with the amount

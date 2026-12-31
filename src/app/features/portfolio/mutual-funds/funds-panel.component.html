@@ -195,6 +195,10 @@
   <app-sold-funds (changed)="changeSale($event)"></app-sold-funds>
 }
 
+@if (!store.loadingFunds() && (store.positions().length || store.sold().length)) {
+  <app-fund-patterns-card></app-fund-patterns-card>
+}
+
 @if (store.positions().length && !store.loadingFunds()) {
   <section aria-labelledby="funds-analysis-heading">
     <div class="heading">
