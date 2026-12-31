@@ -2,7 +2,7 @@
 import { DatedAmount } from '../../mutual-funds/mf-entry';
 
 const DAY = 86_400_000;
-const DAYS_PER_YEAR = 365;
+export const DAYS_PER_YEAR = 365;
 const HIGHEST_RATE = 1e6;
 const STEPS = 100;
 

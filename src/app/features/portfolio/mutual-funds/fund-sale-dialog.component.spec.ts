@@ -74,8 +74,11 @@ describe('FundSaleDialogComponent', () => {
 
   it('sells everything at the latest NAV while the day has none yet', () => {
     open();
+    type('How much did you sell', 'all');
 
+    expect(field('Units sold').value).toBe('100');
     expect(field('Amount received').value).toBe('3000');
+    expect(element.textContent).toContain('After this sale you hold no units of this fund.');
     expect(element.textContent).toContain('a profit of ₹1,000 (+50.00%)');
     save();
     expect(createSale).toHaveBeenCalledWith({
@@ -91,13 +94,14 @@ describe('FundSaleDialogComponent', () => {
 
   it('uses the NAV of the day of the sale, and keeps an amount that was typed', () => {
     open();
+    type('How much did you sell', 'all');
     getInstalments.mockReturnValue(of([{ date: '2026-01-10', navDate: '2026-01-12', nav: 25, amount: 1, units: 0.04 }]));
     type('Date of the sale', '2026-01-10');
     expect(field('Amount received').value).toBe('2500');
 
     type('Amount received', '2475');
-    type('How much did you sell', 'part');
     type('Units sold', '99');
+    expect(field('How much did you sell').value).toBe('units');
     expect(field('Amount received').value).toBe('2475');
     type('Amount received', '');
     expect(field('Amount received').value).toBe('');
@@ -109,7 +113,6 @@ describe('FundSaleDialogComponent', () => {
 
   it('refuses more than was held, a day before the purchase and a day to come', () => {
     open();
-    type('How much did you sell', 'part');
     type('Units sold', '101');
     save();
     expect(element.textContent).toContain('at most 100 units');
@@ -126,6 +129,45 @@ describe('FundSaleDialogComponent', () => {
     expect(createSale).not.toHaveBeenCalled();
   });
 
+  it('works out the units from the amount received, and shows what stays in the fund', () => {
+    open();
+    expect(element.textContent).toContain('You had 100 units on that day.');
+    save();
+    expect(element.textContent).toContain('Units must be a number above 0');
+
+    type('How much did you sell', 'amount');
+    type('Amount received', '900');
+    expect(field('Units sold').value).toBe('30');
+    expect(element.textContent).toContain('These units cost ₹600: a profit of ₹300 (+50.00%)');
+    expect(element.textContent).toContain('After this sale you hold 70 units: ₹1,400 invested, now worth ₹2,100 (+50.00%).');
+    type('Amount received', '3300');
+    save();
+    expect(element.textContent).toContain('at most 100 units');
+    type('Amount received', 'abc');
+    save();
+    expect(element.textContent).toContain('Enter the amount you received');
+    expect(createSale).not.toHaveBeenCalled();
+
+    // Units of the statement, after an exit load.
+    type('Amount received', '900');
+    type('Units sold', '30.5');
+    save();
+    expect(createSale).toHaveBeenCalledWith(expect.objectContaining({ units: 30.5, amount: 900 }));
+  });
+
+  it('keeps the figures when the drop-down changes', () => {
+    open();
+    type('Units sold', '20');
+    type('How much did you sell', 'amount');
+    expect([field('Amount received').value, field('Units sold').value]).toEqual(['600', '20']);
+    type('Amount received', '1500');
+    type('How much did you sell', 'units');
+    expect([field('Units sold').value, field('Amount received').value]).toEqual(['50', '1500']);
+    // The amount was worked out, so it follows the units again.
+    type('Units sold', '60');
+    expect(field('Amount received').value).toBe('1800');
+  });
+
   it('changes a saved sale, whose own units can be sold again', () => {
     open(saved);
     expect(field('Units sold').value).toBe('40');
@@ -138,6 +180,7 @@ describe('FundSaleDialogComponent', () => {
   it('stays open with the reason when saving fails, and mentions a running SIP', () => {
     open(null, { ...purchase, investmentType: 'SIP', sipAmount: 500, totalsDate: TODAY });
     expect(element.textContent).toContain('This fund has a running SIP');
+    type('How much did you sell', 'all');
     createSale.mockReturnValue(throwError(() => new Error('x')));
     save();
     expect(element.textContent).toContain('Your sale could not be saved.');

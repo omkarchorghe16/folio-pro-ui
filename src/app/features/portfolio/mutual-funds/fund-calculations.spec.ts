@@ -1,5 +1,6 @@
 import { MfFundDetail } from '../../../core/mutual-funds/mutual-fund.models';
 import { MfEntry, toEntry } from '../../mutual-funds/mf-entry';
+import { heldText, yearlyReturnText } from './fund-yearly-text';
 import { NOT_BROKEN_DOWN, displayName, monthlySips, sliceByCategory, sliceBySector, toPositions, totalFunds } from './fund-calculations';
 
 const purchase = (
@@ -129,6 +130,23 @@ describe('fund calculations', () => {
     expect(totalFunds(positions).yearlyReturn).toBeCloseTo(9.54, 1);
     // Units bought in the first offer, some weeks before.
     expect(toPositions([purchase(2, '2', 900, 60, 'DIRECT', '2025-11-20')], young)[0].yearlyReturnState).toBe('KNOWN');
+  });
+
+  it('says how long a fund is held, and leaves a fund under a year out of the total yearly return', () => {
+    const old = purchase(1, '1', 1000, 60, 'DIRECT', '2024-12-24');
+    const young = purchase(2, '2', 900, 60, 'DIRECT', '2026-06-24');
+    const positions = toPositions([old, young], funds);
+
+    expect(positions.map(heldText)).toEqual(['2 years', '6 months']);
+    expect(positions[1].yearlyReturnState).toBe('SHORT');
+    expect(yearlyReturnText(positions[1])).toMatch(/^[+-][\d.]+% so far$/);
+    const totals = totalFunds(positions);
+    expect(totals.yearlyReturn).toBeCloseTo(positions[0].yearlyReturn!, 6);
+    expect(totals.underOneYear).toEqual(['Fund 2']);
+    // With young funds only, the total is the profit so far as well.
+    expect(totalFunds([positions[1]])).toMatchObject({ yearlyReturnState: 'SHORT', underOneYear: [] });
+    expect(toPositions([sipTotals(3, 2900, 100)], funds).map(heldText)).toEqual(['≈ 2 yr 4 mo']);
+    expect(toPositions([purchase(1, '1', 1000, 60)], funds).map(heldText)).toEqual(['Not known']);
   });
 
   it('leaves the plan out of a name in the cards', () => {

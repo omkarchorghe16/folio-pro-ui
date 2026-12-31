@@ -1977,7 +1977,7 @@ test.describe('portfolio', () => {
     await expect(page.getByRole('region', { name: 'By category' })).toContainText('Equity: Large Cap');
     await expect(page.getByRole('region', { name: 'By company size' })).toContainText('Large cap 70.0%');
     await expect(panel).toContainText('Valued with the latest NAV in the catalog, of 24 Dec 2026.');
-    await expect(panel.getByRole('row', { name: /Sample Large Cap/ })).toContainText('Under 1 year');
+    await expect(panel.getByRole('row', { name: /Sample Large Cap/ })).toContainText(/11 months\s*\+25\.00% so far/);
     await expect(page.getByRole('region', { name: 'By sector' })).toContainText('Financial');
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
@@ -2223,15 +2223,20 @@ test.describe('portfolio', () => {
     await page.getByRole('button', { name: 'Sell Sample One Fund' }).click();
     const popup = page.getByRole('dialog', { name: 'Sell units' });
     await popup.getByLabel(/Date of the sale/).fill('2026-12-24');
-    await expect(popup.getByLabel(/How much did you sell/)).toContainText('Everything: 1,000 units');
+    await expect(popup).toContainText('You had 1,000 units on that day.');
+    await popup.getByLabel(/How much did you sell/).selectOption('Everything');
     await expect(popup.getByLabel(/Amount received/)).toHaveValue('24200');
-    await popup.getByLabel(/How much did you sell/).selectOption('part');
+    await popup.getByLabel(/How much did you sell/).selectOption('Amount (₹)');
+    await popup.getByLabel(/Amount received/).fill('2420');
+    await expect(popup.getByLabel(/Units sold/)).toHaveValue('100');
+    await popup.getByLabel(/How much did you sell/).selectOption('Units');
     await popup.getByLabel(/Units sold/).fill('1200');
     await popup.getByRole('button', { name: 'Save sale' }).click();
     await expect(popup.getByRole('alert')).toContainText('at most 1,000 units');
     await popup.getByLabel(/Units sold/).fill('500');
     // The oldest 500 units, which cost 10,000.
     await expect(popup).toContainText('These units cost ₹10,000: a profit of ₹2,100 (+21.00%)');
+    await expect(popup).toContainText('After this sale you hold 500 units: ₹11,000 invested, now worth ₹12,100 (+10.00%).');
     await page.screenshot({ path: 'test-results/fund-sell.png' });
     await page.setViewportSize({ width: 390, height: 800 });
     await page.screenshot({ path: 'test-results/fund-sell-phone.png' });
@@ -2244,7 +2249,10 @@ test.describe('portfolio', () => {
     await expect(sold.getByRole('row', { name: /Sample One Fund/ })).toContainText('+₹2,100');
     await expect(sold.getByRole('row', { name: /Sample One Fund/ })).toContainText('+10.00%');
     const held = page.getByRole('region', { name: 'Your mutual funds' });
-    await expect(held.getByRole('row', { name: /Sample One Fund/ })).toContainText('₹11,000');
+    // What is left: 500 units that cost 11,000; the Total row follows.
+    for (const row of [/Sample One Fund/, /Total/]) {
+      await expect(held.getByRole('row', { name: row })).toContainText(/₹11,000.*₹12,100.*\+₹1,100.*\+10\.00%/);
+    }
     const patterns = page.getByRole('region', { name: 'Patterns to learn from' });
     await expect(patterns.locator('details')).toHaveCount(5);
     await expect(patterns).toContainText('Every unit you sold was held for more than a year.');
@@ -2410,7 +2418,9 @@ test.describe('portfolio', () => {
     await page.goto('/portfolio?tab=mutual-funds');
     const held = page.getByRole('region', { name: 'Your mutual funds' });
     await expect(held.getByRole('row', { name: /ELSS Tax Saver/ })).toContainText(/≈ \+\d/);
-    await expect(held.getByRole('row', { name: /Value Fund/ })).toContainText('Under 1 year');
+    await expect(held.getByRole('row', { name: /Value Fund/ })).toContainText(/≈ 7 months\s*\+5\.88% so far/);
+    await expect(held.getByRole('row', { name: /ELSS Tax Saver/ })).toContainText('≈ 2 yr 5 mo');
+    await expect(held).toContainText('leaves out Sample Value Fund, held for less than a year');
     await expect(held.getByRole('row', { name: /Total/ })).toContainText(/≈ \+\d/);
     await expect(held).toContainText('The total yearly return leaves out Sample House Infrastructure Fund');
     const sizes = page.getByRole('region', { name: 'By company size' });
@@ -2431,6 +2441,7 @@ test.describe('portfolio', () => {
     const hidden = await held
       .getByRole('region', { name: 'Mutual funds table' })
       .evaluate((table) => table.scrollWidth - table.clientWidth);
+    expect(hidden).toBeLessThanOrEqual(0);
     await page.setViewportSize({ width: 390, height: 800 });
     await page.screenshot({ path: 'test-results/funds-dates-phone.png', fullPage: true });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

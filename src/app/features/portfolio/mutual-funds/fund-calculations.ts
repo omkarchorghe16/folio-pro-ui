@@ -2,7 +2,7 @@
 import { MfFundDetail, MfPlanType } from '../../../core/mutual-funds/mutual-fund.models';
 import { DatedAmount, MfEntry, UnitLot, isRunningSip, monthlyUntil } from '../../mutual-funds/mf-entry';
 import { planNav } from '../../mutual-funds/mf-view';
-import { daysBetween, isShort, yearlyReturn } from './fund-yearly-return';
+import { DAYS_PER_YEAR, daysBetween, isShort, yearlyReturn } from './fund-yearly-return';
 
 /**
  * KNOWN; ESTIMATED: a SIP without a start date, whose months follow from its totals and monthly amount; SHORT: the first purchase
@@ -12,6 +12,10 @@ export type YearlyReturnState = 'KNOWN' | 'ESTIMATED' | 'SHORT' | 'NO_DATE' | 'W
 
 /** All entries of one plan of one fund, without what was sold. */
 export interface FundPosition {
+  /** Whole months since the first purchase of what is held; null when its date is not known. */
+  heldMonths: number | null;
+  /** The months follow from a SIP's totals and monthly amount. */
+  isHeldEstimated: boolean;
   /** Scheme code and plan. */
   key: string;
   schemeCode: string;
@@ -39,6 +43,8 @@ export interface FundPosition {
 export interface FundTotals {
   /** Funds that the yearly return leaves out, because a date is missing or cannot be right. */
   withoutYearlyReturn: string[];
+  /** Funds that it leaves out because they are held for less than a year. */
+  underOneYear: string[];
   invested: number;
   /** Null when no purchase can be valued. */
   currentValue: number | null;
@@ -96,8 +102,11 @@ function toPosition(key: string, entries: MfEntry[], fund: MfFundDetail | null):
   const latest = planNav(fund, planType);
   const currentValue = units !== null && latest ? units * latest.nav : null;
   const valuedInvested = currentValue === null ? 0 : sum(withUnits, (entry) => entry.valuedInvested);
+  const dates = purchaseDates(withUnits, planType, fund);
   return {
     key,
+    heldMonths: monthsHeld(dates.amounts, latest?.navDate ?? null),
+    isHeldEstimated: dates.state === 'ESTIMATED',
     schemeCode,
     planType,
     name: fund?.name ?? fundName,
@@ -110,7 +119,7 @@ function toPosition(key: string, entries: MfEntry[], fund: MfFundDetail | null):
     valuedInvested,
     currentValue,
     ...profitOf(currentValue, valuedInvested),
-    ...yearlyReturnOf(purchaseDates(withUnits, planType, fund), currentValue, latest?.navDate ?? null),
+    ...yearlyReturnOf(dates, currentValue, latest?.navDate ?? null),
   };
 }
 
@@ -118,8 +127,9 @@ export function totalFunds(positions: readonly FundPosition[]): FundTotals {
   const valued = positions.filter((position) => position.currentValue !== null);
   const currentValue = valued.length ? sum(valued, (position) => position.currentValue ?? 0) : null;
   const valuedInvested = sum(valued, (position) => position.valuedInvested);
-  const dated = valued.map(({ entries, planType, fund, name, currentValue: value }) => ({
-    name,
+  const dated = valued.map(({ entries, planType, fund, name, currentValue: value, yearlyReturnState }) => ({
+    name: displayName({ name, planType }),
+    isShort: yearlyReturnState === 'SHORT',
     value: value ?? 0,
     dates: purchaseDates(
       entries.filter((entry) => entry.units !== null),
@@ -127,7 +137,10 @@ export function totalFunds(positions: readonly FundPosition[]): FundTotals {
       fund,
     ),
   }));
-  const counted = dated.filter(({ dates }) => dates.amounts);
+  const short = dated.filter((one) => one.isShort);
+  // A fund held for less than a year has no yearly return of its own, so it does not colour the total either.
+  const older = dated.filter((one) => one.dates.amounts && !one.isShort);
+  const counted = older.length ? older : short;
   // NAVs of different funds can be a day or so apart; the newest date stands for all.
   const valueDate =
     valued
@@ -151,8 +164,17 @@ export function totalFunds(positions: readonly FundPosition[]): FundTotals {
       sum(counted, ({ value }) => value),
       valueDate,
     ),
-    withoutYearlyReturn: dated.filter(({ dates }) => !dates.amounts).map(({ name }) => displayName({ name })),
+    withoutYearlyReturn: dated.filter(({ dates }) => !dates.amounts).map(({ name }) => name),
+    underOneYear: older.length ? short.map(({ name }) => name) : [],
   };
+}
+
+function monthsHeld(amounts: readonly DatedAmount[] | null, valueDate: string | null): number | null {
+  if (!amounts?.length || !valueDate) {
+    return null;
+  }
+  const first = amounts.map(({ date }) => date).sort()[0];
+  return Math.max(0, Math.floor((daysBetween(first, valueDate) * 12) / DAYS_PER_YEAR));
 }
 
 interface PurchaseDates {

@@ -5,35 +5,39 @@
       >Date of the sale
       <input type="date" [max]="today" [value]="saleDate()" (input)="setDate($event)" />
     </label>
-    <label
-      >How much did you sell?
-      <select (change)="setAll($event)">
-        <option value="all" [selected]="isAll()">Everything: {{ availableText() }} units</option>
-        <option value="part" [selected]="!isAll()">Only some units</option>
-      </select>
-    </label>
-    @if (!isAll()) {
+    <div class="how-much">
       <label
-        >Units sold (you had {{ availableText() }})
-        <input type="text" inputmode="decimal" autocomplete="off" [value]="unitsText()" (input)="setUnits($event)" />
+        >How much did you sell?
+        <select (change)="setMode($event)">
+          @for (option of modes; track option.mode) {
+            <option [value]="option.mode" [selected]="mode() === option.mode">{{ option.name }}</option>
+          }
+        </select>
       </label>
-    }
+      <label
+        >{{ mode() === 'amount' ? 'Amount received (₹)' : 'Units sold' }}
+        <input type="text" inputmode="decimal" autocomplete="off" [value]="mainText()" (input)="setMain($event)" />
+      </label>
+    </div>
+    <p class="dialog-hint">You had {{ availableText() }} units on that day.</p>
     <label
-      >Amount received (INR)
-      <span class="money-field"
-        ><span aria-hidden="true">₹</span>
-        <input type="text" inputmode="decimal" autocomplete="off" [value]="amountText()" (input)="setAmount($event)"
-      /></span>
+      >{{ mode() === 'amount' ? 'Units sold' : 'Amount received (₹)' }}
+      <input type="text" inputmode="decimal" autocomplete="off" [value]="otherText()" (input)="setOther($event)" />
     </label>
-    <p class="dialog-hint" role="status">{{ preview() }}</p>
+    <div role="status">
+      <p class="dialog-hint">{{ preview().sale }}</p>
+      @if (preview().left) {
+        <p class="dialog-hint">{{ preview().left }}</p>
+      }
+    </div>
     <p class="dialog-hint">
-      The amount is units × NAV. If your statement shows another one, for example after an exit load, enter that. This only records what you
-      sold; no order is placed.
+      Units and amount follow from each other by the NAV. If your statement shows another figure, for example after an exit load, enter
+      that. This only records what you sold; no order is placed.
     </p>
     @if (hasRunningSip()) {
       <p class="dialog-hint">
-        This fund has a running SIP, which goes on adding units every month. If you stopped it, open Investments, choose Edit and enter its
-        last instalment.
+        This fund has a running SIP, which goes on adding units every month. If you stopped it, choose Edit on the fund and enter its last
+        instalment.
       </p>
     }
     <app-error-banner [message]="error()" />

@@ -9,15 +9,23 @@ import { formatDate } from '../../../core/preferences/display-format';
 import { DialogComponent } from '../../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../../shared/ui/error-banner.component';
 import { formatMoney, formatQuantity, formatSignedPercent } from '../../dashboard/dashboard-format';
-import { isRunningSip, localDay } from '../../mutual-funds/mf-entry';
+import { MfEntry, isRunningSip, localDay } from '../../mutual-funds/mf-entry';
 import { positiveAmount, positiveUnits, toText } from '../../mutual-funds/mf-purchase-form';
 import { rupees } from '../../mutual-funds/mf-view';
-import { planKey } from './fund-calculations';
+import { planKey, profitOf } from './fund-calculations';
 import { FundPortfolioStore } from './fund-portfolio-store';
 import { NO_UNITS, applySales, availableUnits } from './fund-sales';
 
 const TYPING_PAUSE_MS = 400;
 const DRAFT_ID = Number.MAX_SAFE_INTEGER;
+
+/** What the person types: the units, or the money received. */
+type SaleMode = 'units' | 'amount' | 'all';
+const MODES: readonly { mode: SaleMode; name: string }[] = [
+  { mode: 'units', name: 'Units' },
+  { mode: 'amount', name: 'Amount (₹)' },
+  { mode: 'all', name: 'Everything' },
+];
 
 /** The plan of a fund that is sold; nav is its latest one, when known. */
 export interface SoldPlan {
@@ -47,8 +55,15 @@ const NO_NAV: DayNav = { isLoading: false, nav: null, navDate: null };
     form {
       grid-template-columns: minmax(0, 1fr);
     }
+    .how-much {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: end;
+      gap: var(--space-3);
+    }
     label,
-    select {
+    select,
+    input {
       min-width: 0;
       max-width: 100%;
     }
@@ -63,8 +78,10 @@ export class FundSaleDialogComponent implements OnInit {
 
   readonly today = localDay();
   readonly saleDate = signal(this.today);
-  readonly isAll = signal(true);
-  private readonly typedUnits = signal('');
+  readonly modes = MODES;
+  readonly mode = signal<SaleMode>('units');
+  /** Null while the units follow from the amount and the NAV. */
+  private readonly typedUnits = signal<string | null>('');
   /** Null while the amount follows from the units and the NAV. */
   private readonly typedAmount = signal<string | null>(null);
   readonly error = signal('');
@@ -79,17 +96,27 @@ export class FundSaleDialogComponent implements OnInit {
   private readonly otherSales = computed(() => this.store.sales().filter(({ id }) => id !== this.sale()?.id));
   readonly available = computed(() => availableUnits(this.store.entries(), this.otherSales(), planKey(this.plan()), this.saleDate()));
   readonly availableText = computed(() => formatQuantity(Number(this.available().toFixed(4))));
-  readonly unitsText = computed(() => (this.isAll() ? toText(this.available()) : this.typedUnits()));
-  readonly amountText = computed(() => {
+  private readonly unitsText = computed(() => {
+    if (this.mode() === 'all') {
+      return toText(Number(this.available().toFixed(4)));
+    }
+    const amount = positiveAmount(this.typedAmount() ?? '');
+    const { nav } = this.dayNav();
+    return this.typedUnits() ?? (amount && nav ? toText(Number((amount / nav).toFixed(4))) : '');
+  });
+  private readonly amountText = computed(() => {
     const units = positiveUnits(this.unitsText());
     const { nav } = this.dayNav();
     return this.typedAmount() ?? (units && nav ? toText(Number((units * nav).toFixed(2))) : '');
   });
+  /** The box beside the drop-down, and the other figure under it. */
+  readonly mainText = computed(() => (this.mode() === 'amount' ? this.amountText() : this.unitsText()));
+  readonly otherText = computed(() => (this.mode() === 'amount' ? this.unitsText() : this.amountText()));
   readonly hasRunningSip = computed(() =>
     this.store.entries().some(({ purchase }) => planKey(purchase) === planKey(this.plan()) && isRunningSip(purchase, this.today)),
   );
   private readonly result = computed(() => this.read());
-  /** The NAV of the day, and what the sale comes to. */
+  /** The NAV of the day with what the sale comes to, and what is left of the fund after it. */
   readonly preview = computed(() => this.describe());
 
   constructor() {
@@ -112,7 +139,6 @@ export class FundSaleDialogComponent implements OnInit {
     const sale = this.sale();
     if (sale) {
       this.saleDate.set(sale.saleDate);
-      this.isAll.set(false);
       this.typedUnits.set(toText(sale.units));
       this.typedAmount.set(toText(sale.amount));
     }
@@ -120,28 +146,48 @@ export class FundSaleDialogComponent implements OnInit {
 
   setDate(event: Event): void {
     this.saleDate.set(valueOf(event));
-    this.refillAmount();
+    this.refill();
   }
 
-  setAll(event: Event): void {
-    this.isAll.set(valueOf(event) === 'all');
-    this.refillAmount();
+  /** Both figures stay as they are, but from now on the other one of the two is worked out. */
+  setMode(event: Event): void {
+    const mode = valueOf(event) as SaleMode;
+    const [units, amount] = [this.unitsText(), this.amountText()];
+    if (mode === 'amount') {
+      this.typedUnits.set(this.typedAmount()?.trim() ? units : null);
+      this.typedAmount.set(amount);
+    } else {
+      if (this.typedUnits() === null) {
+        this.typedAmount.set(null);
+      }
+      this.typedUnits.set(units);
+    }
+    this.mode.set(mode);
+    this.refill();
   }
 
-  setUnits(event: Event): void {
+  setMain(event: Event): void {
+    if (this.mode() === 'amount') {
+      this.typedAmount.set(valueOf(event));
+      this.typedUnits.set(null);
+      this.error.set('');
+      return;
+    }
+    // Typing over "Everything" means some units.
+    this.mode.set('units');
     this.typedUnits.set(valueOf(event));
-    this.refillAmount();
+    this.refill();
   }
 
-  setAmount(event: Event): void {
-    this.typedAmount.set(valueOf(event));
+  setOther(event: Event): void {
+    (this.mode() === 'amount' ? this.typedUnits : this.typedAmount).set(valueOf(event));
     this.error.set('');
   }
 
-  /** An emptied amount stays empty while the person types another one, and is worked out again for other units or another day. */
-  private refillAmount(): void {
+  /** An emptied figure stays empty while the person types another one, and is worked out again for other units or another day. */
+  private refill(): void {
     this.error.set('');
-    this.typedAmount.update((typed) => typed?.trim() || null);
+    (this.mode() === 'amount' ? this.typedUnits : this.typedAmount).update((typed) => typed?.trim() || null);
   }
 
   save(event: Event): void {
@@ -179,7 +225,12 @@ export class FundSaleDialogComponent implements OnInit {
       return refuse('Enter the date of the sale, today or earlier.');
     }
     if (!available) {
-      return refuse('No units are known that you could have sold on that day. Check the date, or add the units under Investments.');
+      return refuse(
+        'No units are known that you could have sold on that day. Check the date, or choose Edit on the fund to complete its purchase.',
+      );
+    }
+    if (amount === null && this.mode() === 'amount') {
+      return refuse('Enter the amount you received, above 0 with at most 2 decimals.');
     }
     if (units === null) {
       return refuse('Units must be a number above 0 with at most 4 decimals.');
@@ -193,24 +244,43 @@ export class FundSaleDialogComponent implements OnInit {
     return { request: { saleDate, units, amount }, problem: '' };
   }
 
-  private describe(): string {
+  private describe(): { sale: string; left: string } {
     const { isLoading, nav, navDate } = this.dayNav();
     if (isLoading) {
-      return 'Reading the NAV of that day…';
+      return { sale: 'Reading the NAV of that day…', left: '' };
     }
     const navText =
-      nav && navDate ? `NAV on ${formatDate(navDate)}: ${rupees(nav)}. ` : 'No NAV is known for that day; enter what you received. ';
+      nav && navDate
+        ? `NAV on ${formatDate(navDate)}: ${rupees(nav)}. `
+        : 'No NAV is known for that day; enter both the units and the amount. ';
     const { request } = this.result();
     if (!request) {
-      return navText;
+      return { sale: navText, left: '' };
     }
     const { schemeCode, planType, name } = this.plan();
     const draft: MfSale = { ...request, id: this.sale()?.id ?? DRAFT_ID, userId: 0, schemeCode, planType, fundName: name };
-    const { sold } = applySales(this.store.entries(), [...this.otherSales(), draft], this.today);
+    const { held, sold } = applySales(this.store.entries(), [...this.otherSales(), draft], this.today);
     const own = sold.find(({ sale }) => sale === draft);
-    return own?.cost == null || own.profit === null
-      ? navText
-      : `${navText}These units cost ${formatMoney(own.cost, 'INR')}: a ${own.profit < 0 ? 'loss' : 'profit'} of ${formatMoney(Math.abs(own.profit), 'INR')} (${formatSignedPercent(own.profitPercent)}).`;
+    const left = this.describeLeft(held.filter(({ purchase }) => planKey(purchase) === planKey(this.plan())));
+    if (own?.cost == null || own.profit === null) {
+      return { sale: navText, left };
+    }
+    const sale = `${navText}These units cost ${formatMoney(own.cost, 'INR')}: a ${own.profit < 0 ? 'loss' : 'profit'} of ${formatMoney(Math.abs(own.profit), 'INR')} (${formatSignedPercent(own.profitPercent)}).`;
+    return { sale, left };
+  }
+
+  /** What the fund's line in the table will show after the sale. */
+  private describeLeft(held: readonly MfEntry[]): string {
+    const units = held.reduce((total, entry) => total + (entry.units ?? 0), 0);
+    if (units < NO_UNITS) {
+      return 'After this sale you hold no units of this fund.';
+    }
+    const invested = held.reduce((total, entry) => total + entry.valuedInvested, 0);
+    const { nav } = this.plan();
+    const value = nav === null ? null : units * nav;
+    const worth =
+      value === null ? '' : `, now worth ${formatMoney(value, 'INR')} (${formatSignedPercent(profitOf(value, invested).profitPercent)})`;
+    return `After this sale you hold ${formatQuantity(Number(units.toFixed(4)))} units: ${formatMoney(invested, 'INR')} invested${worth}.`;
   }
 
   /** The NAV of the day, or the latest one when the day has none yet. */

@@ -4,7 +4,7 @@ import { MfPurchase, MfSale } from '../../../core/mutual-funds/mutual-fund.model
 import { formatDate } from '../../../core/preferences/display-format';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog.component';
-import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
+import { formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
 import { MfPurchaseDialogComponent } from '../../mutual-funds/mf-purchase-dialog.component';
 import { HoldingFactsStore } from '../../dashboard/holding-facts-store';
 import { MfEntry, entryLabel, localDay } from '../../mutual-funds/mf-entry';
@@ -18,7 +18,7 @@ import { FundPortfolioStore } from './fund-portfolio-store';
 import { FundSaleDialogComponent, SoldPlan } from './fund-sale-dialog.component';
 import { FundShareCardComponent } from './fund-share-card.component';
 import { FundSizeCardComponent } from './fund-size-card.component';
-import { yearlyReturnText } from './fund-yearly-text';
+import { heldText, yearlyReturnText } from './fund-yearly-text';
 import { SoldFundsComponent } from './sold-funds.component';
 
 /** The Mutual funds tab: every fund bought with its SIPs and lump sums, value and profit, and where the money is. */
@@ -46,12 +46,14 @@ export class FundsPanelComponent {
   /** The India stocks & ETFs table of the same page. */
   private readonly holdings = inject(HoldingFactsStore);
   private readonly stocks = computed(() => this.holdings.states().India);
-  readonly missing = MISSING;
   readonly rupees = rupees;
   readonly percent = formatSignedPercent;
   readonly gain = gainClass;
 
   readonly yearlyText = (of: FundPosition | FundTotals): string => yearlyReturnText(of);
+  readonly yearlyGain = (of: FundPosition | FundTotals): string =>
+    gainClass(of.yearlyReturnState === 'SHORT' ? of.profitPercent : of.yearlyReturn);
+  readonly heldText = heldText;
 
   /** The purchase being entered (null purchase) or changed; null while the popup is closed. */
   readonly target = signal<{ position: FundPosition; purchase: MfPurchase | null } | null>(null);

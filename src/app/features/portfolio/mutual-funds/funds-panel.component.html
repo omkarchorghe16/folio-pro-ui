@@ -41,13 +41,13 @@
         <thead>
           <tr>
             <th scope="col">Fund</th>
-            <th scope="col">Category</th>
             <th scope="col" class="num">Invested</th>
             <th scope="col" class="num">Units</th>
             <th scope="col" class="num">NAV</th>
             <th scope="col" class="num">Current value</th>
             <th scope="col" class="num">Profit</th>
             <th scope="col" class="num">Profit %</th>
+            <th scope="col" class="num">Held for</th>
             <th scope="col" class="num">Yearly return</th>
             <th scope="col">Actions</th>
           </tr>
@@ -57,18 +57,21 @@
             <tr>
               <th scope="row" class="name">
                 {{ position.name }}
+                @if (position.fund?.category?.name; as category) {
+                  <small class="as-of">{{ category }}</small>
+                }
                 @if (position.planType === 'REGULAR') {
                   <small class="as-of">You hold the Regular plan</small>
                 }
               </th>
-              <td>{{ position.fund?.category?.name ?? missing }}</td>
               <td class="num">{{ money(position.invested) }}</td>
               <td class="num">{{ quantity(position.units) }}</td>
               <td class="num">{{ rupees(position.nav) }}</td>
               <td class="num">{{ money(position.currentValue) }}</td>
               <td class="num" [class]="gain(position.profit)">{{ signedMoney(position.profit) }}</td>
               <td class="num" [class]="gain(position.profit)">{{ percent(position.profitPercent) }}</td>
-              <td class="num" [class]="gain(position.yearlyReturn)">
+              <td class="num">{{ heldText(position) }}</td>
+              <td class="num" [class]="yearlyGain(position)">
                 @if (position.yearlyReturnState === 'NO_DATE' || position.yearlyReturnState === 'WRONG_DATE') {
                   <button
                     type="button"
@@ -120,7 +123,7 @@
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="2"><strong>Total</strong></td>
+            <td><strong>Total</strong></td>
             <td class="num">
               <strong>{{ money(store.totals().invested) }}</strong>
             </td>
@@ -134,7 +137,8 @@
             <td class="num" [class]="gain(store.totals().profit)">
               <strong>{{ percent(store.totals().profitPercent) }}</strong>
             </td>
-            <td class="num" [class]="gain(store.totals().yearlyReturn)">
+            <td></td>
+            <td class="num" [class]="yearlyGain(store.totals())">
               <strong>{{ yearlyText(store.totals()) }}</strong>
             </td>
             <td></td>
@@ -143,8 +147,8 @@
       </table>
     </div>
     <p class="price-note">
-      Units you sold are left out here. Yearly return (XIRR) takes the date of every purchase into account; under a year it would mislead,
-      so it is not worked out yet. Past returns do not promise future returns.
+      Units you sold are left out here. Yearly return (XIRR) takes the date of every purchase into account. “So far” is the profit of a fund
+      held for less than a year, not scaled to a year. Past returns do not promise future returns.
       @if (hasEstimatedReturn()) {
         ≈ means that the start date of a SIP is not saved, so its months are worked out from the total and the monthly amount. Choose Edit
         to add the start date.
@@ -152,6 +156,10 @@
       @if (store.totals().withoutYearlyReturn.length) {
         The total yearly return leaves out {{ store.totals().withoutYearlyReturn.join(', ') }}, because a date is missing or cannot be
         right.
+      }
+      @if (store.totals().underOneYear.length) {
+        The total yearly return leaves out {{ store.totals().underOneYear.join(', ') }}, held for less than a year; the total profit counts
+        every fund.
       }
       @if (store.monthlySips()) {
         Your running SIPs invest {{ money(store.monthlySips()) }} a month and are added by themselves. Units from past NAVs are an estimate;

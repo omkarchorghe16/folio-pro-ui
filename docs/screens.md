@@ -397,8 +397,9 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   its amount; the part a fund does not explain is a line of its own). The value is units times the latest NAV of the plan bought. An
   entry without units (no date, or past NAVs not readable) has no value and is left out of value and profit, which the page says. These amounts are not added to
   the typed **Mutual funds** amount of All portfolios or the Dashboard.
-  - **Sell** records that all or some units of a fund were sold (date, units, amount received; the amount is filled in with the NAV of
-    that day until another one is typed). The oldest units count as sold first. The purchases are never changed: what is left is
+  - **Sell** records that all or some units of a fund were sold (date, units, amount received). A
+    drop-down says what the box beside it is: **Units**, **Amount** or **Everything**; the other figure follows from the NAV of that day until
+    another one is typed. Before saving, the popup shows the profit and what stays in the fund. The oldest units count as sold first. The purchases are never changed: what is left is
     worked out, and a fund with nothing left leaves the list, unless its SIP still runs. **Remove** is for an entry made by mistake.
   - **Sold mutual funds** lists every sale with its cost, amount received, profit, profit % and yearly return (`—` when held for less
     than a year), and a total; Edit changes a sale and **Undo sale** makes its units held again. The widget shows **Profit from
@@ -410,7 +411,9 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
     sectoral, thematic and similar mixed categories do not count) and **Yearly cost** (expense ratio times value, and what a Regular
     plan adds). The limits are in `fund-patterns.ts`.
   - **Yearly return** (XIRR), per fund, in total and on the widget: the one yearly rate that explains the value from the dates and
-    amounts of the purchases with units. **Under 1 year** until the first of them is a year old, because a few weeks scaled to a year mislead.
+    amounts of the purchases with units. Until the first of them is a year old it shows the profit **so far**, not scaled to a year, because a few weeks scaled to a year
+    mislead; the total leaves such funds out and names them (it shows the profit so far when every fund is that young). **Held for** counts
+    the months since the first purchase of what is held.
     **≈** marks a SIP without a start date, whose months follow from its totals and monthly amount. **Add the date** and **Check the date**
     (a date before the fund began) open the investment; the total leaves such funds out and names them.
   - **Companies you hold more than once**: through two or more funds, or through a fund and as an own India stock, with the amount

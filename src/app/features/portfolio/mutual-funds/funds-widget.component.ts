@@ -51,7 +51,7 @@ export class FundsWidgetComponent {
 
   readonly facts = computed(() => {
     const totals = this.store.totals();
-    const { invested, currentValue, profit, profitPercent, yearlyReturn } = totals;
+    const { invested, currentValue, profit, profitPercent, yearlyReturn, yearlyReturnState } = totals;
     const monthly = this.store.monthlySips();
     const { sales, profit: soldProfit } = this.store.soldTotals();
     const sold = sales
@@ -66,7 +66,7 @@ export class FundsWidgetComponent {
       { label: 'Current value', value: this.mask(formatMoney(currentValue, 'INR')), tone: '' },
       { label: 'Profit', value: this.mask(formatSignedMoney(profit, 'INR')), tone },
       { label: 'Profit %', value: formatSignedPercent(profitPercent), tone },
-      { label: 'Yearly return', value: yearlyReturnText(totals), tone: gainClass(yearlyReturn) },
+      { label: 'Yearly return', value: yearlyReturnText(totals), tone: yearlyReturnState === 'SHORT' ? tone : gainClass(yearlyReturn) },
       ...(monthly ? [{ label: 'SIPs per month', value: this.mask(formatMoney(monthly, 'INR')), tone: '' }] : []),
       { label: 'Funds', value: String(this.store.positions().length), tone: '' },
       ...sold,

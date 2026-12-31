@@ -416,7 +416,12 @@ export const IOS_TODO: TodoGroup[] = [
       {
         item: 'Your mutual funds: follow the web page',
         detail:
-          'On the phone, large, mid and small cap by the companies each fund holds (it still goes by the category), and a yearly return for a SIP without a start date, with a hint for a wrong date. The web has both since 2026-12-30.',
+          'On the phone, large, mid and small cap by the companies each fund holds (it still goes by the category), and a yearly return for a SIP without a start date, with a hint for a wrong date, how long each fund is held, and the profit so far in the first year. The web has both since 2026-12-30.',
+      },
+      {
+        item: 'Sell a mutual fund by amount',
+        detail:
+          'The web popup takes units, an amount in rupees or everything, works out the other figure and shows what stays in the fund (2026-12-31).',
       },
       {
         item: 'Page access with its own iOS switches',
