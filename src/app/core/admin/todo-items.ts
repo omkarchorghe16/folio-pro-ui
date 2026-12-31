@@ -59,11 +59,6 @@ export const WEB_TODO: TodoGroup[] = [
           "Claude answers without API credit, from the owner's Claude Pro subscription. Step 1 (about a day): a Copy prompt for Claude button on each analysis builds the prompt, schema and a JSON-only line; the owner pastes it into claude.ai and pastes the JSON back into an Import answer box; the market feed checks it with the same parser as every provider and saves it as a Claude analysis (model Claude Pro, manual). Step 2 (2 to 3 days): a queue table manual_ai_jobs, a Queue for Claude Pro button, a worker script on the MacBook (scripts/claude-worker.sh, run by hand or by launchd) that takes waiting jobs, runs Claude Code non-interactively (claude -p) with the owner's Pro login, checks the JSON and posts it to an admin-only POST /api/ai/manual-jobs/{id}/result endpoint; failed jobs show a reason and can be queued again. Do not automate the claude.ai website (browser automation of a consumer product; against its terms), and do not insert rows straight into the analysis tables (that skips the parser). Pro usage limits cap how many analyses a day. Check Anthropic's terms for scripted use of a subscription first. Other free routes: Gemini and Groq as now, a local model (Ollama) as a fourth provider, or small API credit with Haiku and a spending limit. Decided 2026-12-22 to do it tomorrow, step 1 first; the iOS app follows (Import answer there is optional).",
       },
       {
-        item: 'Page access in the iOS app (its own switches)',
-        detail:
-          "Admin > Page access by role has separate iOS switches since 2026-12-30, but the iOS app still follows the web app's. The app has to ask with platform=IOS, its admin screen needs the choice Web, iOS or Android, and an admin sees every page with the hidden ones marked Off for users. Waits for the owner's go-ahead for iOS.",
-      },
-      {
         item: 'iOS app architecture diagram',
         detail:
           'A separate diagram of the iOS app\'s flow (its sign in, tokens, calls and anonymous mode), next to the web one, linked from the Admin page. The iOS flow differs from the web app\'s (a token on every call of the market feed). Not started on purpose; do it when the iOS app work begins (roadmap in the folio-pro-ios repository). Also add it to public/architecture/ and the "Architecture diagram and API coverage" rule.',
@@ -416,12 +411,17 @@ export const IOS_TODO: TodoGroup[] = [
     ],
   },
   {
-    title: 'Next, in this order',
+    title: 'Long term, after the web app is complete (on hold until the owner starts it)',
     items: [
       {
         item: 'Your mutual funds: follow the web page',
         detail:
           'On the phone, large, mid and small cap by the companies each fund holds (it still goes by the category), and a yearly return for a SIP without a start date, with a hint for a wrong date. The web has both since 2026-12-30.',
+      },
+      {
+        item: 'Page access with its own iOS switches',
+        detail:
+          "Admin > Page access by role has separate iOS switches since 2026-12-30, but the iOS app still follows the web app's. The app has to ask with platform=IOS, its admin screen needs the choice Web, iOS or Android, and an admin sees every page with the hidden ones marked Off for users.",
       },
       {
         item: 'Install on the iPhone again (by 4 January 2027)',
