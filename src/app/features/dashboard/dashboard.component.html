@@ -6,7 +6,10 @@
         <p>Your US and India portfolios, each in its own currency.</p>
       </div>
       <div class="page-tools">
-        <span class="data-note">Stocks and ETFs from your holdings · other amounts as you entered them</span>
+        <span class="data-note"
+          >{{ showsFunds() ? 'Stocks, ETFs and mutual funds' : 'Stocks and ETFs' }} from your holdings · other amounts as you entered
+          them</span
+        >
         <app-privacy-toggle></app-privacy-toggle>
       </div>
     </div>

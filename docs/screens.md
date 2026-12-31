@@ -110,14 +110,13 @@ the address (`?tab=`), so a refresh or a bookmark opens it again:
 
 Closed tabs are hidden, not removed: all tabs read the holdings tables, and choices made in a tab stay.
 
-- **Stocks and ETFs amounts** come from the holdings (quantity × average cost, and quantity × latest price), for
-  `STOCK` and `ETF` holdings separately. A holding without a quantity or price is left out, and the page says so. The
+- **Stocks, ETFs and Mutual funds amounts** come from the holdings (quantity × average cost, and quantity × latest price), for
+  `STOCK` and `ETF` holdings separately; India's Mutual funds from the units still held at the latest NAV (zero when all are sold). A holding without a quantity or price is left out, and the page says so. The
   typed amount stands in while there are no priced holdings. **Use my amount** / **Use holdings** (All portfolios, and
-  the dashboard's **View** popup) picks which counts, with both shown; typing a new Stocks or ETFs amount in the popup
+  the dashboard's **View** popup) picks which counts, with both shown; typing a new Stocks, ETFs or Mutual funds amount in the popup
   and saving picks the typed one. The choice is saved per user and country (`/portfolio-value-sources`). With holdings
   in use, totals and allocation are worked out in the browser (`portfolio-valuation.ts`) and typed sub asset types of
-  that row are not listed. Mutual funds are
-  typed amounts.
+  that row are not listed.
 - The **eye button** at the top of both pages hides money amounts and quantities as `••••`; percentages stay. Amounts
   are always visible when a page opens. The edit popups still show what you type.
 
@@ -395,8 +394,8 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   their value on NSE against the AMFI limits the stocks use; foreign companies, companies whose size is not known and cash or bonds are
   shown apart) and **by sector** (each fund's sector weights applied to
   its amount; the part a fund does not explain is a line of its own). The value is units times the latest NAV of the plan bought. An
-  entry without units (no date, or past NAVs not readable) has no value and is left out of value and profit, which the page says. These amounts are not added to
-  the typed **Mutual funds** amount of All portfolios or the Dashboard.
+  entry without units (no date, or past NAVs not readable) has no value and is left out of value and profit, which the page says. These amounts are the
+  **Mutual funds** amount of All portfolios and the Dashboard, unless the person chose their typed amount there.
   - **Sell** records that all or some units of a fund were sold (date, units, amount received). A
     drop-down says what the box beside it is: **Units**, **Amount** or **Everything**; the other figure follows from the NAV of that day until
     another one is typed. Before saving, the popup shows the profit and what stays in the fund. The oldest units count as sold first. The purchases are never changed: what is left is

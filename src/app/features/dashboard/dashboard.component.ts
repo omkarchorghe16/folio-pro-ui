@@ -11,17 +11,19 @@ import { PrivacyToggleComponent } from '../../shared/components/privacy-toggle/p
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AmountPrivacy } from '../../shared/state/amount-privacy';
 import { SourceChange } from './asset-breakdown-table.component';
+import { FundPortfolioStore } from '../portfolio/mutual-funds/fund-portfolio-store';
 import { MISSING, formatMoney, formatShare, formatSignedMoney, formatSignedPercent } from './dashboard-format';
 import { HoldingStatesService } from './holding-states.service';
 import { PortfolioEntryDialogComponent } from './portfolio-entry-dialog.component';
-import { CountryPortfolio, MARKETS, PortfolioStore } from './portfolio-store';
+import { CountryPortfolio, HELD_NAMES, MARKETS, PortfolioStore } from './portfolio-store';
+import { HeldAssetType } from './portfolio-valuation';
 import { PortfolioViewDialogComponent } from './portfolio-view-dialog.component';
 import { HoldingsState } from './sector-allocation-calculations';
 
 /** One country's portfolio as shown on the dashboard. */
 interface CountryView extends CountryPortfolio {
   metrics: MetricCardModel[];
-  /** Where Stocks and ETFs come from, in words; empty when nothing is held. */
+  /** Where Stocks, ETFs and Mutual funds come from, in words; empty when nothing is held. */
   sourceText: string;
 }
 
@@ -42,7 +44,7 @@ interface EntryDialogTarget {
     PortfolioViewDialogComponent,
     PrivacyToggleComponent,
   ],
-  providers: [AmountPrivacy, PortfolioStore],
+  providers: [AmountPrivacy, FundPortfolioStore, PortfolioStore],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -52,6 +54,7 @@ export class DashboardComponent implements OnInit {
   readonly viewedMarket = signal<WatchlistMarket | null>(null);
 
   private readonly store = inject(PortfolioStore);
+  private readonly funds = inject(FundPortfolioStore);
   private readonly privacy = inject(AmountPrivacy);
   private readonly holdingStates = inject(HoldingStatesService);
   private readonly destroyRef = inject(DestroyRef);
@@ -61,10 +64,12 @@ export class DashboardComponent implements OnInit {
   private readonly features = inject(FeatureFlagsService);
   /** The countries the person's role may use on this page. */
   private readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('dashboard', market)));
+  /** Mutual funds are Indian, and only for who may open that page. */
+  readonly showsFunds = computed(() => this.shownMarkets().includes('India') && this.features.isEnabled('mutual-funds'));
 
   readonly countries = computed<CountryView[]>(() =>
     this.shownMarkets().map((market) => {
-      const country = this.store.view(market, this.holdings()[market]);
+      const country = this.store.view(market, this.holdings()[market], this.hasFunds(market) ? this.funds.heldFunds() : undefined);
       return { ...country, metrics: this.toMetrics(country), sourceText: sourceText(country) };
     }),
   );
@@ -75,6 +80,9 @@ export class DashboardComponent implements OnInit {
 
   loadCountry(market: WatchlistMarket): void {
     this.store.load(market);
+    if (this.hasFunds(market)) {
+      this.funds.load();
+    }
     this.holdingRequests[market]?.unsubscribe();
     this.holdingRequests[market] = this.holdingStates
       .watch(market)
@@ -133,6 +141,10 @@ export class DashboardComponent implements OnInit {
     return asset.assetType;
   }
 
+  private hasFunds(market: WatchlistMarket): boolean {
+    return market === 'India' && this.showsFunds();
+  }
+
   private toMetrics({ summary, currency }: CountryPortfolio): MetricCardModel[] {
     const totals: PortfolioEntriesSummary['totals'] = summary?.totals;
     if (!totals) {
@@ -174,6 +186,6 @@ export class DashboardComponent implements OnInit {
 
 function sourceText({ sources }: CountryPortfolio): string {
   return Object.entries(sources)
-    .map(([type, value]) => `${type === 'ETFS' ? 'ETFs' : 'Stocks'} from ${value.source === 'holdings' ? 'your holdings' : 'your amount'}`)
+    .map(([type, value]) => `${HELD_NAMES[type as HeldAssetType]} from ${value.source === 'holdings' ? 'your holdings' : 'your amount'}`)
     .join(' · ');
 }

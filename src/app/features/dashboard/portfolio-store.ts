@@ -6,13 +6,13 @@ import { Currency, PortfolioEntriesSummary, currencyOf } from '../../core/portfo
 import { PortfolioEntriesService } from '../../core/portfolio/portfolio-entries.service';
 import { PortfolioValueSourcesService } from '../../core/portfolio/portfolio-value-sources.service';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
-import { HeldAssetType, ValueSources, applyHoldings } from './portfolio-valuation';
+import { HeldAssetType, HeldFunds, ValueSources, applyHoldings } from './portfolio-valuation';
 import { HoldingsState } from './sector-allocation-calculations';
 import { currentUserId } from '../../core/auth/current-user';
 
 export const MARKETS: readonly WatchlistMarket[] = ['US', 'India'];
 
-const HELD_NAMES: Record<HeldAssetType, string> = { STOCKS: 'Stocks', ETFS: 'ETFs' };
+export const HELD_NAMES: Readonly<Record<HeldAssetType, string>> = { STOCKS: 'Stocks', ETFS: 'ETFs', MUTUAL_FUNDS: 'Mutual funds' };
 
 /** One country's portfolio as a page shows it. */
 export interface CountryPortfolio {
@@ -103,18 +103,28 @@ export class PortfolioStore {
     typed.forEach((assetType) => this.setManual(market, assetType, true));
   }
 
-  view(market: WatchlistMarket, holdings: HoldingsState | undefined): CountryPortfolio {
+  /** `funds` only for the country they belong to. */
+  view(market: WatchlistMarket, holdings: HoldingsState | undefined, funds?: HeldFunds): CountryPortfolio {
     const { loading, error, saved, summary, manualTypes, sourcesFailed } = this.loaded()[market];
     const base = { market, currency: currencyOf(market), error, saved };
     const pending =
-      !holdings || (holdings.loading && !holdings.rows.length) || (!!holdings.pricing && holdings.rows.every((row) => row.price === null));
+      !!funds?.pending ||
+      !holdings ||
+      (holdings.loading && !holdings.rows.length) ||
+      (!!holdings.pricing && holdings.rows.every((row) => row.price === null));
     if (!summary || pending) {
       return { ...base, loading: loading || (!!summary && pending), summary: null, sources: {}, notes: [] };
     }
-    const valuation = applyHoldings(summary, holdings.rows, manualTypes);
+    const valuation = applyHoldings(summary, holdings.rows, manualTypes, funds);
     const notes = notesFor(valuation.sources);
     if (holdings.failed) {
       notes.push('Your holdings could not be loaded, so Stocks and ETFs show your typed amounts.');
+    }
+    if (funds?.failed) {
+      notes.push('Your mutual funds could not be loaded, so Mutual funds shows your typed amount.');
+    }
+    if (funds?.salesFailed && valuation.sources.MUTUAL_FUNDS) {
+      notes.push('Your mutual fund sales could not be loaded, so units you sold may still count.');
     }
     if (sourcesFailed) {
       notes.push('Your choice of amounts could not be loaded, so holdings are used.');
@@ -130,6 +140,13 @@ export class PortfolioStore {
 function notesFor(sources: ValueSources): string[] {
   return (Object.keys(sources) as HeldAssetType[]).flatMap((type) => {
     const { holdings, leftOut } = sources[type]!;
+    if (type === 'MUTUAL_FUNDS') {
+      return !holdings
+        ? ['Mutual funds: no units or NAV yet, so your funds are not used.']
+        : leftOut
+          ? [`Mutual funds: ${leftOut} without all units or a NAV, left out of the value as far as not known.`]
+          : [];
+    }
     if (!holdings) {
       return [`${HELD_NAMES[type]}: your holdings have no price or quantity yet, so they are not used.`];
     }

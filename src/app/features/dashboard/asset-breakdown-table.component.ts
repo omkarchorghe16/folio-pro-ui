@@ -74,7 +74,7 @@ export class AssetBreakdownTableComponent {
   /** Adds a delete icon next to Edit. */
   readonly deletable = input(false);
   readonly deleting = input(false);
-  /** Where Stocks and ETFs get their amounts; empty when nothing is held. */
+  /** Where Stocks, ETFs and Mutual funds get their amounts; empty when nothing is held. */
   readonly sources = input<ValueSources>({});
   readonly sourceChange = output<SourceChange>();
   /** Emits the code of the asset type or sub asset type to edit. */

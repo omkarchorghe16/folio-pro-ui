@@ -365,7 +365,7 @@ const PORTFOLIO: readonly Row[] = [
   [
     'PUT',
     '/api/v1/users/{userId}/portfolio-value-sources/{market}/{assetType}',
-    'Choose the typed amount or the holdings for STOCKS or ETFS',
+    'Choose the typed amount or the holdings for STOCKS, ETFS or MUTUAL_FUNDS',
     'portfolio/portfolio-value-sources.service.ts',
     '',
   ],

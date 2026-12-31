@@ -110,7 +110,7 @@ export function addUp(rows: readonly AmountRow[]): { invested: number; value: nu
   };
 }
 
-/** STOCKS and ETFS whose total the user changed to another amount; these can also be valued from holdings. */
+/** STOCKS, ETFS and MUTUAL_FUNDS whose total the user changed to another amount; these can also be valued from holdings. */
 export function retypedHeldTypes(rows: readonly AssetRow[], loaded: readonly AssetRow[]): string[] {
   const total = (row: AssetRow | undefined): string => {
     if (!row || (isBlank(row) && row.subs.every(isBlank))) {
@@ -119,7 +119,7 @@ export function retypedHeldTypes(rows: readonly AssetRow[], loaded: readonly Ass
     const { invested, value } = addUp(isBlank(row) ? row.subs : [row]);
     return `${invested}/${value}`;
   };
-  return ['STOCKS', 'ETFS'].filter((code) => {
+  return ['STOCKS', 'ETFS', 'MUTUAL_FUNDS'].filter((code) => {
     const now = total(rows.find((row) => row.code === code));
     return now !== '' && now !== total(loaded.find((row) => row.code === code));
   });

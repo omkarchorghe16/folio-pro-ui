@@ -1,7 +1,7 @@
 import { PortfolioEntriesSummary } from '../../core/portfolio/portfolio-entries.models';
 import { StockHoldingAssetType } from '../../core/portfolio/stock-holdings.models';
 import { toHoldingRow } from './holding-calculations';
-import { applyHoldings } from './portfolio-valuation';
+import { HeldFunds, applyHoldings } from './portfolio-valuation';
 
 const summary: PortfolioEntriesSummary = {
   userId: 1,
@@ -53,5 +53,47 @@ describe('applyHoldings', () => {
 
   it('changes nothing without holdings', () => {
     expect(applyHoldings(summary, [], new Set())).toEqual({ summary, sources: {} });
+  });
+
+  describe('with mutual funds', () => {
+    const typed: PortfolioEntriesSummary = {
+      ...summary,
+      assets: [
+        ...summary.assets,
+        { assetType: 'MUTUAL_FUNDS', name: 'Funds', investedAmount: 500, currentValue: 600, profit: 100, subAssets: [] },
+      ],
+    };
+    const funds: HeldFunds = {
+      pending: false,
+      failed: false,
+      salesFailed: false,
+      count: 2,
+      hasSales: false,
+      amount: { investedAmount: 700, currentValue: 1000 },
+      leftOut: 1,
+    };
+    const fundsOf = (result: PortfolioEntriesSummary) => result.assets.find(({ assetType }) => assetType === 'MUTUAL_FUNDS');
+
+    it('uses what the funds are worth, and adds the asset type when nothing was typed', () => {
+      const { summary: result, sources } = applyHoldings(typed, [], new Set(), funds);
+
+      expect(fundsOf(result)).toMatchObject({ name: 'Funds', investedAmount: 700, currentValue: 1000, profit: 300 });
+      expect(result.totals).toMatchObject({ investedAmount: 1000, currentValue: 1400 });
+      expect(sources.MUTUAL_FUNDS).toMatchObject({ source: 'holdings', manual: { currentValue: 600 }, leftOut: 1 });
+      expect(fundsOf(applyHoldings(summary, [], new Set(), funds).summary)).toMatchObject({ name: 'Mutual funds', currentValue: 1000 });
+    });
+
+    it('keeps the typed amount when the user chose it, or when no fund has a value', () => {
+      expect(applyHoldings(typed, [], new Set(['MUTUAL_FUNDS']), funds).summary).toBe(typed);
+      expect(applyHoldings(typed, [], new Set(), { ...funds, amount: null }).summary).toBe(typed);
+    });
+
+    it('is zero when everything is sold, and nothing when no fund was ever saved', () => {
+      const empty = { ...funds, count: 0, amount: { investedAmount: 0, currentValue: 0 }, leftOut: 0 };
+
+      expect(fundsOf(applyHoldings(typed, [], new Set(), { ...empty, hasSales: true }).summary)?.currentValue).toBe(0);
+      expect(fundsOf(applyHoldings(summary, [], new Set(), { ...empty, hasSales: true }).summary)).toBeUndefined();
+      expect(applyHoldings(typed, [], new Set(), empty)).toEqual({ summary: typed, sources: {} });
+    });
   });
 });

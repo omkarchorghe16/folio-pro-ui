@@ -34,7 +34,7 @@ import { yearlyReturnText } from './fund-yearly-text';
             </div>
           }
         </dl>
-        <p>Not added to the amounts above: “Mutual funds” there is still the amount you typed.</p>
+        <p>The India portfolio above and the Dashboard use this value for Mutual funds, unless you chose your own amount there.</p>
       } @else if (store.loading()) {
         <p role="status">Loading your mutual funds…</p>
       } @else if (!store.error()) {

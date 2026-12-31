@@ -61,7 +61,11 @@ export class PortfolioComponent implements OnInit {
   private readonly features = inject(FeatureFlagsService);
   /** The countries the person's role may use on this page. */
   private readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('portfolio', market)));
-  readonly countries = computed(() => this.shownMarkets().map((market) => this.store.view(market, this.holdings()[market])));
+  readonly countries = computed(() =>
+    this.shownMarkets().map((market) =>
+      this.store.view(market, this.holdings()[market], market === 'India' && this.showsFunds() ? this.funds.heldFunds() : undefined),
+    ),
+  );
   /** Mutual funds are Indian, and only for who may open that page. */
   readonly showsFunds = computed(() => this.shownMarkets().includes('India') && this.features.isEnabled('mutual-funds'));
   readonly tabs = computed(() => [

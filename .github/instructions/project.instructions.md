@@ -138,8 +138,8 @@ throwaway databases.
 - Dashboard and Portfolio page: US and India amounts are never converted or added together. The dashboard has the summary
   cards and Portfolio allocation; the Portfolio page (`features/portfolio`) has All portfolios, Stocks & ETFs by sector and
   the stocks & ETFs panels, reusing the components in `features/dashboard`. Stock holdings are valued in the browser
-  (`holding-calculations.ts`). Stocks and ETFs
-  amounts come from them unless the user chose the typed amount (`portfolio-valuation.ts`, `PortfolioStore`; the choice
+  (`holding-calculations.ts`). Stocks, ETFs and (India) Mutual funds
+  amounts come from what is held (`FundPortfolioStore.heldFunds` for the funds) unless the user chose the typed amount (`portfolio-valuation.ts`, `PortfolioStore`; the choice
   is in 8081 `portfolio_manual_values`); do not copy holdings values into the monthly entries. Money and quantities on
   these two pages go through `AmountPrivacy` (`shared/state/amount-privacy.ts`), so that the eye button hides them. The growth charts are hidden for now.
 - **Decimals on the Dashboard and Portfolio page, every card, table and widget** (owner, 2026-12-31): never more than two, always through

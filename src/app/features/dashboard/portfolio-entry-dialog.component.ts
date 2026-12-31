@@ -68,7 +68,7 @@ export class PortfolioEntryDialogComponent implements OnInit, OnDestroy {
   /** Asset type or sub asset type whose field gets focus when the dialog opens. */
   readonly focusCode = input<string | null>(null);
   readonly closed = output<void>();
-  /** Emits the codes of the holding-backed asset types (STOCKS, ETFS) whose amounts were changed. */
+  /** Emits the codes of the holding-backed asset types (STOCKS, ETFS, MUTUAL_FUNDS) whose amounts were changed. */
   readonly saved = output<string[]>();
 
   readonly maxNameLength = MAX_NAME_LENGTH;

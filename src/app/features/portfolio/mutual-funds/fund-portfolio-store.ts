@@ -8,6 +8,7 @@ import { MutualFundSalesService } from '../../../core/mutual-funds/mutual-fund-s
 import { MutualFundService } from '../../../core/mutual-funds/mutual-fund.service';
 import { instalmentQuery, localDay, toEntry } from '../../mutual-funds/mf-entry';
 import { monthlySips, toPositions, totalFunds } from './fund-calculations';
+import { HeldFunds } from '../../dashboard/portfolio-valuation';
 import { reviewSales } from './fund-sale-review';
 import { NO_MONEY, applySales, totalSales } from './fund-sales';
 
@@ -48,6 +49,21 @@ export class FundPortfolioStore {
   /** Whether selling was good so far, all sales together. */
   readonly salesReview = computed(() => reviewSales(this.sales(), this.funds()));
   readonly totals = computed(() => totalFunds(this.positions()));
+  /** For the Mutual funds amount of the India portfolio. */
+  readonly heldFunds = computed((): HeldFunds => {
+    const { currentValue, valuedInvested } = this.totals();
+    const held = this.held();
+    const value = currentValue === null ? null : { investedAmount: valuedInvested, currentValue };
+    return {
+      pending: (this.loading() && !this.purchases().length) || (this.loadingFunds() && currentValue === null),
+      failed: !!this.error() && !this.purchases().length,
+      salesFailed: !!this.salesError(),
+      count: held.length,
+      hasSales: this.sold().length > 0,
+      amount: held.length ? value : { investedAmount: 0, currentValue: 0 },
+      leftOut: held.filter(({ invested, valuedInvested: valued }) => invested - valued >= NO_MONEY).length,
+    };
+  });
   /** What the running SIPs invest each month. */
   readonly monthlySips = computed(() => monthlySips(this.entries(), this.today));
   /** Entries whose units had to come from past NAVs, which could not be read. */

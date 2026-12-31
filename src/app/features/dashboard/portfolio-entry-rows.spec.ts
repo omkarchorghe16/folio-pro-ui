@@ -10,5 +10,6 @@ describe('retypedHeldTypes', () => {
 
     expect(retypedHeldTypes([row('STOCKS', '100.00', '200'), row('ETFS', '', ''), row('CASH', '2', '2')], loaded)).toEqual([]);
     expect(retypedHeldTypes([row('STOCKS', '100', '250'), row('ETFS', '5', '6')], loaded)).toEqual(['STOCKS']);
+    expect(retypedHeldTypes([row('MUTUAL_FUNDS', '5', '6')], loaded)).toEqual(['MUTUAL_FUNDS']);
   });
 });

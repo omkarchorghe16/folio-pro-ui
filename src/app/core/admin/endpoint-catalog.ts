@@ -1256,7 +1256,7 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     method: 'PUT',
     path: '/api/v1/users/{userId}/portfolio-value-sources/{market}/{assetType}',
     area: 'Portfolio value sources',
-    summary: 'Choose the typed amount or the holdings for STOCKS or ETFS',
+    summary: 'Choose the typed amount or the holdings for STOCKS, ETFS or MUTUAL_FUNDS',
     description: '',
     parameters: ['userId* (path)', 'market* (path)', 'assetType* (path)'],
     body: 'PortfolioValueSourceRequest',

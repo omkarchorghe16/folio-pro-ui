@@ -291,6 +291,65 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Dashboard and Portfolio use the live value of the funds still held, or the typed amount if chosen', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const fund = { userId: 1, planType: 'DIRECT', schemeCode: '100001', fundName: 'Sample One Fund' };
+    let manualAssetTypes: string[] = [];
+    await stubBackends(page, [
+      {
+        url: /\/portfolio-entries\/India\/summary/,
+        body: {
+          userId: 1,
+          country: 'India',
+          currency: 'INR',
+          history: [],
+          totals: { investedAmount: 90000, currentValue: 95000, profit: 5000 },
+          assets: [
+            { assetType: 'MUTUAL_FUNDS', name: 'Mutual funds', investedAmount: 90000, currentValue: 95000, profit: 5000, subAssets: [] },
+          ],
+        },
+      },
+      { url: /\/mutual-fund-purchases$/, body: [{ ...fund, id: 1, purchaseDate: '2024-12-24', amount: 20000, units: 1000 }] },
+      { url: /\/mutual-fund-sales$/, body: [{ ...fund, id: 1, saleDate: '2026-06-24', units: 400, amount: 9000 }] },
+      {
+        url: /\/api\/mutual-funds\/funds\/100001$/,
+        body: {
+          schemeCode: '100001',
+          name: 'Sample One Fund',
+          category: { key: 'equity-flexi-cap', group: 'Equity', name: 'Flexi Cap' },
+          nav: 25,
+          navDate: '2026-12-24',
+          plans: [],
+          sectorAllocation: [],
+          holdings: [],
+        },
+      },
+    ]);
+    await page.route(/\/portfolio-value-sources\/India(\/MUTUAL_FUNDS)?$/, (route) => {
+      if (route.request().method() === 'PUT') {
+        manualAssetTypes = (route.request().postDataJSON() as { manual: boolean }).manual ? ['MUTUAL_FUNDS'] : [];
+      }
+      return route.fulfill({ json: { userId: 1, country: 'India', manualAssetTypes } });
+    });
+
+    // 600 units are left: they cost 12,000 and are worth 15,000.
+    await page.goto('/dashboard');
+    const summary = page.getByRole('region', { name: 'India portfolio summary' });
+    await expect(summary).toContainText(/₹15,000.*₹12,000.*\+₹3,000/);
+    await expect(summary).toContainText('Mutual funds from your holdings');
+    await page.screenshot({ path: 'test-results/dashboard-funds.png', fullPage: true });
+
+    await page.goto('/portfolio');
+    const table = page.getByRole('region', { name: 'India portfolio table' });
+    await expect(table.getByRole('row', { name: /Mutual funds/ })).toContainText(/your amount ₹95,000.*₹12,000.*₹15,000.*\+25\.00%/s);
+    await page.screenshot({ path: 'test-results/portfolio-funds.png' });
+    await table.getByRole('button', { name: 'Use my amount for India Mutual funds' }).click();
+    await expect(table.getByRole('row', { name: /Mutual funds/ })).toContainText(/holdings ₹15,000.*₹90,000.*₹95,000/s);
+    await table.getByRole('button', { name: 'Use holdings for India Mutual funds' }).click();
+    await expect(table.getByRole('row', { name: /Mutual funds/ })).toContainText('+25.00%');
+    expect(errors).toEqual([]);
+  });
+
   test('a stock link opened in a new tab keeps the person signed in (the tab takes the session from the first one)', async ({
     page,
     context,

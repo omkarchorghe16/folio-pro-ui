@@ -260,7 +260,7 @@ The same table is on the Admin > **Endpoints** page (`/admin/endpoints`), where 
 | Method | Path | What it does | Takes | Answers | Web | iOS | Called by |
 |---|---|---|---|---|---|---|---|
 | GET | `/api/v1/users/{userId}/portfolio-value-sources/{market}` | List the asset types that show the typed amount | userId* (path), market* (path) | 200 | portfolio/portfolio-value-sources.service.ts | Portfolio/PortfolioService.swift | Web and iOS |
-| PUT | `/api/v1/users/{userId}/portfolio-value-sources/{market}/{assetType}` | Choose the typed amount or the holdings for STOCKS or ETFS | userId* (path), market* (path), assetType* (path); body PortfolioValueSourceRequest | 200 | portfolio/portfolio-value-sources.service.ts | Portfolio/PortfolioService.swift | Web and iOS |
+| PUT | `/api/v1/users/{userId}/portfolio-value-sources/{market}/{assetType}` | Choose the typed amount or the holdings for STOCKS, ETFS or MUTUAL_FUNDS | userId* (path), market* (path), assetType* (path); body PortfolioValueSourceRequest | 200 | portfolio/portfolio-value-sources.service.ts | Portfolio/PortfolioService.swift | Web and iOS |
 
 ### Sector order
 
