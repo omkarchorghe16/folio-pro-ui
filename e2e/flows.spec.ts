@@ -2248,6 +2248,8 @@ test.describe('portfolio', () => {
     const sold = page.getByRole('region', { name: 'Sold mutual funds', exact: true });
     await expect(sold.getByRole('row', { name: /Sample One Fund/ })).toContainText('+₹2,100');
     await expect(sold.getByRole('row', { name: /Sample One Fund/ })).toContainText('+10.00%');
+    // Sold at the latest NAV: nothing to compare with yet.
+    await expect(sold.getByRole('row', { name: /Sample One Fund/ })).toContainText('Too soon to say');
     const held = page.getByRole('region', { name: 'Your mutual funds' });
     // What is left: 500 units that cost 11,000; the Total row follows.
     for (const row of [/Sample One Fund/, /Total/]) {
@@ -2279,10 +2281,90 @@ test.describe('portfolio', () => {
     await page.screenshot({ path: 'test-results/fund-sold-widget.png' });
     await widget.getByRole('button', { name: 'Open mutual funds' }).click();
 
-    await sold.getByRole('button', { name: /Undo the sale of/ }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Undo sale' }).click();
+    await sold.getByRole('button', { name: /Remove the sale of/ }).click();
+    await expect(page.getByRole('dialog')).toContainText('the units go back to Your mutual funds');
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     await expect(sold).toHaveCount(0);
     await expect(held.getByRole('row', { name: /Sample One Fund/ })).toContainText('₹21,000');
+    expect(errors).toEqual([]);
+  });
+
+  test('sold funds are followed: worth now, the change since the sale and whether it was good', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const names = ['Sample House Large Cap Fund Direct Growth', 'Sample Value Fund Direct Growth', 'Sample Small Cap Fund Direct Growth'];
+    const sold = (id: number, amount: number, saleDate: string) => ({
+      id,
+      userId: 7,
+      planType: 'DIRECT',
+      schemeCode: `10000${id}`,
+      fundName: names[id - 1],
+      saleDate,
+      units: 500,
+      amount,
+    });
+    await stubBackends(page, [
+      {
+        url: /\/mutual-fund-purchases$/,
+        body: [
+          {
+            id: 1,
+            userId: 7,
+            planType: 'DIRECT',
+            schemeCode: '100001',
+            fundName: names[0],
+            purchaseDate: '2023-12-24',
+            amount: 100000,
+            units: 500,
+          },
+          {
+            id: 2,
+            userId: 7,
+            planType: 'DIRECT',
+            schemeCode: '100002',
+            fundName: names[1],
+            purchaseDate: '2025-12-24',
+            amount: 90000,
+            units: 500,
+          },
+        ],
+      },
+      // The purchase of the third is not saved any more.
+      { url: /\/mutual-fund-sales$/, body: [sold(1, 150000, '2025-12-24'), sold(2, 100000, '2026-06-24'), sold(3, 120000, '2026-07-24')] },
+      ...[240, 230, 245].map((nav, index) => ({
+        url: new RegExp(`/api/mutual-funds/funds/10000${index + 1}$`),
+        body: {
+          schemeCode: `10000${index + 1}`,
+          name: names[index],
+          category: { key: 'equity-elss', group: 'Equity', name: 'ELSS' },
+          nav,
+          navDate: '2026-12-24',
+          plans: [],
+          sectorAllocation: [],
+          holdings: [],
+        },
+      })),
+    ]);
+    await page.goto('/portfolio?tab=mutual-funds');
+    const table = page.getByRole('region', { name: 'Sold mutual funds', exact: true });
+    await expect(table.getByRole('row', { name: /Large Cap/ })).toContainText(/₹1,20,000|₹120,000/);
+    await expect(table.getByRole('row', { name: /Large Cap/ })).toContainText('-20.00%');
+    await expect(table.getByRole('row', { name: /Large Cap/ })).toContainText('Good sale');
+    await expect(table.getByRole('row', { name: /Value Fund/ })).toContainText(/\+11\.11%\s*in 5 months/);
+    await expect(table.getByRole('row', { name: /Value Fund/ })).toContainText('Sold too early');
+    await expect(table.getByRole('row', { name: /Small Cap/ })).toContainText('About the same');
+    await expect(table).toContainText('would be worth now, on 24 Dec 2026');
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await table.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `test-results/sold-review-${theme}.png` });
+    }
+    const hidden = await table
+      .getByRole('region', { name: 'Sold mutual funds table' })
+      .evaluate((region) => region.scrollWidth - region.clientWidth);
+    expect(hidden).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 390, height: 800 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
 

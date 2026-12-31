@@ -401,9 +401,12 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
     drop-down says what the box beside it is: **Units**, **Amount** or **Everything**; the other figure follows from the NAV of that day until
     another one is typed. Before saving, the popup shows the profit and what stays in the fund. The oldest units count as sold first. The purchases are never changed: what is left is
     worked out, and a fund with nothing left leaves the list, unless its SIP still runs. **Remove** is for an entry made by mistake.
-  - **Sold mutual funds** lists every sale with its cost, amount received, profit, profit % and yearly return (`—` when held for less
-    than a year), and a total; Edit changes a sale and **Undo sale** makes its units held again. The widget shows **Profit from
-    sales**. A sale of units whose purchase is not known has no cost and is left out of the total, which the page says.
+  - **Sold mutual funds** follows every sale after it was made: cost, amount received, profit, profit % and yearly return (for less than
+    a year the profit in the months held), then **Worth now** (the same units at the latest NAV), **Since sale** (that against the amount
+    received) and a **Result**: **Good sale** (at least 5% less now), **Sold too early** (at least 5% more), **About the same** or **Too soon
+    to say** (no NAV after the sale yet), per sale and in total (`fund-sale-review.ts`). Edit changes a sale and **Remove** deletes it, so
+    its units are held again. The widget shows **Profit from sales**. A sale of units whose purchase is not known has no cost and is left
+    out of the profit total, which the page says, but it is still followed.
   - **Patterns to learn from** checks five habits, each marked Worth a look, Fine or Nothing yet, and opens to the funds behind it:
     **Sold too early?** (sold units at the latest NAV; from 5% more), **Against similar funds** (the fund's published 3 year return,
     or 1 year, against its category average; from 1 point behind), **Short holds** (sold units held for a year or less, with today's

@@ -2,9 +2,9 @@
 import { MfFundDetail } from '../../../core/mutual-funds/mutual-fund.models';
 import { formatDate } from '../../../core/preferences/display-format';
 import { formatShare } from '../../dashboard/dashboard-format';
-import { planNav } from '../../mutual-funds/mf-view';
 import { FundPosition } from './fund-calculations';
 import { FundPair } from './fund-overlap';
+import { reviewSale, reviewSales } from './fund-sale-review';
 import { SoldFund } from './fund-sales';
 
 /** watch: worth a look. fine: nothing stands out. unknown: nothing to judge yet. */
@@ -38,7 +38,6 @@ export interface PatternFacts {
 }
 
 /** Smaller differences than these are noise. */
-const MISSED_GAIN_PERCENT = 5;
 const BEHIND_POINTS = 1;
 const ALIKE_PERCENT = 50;
 
@@ -58,11 +57,14 @@ export function fundPatterns(facts: PatternFacts): FundPattern[] {
 
 function soldTooEarly({ sold, funds, money }: PatternFacts): FundPattern {
   const later = sold.flatMap(({ sale }) => {
-    const latest = planNav(funds.get(sale.schemeCode), sale.planType);
-    return latest?.navDate && latest.navDate > sale.saleDate ? [{ sale, navDate: latest.navDate, worth: sale.units * latest.nav }] : [];
+    const { worth, navDate } = reviewSale(sale, funds.get(sale.schemeCode));
+    return worth !== null && navDate ? [{ sale, navDate, worth }] : [];
   });
-  const received = sum(later, ({ sale }) => sale.amount);
-  const missed = sum(later, ({ sale, worth }) => worth - sale.amount);
+  const total = reviewSales(
+    sold.map(({ sale }) => sale),
+    funds,
+  );
+  const missed = total.change ?? 0;
   const base = {
     title: 'Sold too early?',
     rows: later
@@ -79,7 +81,7 @@ function soldTooEarly({ sold, funds, money }: PatternFacts): FundPattern {
   if (!later.length) {
     return { ...base, tone: 'unknown', finding: sold.length ? 'No newer NAV than your sales yet.' : 'You have not sold a fund yet.' };
   }
-  return missed > (received * MISSED_GAIN_PERCENT) / 100
+  return total.verdict === 'early'
     ? { ...base, tone: 'watch', finding: `Units you sold would be worth ${money(missed)} more now.` }
     : {
         ...base,

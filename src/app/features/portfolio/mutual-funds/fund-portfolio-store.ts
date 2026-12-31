@@ -8,6 +8,7 @@ import { MutualFundSalesService } from '../../../core/mutual-funds/mutual-fund-s
 import { MutualFundService } from '../../../core/mutual-funds/mutual-fund.service';
 import { instalmentQuery, localDay, toEntry } from '../../mutual-funds/mf-entry';
 import { monthlySips, toPositions, totalFunds } from './fund-calculations';
+import { reviewSales } from './fund-sale-review';
 import { applySales, totalSales } from './fund-sales';
 
 /**
@@ -42,6 +43,8 @@ export class FundPortfolioStore {
   /** Newest first. */
   readonly sold = computed(() => this.afterSales().sold);
   readonly soldTotals = computed(() => totalSales(this.sold()));
+  /** Whether selling was good so far, all sales together. */
+  readonly salesReview = computed(() => reviewSales(this.sales(), this.funds()));
   readonly totals = computed(() => totalFunds(this.positions()));
   /** What the running SIPs invest each month. */
   readonly monthlySips = computed(() => monthlySips(this.entries(), this.today));
@@ -83,14 +86,15 @@ export class FundPortfolioStore {
           this.salesError.set(sales ? '' : 'Your sales could not be loaded, so units you sold may still count as held.');
           this.sales.update((known) => sales ?? known);
           this.loading.set(false);
-          this.loadingFunds.set(purchases.length > 0);
+          this.loadingFunds.set(purchases.length + this.sales().length > 0);
         }),
         switchMap(({ purchases }) => {
-          const codes = [...new Set(purchases.map((purchase) => purchase.schemeCode))];
+          // Also of a sale whose purchase is gone: it is still followed.
+          const codes = [...new Set([...purchases, ...this.sales()].map(({ schemeCode }) => schemeCode))];
           return codes.length
             ? forkJoin({
                 funds: forkJoin(codes.map((code) => this.readFund(code))),
-                instalments: forkJoin(purchases.map((purchase) => this.readInstalments(purchase))),
+                instalments: purchases.length ? forkJoin(purchases.map((purchase) => this.readInstalments(purchase))) : of([]),
               })
             : of({ funds: [], instalments: [] });
         }),
@@ -125,15 +129,15 @@ export class FundPortfolioStore {
       });
   }
 
-  /** The units of the sale are held again. */
-  undoSale(sale: MfSale): void {
+  /** Deletes it on the server; its units are held again. */
+  removeSale(sale: MfSale): void {
     this.removeError.set('');
     this.salesService
       .deleteSale(sale.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.sales.update((all) => all.filter((other) => other.id !== sale.id)),
-        error: (failure: unknown) => this.removeError.set(apiErrorMessage(failure, 'The sale could not be undone.')),
+        error: (failure: unknown) => this.removeError.set(apiErrorMessage(failure, 'The sale could not be removed.')),
       });
   }
 

@@ -2,7 +2,7 @@
 import { MfSale } from '../../../core/mutual-funds/mutual-fund.models';
 import { MfEntry, UnitLot, isRunningSip } from '../../mutual-funds/mf-entry';
 import { datedAmounts, planKey, profitOf } from './fund-calculations';
-import { yearlyReturn } from './fund-yearly-return';
+import { monthsBetween, yearlyReturn } from './fund-yearly-return';
 
 /** Units have 4 decimals and SIP units are an estimate, so less than this is nothing. */
 export const NO_UNITS = 0.001;
@@ -16,6 +16,8 @@ export interface SoldFund {
   profitPercent: number | null;
   /** Percent per year (XIRR); null when held for less than a year, or when a date is not known. */
   yearlyReturn: number | null;
+  /** Whole months from the first purchase to the sale; null when a date is not known. */
+  heldMonths: number | null;
   /** The first and last day the sold units were bought; null when a date is not known. */
   boughtFrom: string | null;
   boughtUntil: string | null;
@@ -77,6 +79,7 @@ function toSold(sale: MfSale, taken: readonly UnitLot[], isComplete: boolean): S
     cost,
     ...(cost === null ? { profit: null, profitPercent: null } : profitOf(sale.amount, cost)),
     yearlyReturn: dated && yearlyReturn(dated, sale.amount, sale.saleDate),
+    heldMonths: dated?.[0] ? monthsBetween(dated[0].date, sale.saleDate) : null,
     boughtFrom: dated?.at(0)?.date ?? null,
     boughtUntil: dated?.at(-1)?.date ?? null,
     lots: taken,

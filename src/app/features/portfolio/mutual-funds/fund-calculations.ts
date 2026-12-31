@@ -2,7 +2,7 @@
 import { MfFundDetail, MfPlanType } from '../../../core/mutual-funds/mutual-fund.models';
 import { DatedAmount, MfEntry, UnitLot, isRunningSip, monthlyUntil } from '../../mutual-funds/mf-entry';
 import { planNav } from '../../mutual-funds/mf-view';
-import { DAYS_PER_YEAR, daysBetween, isShort, yearlyReturn } from './fund-yearly-return';
+import { daysBetween, isShort, monthsBetween, yearlyReturn } from './fund-yearly-return';
 
 /**
  * KNOWN; ESTIMATED: a SIP without a start date, whose months follow from its totals and monthly amount; SHORT: the first purchase
@@ -174,7 +174,7 @@ function monthsHeld(amounts: readonly DatedAmount[] | null, valueDate: string | 
     return null;
   }
   const first = amounts.map(({ date }) => date).sort()[0];
-  return Math.max(0, Math.floor((daysBetween(first, valueDate) * 12) / DAYS_PER_YEAR));
+  return monthsBetween(first, valueDate);
 }
 
 interface PurchaseDates {

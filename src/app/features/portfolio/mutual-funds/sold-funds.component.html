@@ -3,7 +3,9 @@
     <div>
       <span class="eyebrow">India · INR</span>
       <h2 id="sold-funds-heading">Sold mutual funds</h2>
-      <p class="price-note">What each sale brought in, against what those units had cost. The oldest units count as sold first.</p>
+      <p class="price-note">
+        What each sale earned, and what the same units would be worth now{{ navDay() }}. So you can see whether selling was good.
+      </p>
     </div>
   </div>
   <div class="table-wrap" tabindex="0" role="region" aria-label="Sold mutual funds table">
@@ -11,19 +13,20 @@
       <thead>
         <tr>
           <th scope="col">Fund</th>
-          <th scope="col">Bought</th>
           <th scope="col">Sold</th>
-          <th scope="col" class="num">Units</th>
           <th scope="col" class="num">Cost</th>
           <th scope="col" class="num">Received</th>
           <th scope="col" class="num">Profit</th>
           <th scope="col" class="num">Profit %</th>
           <th scope="col" class="num">Yearly return</th>
+          <th scope="col" class="num">Worth now</th>
+          <th scope="col" class="num">Since sale</th>
+          <th scope="col">Result</th>
           <th scope="col">Actions</th>
         </tr>
       </thead>
       <tbody>
-        @for (sold of store.sold(); track sold.sale.id) {
+        @for (sold of rows(); track sold.sale.id) {
           <tr>
             <th scope="row" class="name">
               {{ sold.sale.fundName }}
@@ -31,23 +34,28 @@
                 <small class="as-of">Regular plan</small>
               }
             </th>
-            <td>
-              @if (sold.boughtFrom) {
-                {{ sold.boughtFrom | appDate }}
-                @if (sold.boughtUntil !== sold.boughtFrom) {
-                  <small class="as-of">to {{ sold.boughtUntil | appDate }}</small>
-                }
-              } @else {
-                {{ missing }}
-              }
+            <td class="day" [title]="boughtText(sold)">
+              {{ sold.sale.saleDate | appDate }}
+              <small class="as-of">{{ quantity(sold.sale.units) }} units</small>
             </td>
-            <td>{{ sold.sale.saleDate | appDate }}</td>
-            <td class="num">{{ quantity(sold.sale.units) }}</td>
             <td class="num">{{ money(sold.cost) }}</td>
             <td class="num">{{ money(sold.sale.amount) }}</td>
             <td class="num" [class]="gain(sold.profit)">{{ signedMoney(sold.profit) }}</td>
             <td class="num" [class]="gain(sold.profit)">{{ percent(sold.profitPercent) }}</td>
-            <td class="num" [class]="gain(sold.yearlyReturn)">{{ percent(sold.yearlyReturn) }}</td>
+            <td class="num" [class]="gain(sold.yearlyReturn ?? sold.profit)">
+              {{ returnText(sold) }}
+              @if (sold.heldMonths !== null) {
+                <small class="as-of"
+                  >{{ sold.yearlyReturn === null ? 'in' : 'over' }}
+                  {{ heldText({ heldMonths: sold.heldMonths, isHeldEstimated: false }).toLowerCase() }}</small
+                >
+              }
+            </td>
+            <td class="num">{{ money(sold.review.worth) }}</td>
+            <td class="num">{{ percent(sold.review.changePercent) }}</td>
+            <td>
+              <app-badge [tone]="toneOf(sold.review.verdict)">{{ verdictText(sold.review.verdict) }}</app-badge>
+            </td>
             <td>
               <div class="row-actions">
                 <button
@@ -62,10 +70,10 @@
                 <button
                   type="button"
                   class="secondary-button"
-                  [attr.aria-label]="'Undo the sale of ' + sold.sale.fundName + ' on ' + (sold.sale.saleDate | appDate)"
-                  (click)="saleToUndo.set(sold.sale)"
+                  [attr.aria-label]="'Remove the sale of ' + sold.sale.fundName + ' on ' + (sold.sale.saleDate | appDate)"
+                  (click)="saleToRemove.set(sold.sale)"
                 >
-                  Undo sale
+                  Remove
                 </button>
               </div>
             </td>
@@ -74,7 +82,7 @@
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="4"><strong>Total</strong></td>
+          <td colspan="2"><strong>Total</strong></td>
           <td class="num">
             <strong>{{ money(totals().cost) }}</strong>
           </td>
@@ -87,24 +95,42 @@
           <td class="num" [class]="gain(totals().profit)">
             <strong>{{ percent(totals().profitPercent) }}</strong>
           </td>
-          <td colspan="2"></td>
+          <td></td>
+          <td class="num">
+            <strong>{{ money(store.salesReview().worth) }}</strong>
+          </td>
+          <td class="num">
+            <strong>{{ percent(store.salesReview().changePercent) }}</strong>
+          </td>
+          <td>
+            @if (store.salesReview().followed) {
+              <app-badge [tone]="toneOf(store.salesReview().verdict)">{{ verdictText(store.salesReview().verdict) }}</app-badge>
+            }
+          </td>
+          <td></td>
         </tr>
       </tfoot>
     </table>
   </div>
   <p class="price-note">
-    Before tax. Yearly return is shown when the first of the sold units was held for a year or more.
+    <strong>Good sale</strong>: the units would be worth at least {{ notable }}% less now than you received.
+    <strong>Sold too early</strong>: at least {{ notable }}% more. In between it is about the same. The result follows the latest NAV, so it
+    can change, and it does not count what you did with the money since. Before tax; the oldest units count as sold first.
+    @if (!store.loadingFunds() && store.salesReview().followed && store.salesReview().followed < rows().length) {
+      Worth now and Since sale leave out sales that have no newer NAV yet.
+    }
     @if (!store.loadingFunds() && totals().withoutCost) {
-      The total leaves out {{ money(totals().withoutCost) }} received for units whose purchase is not saved or whose units are not known.
+      The totals of Cost, Received and Profit leave out {{ money(totals().withoutCost) }} received for units whose purchase is not saved or
+      whose units are not known; Worth now and Since sale count it.
     }
   </p>
 </section>
 
-@if (saleToUndo(); as sale) {
-  <app-confirm-dialog heading="Undo this sale?" action="Undo sale" (cancelled)="saleToUndo.set(null)" (confirmed)="undo(sale)">
+@if (saleToRemove(); as sale) {
+  <app-confirm-dialog heading="Remove this sale?" (cancelled)="saleToRemove.set(null)" (confirmed)="remove(sale)">
     <p>
-      {{ sale.fundName }}: the sale of {{ quantity(sale.units) }} units on {{ sale.saleDate | appDate }} will be deleted, and the units
-      count as held again.
+      {{ sale.fundName }}: the sale of {{ quantity(sale.units) }} units on {{ sale.saleDate | appDate }} is deleted from the database. If
+      their purchase is still saved, the units go back to Your mutual funds as held.
     </p>
   </app-confirm-dialog>
 }

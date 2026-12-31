@@ -1,5 +1,6 @@
 import { formatSignedPercent } from '../../dashboard/dashboard-format';
 import { YearlyReturnState } from './fund-calculations';
+import { SoldFund } from './fund-sales';
 
 /** The yearly return; the profit so far in the first year, which is not scaled to a year; or in a few words why there is none. */
 export function yearlyReturnText({
@@ -23,6 +24,17 @@ export function yearlyReturnText({
     default:
       return formatSignedPercent(yearlyReturn);
   }
+}
+
+/** Of sold units: per year, or the whole profit when they were held for less than a year. */
+export function soldReturnText({
+  yearlyReturn,
+  profitPercent,
+  heldMonths,
+}: Pick<SoldFund, 'yearlyReturn' | 'profitPercent' | 'heldMonths'>): string {
+  return yearlyReturn === null && (heldMonths === null || heldMonths >= 12)
+    ? 'Not known'
+    : formatSignedPercent(yearlyReturn ?? profitPercent);
 }
 
 /** "5 years", "2 yr 5 mo" or "11 months". */

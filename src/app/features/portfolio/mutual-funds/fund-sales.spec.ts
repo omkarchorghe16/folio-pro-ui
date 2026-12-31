@@ -2,6 +2,7 @@ import { MfPurchase, MfSale } from '../../../core/mutual-funds/mutual-fund.model
 import { MfEntry, toEntry } from '../../mutual-funds/mf-entry';
 import { toPositions } from './fund-calculations';
 import { applySales, availableUnits, totalSales } from './fund-sales';
+import { soldReturnText } from './fund-yearly-text';
 
 const TODAY = '2026-12-24';
 const bought = (id: number, purchaseDate: string | null, amount: number, units: number | null, more: Partial<MfPurchase> = {}): MfEntry =>
@@ -39,6 +40,9 @@ describe('mutual fund sales', () => {
     ]);
     expect(sold[1].yearlyReturn).toBeCloseTo(9.97, 1);
     expect(sold[0].yearlyReturn).toBeNull();
+    // Bought on 10 Jun 2025 and sold eight months later.
+    expect(sold.map(soldReturnText)).toEqual(['+66.67%', '+9.97%']);
+    expect(sold.map(({ heldMonths }) => heldMonths)).toEqual([8, 12]);
     expect(held).toEqual([]);
   });
 

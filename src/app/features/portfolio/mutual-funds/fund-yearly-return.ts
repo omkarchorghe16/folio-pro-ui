@@ -2,12 +2,17 @@
 import { DatedAmount } from '../../mutual-funds/mf-entry';
 
 const DAY = 86_400_000;
-export const DAYS_PER_YEAR = 365;
+const DAYS_PER_YEAR = 365;
 const HIGHEST_RATE = 1e6;
 const STEPS = 100;
 
 export function daysBetween(from: string, until: string): number {
   return (Date.parse(until) - Date.parse(from)) / DAY;
+}
+
+/** Whole months, so that 12 is the day a yearly return is first shown. */
+export function monthsBetween(from: string, until: string): number {
+  return Math.max(0, Math.floor((daysBetween(from, until) * 12) / DAYS_PER_YEAR));
 }
 
 /** The first purchase is less than a year old. */
