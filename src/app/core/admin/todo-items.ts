@@ -414,11 +414,6 @@ export const IOS_TODO: TodoGroup[] = [
     title: 'Next, in this order',
     items: [
       {
-        item: 'Your mutual funds: splits (31 December)',
-        detail:
-          'On the phone, the split of your own funds by category, company size and sector, and the companies held more than once. The web has them.',
-      },
-      {
         item: 'Install on the iPhone again (by 4 January 2027)',
         detail:
           'When the owner asks: the installed copy stops opening on that day. Then try Your mutual funds there with real funds; so far only demo data and stub servers were used.',
@@ -459,8 +454,7 @@ export const IOS_TODO: TodoGroup[] = [
       { item: 'Crypto, web only', detail: 'Notes.' },
       {
         item: 'Mutual Funds, web only',
-        detail:
-          'The fund house filter inside a category table; for your own funds the split by category, company size and sector and the companies held more than once.',
+        detail: 'The fund house filter inside a category table; for your own funds the card with the overlap of every two funds.',
       },
       { item: 'Admin links', detail: 'No links to the log dashboard or Swagger.' },
       { item: 'Analyses', detail: 'Sectors and industries are added on the web only.' },
