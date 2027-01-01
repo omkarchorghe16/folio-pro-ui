@@ -3,6 +3,7 @@ import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { MISSING, formatMoney, formatShare } from './dashboard-format';
+import { EtfEstimateComponent } from './etf-estimate.component';
 import { HoldingFactsStore } from './holding-facts-store';
 import { AllocationBasis, HoldingsState, allocateBySector } from './sector-allocation-calculations';
 import { sectorPartsOf } from './sector-parts';
@@ -13,6 +14,7 @@ const SECTORS_SHOWN = 8;
 @Component({
   selector: 'app-sector-allocation-card',
   standalone: true,
+  imports: [EtfEstimateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sector-allocation-card.component.html',
   styleUrl: './sector-allocation-card.component.scss',

@@ -123,18 +123,26 @@ the address (`?tab=`), so a refresh or a bookmark opens it again:
 **US and India holdings** (`portfolio/holdings/`):
 
 - **Buy** adds shares to a holding (shares and price paid; the popup shows the new average). It stays one row with the average price of all its shares.
-- The time of the prices stands once above the table; a price more than a day older is named there.
+- The day of the prices stands once, under **Price** in the table's header; a price more than a day older is named above the table.
+- The symbol and the name of a stock or ETF, held or sold, open its analysis (`/stock/{market}/{symbol}`) in a new tab.
+- Each holding stays on one line: the columns are as wide as their text, and a long name is cut to the width that is left (point at it to read it).
+- **Patterns to learn from** (`portfolio/patterns/`, the same card as on Mutual funds): **Sold too early?**, **Winners sold, losers kept?** (10% or more below the
+  cost), **Short holds** (sales with a day of purchase, within a year), **Too much in one place** (one company or sector above the limits of the Rebalance
+  tab), **ETFs that hold the same** (US only, from 50%) and **Too small to matter** (below 2% each, from five holdings on). The limits are in `pattern.ts` and `stock-patterns.ts`.
 - **Sell** takes shares off a holding (date, price, shares, amount or everything; the day of purchase is optional). The popup shows the profit
   and what is left. The average buy price stays, and a holding sold completely leaves the table. A holding without a quantity cannot be sold.
 - **Sold stocks & ETFs**, the last section, appears after the first sale: invested, received, profit, yearly return (only with the day of purchase), **Worth now** and the same
   **Result** as Sold mutual funds. Edit and Remove change the holding too: removing a sale puts the shares back.
-- **Where your money is** splits the current value by category (individual stocks, and ETFs by what they invest in, `etf-category.ts`), company size and sector, and lists the **companies
+- **Where your money is** splits the current value by category (Stocks, ETFs, and apart from them Gold & commodities, Crypto and Bonds & cash when held, `etf-category.ts`), company size and sector, and lists the **companies
   held more than once**. US: own shares and ETFs, with **Overlap between ETFs**, from each ETF's last quarterly report to the SEC; it needs the
   contact address `SEC_CONTACT_EMAIL` in folio-market-feed-svc, else the page says it is not set. India: own shares and mutual funds; what India's ETFs hold is not known.
 
 - **US ETFs are looked through** for company size and sector (`etf-split.ts`, `sector-parts.ts`; also on Sectors & company size and in Target vs actual):
   an ETF counts for the sizes and sectors of its companies, by their weight, with cash and derivatives spread over them. Sectors are brought back to eleven
-  names (`sector-names.ts`). Companies no provider knows are **Size not known** / **Sector not known**. India ETFs count by their type and saved sector.
+  names (`sector-names.ts`). Companies no provider knows are **Size not known** / **Sector not known**.
+- **ETFs that no public report covers** (new US funds, and all India ETFs) get their sizes and sectors from AI: first from the ETF's saved AI analysis, when that lists
+  at least 60% of the fund, at no cost; else **Fetch AI** in By company size or By sector asks once for all such ETFs and fills both cards. The estimate is saved for every
+  user and named as one. Without it, an India ETF counts by its type and saved sector.
 - The titles of **Where your money is** (all its cards together) and of the **Sold** tables, also on Mutual funds, are buttons that close and open the
   section; the choice is kept in the browser per account (`CollapsedSections`).
 
@@ -441,12 +449,14 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
     to say** (no NAV after the sale yet), per sale and in total (`fund-sale-review.ts`). Edit changes a sale and **Remove** deletes it, so
     its units are held again. The widget shows **Profit from sales**. A sale of units whose purchase is not known has no cost and is left
     out of the profit total, which the page says, but it is still followed.
-  - **Patterns to learn from** checks five habits, each marked Worth a look, Fine or Nothing yet, and opens to the funds behind it:
+  - **Patterns to learn from** checks eight habits, each marked Worth a look, Fine or Nothing yet, and opens to the funds behind it:
     **Sold too early?** (sold units at the latest NAV; from 5% more), **Against similar funds** (the fund's published 3 year return,
     or 1 year, against its category average; from 1 point behind), **Short holds** (sold units held for a year or less, with today's
     exit load; no debt funds), **Too much of the same** (two or more funds of one category, or two funds at least 50% the same;
     sectoral, thematic and similar mixed categories do not count) and **Yearly cost** (expense ratio times value, and what a Regular
-    plan adds). The limits are in `fund-patterns.ts`.
+    plan adds), **Winners sold, losers kept?** (10% or more below the cost), **All with one fund house** (more than 50%) and **Too small to
+    matter** (below 2% each, from five funds on). The limits are in `fund-patterns.ts` and `patterns/pattern.ts`.
+  - The name of a fund, held or sold, opens it with its AI analysis on the Mutual Funds page (`/mutual-funds?fund={schemeCode}`) in a new tab.
   - **Yearly return** (XIRR), per fund, in total and on the widget: the one yearly rate that explains the value from the dates and
     amounts of the purchases with units. Until the first of them is a year old it shows the profit **so far**, not scaled to a year, because a few weeks scaled to a year
     mislead; the total leaves such funds out and names them (it shows the profit so far when every fund is that young). **Held for** counts

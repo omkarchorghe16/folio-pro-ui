@@ -1874,6 +1874,30 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
   {
     service: 'folio-market-feed-svc',
     method: 'GET',
+    path: '/api/etfs/{market}/splits',
+    area: 'ETFs',
+    summary: 'Get the saved size and sector split of ETFs',
+    description:
+      'Never calls an AI provider. An ETF without a saved estimate gets one worked out from its saved analysis, when that lists enough of its stocks; others are left out.',
+    parameters: ['market* (path)', 'symbols* (query)'],
+    body: '',
+    answers: ['200'],
+  },
+  {
+    service: 'folio-market-feed-svc',
+    method: 'POST',
+    path: '/api/etfs/{market}/splits/analysis',
+    area: 'ETFs',
+    summary: 'Ask an AI provider for the size and sector split of ETFs',
+    description:
+      "Uses the provider's quota: one request for up to 20 ETFs. Waits for the answer, saves it for every user and returns it. An ETF the AI does not know is left out. provider: AUTO (default), or one of them. 429 for a limit, 503 without an answer.",
+    parameters: ['market* (path)', 'provider (query)'],
+    body: 'EtfSplitRequest',
+    answers: ['200'],
+  },
+  {
+    service: 'folio-market-feed-svc',
+    method: 'GET',
     path: '/api/fmp/profiles',
     area: 'FMP Profiles',
     summary: 'Get FMP stock profiles',

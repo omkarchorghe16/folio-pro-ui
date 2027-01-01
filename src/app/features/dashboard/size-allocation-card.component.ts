@@ -3,6 +3,7 @@ import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { MISSING, formatMoney, formatShare } from './dashboard-format';
+import { EtfEstimateComponent } from './etf-estimate.component';
 import { HoldingFactsStore } from './holding-facts-store';
 import { AllocationBasis, HoldingsState } from './sector-allocation-calculations';
 import { SIZE_NAMES, SizeGroup, SizeSlice, allocateBySize } from './size-allocation-calculations';
@@ -12,6 +13,7 @@ import { SizePicks } from './size-picks';
 @Component({
   selector: 'app-size-allocation-card',
   standalone: true,
+  imports: [EtfEstimateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './size-allocation-card.component.html',
   styleUrls: ['./sector-allocation-card.component.scss', './size-allocation-card.component.scss'],

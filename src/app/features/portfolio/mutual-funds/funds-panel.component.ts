@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { MfPurchase, MfSale } from '../../../core/mutual-funds/mutual-fund.models';
 import { formatDate } from '../../../core/preferences/display-format';
+import { FundLinkComponent } from '../../../shared/components/fund-link/fund-link.component';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { CollapseButtonComponent } from '../../../shared/ui/collapse-button.component';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog.component';
@@ -27,6 +28,7 @@ import { SoldFundsComponent } from './sold-funds.component';
   selector: 'app-funds-panel',
   standalone: true,
   imports: [
+    FundLinkComponent,
     CollapseButtonComponent,
     ConfirmDialogComponent,
     FundEntriesDialogComponent,

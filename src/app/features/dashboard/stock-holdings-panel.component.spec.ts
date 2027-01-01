@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +17,7 @@ describe('StockHoldingsPanelComponent: deleting a holding', () => {
           provide: StockHoldingsService,
           useValue: { listHoldings: () => of([{ id: 5, symbol: 'AAPL', name: 'Apple', quantity: 1, averagePrice: 100 }]), deleteHolding },
         },
+        provideRouter([]),
         { provide: HoldingPricesService, useValue: { getPrices: () => of([]), loadPrices: () => of([]), isNseOpen: () => false } },
       ],
     });

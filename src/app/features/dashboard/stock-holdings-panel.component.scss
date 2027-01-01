@@ -35,6 +35,40 @@
 .name {
   min-width: 105px;
 }
+// Each holding on one line: every column is as wide as its longest text, and the name takes the width that is left.
+.one-line {
+  th,
+  td {
+    padding-inline: var(--space-1);
+  }
+  // A long heading takes two lines, so that its column needs no more than the figures.
+  th {
+    white-space: normal;
+  }
+  td {
+    white-space: nowrap;
+  }
+  .company {
+    width: 100%;
+  }
+  .company > div {
+    // The length of the name does not count for the width of the column.
+    contain: inline-size;
+    min-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-actions {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .row-actions button {
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: var(--text-xs);
+  }
+}
 .as-of {
   display: block;
   margin-top: 3px;

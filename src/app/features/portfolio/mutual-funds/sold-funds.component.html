@@ -32,7 +32,7 @@
           @for (sold of rows(); track sold.sale.id) {
             <tr>
               <th scope="row" class="name">
-                {{ sold.sale.fundName }}
+                <app-fund-link [schemeCode]="sold.sale.schemeCode">{{ sold.sale.fundName }}</app-fund-link>
                 @if (sold.sale.planType === 'REGULAR') {
                   <small class="as-of">Regular plan</small>
                 }

@@ -11,6 +11,7 @@ import { AmountPrivacy } from '../../shared/state/amount-privacy';
 import { CollapsedSections } from '../../shared/state/collapsed-sections';
 import { AssetBreakdownTableComponent } from '../dashboard/asset-breakdown-table.component';
 import { HoldingDatesCardComponent } from '../dashboard/holding-dates-card.component';
+import { EtfEstimates } from '../dashboard/etf-estimates';
 import { HoldingFactsStore } from '../dashboard/holding-facts-store';
 import { PortfolioEntryDialogComponent } from '../dashboard/portfolio-entry-dialog.component';
 import { CountryPortfolio, MARKETS, PortfolioStore } from '../dashboard/portfolio-store';
@@ -25,6 +26,7 @@ import { FundsPanelComponent } from './mutual-funds/funds-panel.component';
 import { FundsWidgetComponent } from './mutual-funds/funds-widget.component';
 import { HoldingsAnalysisComponent } from './holdings/holdings-analysis.component';
 import { HoldingsImportComponent } from './import/holdings-import.component';
+import { StockPatternsCardComponent } from './patterns/stock-patterns-card.component';
 import { SoldStocksComponent } from './holdings/sold-stocks.component';
 import { PortfolioGoals } from './insights/portfolio-goals';
 import { PortfolioInsightsComponent } from './insights/portfolio-insights.component';
@@ -55,9 +57,19 @@ interface EntryDialogTarget {
     SectorAllocationComponent,
     SoldStocksComponent,
     StockHoldingsPanelComponent,
+    StockPatternsCardComponent,
     TabBarComponent,
   ],
-  providers: [AmountPrivacy, CollapsedSections, FundPortfolioStore, HoldingFactsStore, PortfolioGoals, PortfolioStore, SizePicks],
+  providers: [
+    AmountPrivacy,
+    CollapsedSections,
+    EtfEstimates,
+    FundPortfolioStore,
+    HoldingFactsStore,
+    PortfolioGoals,
+    PortfolioStore,
+    SizePicks,
+  ],
   templateUrl: './portfolio.component.html',
   styleUrl: './portfolio.component.scss',
 })

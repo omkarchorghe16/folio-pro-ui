@@ -45,7 +45,7 @@ export function toHoldingRow(holding: StockHolding, price: HoldingPrice | undefi
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 
-/** The time of the newest price, and the holdings whose price is more than a day older than that one. Null without prices. */
+/** The day of the newest price, and the holdings whose price is more than a day older than that one. Null without prices. */
 export function priceTimes(rows: readonly HoldingRow[]): { newest: string; older: string[] } | null {
   const timed = rows.flatMap(({ holding, asOf, asOfTime }) =>
     asOf && asOfTime !== null ? [{ symbol: holding.symbol, asOf, asOfTime }] : [],

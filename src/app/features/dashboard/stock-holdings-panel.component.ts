@@ -10,6 +10,7 @@ import { apiErrorMessage } from '../../core/http/api-error';
 import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { HoldingPricesService } from '../../core/portfolio/holding-prices.service';
 import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
+import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
 import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
@@ -26,7 +27,14 @@ const INDIA_REFRESH_MS = 60_000;
 @Component({
   selector: 'app-stock-holdings-panel',
   standalone: true,
-  imports: [BadgeComponent, ConfirmDialogComponent, StockHoldingDialogComponent, StockPurchaseDialogComponent, StockSaleDialogComponent],
+  imports: [
+    BadgeComponent,
+    ConfirmDialogComponent,
+    StockHoldingDialogComponent,
+    StockLinkComponent,
+    StockPurchaseDialogComponent,
+    StockSaleDialogComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-holdings-panel.component.html',
   styleUrl: './stock-holdings-panel.component.scss',
@@ -78,7 +86,7 @@ export class StockHoldingsPanelComponent implements OnInit {
       : 'Latest saved US prices, refreshed in the background.',
   );
   readonly rows = computed(() => this.holdings().map((holding) => toHoldingRow(holding, this.pricesBySymbol().get(holding.symbol))));
-  /** When the prices are from, shown once above the table. */
+  /** When the prices are from, shown once under Price. */
   readonly times = computed(() => priceTimes(this.rows()));
   readonly totals = computed(() => totalHoldings(this.rows()));
   /** For the sector allocation, which shows the same holdings. */

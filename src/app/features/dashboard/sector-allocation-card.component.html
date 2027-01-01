@@ -26,6 +26,9 @@
     }
   </header>
 
+  @if (largest()) {
+    <app-etf-estimate [market]="market()"></app-etf-estimate>
+  }
   @if (largest(); as top) {
     <div class="sector-list">
       @for (slice of shownSlices(); track slice.name) {

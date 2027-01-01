@@ -10,6 +10,7 @@ import { StockSalesService } from '../../../core/portfolio/stock-sales.service';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
+import { StockLinkComponent } from '../../../shared/components/stock-link/stock-link.component';
 import { BadgeComponent } from '../../../shared/ui/badge.component';
 import { CollapseButtonComponent } from '../../../shared/ui/collapse-button.component';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog.component';
@@ -25,7 +26,7 @@ import { toSoldStock, totalSold } from './stock-sale-calculations';
 @Component({
   selector: 'app-sold-stocks',
   standalone: true,
-  imports: [AppDatePipe, BadgeComponent, CollapseButtonComponent, ConfirmDialogComponent, StockSaleDialogComponent],
+  imports: [AppDatePipe, BadgeComponent, CollapseButtonComponent, ConfirmDialogComponent, StockLinkComponent, StockSaleDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sold-stocks.component.html',
   styleUrls: ['../../dashboard/stock-holdings-panel.component.scss', '../mutual-funds/funds-panel.component.scss'],
@@ -62,7 +63,8 @@ export class SoldStocksComponent implements OnInit {
   private readonly today = localDay();
   private readonly sales = signal<readonly StockSale[]>([]);
   private readonly prices = signal<ReadonlyMap<string, HoldingPrice>>(new Map());
-  protected readonly rows = computed(() => this.sales().map((sale) => toSoldStock(sale, this.prices().get(sale.symbol), this.today)));
+  /** Also for the patterns. */
+  readonly rows = computed(() => this.sales().map((sale) => toSoldStock(sale, this.prices().get(sale.symbol), this.today)));
   protected readonly totals = computed(() => totalSold(this.rows(), this.today));
 
   protected readonly notable = NOTABLE_CHANGE;

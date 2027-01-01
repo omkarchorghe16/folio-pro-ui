@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { NEVER, of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MfFundDetail, MfFundRow, MfGroups, MfPreferences, MfSyncStatus } from '../../core/mutual-funds/mutual-fund.models';
@@ -198,6 +198,9 @@ describe('MutualFundsComponent', () => {
   let page: HTMLElement;
   let preferences: MfPreferences;
 
+  /** Of the page's address. */
+  let asked: Record<string, string> = {};
+
   function render(): void {
     TestBed.configureTestingModule({
       imports: [MutualFundsComponent],
@@ -205,6 +208,7 @@ describe('MutualFundsComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(asked) } } },
         {
           provide: MutualFundService,
           useValue: {
@@ -273,6 +277,14 @@ describe('MutualFundsComponent', () => {
   });
 
   afterEach(() => vi.useRealTimers());
+
+  it('opens the fund that a link from another page names', () => {
+    asked = { fund: '122639' };
+    render();
+    asked = {};
+    expect(getFund).toHaveBeenCalledWith('122639');
+    expect(text()).toContain('Parag Parikh Flexi Cap Fund Direct Growth');
+  });
 
   it('lists the fund types with categories in the saved order, favorites on top, and the landing view', () => {
     render();

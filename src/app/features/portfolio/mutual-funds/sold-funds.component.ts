@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, output, signal } 
 import { MfSale } from '../../../core/mutual-funds/mutual-fund.models';
 import { formatDate } from '../../../core/preferences/display-format';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { FundLinkComponent } from '../../../shared/components/fund-link/fund-link.component';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { BadgeComponent, BadgeTone } from '../../../shared/ui/badge.component';
 import { CollapseButtonComponent } from '../../../shared/ui/collapse-button.component';
@@ -16,7 +17,7 @@ import { heldText, soldReturnText } from './fund-yearly-text';
 @Component({
   selector: 'app-sold-funds',
   standalone: true,
-  imports: [AppDatePipe, BadgeComponent, CollapseButtonComponent, ConfirmDialogComponent],
+  imports: [FundLinkComponent, AppDatePipe, BadgeComponent, CollapseButtonComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sold-funds.component.html',
   styleUrls: ['../../dashboard/stock-holdings-panel.component.scss', './funds-panel.component.scss'],

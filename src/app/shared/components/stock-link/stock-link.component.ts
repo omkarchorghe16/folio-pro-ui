@@ -5,36 +5,14 @@ import { watchlistSymbol } from '../add-to-watchlist/watchlist-symbol';
 
 /**
  * Makes a company name or ticker in an AI answer a link to the full analysis of that stock or ETF (`/stock/:market/:symbol`),
- * opened in another tab. Without a ticker that can be opened, the text is shown as it is. Styles: below.
+ * opened in another tab. Without a ticker that can be opened, the text is shown as it is.
  */
 @Component({
   selector: 'app-stock-link',
   standalone: true,
   imports: [NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    a {
-      color: inherit;
-      text-decoration: underline dotted;
-      text-underline-offset: 3px;
-    }
-    a:hover {
-      color: var(--color-accent);
-      text-decoration-style: solid;
-    }
-    a:focus-visible {
-      outline: 2px solid var(--color-accent);
-      outline-offset: 2px;
-      border-radius: 2px;
-    }
-    .visually-hidden {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-    }
-  `,
+  styleUrl: './stock-link.component.scss',
   template: `
     <ng-template #text><ng-content /></ng-template>
     @if (target(); as link) {

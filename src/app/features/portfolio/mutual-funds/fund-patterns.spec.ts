@@ -2,7 +2,8 @@ import { MfFundDetail, MfSale } from '../../../core/mutual-funds/mutual-fund.mod
 import { toEntry } from '../../mutual-funds/mf-entry';
 import { toPositions } from './fund-calculations';
 import { FundPair } from './fund-overlap';
-import { FundPattern, fundPatterns } from './fund-patterns';
+import { Pattern } from '../patterns/pattern';
+import { fundPatterns } from './fund-patterns';
 import { applySales } from './fund-sales';
 
 const TODAY = '2026-12-24';
@@ -12,14 +13,19 @@ interface Facts {
   own?: number;
   average?: number | null;
   exitLoad?: string;
+  house?: string;
 }
-const fund = (schemeCode: string, { category = 'equity-flexi-cap', group = 'Equity', own = 12, average = 12, exitLoad }: Facts = {}) =>
+const fund = (
+  schemeCode: string,
+  { category = 'equity-flexi-cap', group = 'Equity', own = 12, average = 12, exitLoad, house = 'House A' }: Facts = {},
+) =>
   [
     schemeCode,
     {
       schemeCode,
       name: `Fund ${schemeCode}`,
       category: { key: category, group, name: category },
+      amc: { name: house },
       nav: 20,
       navDate: TODAY,
       expenseRatio: 0.5,
@@ -48,7 +54,7 @@ const find = (
   sales: MfSale[],
   funds: (readonly [string, MfFundDetail])[],
   pairs: FundPair[] = [],
-): FundPattern => {
+): Pattern => {
   const byCode = new Map(funds);
   const { held, sold } = applySales(entries, sales, TODAY);
   const patterns = fundPatterns({
@@ -150,5 +156,20 @@ describe('mutual fund patterns', () => {
     expect(both.rows[0].detail).toBe('1.50% of ₹2000. The Direct plan would cost ₹20 less');
     expect(both.note).toContain('not known: 1 fund.');
     expect(find('Yearly cost', [], [], []).tone).toBe('unknown');
+  });
+
+  it('finds most of the money with one fund house, and funds too small to matter', () => {
+    const entries = ['1', '2', '3', '4', '5'].map((code, place) => bought(place, code, null));
+    const funds = ['1', '2', '3', '4', '5'].map((code) => fund(code, { house: code === '5' ? 'House B' : 'House A' }));
+
+    const house = find('All with one fund house', entries, [], funds);
+    expect(house).toMatchObject({ tone: 'watch', finding: 'House A manages 80.00% of your fund money.' });
+    expect(house.rows.map(({ name, detail }) => [name, detail])).toEqual([
+      ['House A', '4 funds, ₹8000'],
+      ['House B', '1 fund, ₹2000'],
+    ]);
+    expect(find('All with one fund house', entries.slice(0, 1), [], funds).tone).toBe('unknown');
+    expect(find('Too small to matter', entries, [], funds).tone).toBe('fine');
+    expect(find('Winners sold, losers kept?', entries, [], funds).tone).toBe('fine');
   });
 });

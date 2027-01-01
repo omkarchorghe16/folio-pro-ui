@@ -77,6 +77,6 @@ describe('HoldingPricesService', () => {
     });
 
     expect(prices[0].price).toBe(3200);
-    expect(prices[0].asOf).toContain('15:30 IST');
+    expect(prices[0].asOf).toBe('27 Nov 2026');
   });
 });

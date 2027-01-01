@@ -1,6 +1,6 @@
 import { EtfHoldings } from '../../core/market/etf-holdings.service';
 import { StockHolding } from '../../core/portfolio/stock-holdings.models';
-import { etfCategory, notCompaniesName } from './etf-category';
+import { notCompaniesName } from './etf-category';
 import { splitEtfs } from './etf-split';
 import { priceTimes, toHoldingRow } from './holding-calculations';
 import { allocateBySector } from './sector-allocation-calculations';
@@ -58,11 +58,12 @@ describe('what is inside ETFs', () => {
       ['Industrials', 25],
     ]);
     expect(amounts('India').map(([name]) => name)).toEqual([
-      'Robotics',
+      'Sector not known',
       'Semiconductors',
       'Commodity',
       'Photonic Optical',
-      'Sector not known',
+      'Technology',
+      'Industrials',
     ]);
   });
 
@@ -87,37 +88,25 @@ describe('what is inside ETFs', () => {
   });
 });
 
-describe('ETF categories', () => {
-  it('uses the types first, then the saved sector, then the name', () => {
-    expect(etfCategory({ name: 'X', sector: 'Rare Earth Materials' }, ['Uranium / Nuclear'])).toBe('Energy & power ETFs');
-    expect(etfCategory({ name: 'X', sector: 'Quantum' }, [])).toBe('Technology ETFs');
-    expect(etfCategory({ name: 'Sample U.S. Power Infrastructure ETF', sector: 'ETF' }, [])).toBe('Energy & power ETFs');
-    expect(etfCategory({ name: 'Sample ETF' }, [])).toBe('Other ETFs');
-  });
-
-  it('knows the types of both countries', () => {
-    const expected: Record<string, string> = {
-      'Nasdaq 100': 'Whole-market ETFs',
-      'Nifty 50': 'Whole-market ETFs',
-      'Gold & Silver Miners': 'Mining & materials ETFs',
-      Silver: 'Gold & commodity ETFs',
-      'Government Bonds (G-Sec / Gilt)': 'Bond & cash ETFs',
-      'Healthcare / Pharma / Hospitals': 'Healthcare ETFs',
-      'Infrastructure / Data Centers': 'Industry & defence ETFs',
-      'PSU Banks': 'Financial ETFs',
-      'Low Volatility': 'Strategy ETFs',
-      India: 'International ETFs',
-    };
-    for (const [type, category] of Object.entries(expected)) {
-      expect(etfCategory({ name: '' }, [type]), type).toBe(category);
+describe('ETFs without companies', () => {
+  it('go by their types first, then the saved sector, then the name', () => {
+    const kinds: [name: string, sector: string, types: string[], expected: string | null][] = [
+      ['', '', ['Silver'], 'Gold & commodities'],
+      ['', '', ['Bitcoin (Spot)'], 'Crypto'],
+      ['', '', ['Government Bonds (G-Sec / Gilt)'], 'Bonds & cash'],
+      ['Sample Gold Shares', 'ETF', [], 'Gold & commodities'],
+      ['Sample Gold Fund', 'Commodity', ['Gold & Silver Miners'], null],
+      ['', 'Gold', ['Nifty 50'], null],
+      ['Sample ETF', '', [], null],
+    ];
+    for (const [name, sector, types, expected] of kinds) {
+      expect(notCompaniesName({ name, sector }, types), `${name} ${sector} ${types}`).toBe(expected);
     }
-    expect(notCompaniesName({ name: '' }, ['Gold & Silver Miners'])).toBeNull();
-    expect(notCompaniesName({ name: '' }, ['Bitcoin (Spot)'])).toBe('Crypto');
   });
 });
 
 describe('the time of the prices', () => {
-  it('is the newest one, and names what is more than a day older', () => {
+  it('is the day of the newest one, and names what is more than a day older', () => {
     const rows = [
       row('A', 'STOCK', null, 'A', '2026-12-31T20:00:00Z'),
       row('B', 'STOCK', null, 'B', '2026-12-31T19:00:00Z'),

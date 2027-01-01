@@ -15,6 +15,7 @@ const SLICES_SHOWN = 8;
     <section class="card sector-card" [attr.aria-label]="heading()">
       <h4>{{ heading() }}</h4>
       <p class="note">{{ hint() }}</p>
+      <ng-content />
       @for (slice of shown(); track slice.name) {
         <details>
           <summary>

@@ -14,21 +14,21 @@ export interface SectorSources {
 }
 
 /**
- * The sectors one holding counts for. A US ETF is no sector itself: it counts for the sectors of the companies in it. India
- * keeps the sectors as they are saved, because it is not known what its ETFs hold.
+ * The sectors one holding counts for. An ETF is no sector itself: it counts for the sectors of the companies in it, where these
+ * are known or estimated. India otherwise keeps the sectors as they are saved.
  */
 export function sectorPartsOf(market: WatchlistMarket, { holding }: HoldingRow, sources: SectorSources): SectorPart[] {
   const saved = holding.sector?.trim() || null;
+  const split = holding.assetType === 'ETF' ? sources.etfSplits.get(holding.symbol) : undefined;
+  if (split) {
+    return [...split.sectors].map(([name, percent]) => ({ name: name ?? SECTOR_NOT_KNOWN, percent }));
+  }
   const whole = (name: string | null): SectorPart[] => [{ name: name ?? SECTOR_NOT_KNOWN, percent: 100 }];
   if (market === 'India') {
     return whole(saved);
   }
   if (holding.assetType !== 'ETF') {
     return whole(standardSector(saved) ?? saved);
-  }
-  const split = sources.etfSplits.get(holding.symbol);
-  if (split) {
-    return [...split.sectors].map(([name, percent]) => ({ name: name ?? SECTOR_NOT_KNOWN, percent }));
   }
   const types = sources.etfTypes.get(holding.symbol) ?? [];
   return whole(

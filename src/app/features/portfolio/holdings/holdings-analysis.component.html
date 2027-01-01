@@ -10,17 +10,16 @@
       <div class="cards">
         <app-fund-share-card
           heading="By category"
-          hint="Your own stocks, and each ETF by what it invests in. Open a line to see which ones."
+          hint="Stocks, ETFs, and gold or other commodities. Open a line to see which ones."
           [slices]="byCategory()"
           [currency]="currency()"
         ></app-fund-share-card>
-        <app-fund-share-card
-          heading="By company size"
-          [hint]="sizeHint()"
-          [slices]="bySize()"
-          [currency]="currency()"
-        ></app-fund-share-card>
-        <app-fund-share-card heading="By sector" [hint]="sectorHint()" [slices]="bySector()" [currency]="currency()"></app-fund-share-card>
+        <app-fund-share-card heading="By company size" [hint]="sizeHint()" [slices]="bySize()" [currency]="currency()">
+          <app-etf-estimate [market]="market()"></app-etf-estimate>
+        </app-fund-share-card>
+        <app-fund-share-card heading="By sector" [hint]="sectorHint()" [slices]="bySector()" [currency]="currency()">
+          <app-etf-estimate [market]="market()"></app-etf-estimate>
+        </app-fund-share-card>
         <app-fund-share-card
           heading="Companies you hold more than once"
           [hint]="repeatedHint()"

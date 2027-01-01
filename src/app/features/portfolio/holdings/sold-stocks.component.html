@@ -38,9 +38,14 @@
           <tbody>
             @for (sold of rows(); track sold.sale.id) {
               <tr>
-                <th scope="row">{{ sold.sale.symbol }}</th>
+                <th scope="row">
+                  <app-stock-link [market]="market()" [symbol]="sold.sale.symbol">{{ sold.sale.symbol }}</app-stock-link>
+                </th>
                 <td class="name">
-                  {{ sold.sale.name }}<small class="as-of">{{ sold.sale.assetType === 'ETF' ? 'ETF' : 'Stock' }}</small>
+                  <app-stock-link [market]="market()" [symbol]="sold.sale.symbol">{{ sold.sale.name }}</app-stock-link><small
+                    class="as-of"
+                    >{{ sold.sale.assetType === 'ETF' ? 'ETF' : 'Stock' }}</small
+                  >
                 </td>
                 <td class="day">{{ sold.sale.saleDate | appDate }}</td>
                 <td class="num">{{ quantity(sold.sale.quantity) }}</td>

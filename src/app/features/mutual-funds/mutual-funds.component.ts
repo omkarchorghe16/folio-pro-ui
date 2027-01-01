@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MfAmc, MfCategory, MfFundDetail, MfFundRow } from '../../core/mutual-funds/mutual-fund.models';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
@@ -44,6 +44,7 @@ type MainView =
 })
 export class MutualFundsComponent implements OnInit {
   readonly store = inject(MfStore);
+  private readonly route = inject(ActivatedRoute);
   readonly filter = signal('');
   readonly view = signal<MainView>({ kind: 'landing' });
   /** Where Back goes from a fund. */
@@ -84,6 +85,11 @@ export class MutualFundsComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    // A link from another page, such as the Portfolio page, opens one fund.
+    const asked = this.route.snapshot.queryParamMap.get('fund');
+    if (asked) {
+      this.openFund(asked);
+    }
   }
 
   load(): void {

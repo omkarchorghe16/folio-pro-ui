@@ -51,7 +51,7 @@ export class HoldingPricesService {
 }
 
 /** A symbol without a price is left out, so its row keeps showing "—". */
-function toPrice(row: PricedRow, formatTime: (value: unknown) => string | null): HoldingPrice[] {
+function toPrice(row: PricedRow, formatDay: (value: unknown) => string | null): HoldingPrice[] {
   if (!row.price) {
     return [];
   }
@@ -60,7 +60,7 @@ function toPrice(row: PricedRow, formatTime: (value: unknown) => string | null):
       symbol: row.symbol.trim().toUpperCase(),
       price: toNumber(row.price.value),
       dayChangePercent: toNumber(row.changePercentage?.value),
-      asOf: formatTime(row.price.asOf),
+      asOf: formatDay(row.price.asOf),
       asOfTime: toTime(row.price.asOf),
     },
   ];
@@ -75,14 +75,14 @@ function toTime(value: unknown): number | null {
   return Number.isFinite(time) ? time : null;
 }
 
-/** A saved time, shown in India time. */
+/** The day of a saved time in India. */
 function formatIndia(value: unknown): string | null {
   const time = toTime(value);
-  return time !== null ? `${formatDate(time, 'dateTime', 'Asia/Kolkata')} IST` : null;
+  return time !== null ? formatDate(time, 'date', 'Asia/Kolkata') : null;
 }
 
-/** A saved time, shown in the browser's time zone. */
+/** The day of a saved time in the browser's time zone. */
 function formatLocal(value: unknown): string | null {
   const time = toTime(value);
-  return time !== null ? formatDate(time, 'dateTime') : null;
+  return time !== null ? formatDate(time) : null;
 }

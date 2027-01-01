@@ -2320,7 +2320,7 @@ test.describe('portfolio', () => {
     await expect(page.getByRole('region', { name: 'By category' }).locator('summary')).toContainText('₹12,100');
     await expect(page.getByRole('button', { name: 'Current value' })).toHaveCount(0);
     const patterns = page.getByRole('region', { name: 'Patterns to learn from' });
-    await expect(patterns.locator('details')).toHaveCount(5);
+    await expect(patterns.locator('details')).toHaveCount(8);
     await expect(patterns).toContainText('Every unit you sold was held for more than a year.');
     // 0.80% of 12,100, and the fund is 2 points behind its category.
     await patterns.getByText('Yearly cost').click();
@@ -2613,6 +2613,12 @@ test.describe('portfolio', () => {
       .getByRole('button', { name: 'Remove CHIP' })
       .evaluate((button) => button.getBoundingClientRect().right - button.closest('.table-wrap')!.getBoundingClientRect().right);
     expect(hidden).toBeLessThanOrEqual(0);
+    const heights = await page
+      .getByRole('region', { name: 'US stocks and ETFs table' })
+      .locator('tbody tr')
+      .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+    heights.forEach((height) => expect(height).toBeLessThan(56));
+    await page.screenshot({ path: 'test-results/us-table.png' });
 
     // Own shares 1,500, 10% of 1,000 and 8% of 500.
     const repeated = page.getByRole('region', { name: 'Companies you hold more than once' });
@@ -2621,9 +2627,9 @@ test.describe('portfolio', () => {
     await expect(pairs.locator('summary strong')).toHaveText(['ONE', 'TWO', '28.00%']);
     await expect(page.getByText('No company shares are reported for: SILVER.')).toBeVisible();
     await expect(page.getByRole('region', { name: 'By category' }).locator('summary')).toHaveText([
-      /Individual stocks.*\$1,500/,
-      /Other ETFs.*\$1,500/,
-      /Gold & commodity ETFs.*\$100/,
+      /Stocks.*CHIP.*\$1,500/,
+      /ETFs.*ONE, TWO.*\$1,500/,
+      /Gold & commodities.*\$100/,
     ]);
     // CHIP itself, a third of ONE and 8 of the 38 percent of TWO.
     await expect(page.getByRole('region', { name: 'By company size' }).locator('summary')).toHaveText([
@@ -2636,7 +2642,15 @@ test.describe('portfolio', () => {
       /Industrials.*\$1,061/,
       /Gold & commodities.*\$100/,
     ]);
-    await expect(page.getByText(/Prices as of/).first()).toContainText('2026');
+    await expect(page.getByRole('columnheader', { name: /^Price/ })).toHaveText(/Price\s*30 Dec 2026$/);
+    const stockPatterns = page.getByRole('region', { name: 'Patterns to learn from' });
+    await expect(stockPatterns.locator('details')).toHaveCount(6);
+    await expect(stockPatterns).toContainText('1 company above 10% and 2 sectors above 25%');
+    for (const text of ['CHIP', 'Chip Makers, Inc. - Class A Common Stock']) {
+      const link = page.getByRole('link', { name: `${text} (full analysis of CHIP`, exact: false }).first();
+      await expect(link).toHaveAttribute('href', '/stock/us/CHIP');
+      await expect(link).toHaveAttribute('target', '_blank');
+    }
 
     // The widgets close and open together, and stay closed after a reload.
     const widgets = page.getByRole('button', { name: 'Where your US stocks & ETFs money is' });

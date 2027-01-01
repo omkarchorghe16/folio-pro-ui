@@ -5,12 +5,9 @@
       <h2 [id]="headingId()">{{ market() }} stocks &amp; ETFs portfolio</h2>
       <p class="price-note">{{ priceNote() }}</p>
       @if (times(); as time) {
-        <p class="price-note">
-          Prices as of <strong>{{ time.newest }}</strong>.
-          @if (time.older.length) {
-            Older: {{ time.older.join(', ') }}.
-          }
-        </p>
+        @if (time.older.length) {
+          <p class="price-note">Older prices: {{ time.older.join(', ') }}.</p>
+        }
       }
     </div>
     <div class="holdings-actions">
@@ -39,7 +36,7 @@
   }
 
   @if (rows().length) {
-    <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="market() + ' stocks and ETFs table'">
+    <div class="table-wrap one-line" tabindex="0" role="region" [attr.aria-label]="market() + ' stocks and ETFs table'">
       <table>
         <thead>
           <tr>
@@ -50,7 +47,12 @@
             <th class="num">Quantity</th>
             <th class="num">Avg buy price</th>
             <th class="num">Invested</th>
-            <th class="num">{{ market() === 'India' ? 'Live price' : 'Price' }}</th>
+            <th class="num">
+              {{ market() === 'India' ? 'Live price' : 'Price' }}
+              @if (times(); as time) {
+                <small class="as-of">{{ time.newest }}</small>
+              }
+            </th>
             <th class="num">Day change</th>
             <th class="num">Current value</th>
             <th class="num">Profit</th>
@@ -62,14 +64,20 @@
           @for (row of rows(); track row.holding.id) {
             <tr>
               <td>
-                <strong>{{ row.holding.symbol }}</strong>
+                <app-stock-link [market]="market()" [symbol]="row.holding.symbol"
+                  ><strong>{{ row.holding.symbol }}</strong></app-stock-link
+                >
                 @if (dates.nearOf(market(), row.holding.symbol); as next) {
-                  <div>
-                    <app-badge tone="warning">{{ next.title }} {{ daysLeft(next.daysLeft).toLowerCase() }}</app-badge>
-                  </div>
+                  <app-badge tone="warning">{{ next.title }} {{ daysLeft(next.daysLeft).toLowerCase() }}</app-badge>
                 }
               </td>
-              <td class="name">{{ row.holding.name }}</td>
+              <td class="company">
+                <div>
+                  <app-stock-link [market]="market()" [symbol]="row.holding.symbol"
+                    ><span [title]="row.holding.name">{{ row.holding.name }}</span></app-stock-link
+                  >
+                </div>
+              </td>
               <td>{{ row.holding.assetType === 'ETF' ? 'ETF' : 'Stock' }}</td>
               <td>{{ row.holding.sector || missing }}</td>
               <td class="num">{{ quantity(row.holding.quantity) }}</td>

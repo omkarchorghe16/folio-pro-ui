@@ -120,6 +120,7 @@ export const SHAPED_ANSWERS: Stub[] = [
   { url: /\/api\/market\/(us|india)$/, method: 'POST', body: { rows: [], refreshing: [] } },
   { url: /\/api\/market\/(us|india)\/(dates|history)$/, method: 'POST', body: { rows: [], refreshing: [] } },
   { url: /\/api\/market\/us\/etf-holdings$/, method: 'POST', body: { rows: [], refreshing: [] } },
+  { url: /\/api\/etfs\/(us|india)\/splits\?/, body: { rows: [] } },
   { url: /\/api\/screener\/saved$/, method: 'POST', body: [] },
   { url: /\/api\/v1\/registration\/options$/, body: REGISTRATION_OPTIONS },
   {

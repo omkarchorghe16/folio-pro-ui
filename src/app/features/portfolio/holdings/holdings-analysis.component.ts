@@ -4,33 +4,23 @@ import { currencyOf } from '../../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { formatDate } from '../../../core/preferences/display-format';
 import { CollapseButtonComponent } from '../../../shared/ui/collapse-button.component';
+import { EtfEstimateComponent } from '../../dashboard/etf-estimate.component';
 import { HoldingFactsStore } from '../../dashboard/holding-facts-store';
-import { HoldingsState, SectorSlice, allocateBySector } from '../../dashboard/sector-allocation-calculations';
+import { HoldingsState, allocateBySector } from '../../dashboard/sector-allocation-calculations';
 import { sectorPartsOf } from '../../dashboard/sector-parts';
 import { SIZE_NAMES, allocateBySize } from '../../dashboard/size-allocation-calculations';
 import { SizePicks } from '../../dashboard/size-picks';
-import { FundSlice } from '../mutual-funds/fund-calculations';
 import { basketPairs, companiesHeldTwice, repeatedCompanies } from '../mutual-funds/fund-overlap';
 import { FundPairsCardComponent } from '../mutual-funds/fund-pairs-card.component';
 import { FundPortfolioStore } from '../mutual-funds/fund-portfolio-store';
 import { FundShareCardComponent } from '../mutual-funds/fund-share-card.component';
-import { sliceByCategory, toBaskets } from './holding-overlap';
-
-/** As the share card shows it. */
-function toSlice(name: string, { amount, share, holdings }: Pick<SectorSlice, 'amount' | 'share' | 'holdings'>): FundSlice {
-  return {
-    name,
-    amount,
-    share,
-    funds: holdings.map((holding) => ({ key: holding.symbol, name: holding.symbol, amount: holding.amount, share: holding.share })),
-  };
-}
+import { sliceByCategory, toBaskets, toSlice } from './holding-overlap';
 
 /** One country's stocks and ETFs by category, size and sector, and the companies held more than once. */
 @Component({
   selector: 'app-holdings-analysis',
   standalone: true,
-  imports: [CollapseButtonComponent, FundPairsCardComponent, FundShareCardComponent],
+  imports: [CollapseButtonComponent, EtfEstimateComponent, FundPairsCardComponent, FundShareCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './holdings-analysis.component.html',
   styleUrls: ['../../dashboard/stock-holdings-panel.component.scss', '../mutual-funds/funds-panel.component.scss'],
@@ -142,7 +132,9 @@ export class HoldingsAnalysisComponent {
       this.funds.held().length
         ? "Companies come from each mutual fund's last published portfolio and are matched by name, so a company that changed its name can be missed."
         : '',
-      hasEtfs ? 'What your India ETFs hold is not known, so they count by their type and saved sector, and are not compared.' : '',
+      hasEtfs
+        ? 'No public report lists what your India ETFs hold, so they count by an AI estimate, or else by their type and saved sector, and are not compared.'
+        : '',
     ].filter(Boolean);
   }
 }

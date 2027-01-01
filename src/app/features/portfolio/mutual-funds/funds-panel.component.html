@@ -56,7 +56,7 @@
           @for (position of store.positions(); track position.key) {
             <tr>
               <th scope="row" class="name">
-                {{ position.name }}
+                <app-fund-link [schemeCode]="position.schemeCode">{{ position.name }}</app-fund-link>
                 @if (position.fund?.category?.name; as category) {
                   <small class="as-of">{{ category }}</small>
                 }

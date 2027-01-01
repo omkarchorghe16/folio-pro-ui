@@ -1,10 +1,12 @@
 import { Injectable, Signal, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, distinctUntilChanged, map, of, scan, startWith, switchMap } from 'rxjs';
 import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
 import { EtfHoldings, EtfHoldingsService } from '../../core/market/etf-holdings.service';
 import { HoldingFacts, HoldingFactsService } from '../../core/portfolio/holding-facts.service';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { notCompaniesName } from './etf-category';
+import { EtfEstimates, NamedEtf } from './etf-estimates';
 import { EtfSplit, splitEtfs } from './etf-split';
 import { HoldingsState } from './sector-allocation-calculations';
 
@@ -15,8 +17,10 @@ interface MarketFacts {
   facts: Signal<FactsBySymbol>;
   /** The types of each ETF on the ETFs page. */
   etfTypes: Signal<TypesBySymbol>;
-  /** What is inside each ETF, as far as its companies are known; always empty for India. */
+  /** What is inside each ETF: from its public report (US), or else estimated by AI. */
   etfSplits: Signal<ReadonlyMap<string, EtfSplit>>;
+  /** ETFs that hold companies which no public report lists, so that only an estimate can tell. */
+  unreportedEtfs: Signal<readonly NamedEtf[]>;
 }
 
 /** What the US ETFs hold, and how far reading it is. */
@@ -40,6 +44,7 @@ export class HoldingFactsStore {
   private readonly holdingFactsService = inject(HoldingFactsService);
   private readonly etfCatalogService = inject(EtfCatalogService);
   private readonly etfHoldingsService = inject(EtfHoldingsService);
+  private readonly estimates = inject(EtfEstimates);
   /** One text, so that new prices of the same ETFs do not ask again. */
   private readonly usEtfs = computed(() =>
     (this.states().US?.rows ?? [])
@@ -86,10 +91,33 @@ export class HoldingFactsStore {
       ),
     );
     const types$ = toObservable(hasEtfs).pipe(switchMap((isNeeded) => (isNeeded ? this.loadTypes(market) : of(NO_TYPES))));
+    const etfTypes = toSignal(types$, { initialValue: NO_TYPES });
+    const reported = computed(() => splitEtfs(market === 'US' ? this.usEtfContents().etfs : []));
+    const unreportedEtfs = computed(() => {
+      const { isLoading, etfs } = this.usEtfContents();
+      const isRead = (symbol: string): boolean =>
+        market === 'India' || (!isLoading && !etfs.some((etf) => etf.symbol === symbol && etf.status === 'LOADING'));
+      return rows()
+        .map(({ holding }) => holding)
+        .filter(({ assetType, symbol }) => assetType === 'ETF' && !reported().has(symbol) && isRead(symbol))
+        .filter((holding) => !notCompaniesName(holding, etfTypes().get(holding.symbol) ?? []))
+        .map(({ symbol, name }) => ({ symbol, name }));
+    });
+    toObservable(
+      computed(() =>
+        unreportedEtfs()
+          .map(({ symbol }) => symbol)
+          .sort()
+          .join(' '),
+      ),
+    )
+      .pipe(takeUntilDestroyed())
+      .subscribe((text) => this.estimates.load(market, text ? text.split(' ') : []));
     return {
       facts: toSignal(facts$, { initialValue: NO_FACTS }),
-      etfTypes: toSignal(types$, { initialValue: NO_TYPES }),
-      etfSplits: computed(() => splitEtfs(market === 'US' ? this.usEtfContents().etfs : [])),
+      etfTypes,
+      etfSplits: computed(() => new Map([...this.estimates.of(market).splits(), ...reported()])),
+      unreportedEtfs,
     };
   }
 

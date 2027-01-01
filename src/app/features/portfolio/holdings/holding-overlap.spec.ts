@@ -66,14 +66,13 @@ describe('overlap of US holdings', () => {
     expect(second).toMatchObject({ name: 'Robots Ltd', amount: 350 });
   });
 
-  it('groups own stocks, and ETFs by what they invest in, without what has no value', () => {
+  it('groups stocks, ETFs and gold, without what has no value', () => {
     const rows = [...ROWS, row('NOPRICE', 'STOCK', null)];
 
     expect(sliceByCategory(rows, new Map([['ONE', ['Semiconductors', 'Theme']]])).map(({ name, amount }) => [name, amount])).toEqual([
-      ['Technology ETFs', 1000],
-      ['Other ETFs', 500],
-      ['Individual stocks', 400],
-      ['Gold & commodity ETFs', 100],
+      ['ETFs', 1500],
+      ['Stocks', 400],
+      ['Gold & commodities', 100],
     ]);
   });
 });

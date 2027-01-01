@@ -2,31 +2,11 @@
 import { MfFundDetail } from '../../../core/mutual-funds/mutual-fund.models';
 import { formatDate } from '../../../core/preferences/display-format';
 import { formatShare } from '../../dashboard/dashboard-format';
+import { Pattern, plural, signed, smallPositions, sum, winnersSoldLosersKept, yearAfter } from '../patterns/pattern';
 import { FundPosition } from './fund-calculations';
 import { FundPair } from './fund-overlap';
 import { reviewSale, reviewSales } from './fund-sale-review';
 import { SoldFund } from './fund-sales';
-
-/** watch: worth a look. fine: nothing stands out. unknown: nothing to judge yet. */
-export type PatternTone = 'watch' | 'fine' | 'unknown';
-
-export interface PatternRow {
-  key: string;
-  name: string;
-  detail: string;
-  value: string;
-  /** Good or bad for the person; 0 is neither. */
-  sign: number;
-}
-
-export interface FundPattern {
-  title: string;
-  tone: PatternTone;
-  finding: string;
-  rows: PatternRow[];
-  /** How to read it. */
-  note: string;
-}
 
 export interface PatternFacts {
   positions: readonly FundPosition[];
@@ -40,6 +20,7 @@ export interface PatternFacts {
 /** Smaller differences than these are noise. */
 const BEHIND_POINTS = 1;
 const ALIKE_PERCENT = 50;
+const ONE_HOUSE_PERCENT = 50;
 
 /** Categories whose funds differ on purpose, such as two themes, so neither their number nor their average says much. */
 const MIXED_CATEGORIES: readonly string[] = [
@@ -51,11 +32,24 @@ const MIXED_CATEGORIES: readonly string[] = [
   'other-other',
 ];
 
-export function fundPatterns(facts: PatternFacts): FundPattern[] {
-  return [soldTooEarly(facts), againstSimilarFunds(facts), shortHolds(facts), tooMuchOfTheSame(facts), yearlyCost(facts)];
+export function fundPatterns(facts: PatternFacts): Pattern[] {
+  const { positions, sold, money } = facts;
+  const held = positions.flatMap(({ key, name, valuedInvested, currentValue }) =>
+    currentValue === null ? [] : [{ key, name, cost: valuedInvested, value: currentValue }],
+  );
+  return [
+    soldTooEarly(facts),
+    winnersSoldLosersKept(held, sold, money),
+    againstSimilarFunds(facts),
+    shortHolds(facts),
+    tooMuchOfTheSame(facts),
+    oneFundHouse(facts),
+    smallPositions(held, 'funds', money),
+    yearlyCost(facts),
+  ];
 }
 
-function soldTooEarly({ sold, funds, money }: PatternFacts): FundPattern {
+function soldTooEarly({ sold, funds, money }: PatternFacts): Pattern {
   const later = sold.flatMap(({ sale }) => {
     const { worth, navDate } = reviewSale(sale, funds.get(sale.schemeCode));
     return worth !== null && navDate ? [{ sale, navDate, worth }] : [];
@@ -90,7 +84,7 @@ function soldTooEarly({ sold, funds, money }: PatternFacts): FundPattern {
       };
 }
 
-function againstSimilarFunds({ positions }: PatternFacts): FundPattern {
+function againstSimilarFunds({ positions }: PatternFacts): Pattern {
   const compared = positions.flatMap(({ key, name, fund, planType }) => {
     const result = fund && ownAndAverage(fund, planType === 'REGULAR');
     return result ? [{ key, name, ...result, ahead: result.own - result.average, isMixed: isMixed(fund) }] : [];
@@ -128,7 +122,7 @@ function ownAndAverage({ returns, plans }: MfFundDetail, isRegular: boolean): { 
   return own?.return1y != null && categoryReturn1y != null ? { period: 'Over 1 year', own: own.return1y, average: categoryReturn1y } : null;
 }
 
-function shortHolds({ sold, funds, money }: PatternFacts): FundPattern {
+function shortHolds({ sold, funds, money }: PatternFacts): Pattern {
   // Short holds are what debt funds are for.
   const judged = sold.filter(({ sale, lots }) => funds.get(sale.schemeCode)?.category.group !== 'Debt' && lots.some(({ date }) => date));
   const short = judged.flatMap(({ sale, lots }) => {
@@ -163,12 +157,7 @@ function exitLoadOf(fund: MfFundDetail | undefined): string {
   return !text || text.toLowerCase() === 'nil' ? '' : text;
 }
 
-/** The same day one year later. yyyy-MM-dd */
-function yearAfter(date: string): string {
-  return `${Number(date.slice(0, 4)) + 1}${date.slice(4)}`;
-}
-
-function tooMuchOfTheSame({ positions, pairs }: PatternFacts): FundPattern {
+function tooMuchOfTheSame({ positions, pairs }: PatternFacts): Pattern {
   const byCategory = new Map<string, { name: string; funds: Map<string, string> }>();
   // A running SIP whose units are all sold has nothing invested now.
   for (const { schemeCode, name, fund } of positions.filter(({ invested }) => invested > 0)) {
@@ -209,7 +198,43 @@ function tooMuchOfTheSame({ positions, pairs }: PatternFacts): FundPattern {
   };
 }
 
-function yearlyCost({ positions, money }: PatternFacts): FundPattern {
+function oneFundHouse({ positions, money }: PatternFacts): Pattern {
+  const houses = new Map<string, { value: number; funds: Set<string> }>();
+  for (const { schemeCode, fund, currentValue } of positions) {
+    if (fund?.amc?.name && currentValue) {
+      const house = houses.get(fund.amc.name) ?? { value: 0, funds: new Set<string>() };
+      house.value += currentValue;
+      house.funds.add(schemeCode);
+      houses.set(fund.amc.name, house);
+    }
+  }
+  const total = sum([...houses.values()], ({ value }) => value);
+  const shares = [...houses]
+    .map(([name, house]) => ({ name, ...house, share: (house.value / total) * 100 }))
+    .sort((a, b) => b.share - a.share);
+  const isJudged = sum(shares, ({ funds }) => funds.size) > 1;
+  const [largest] = shares;
+  const isOne = isJudged && largest.share > ONE_HOUSE_PERCENT;
+  return {
+    title: 'All with one fund house',
+    tone: !isJudged ? 'unknown' : isOne ? 'watch' : 'fine',
+    finding: !isJudged
+      ? 'Shown when you hold two or more funds.'
+      : `${largest.name} manages ${formatShare(largest.share)} of your fund money${isOne ? '.' : ', the largest part.'}`,
+    rows: isJudged
+      ? shares.map(({ name, value, funds, share }) => ({
+          key: name,
+          name,
+          detail: `${funds.size} ${plural(funds.size, 'fund')}, ${money(value)}`,
+          value: formatShare(share),
+          sign: 0,
+        }))
+      : [],
+    note: `The funds of one house often share the same managers and research, so one wrong view hits them all. Worth a look from ${ONE_HOUSE_PERCENT}% with one house.`,
+  };
+}
+
+function yearlyCost({ positions, money }: PatternFacts): Pattern {
   const costs = positions.flatMap(({ key, name, fund, planType, currentValue }) => {
     const isRegular = planType === 'REGULAR';
     const ratio = isRegular ? fund?.plans.find((plan) => plan.planType?.toUpperCase() === 'REGULAR')?.expenseRatio : fund?.expenseRatio;
@@ -244,16 +269,4 @@ function yearlyCost({ positions, money }: PatternFacts): FundPattern {
 
 function isMixed(fund: MfFundDetail | null): boolean {
   return !!fund && MIXED_CATEGORIES.includes(fund.category.key);
-}
-
-function signed(amount: number, money: (amount: number) => string): string {
-  return `${amount > 0 ? '+' : amount < 0 ? '−' : ''}${money(Math.abs(amount))}`;
-}
-
-function plural(count: number, word: string): string {
-  return count === 1 ? word : `${word}s`;
-}
-
-function sum<T>(items: readonly T[], valueOf: (item: T) => number): number {
-  return items.reduce((total, item) => total + valueOf(item), 0);
 }

@@ -45,8 +45,8 @@ export interface HoldingPrice {
   symbol: string;
   price: number | null;
   dayChangePercent: number | null;
-  /** Display text such as "23 Nov 2026, 10:11 IST". */
+  /** The day, as display text such as "23 Nov 2026". */
   asOf: string | null;
-  /** The same moment in milliseconds, to compare. */
+  /** The exact moment in milliseconds, to compare. */
   asOfTime?: number | null;
 }
