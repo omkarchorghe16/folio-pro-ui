@@ -112,8 +112,8 @@ for (const size of [
       cards.flatMap((card) => {
         const style = getComputedStyle(card);
         const inside = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        return [...card.querySelectorAll(':scope > p, .ipo-facts, .ipo-ai-list, table')].map((part) =>
-          Math.round(inside - part.getBoundingClientRect().width),
+        return [...card.querySelectorAll('app-fact-tiles, app-verdict-dials, app-analysis-text, app-point-cards, .ipo-ai-list, table')].map(
+          (part) => Math.round(inside - part.getBoundingClientRect().width),
         );
       }),
     );

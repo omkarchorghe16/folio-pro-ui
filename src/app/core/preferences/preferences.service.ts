@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
+import { waitAtMost } from '../http/wait-at-most';
 import { accountsUrl } from '../auth/accounts-url';
 import { AuthService } from '../auth/auth.service';
 import { AiProvider } from '../sectors/sector-research.models';
@@ -25,6 +26,8 @@ export interface Preferences {
 export type Theme = 'DARK' | 'LIGHT';
 
 const THEME_KEY = 'folio-theme';
+/** How long the first page waits for the choices; without them the defaults apply. */
+const FIRST_WAIT_MS = 4_000;
 
 export const DEFAULT_PREFERENCES: Preferences = {
   startPage: null,
@@ -53,6 +56,7 @@ export class PreferencesService {
   private readonly http = inject(HttpClient);
   private readonly document = inject(DOCUMENT);
   private loaded = false;
+  private wasAsked = false;
 
   readonly preferences = signal<Preferences>(DEFAULT_PREFERENCES);
   /**
@@ -83,14 +87,22 @@ export class PreferencesService {
     effect(() => {
       if (!auth.isSignedIn()) {
         this.loaded = false;
+        this.wasAsked = false;
         this.preferences.set(DEFAULT_PREFERENCES);
       }
     });
   }
 
-  /** Loads once per sign-in. Never fails. */
+  /** Loads once per sign-in; only the first page waits for it, and a load that failed is tried again behind the next page. Never fails. */
   ensureLoaded(): Observable<void> {
-    return this.loaded ? of(undefined) : this.load().pipe(map(() => undefined));
+    if (!this.wasAsked) {
+      this.wasAsked = true;
+      return waitAtMost(this.load(), FIRST_WAIT_MS);
+    }
+    if (!this.loaded) {
+      this.load().subscribe();
+    }
+    return of(undefined);
   }
 
   load(): Observable<Preferences> {

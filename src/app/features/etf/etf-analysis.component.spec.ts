@@ -87,7 +87,7 @@ describe('EtfAnalysisComponent', () => {
       (link) => link.getAttribute('href') === '/stock/us/AAPL',
     );
     expect(links.length).toBe(2);
-    expect(text(page)).toContain('Technology—');
+    expect(text(page)).toMatch(/Technology\s*—/);
     expect(text(page)).toContain('Estimates only.');
     expect(page.querySelector('app-sector-audio')).not.toBeNull();
   });
@@ -122,7 +122,7 @@ describe('EtfAnalysisComponent', () => {
     const all = page.textContent!.replace(/\s+/g, ' ');
 
     expect(all).toContain('Fundamentals of the holdings');
-    expect(all).toMatch(/P\/E\s*22\s*·\s*5y avg 19/);
+    expect(all).toMatch(/P\/E\s*22\s*5y avg 19/);
     expect(all).toContain('Fairly valued.');
     expect(all).toContain('Small and mid-sized funds first');
     expect(all).toContain('Small · $200M');

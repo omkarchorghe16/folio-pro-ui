@@ -3,6 +3,7 @@ import { StockLinkComponent } from '../stock-link/stock-link.component';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { StockRow } from '../../../core/sectors/sector-research.models';
+import { SplitStripComponent, StripPart } from '../analysis-visuals/split-strip.component';
 import { AddToWatchlistComponent } from '../add-to-watchlist/add-to-watchlist.component';
 
 const SIZES: readonly { key: StockRow['capSize']; name: string }[] = [
@@ -19,7 +20,7 @@ const SIZES: readonly { key: StockRow['capSize']; name: string }[] = [
 @Component({
   selector: 'app-stock-table',
   standalone: true,
-  imports: [StockLinkComponent, AddToWatchlistComponent, DecimalPipe],
+  imports: [SplitStripComponent, StockLinkComponent, AddToWatchlistComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-table.component.html',
   styleUrl: './stock-table.component.scss',
@@ -42,4 +43,13 @@ export class StockTableComponent {
       return { name, rows, weight: weights.length ? weights.reduce((sum, weight) => sum + weight, 0) : null };
     }).filter((group) => group.rows.length),
   );
+
+  /** The sizes against each other, by weight; none when a size has no weights. */
+  readonly split = computed<StripPart[]>(() => {
+    const groups = this.groups();
+    const tones = ['one', 'two', 'three'] as const;
+    return groups.length > tones.length || groups.some((group) => !group.weight)
+      ? []
+      : groups.map(({ name, weight }, index) => ({ text: `${name} ${Number(weight!.toFixed(1))}%`, value: weight!, tone: tones[index] }));
+  });
 }

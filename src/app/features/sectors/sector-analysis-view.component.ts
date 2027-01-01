@@ -1,12 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
-import { SectorAnalysisContent, TickerCheck } from '../../core/sectors/sector-research.models';
+import { SectorAnalysisContent, SectorOutlook, TickerCheck } from '../../core/sectors/sector-research.models';
 import { SectorChartsComponent } from './sector-charts.component';
 import { SectorCompetitionComponent } from './sector-competition.component';
 import { AnalysisSectionsComponent } from '../../shared/components/analysis-sections/analysis-sections.component';
+import { AnalysisTextComponent } from '../../shared/components/analysis-visuals/analysis-text.component';
+import { FactTilesComponent } from '../../shared/components/analysis-visuals/fact-tiles.component';
+import { PointCardsComponent } from '../../shared/components/analysis-visuals/point-cards.component';
+import { VerdictDialsComponent } from '../../shared/components/analysis-visuals/verdict-dials.component';
+import { Dial, dialOf } from '../../shared/components/analysis-visuals/verdict-scales';
 import { StockTableComponent } from '../../shared/components/stock-table/stock-table.component';
 import { SectorOutlookComponent } from './sector-outlook.component';
-import { LEVEL_NAMES } from './sector-labels';
 import { TickerBadgeComponent } from './ticker-badge.component';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 
@@ -18,6 +22,10 @@ import { WatchlistMarket } from '../../core/portfolio/wealth.models';
   selector: 'app-sector-analysis-view',
   standalone: true,
   imports: [
+    AnalysisTextComponent,
+    FactTilesComponent,
+    PointCardsComponent,
+    VerdictDialsComponent,
     StockLinkComponent,
     AddToWatchlistComponent,
     StockTableComponent,
@@ -37,7 +45,14 @@ export class SectorAnalysisViewComponent {
   readonly tickerChecks = input<readonly TickerCheck[]>([]);
   readonly openIndustry = output<string>();
   readonly outlooks = OUTLOOKS;
-  readonly levelNames = LEVEL_NAMES;
+
+  protected dials(verdict: NonNullable<SectorOutlook['verdict']>): Dial[] {
+    return [
+      dialOf('Sector attractiveness', 'quality', verdict.attractiveness),
+      dialOf('Competitive intensity', 'burden', verdict.competitiveIntensity),
+      dialOf('Long-term opportunity', 'quality', verdict.longTermOpportunity),
+    ];
+  }
 
   /** The saved industry of this name, which has its own report; null when there is none. */
   reportName(name: string): string | null {

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
+import { waitAtMost } from '../http/wait-at-most';
 import { accountsUrl } from '../auth/accounts-url';
 
 /** One page of the web app as the signed-in person's role sees it; the admin's choice is kept in folio-accounts-api. */
@@ -49,6 +50,8 @@ export interface AccessChange {
 
 /** How long a loaded list is trusted before a page load asks again. */
 const FRESH_MS = 30_000;
+/** How long the first page waits for the list; without it every page counts as on. */
+const FIRST_WAIT_MS = 4_000;
 
 /**
  * Which pages are on. A page counts as on until the list says otherwise, so a slow or failed load never hides the app;
@@ -58,6 +61,7 @@ const FRESH_MS = 30_000;
 export class FeatureFlagsService {
   private readonly http = inject(HttpClient);
   private loadedAt = 0;
+  private wasAsked = false;
 
   /** Null until the first answer. */
   readonly features = signal<Feature[] | null>(null);
@@ -102,9 +106,19 @@ export class FeatureFlagsService {
     return (market === 'US' ? feature.usEnabled : feature.indiaEnabled) !== false;
   }
 
-  /** Loads the list once, or again when the last answer is older than half a minute. Never fails. */
+  /**
+   * Waits for the list the first time only. Later an answer older than half a minute is renewed in the background, so a
+   * click in the menu never waits for it; the menu follows as soon as the new list is there. Never fails.
+   */
   ensureFresh(): Observable<void> {
-    return Date.now() - this.loadedAt < FRESH_MS && this.features() !== null ? of(undefined) : this.load();
+    if (!this.wasAsked) {
+      this.wasAsked = true;
+      return waitAtMost(this.load(), FIRST_WAIT_MS);
+    }
+    if (this.features() === null || Date.now() - this.loadedAt >= FRESH_MS) {
+      this.load().subscribe();
+    }
+    return of(undefined);
   }
 
   load(): Observable<void> {
@@ -136,5 +150,6 @@ export class FeatureFlagsService {
   reset(): void {
     this.features.set(null);
     this.loadedAt = 0;
+    this.wasAsked = false;
   }
 }

@@ -62,56 +62,27 @@
       </p>
       <div #report>
         <div class="ipo-cards ai-cards">
-          <section class="card research-card">
-            <h4>Summary</h4>
-            <p>{{ c.summary }}</p>
-            @if (c.business) {
-              <h4>The business</h4>
-              <p>{{ c.business }}</p>
-            }
-          </section>
           @if (c.verdict; as verdict) {
-            <section class="card research-card">
+            <section class="card research-card verdict-card">
               <h4>Verdict</h4>
-              <!-- Wrapped, so the card's rule for long lists does not give the gauges a scrollbar. -->
-              <div>
-                <dl class="gauges">
-                  @for (gauge of verdictGauges(verdict); track gauge.label) {
-                    <div [attr.data-gauge]="gauge.label">
-                      <dt>{{ gauge.label }}</dt>
-                      <dd [attr.data-level]="gauge.level">
-                        <span class="steps" aria-hidden="true">
-                          @for (step of gauge.steps; track step) {
-                            <i [class.on]="step <= gauge.filled"></i>
-                          }
-                        </span>
-                        <span class="ipo-level" [attr.data-level]="gauge.level">{{ text(gauge.level) }}</span>
-                      </dd>
-                    </div>
-                  }
-                </dl>
-              </div>
+              <app-verdict-dials [dials]="dials(verdict)" />
               @if (verdict.reasoning) {
-                <p>{{ verdict.reasoning }}</p>
+                <app-analysis-text [text]="verdict.reasoning" />
               }
             </section>
           }
+          <section class="card research-card">
+            <h4>Summary</h4>
+            <app-analysis-text [text]="c.summary" />
+            @if (c.business) {
+              <h4>The business</h4>
+              <app-analysis-text [text]="c.business" />
+            }
+          </section>
           @if (c.keyFacts.length) {
             <section class="card research-card">
               <h4>Key facts</h4>
-              <dl class="ipo-facts">
-                @for (item of c.keyFacts; track item.label) {
-                  <div>
-                    <dt>{{ item.label }}</dt>
-                    <dd>
-                      {{ item.value }}
-                      @if (item.note) {
-                        <small class="tile-note"> · {{ item.note }}</small>
-                      }
-                    </dd>
-                  </div>
-                }
-              </dl>
+              <app-fact-tiles [facts]="c.keyFacts" />
             </section>
           }
           @if (c.segments.length) {
@@ -127,26 +98,12 @@
           <app-fundamentals-card [fundamentals]="c.fundamentals" title="Fundamentals: the numbers" />
           <app-analysis-sections [sections]="c.sections ?? []" stage="numbers" />
           @if (c.strengths.length || c.weaknesses.length) {
-            <section class="card research-card">
+            <section class="card research-card two-sides">
               @if (c.strengths.length) {
-                <div class="tone-block" data-tone="good">
-                  <h4>Strengths</h4>
-                  <ul class="ipo-ai-check">
-                    @for (item of c.strengths; track item) {
-                      <li>{{ item }}</li>
-                    }
-                  </ul>
-                </div>
+                <app-point-cards heading="Strengths" kind="good" [points]="c.strengths" />
               }
               @if (c.weaknesses.length) {
-                <div class="tone-block" data-tone="bad">
-                  <h4>Weaknesses</h4>
-                  <ul class="ipo-ai-check">
-                    @for (item of c.weaknesses; track item) {
-                      <li>{{ item }}</li>
-                    }
-                  </ul>
-                </div>
+                <app-point-cards heading="Weaknesses" kind="bad" [points]="c.weaknesses" />
               }
             </section>
           }
@@ -154,6 +111,10 @@
             <section class="card research-card">
               <h4>Peers</h4>
               <p class="tile-note">Companies in the same niche, small and mid-sized first. P/E is an AI estimate.</p>
+              @if (peerRatios(c); as ratios) {
+                <p class="tile-note">P/E compared</p>
+                <app-figure-bars class="chart" [rows]="ratios" />
+              }
               <ul class="ipo-ai-list">
                 @for (item of c.peers; track item.name) {
                   <li>
@@ -189,7 +150,7 @@
           @if (c.valuation) {
             <section class="card research-card">
               <h4>Valuation</h4>
-              <p>{{ c.valuation }}</p>
+              <app-analysis-text [text]="c.valuation" />
             </section>
           }
           @if (c.performance; as performance) {
@@ -200,26 +161,9 @@
                   <span class="tile-note"> as of {{ performance.asOf }}</span>
                 }
               </h4>
-              <ul class="returns">
-                @for (item of returnBars(performance.returns); track item.period) {
-                  <li>
-                    <span>{{ item.period }}</span>
-                    <span aria-hidden="true"
-                      ><span class="bar" [class.loss]="(item.percent ?? 0) < 0" [style.width.%]="item.size"></span
-                    ></span>
-                    <span>{{ percent(item.percent) }}</span>
-                  </li>
-                }
-              </ul>
+              <app-return-bars [rows]="returnRows(performance.returns)" />
               @if (performance.risk.length) {
-                <dl class="ipo-facts">
-                  @for (item of performance.risk; track item.label) {
-                    <div>
-                      <dt>{{ item.label }}</dt>
-                      <dd>{{ item.value }}</dd>
-                    </div>
-                  }
-                </dl>
+                <app-fact-tiles [facts]="performance.risk" />
               }
               @if (performance.notes) {
                 <p class="research-note">{{ performance.notes }}</p>
@@ -233,47 +177,23 @@
           @if (c.outlook) {
             <section class="card research-card">
               <h4>Outlook</h4>
-              <p>{{ c.outlook }}</p>
+              <app-analysis-text [text]="c.outlook" />
             </section>
           }
           <app-analysis-sections [sections]="c.sections ?? []" stage="growth" />
           @if (c.risks.length) {
-            <section class="card research-card">
-              <h4>Risks</h4>
-              <ul class="ipo-ai-list">
-                @for (item of c.risks; track item.title) {
-                  <li>
-                    <div class="head">
-                      {{ item.title }}<span class="ipo-level" [attr.data-level]="item.level">{{ item.level }}</span>
-                    </div>
-                    @if (item.detail) {
-                      <div class="note">{{ item.detail }}</div>
-                    }
-                  </li>
-                }
-              </ul>
-            </section>
+            <app-risk-ladder [risks]="c.risks" />
           }
           <app-analysis-sections [sections]="c.sections ?? []" stage="risk" />
           <app-analysis-sections [sections]="c.sections ?? []" stage="more" [news]="c.news ?? []" />
           @if (c.verdict; as verdict) {
             @if (verdict.researchFurther.length || verdict.watch.length) {
-              <section class="card research-card">
+              <section class="card research-card two-sides">
                 @if (verdict.researchFurther.length) {
-                  <h4>Research further</h4>
-                  <ul class="ipo-ai-check">
-                    @for (item of verdict.researchFurther; track item) {
-                      <li>{{ item }}</li>
-                    }
-                  </ul>
+                  <app-point-cards heading="Research further" kind="look" [points]="verdict.researchFurther" />
                 }
                 @if (verdict.watch.length) {
-                  <h4>Watch</h4>
-                  <ul class="ipo-ai-check">
-                    @for (item of verdict.watch; track item) {
-                      <li>{{ item }}</li>
-                    }
-                  </ul>
+                  <app-point-cards heading="Watch" kind="note" [points]="verdict.watch" />
                 }
               </section>
             }

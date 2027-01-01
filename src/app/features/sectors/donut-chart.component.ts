@@ -10,25 +10,28 @@ import { toDonutLegend, toDonutSlices } from './sector-charts';
   imports: [DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <svg viewBox="0 0 42 42" aria-hidden="true">
-      @for (slice of slices(); track $index) {
-        <circle
-          cx="21"
-          cy="21"
-          r="15.915"
-          fill="none"
-          [attr.stroke]="slice.color"
-          [attr.stroke-dasharray]="slice.dash"
-          [attr.stroke-dashoffset]="slice.offset"
-        >
-          <title>{{ slice.name }}: {{ slice.sharePercent | number: '1.0-1' }}%</title>
-        </circle>
-      }
-      @if (largest(); as top) {
-        <text x="21" y="21.5" text-anchor="middle">{{ top.sharePercent | number: '1.0-0' }}%</text>
-        <text class="caption" x="21" y="27" text-anchor="middle">largest</text>
-      }
-    </svg>
+    <!-- One part alone is the whole: its line says it. -->
+    @if (slices().length > 1) {
+      <svg viewBox="0 0 42 42" aria-hidden="true">
+        @for (slice of slices(); track $index) {
+          <circle
+            cx="21"
+            cy="21"
+            r="15.915"
+            fill="none"
+            [attr.stroke]="slice.color"
+            [attr.stroke-dasharray]="slice.dash"
+            [attr.stroke-dashoffset]="slice.offset"
+          >
+            <title>{{ slice.name }}: {{ slice.sharePercent | number: '1.0-1' }}%</title>
+          </circle>
+        }
+        @if (largest(); as top) {
+          <text x="21" y="21.5" text-anchor="middle">{{ top.sharePercent | number: '1.0-0' }}%</text>
+          <text class="caption" x="21" y="27" text-anchor="middle">largest</text>
+        }
+      </svg>
+    }
     <ul>
       @for (item of legend(); track $index) {
         <li>

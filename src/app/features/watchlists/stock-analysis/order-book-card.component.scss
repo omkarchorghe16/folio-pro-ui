@@ -1,9 +1,10 @@
 :host {
   display: contents;
 }
-.amount {
+:host p.amount {
   margin: 0;
-  font-size: 1.5rem;
+  color: var(--color-text-strong);
+  font-size: var(--text-2xl);
   font-weight: 700;
 }
 dl,
@@ -12,12 +13,32 @@ dd {
 }
 dl {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-3);
+  max-width: 860px;
+  margin-top: var(--space-3);
+}
+dl > div {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+dd {
+  margin: var(--space-1) 0;
+  color: var(--color-text-strong);
+  font-size: var(--text-xl);
+  font-weight: 700;
 }
 .history {
   display: grid;
-  gap: 6px;
-  margin: 10px 0 0;
+  gap: 10px;
+  max-width: 860px;
+  margin: var(--space-4) 0;
   padding: 0;
   list-style: none;
 }
@@ -31,7 +52,7 @@ dl {
   display: block;
   height: 8px;
   border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
+  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
   overflow: hidden;
 }
 .meter span {

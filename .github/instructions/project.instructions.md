@@ -121,11 +121,16 @@ throwaway databases.
 - Favorites on top of a page (Sectors, ETFs, watchlists) are `shared/components/favorite-bar`: it only asks, and the
   page applies the order, marks the selected item and saves through the list's existing order endpoint.
 - AI analysis layout: put analysis cards in `.ipo-cards.ai-cards` (or `app-sector-analysis-view`): **one column**, the
-  topics one after another in reading order, never two cards side by side. Each card uses its whole width: paragraphs and tables to the edge, `.ipo-facts` beside
-  each other, `.ipo-ai-list` entries two in a row. A table goes in a `.table-wrap` or `.table-scroll` box. The `.detail-header` of the analysis stays on top while it
+  topics one after another in reading order, never two cards side by side. **Drawn first, words after** (owner, 2027-01-01: understood at first sight, good
+  spacing before a full page): the verdict with its dials is the first card, and a figure, level, share, return or list goes into a component of
+  `shared/components/analysis-visuals` (or `app-analysis-drivers`, `app-fundamentals-card`), never a plain list or paragraph. Text is `app-analysis-text` (the point first, short lines).
+  A bar needs a true scale: part of a whole, a zero line or the largest of the same measure. `.ipo-ai-list` entries stand two in a row. A table goes in a `.table-wrap` or `.table-scroll` box. The `.detail-header` of the analysis stays on top while it
   scrolls and holds Listen, Fetch AI and, for a stock, ETF, fund or coin, `app-compare-link`. All of it is in `src/styles/_analysis-layout.scss`, for every analysis
   (owner, 2027-01-01); add no rule for one page. `e2e/analysis-flows.spec.ts` and `e2e/mutual-fund-analysis.spec.ts` check it. The stock table of an analysis is
   `shared/components/stock-table`.
+- Every menu entry opens its page from any page, at any time. A route guard must never wait long for a service: first load at most 4 seconds
+  (`waitAtMost`), later renewals in the background. Page files that a deploy replaced are handled by `core/navigation/` (`PagePreloading`,
+  `NavigationStatus`); a failed click always says so. `e2e/navigation.spec.ts` checks it.
 - Sign in and registration are real and live in `../folio-accounts-api` (8083, `core/auth/`); folio-portfolio-api checks the
   token: the user ID of every data call is the signed-in account's id (`currentUserId()` in `core/auth/current-user.ts`, read per
   call, never kept in a field), `authInterceptor` sends the token to every `/api/v1` call of the accounts and portfolio services (not

@@ -120,7 +120,7 @@ describe('StockAnalysisComponent', () => {
 
     expect(text(page)).toContain('Fundamentals: the numbers');
     expect(text(page)).toContain('Profitability');
-    expect(text(page)).toMatch(/ROE\s*150%\s*·\s*peers 20%/);
+    expect(text(page)).toMatch(/ROE\s*150%\s*peers 20%/);
     expect(text(page)).toContain('Companies in the same niche');
     expect(text(page)).toMatch(/P\/E 18\.4\s*· wearable health/);
     expect(text(page).match(/P\/E 18/g)).toHaveLength(1);

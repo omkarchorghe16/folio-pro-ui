@@ -102,6 +102,9 @@
   align-items: center;
   gap: 15px;
   padding: 25px 5px;
+  /* A low window scrolls to the last entries instead of cutting them off. */
+  overflow-y: auto;
+  scrollbar-width: none;
   background: var(--color-surface);
   border-left: 1px solid var(--c-36363a);
 }

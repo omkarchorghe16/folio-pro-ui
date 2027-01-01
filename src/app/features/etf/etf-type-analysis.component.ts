@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input
 import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, concat, map, merge, of, switchMap, tap } from 'rxjs';
-import { EtfMarket, EtfShare, EtfTypeAnalyses, EtfTypeAnalysis } from '../../core/etf/etf.models';
+import { EtfTypeAnalysisContent, EtfMarket, EtfShare, EtfTypeAnalyses, EtfTypeAnalysis } from '../../core/etf/etf.models';
 import { AI_PROVIDER_NAMES, AiProviderChoice, SectorSegment } from '../../core/sectors/sector-research.models';
 import { EtfTypeAnalysisService } from '../../core/etf/etf-type-analysis.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
@@ -22,6 +22,17 @@ import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
+import { AnalysisTextComponent } from '../../shared/components/analysis-visuals/analysis-text.component';
+import { FactTilesComponent } from '../../shared/components/analysis-visuals/fact-tiles.component';
+import { PointCardsComponent } from '../../shared/components/analysis-visuals/point-cards.component';
+import { RiskLadderComponent } from '../../shared/components/analysis-visuals/risk-ladder.component';
+import { VerdictDialsComponent } from '../../shared/components/analysis-visuals/verdict-dials.component';
+import { ReturnBarsComponent, ReturnRow } from '../../shared/components/analysis-visuals/return-bars.component';
+import { FigureBarsComponent, FigureRow } from '../../shared/components/analysis-visuals/figure-bars.component';
+import { HoldingBarsComponent } from '../../shared/components/analysis-visuals/holding-bars.component';
+import { numberOf } from '../../shared/components/analysis-visuals/figure-text';
+import { Dial, dialOf, levelText } from '../../shared/components/analysis-visuals/verdict-scales';
+import { Fact } from '../../shared/components/analysis-visuals/fact-tiles.component';
 
 interface Action {
   call: Observable<EtfTypeAnalyses>;
@@ -45,6 +56,14 @@ const label = (value: string): string => value.replace(/_/g, ' ');
   selector: 'app-etf-type-analysis',
   standalone: true,
   imports: [
+    AnalysisTextComponent,
+    FactTilesComponent,
+    PointCardsComponent,
+    RiskLadderComponent,
+    VerdictDialsComponent,
+    ReturnBarsComponent,
+    FigureBarsComponent,
+    HoldingBarsComponent,
     FetchAiButtonComponent,
     AnalysisDriversComponent,
     MinimizeButtonComponent,
@@ -126,8 +145,43 @@ export class EtfTypeAnalysisComponent {
   segments = toSegments;
   text = label;
 
-  percent(value: number | null): string {
-    return value === null ? '—' : `${value}%`;
+  protected readonly stages = ['EMERGING', 'GROWING', 'MATURE', 'DECLINING'] as const;
+  protected readonly levelText = levelText;
+  protected readonly dialOf = dialOf;
+
+  protected dials(verdict: NonNullable<EtfTypeAnalysisContent['verdict']>): Dial[] {
+    return [
+      dialOf('Attractiveness', 'quality', verdict.attractiveness),
+      dialOf('Risk', 'risk', verdict.riskLevel),
+      dialOf('Diversification', 'spread', verdict.diversification),
+      dialOf('Product quality', 'strength', verdict.productQuality),
+      dialOf('Opportunity', 'quality', verdict.opportunity),
+    ];
+  }
+
+  protected comparedReturns(returns: NonNullable<EtfTypeAnalysisContent['performance']>['returns']): ReturnRow[] {
+    return returns.map((item) => ({ label: item.period, values: [item.categoryPercent, item.benchmarkPercent] }));
+  }
+
+  protected yearRows(years: EtfTypeAnalysisContent['calendarYears']): ReturnRow[] {
+    return years.map(({ year, percent }) => ({ label: String(year), values: [percent] }));
+  }
+
+  protected costFacts(costs: NonNullable<EtfTypeAnalysisContent['costs']>): Fact[] {
+    return [
+      { label: 'Expense ratio', value: costs.expenseRatio },
+      { label: 'Tracking', value: costs.tracking },
+      { label: 'Liquidity', value: costs.liquidity },
+    ].flatMap(({ label, value }) => (value ? [{ label, value }] : []));
+  }
+
+  /** The yearly cost of each fund, the cheapest first; null when fewer than two are numbers. */
+  protected feeRows(etfs: EtfTypeAnalysisContent['etfs']): FigureRow[] | null {
+    const rows = etfs
+      .map((etf) => ({ label: etf.symbol || etf.name || '—', text: etf.expenseRatio ?? '', value: numberOf(etf.expenseRatio) }))
+      .filter((row) => row.value !== null)
+      .sort((first, second) => first.value! - second.value!);
+    return rows.length > 1 ? rows : null;
   }
 
   load(): void {

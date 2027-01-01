@@ -9,7 +9,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input
 import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
-import { IpoAnalyses, IpoAnalysis, IpoListing } from '../../core/ipo/ipo.models';
+import { IpoAnalysisContent, IpoAnalyses, IpoAnalysis, IpoListing } from '../../core/ipo/ipo.models';
 import { AI_PROVIDER_NAMES, AiProviderChoice } from '../../core/sectors/sector-research.models';
 import { IpoService } from '../../core/ipo/ipo.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
@@ -19,6 +19,14 @@ import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { AddToWatchlistComponent } from '../../shared/components/add-to-watchlist/add-to-watchlist.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
+import { AnalysisTextComponent } from '../../shared/components/analysis-visuals/analysis-text.component';
+import { FactTilesComponent } from '../../shared/components/analysis-visuals/fact-tiles.component';
+import { PointCardsComponent } from '../../shared/components/analysis-visuals/point-cards.component';
+import { RiskLadderComponent } from '../../shared/components/analysis-visuals/risk-ladder.component';
+import { VerdictDialsComponent } from '../../shared/components/analysis-visuals/verdict-dials.component';
+import { Dial, dialOf } from '../../shared/components/analysis-visuals/verdict-scales';
+import { DonutChartComponent } from '../sectors/donut-chart.component';
+import { SectorSegment } from '../../core/sectors/sector-research.models';
 
 interface Action {
   call: Observable<IpoAnalyses>;
@@ -33,6 +41,12 @@ interface Action {
   selector: 'app-ipo-analysis',
   standalone: true,
   imports: [
+    AnalysisTextComponent,
+    FactTilesComponent,
+    PointCardsComponent,
+    RiskLadderComponent,
+    VerdictDialsComponent,
+    DonutChartComponent,
     FetchAiButtonComponent,
     MinimizeButtonComponent,
     AiFailureComponent,
@@ -100,6 +114,17 @@ export class IpoAnalysisComponent {
         takeUntilDestroyed(),
       )
       .subscribe();
+  }
+
+  protected dials(verdict: NonNullable<IpoAnalysisContent['verdict']>, valuation: IpoAnalysisContent['valuation']): Dial[] {
+    const risk = dialOf('Risk', 'risk', verdict.riskLevel);
+    return valuation ? [risk, dialOf('Valuation', 'offer', valuation.assessment)] : [risk];
+  }
+
+  /** The shares of the money raised; null when fewer than two purposes have one. */
+  protected proceeds(purposes: IpoAnalysisContent['useOfProceeds']): SectorSegment[] | null {
+    const shares = purposes.filter(({ sharePercent }) => sharePercent !== null);
+    return shares.length > 1 ? shares.map(({ purpose, sharePercent }) => ({ name: purpose, sharePercent })) : null;
   }
 
   load(): void {

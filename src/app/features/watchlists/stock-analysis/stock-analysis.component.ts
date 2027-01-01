@@ -10,13 +10,13 @@ import { StockLinkComponent } from '../../../shared/components/stock-link/stock-
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, concat, map, merge, of, switchMap, tap } from 'rxjs';
 import { AI_PROVIDER_NAMES, AiProviderChoice } from '../../../core/sectors/sector-research.models';
-import { StockAnalyses, StockAnalysis, StockSubject } from '../../../core/watchlists/stock-analysis.models';
+import { StockAnalysisContent, StockAnalyses, StockAnalysis, StockSubject } from '../../../core/watchlists/stock-analysis.models';
 import { StockAnalysisService } from '../../../core/watchlists/stock-analysis.service';
 import { researchErrorMessage } from '../../../core/sectors/sector-research.service';
 import { AiProgressComponent } from '../../sectors/ai-progress.component';
 import { toAnalysisAge } from '../../sectors/analysis-age';
 import { DonutChartComponent } from '../../sectors/donut-chart.component';
-import { returnBars, revenueShares, verdictGauges } from './stock-charts';
+import { revenueShares } from './stock-charts';
 import { AddToWatchlistComponent } from '../../../shared/components/add-to-watchlist/add-to-watchlist.component';
 import { AnalysisSectionsComponent } from '../../../shared/components/analysis-sections/analysis-sections.component';
 import { FundamentalsCardComponent } from '../../../shared/components/fundamentals-card/fundamentals-card.component';
@@ -26,6 +26,15 @@ import { CompareLinkComponent } from '../../compare/compare-link.component';
 import { RawResponseComponent } from '../../../shared/components/raw-response/raw-response.component';
 import { SectorAudioComponent } from '../../sectors/sector-audio.component';
 import { OrderBookCardComponent } from './order-book-card.component';
+import { AnalysisTextComponent } from '../../../shared/components/analysis-visuals/analysis-text.component';
+import { FactTilesComponent } from '../../../shared/components/analysis-visuals/fact-tiles.component';
+import { PointCardsComponent } from '../../../shared/components/analysis-visuals/point-cards.component';
+import { RiskLadderComponent } from '../../../shared/components/analysis-visuals/risk-ladder.component';
+import { VerdictDialsComponent } from '../../../shared/components/analysis-visuals/verdict-dials.component';
+import { ReturnBarsComponent, ReturnRow } from '../../../shared/components/analysis-visuals/return-bars.component';
+import { FigureBarsComponent, FigureRow } from '../../../shared/components/analysis-visuals/figure-bars.component';
+import { numberOf } from '../../../shared/components/analysis-visuals/figure-text';
+import { Dial, dialOf } from '../../../shared/components/analysis-visuals/verdict-scales';
 
 interface Action {
   call: Observable<StockAnalyses>;
@@ -42,6 +51,13 @@ interface Action {
   selector: 'app-stock-analysis',
   standalone: true,
   imports: [
+    AnalysisTextComponent,
+    FactTilesComponent,
+    PointCardsComponent,
+    RiskLadderComponent,
+    VerdictDialsComponent,
+    ReturnBarsComponent,
+    FigureBarsComponent,
     CompareLinkComponent,
     FetchAiButtonComponent,
     AnalysisDriversComponent,
@@ -67,9 +83,7 @@ export class StockAnalysisComponent {
   readonly subject = input.required<StockSubject>();
   readonly reportElement = viewChild<ElementRef<HTMLElement>>('report');
 
-  readonly returnBars = returnBars;
   readonly revenueShares = revenueShares;
-  readonly verdictGauges = verdictGauges;
   /** True when shown in the analysis dock, whose window has its own minimize and close buttons. */
   readonly inWindow = input(false);
   readonly names = AI_PROVIDER_NAMES;
@@ -127,12 +141,31 @@ export class StockAnalysisComponent {
       .subscribe();
   }
 
-  text(value: string): string {
-    return value.replace(/_/g, ' ');
+  protected dials(verdict: NonNullable<StockAnalysisContent['verdict']>): Dial[] {
+    return [
+      dialOf('Attractiveness', 'quality', verdict.attractiveness),
+      dialOf('Risk', 'risk', verdict.riskLevel),
+      dialOf('Valuation', 'price', verdict.valuation),
+      dialOf('Opportunity', 'quality', verdict.opportunity),
+    ];
   }
 
-  percent(value: number | null): string {
-    return value === null ? '—' : `${value}%`;
+  protected returnRows(returns: readonly { period: string; percent: number | null }[]): ReturnRow[] {
+    return returns.map(({ period, percent }) => ({ label: period, values: [percent] }));
+  }
+
+  /** The P/E of the company beside its peers; null when fewer than two are numbers. */
+  protected peerRatios(content: StockAnalysisContent): FigureRow[] | null {
+    const isRatio = (label: string) => /^(trailing |current )?p\/e( ratio)?\b|^price[ -]to[ -]earnings/i.test(label.trim());
+    const facts = [...content.keyFacts, ...(content.fundamentals?.groups ?? []).flatMap((group) => group.metrics)];
+    const own = facts.find((fact) => isRatio(fact.label))?.value;
+    const rows = [
+      { label: this.subject().name || this.subject().symbol, text: own ?? '', isOwn: true },
+      ...content.peers.map((peer) => ({ label: peer.name, text: peer.peRatio ?? '', isOwn: false })),
+    ]
+      .map((row) => ({ ...row, value: numberOf(row.text) }))
+      .filter((row) => row.value !== null);
+    return rows.length > 1 ? rows : null;
   }
 
   load(): void {

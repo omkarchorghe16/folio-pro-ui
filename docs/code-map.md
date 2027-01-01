@@ -39,8 +39,10 @@ is added, moved or removed, change its row here in the same commit.
 | Top bar, rail, search box, auth shell, metric card | `shared/components/` (`ShellComponent` first) |
 | Coming dates of the holdings (calendar in the top bar) | `shared/components/dates-bell`, `core/holding-dates/` (`HoldingDatesService`, started by the app component; `upcoming-dates.ts`), `core/market/stock-dates.service` → 8082 `/api/market/{us\|india}/dates` |
 | Card, dialog, badge, data table, empty state, error banner, password field (eye button inside the input) | `shared/ui/` (`docs/design-system.md`) |
-| Fundamentals scorecard and size badge of an AI analysis | `shared/components/fundamentals-card` (groups of figures with a Strong, Average or Weak chip), `shared/components/scale-badge` (Large, Mid or Small; Small and Mid are highlighted); used by `watchlists/stock-analysis` and `etf/etf-analysis` |
+| Fundamentals scorecard and size badge of an AI analysis | `shared/components/fundamentals-card` (one panel for each group with a Strong, Average or Weak meter), `shared/components/scale-badge` (Large, Mid or Small; Small and Mid are highlighted); used by `watchlists/stock-analysis` and `etf/etf-analysis` |
 | Green, yellow and red findings of an AI analysis | `shared/components/analysis-drivers` (tailwinds and headwinds), `shared/utils/analysis-tone.ts`, `styles/_analysis-tone.scss` (`data-tone` good, mid, bad) |
+| Drawings of an AI analysis (dials, figure tiles, bars, risks, points, text with its main sentence first) | `shared/components/analysis-visuals/` (`verdict-scales.ts` says which level is good, `figure-text.ts` takes a text apart); tables as charts: `analysis-sections/table-chart.ts` |
+| Menu clicks: pages fetched ahead, progress line, a page file that is gone after a deploy | `core/navigation/` (`page-preloading.ts`, `navigation-status.service.ts`, `navigation-status.component.ts`), `core/http/wait-at-most.ts`, wired in `main.ts` |
 | Asking before a delete, a discard or a job, in the app's own popup (never `window.confirm`) | `shared/ui/confirm-dialog.component.ts`: `ConfirmState` with `<app-confirm>` |
 | Focus a popup when it opens (replaces `autofocus`) | `shared/directives/focus-on-open.directive.ts` |
 | Admin's Raw response button on every AI analysis | `shared/components/raw-response`, `core/ai/ai-providers.service.ts`, `GET /api/ai/raw` |

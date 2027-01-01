@@ -18,8 +18,12 @@ describe('AnalysisDriversComponent', () => {
     ]);
 
     expect([...root.querySelectorAll('li')].map((row) => row.dataset['tone'])).toEqual(['good', 'bad', 'mid']);
-    expect([...root.querySelectorAll('.tone-chip')].map((chip) => chip.textContent)).toEqual(['▲ Tailwind', '▼ Headwind', '● Neutral']);
-    expect(root.textContent).toContain('high impact');
+    expect([...root.querySelectorAll('.side h4')].map((heading) => heading.textContent)).toEqual([
+      '▲ Tailwinds',
+      '▼ Headwinds',
+      '● Neutral',
+    ]);
+    expect(root.textContent).toContain('High impact');
     expect(root.querySelectorAll('.note')).toHaveLength(1);
   });
 

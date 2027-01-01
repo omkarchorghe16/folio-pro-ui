@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input
 import { StockLinkComponent } from '../../shared/components/stock-link/stock-link.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, concat, map, merge, of, switchMap, tap } from 'rxjs';
-import { EtfAnalyses, EtfAnalysis, EtfMarket, EtfSubject } from '../../core/etf/etf.models';
+import { EtfAnalysisContent, EtfAnalyses, EtfAnalysis, EtfMarket, EtfSubject } from '../../core/etf/etf.models';
 import { AI_PROVIDER_NAMES, AiProviderChoice } from '../../core/sectors/sector-research.models';
 import { EtfAnalysisService } from '../../core/etf/etf-analysis.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
@@ -25,6 +25,16 @@ import { FundamentalsCardComponent } from '../../shared/components/fundamentals-
 import { ScaleBadgeComponent } from '../../shared/components/scale-badge/scale-badge.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
+import { AnalysisTextComponent } from '../../shared/components/analysis-visuals/analysis-text.component';
+import { FactTilesComponent } from '../../shared/components/analysis-visuals/fact-tiles.component';
+import { PointCardsComponent } from '../../shared/components/analysis-visuals/point-cards.component';
+import { RiskLadderComponent } from '../../shared/components/analysis-visuals/risk-ladder.component';
+import { VerdictDialsComponent } from '../../shared/components/analysis-visuals/verdict-dials.component';
+import { ReturnBarsComponent, ReturnRow } from '../../shared/components/analysis-visuals/return-bars.component';
+import { HoldingBarsComponent } from '../../shared/components/analysis-visuals/holding-bars.component';
+import { Dial, dialOf } from '../../shared/components/analysis-visuals/verdict-scales';
+import { DonutChartComponent } from '../sectors/donut-chart.component';
+import { SectorSegment } from '../../core/sectors/sector-research.models';
 
 interface Action {
   call: Observable<EtfAnalyses>;
@@ -40,6 +50,14 @@ interface Action {
   selector: 'app-etf-analysis',
   standalone: true,
   imports: [
+    AnalysisTextComponent,
+    FactTilesComponent,
+    PointCardsComponent,
+    RiskLadderComponent,
+    VerdictDialsComponent,
+    ReturnBarsComponent,
+    HoldingBarsComponent,
+    DonutChartComponent,
     FetchAiButtonComponent,
     CompareLinkComponent,
     AnalysisDriversComponent,
@@ -123,12 +141,21 @@ export class EtfAnalysisComponent {
       .subscribe();
   }
 
-  text(value: string): string {
-    return value.replace(/_/g, ' ');
+  protected dials(verdict: NonNullable<EtfAnalysisContent['verdict']>): Dial[] {
+    return [
+      dialOf('Attractiveness', 'quality', verdict.attractiveness),
+      dialOf('Risk', 'risk', verdict.riskLevel),
+      dialOf('Cost', 'burden', verdict.cost),
+      dialOf('Opportunity', 'quality', verdict.opportunity),
+    ];
   }
 
-  percent(value: number | null): string {
-    return value === null ? '—' : `${value}%`;
+  protected returnRows(returns: readonly { period: string; percent: number | null }[]): ReturnRow[] {
+    return returns.map(({ period, percent }) => ({ label: period, values: [percent] }));
+  }
+
+  protected sectorShares(sectors: EtfAnalysisContent['sectors']): SectorSegment[] {
+    return sectors.map(({ name, percent }) => ({ name, sharePercent: percent }));
   }
 
   load(): void {

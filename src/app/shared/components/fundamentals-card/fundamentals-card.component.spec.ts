@@ -36,16 +36,17 @@ describe('FundamentalsCardComponent', () => {
     expect(root.querySelector('h4')?.textContent).toBe('Fundamentals: the numbers');
     expect(root.textContent).toContain('Figures as of FY2025');
     expect(root.querySelectorAll('.group')).toHaveLength(2);
-    expect(root.querySelector('.rating.strong')?.textContent).toBe('Strong');
+    expect(root.querySelector('.group')?.getAttribute('data-tone')).toBe('good');
+    expect(root.querySelector('app-level-meter')?.textContent).toContain('Strong');
     expect(root.textContent).toContain('ROE');
-    expect(root.textContent!.replace(/\s+/g, ' ')).toContain('150% · peers 20%');
-    expect(root.querySelector('.assessment')?.textContent).toBe('Profitable and cash rich.');
+    expect(root.textContent!.replace(/\s+/g, ' ')).toMatch(/150% ?peers 20%/);
+    expect(root.querySelector('.assessment')?.textContent).toContain('Profitable and cash rich.');
   });
 
   it('shows no rating chip for a group the model did not rate', () => {
     const root: HTMLElement = render(FUNDAMENTALS).nativeElement;
 
-    expect(root.querySelectorAll('.rating')).toHaveLength(1);
+    expect(root.querySelectorAll('app-level-meter')).toHaveLength(1);
   });
 
   it('shows nothing for an analysis saved before fundamentals existed', () => {

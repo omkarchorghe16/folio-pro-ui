@@ -4,14 +4,16 @@ import { AlertsService } from './core/admin/alerts.service';
 import { AnalysisWindows } from './core/ai/analysis-windows.service';
 import { AuthService } from './core/auth/auth.service';
 import { SessionWatcher } from './core/auth/session-watcher';
+import { NavigationStatusComponent } from './core/navigation/navigation-status.component';
 import { AnalysisDockComponent } from './features/analysis-dock/analysis-dock.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, AnalysisDockComponent],
+  imports: [RouterOutlet, AnalysisDockComponent, NavigationStatusComponent],
   template: `
     <div class="app-shell">
+      <app-navigation-status />
       <router-outlet></router-outlet>
       @if (windows.windows().length) {
         @defer (on immediate) {

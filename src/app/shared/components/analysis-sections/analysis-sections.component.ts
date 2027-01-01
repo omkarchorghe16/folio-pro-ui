@@ -1,35 +1,67 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { AnalysisNewsItem, AnalysisSection } from '../../../core/sectors/sector-research.models';
 import { toneOfTitle, toneOfWord } from '../../utils/analysis-tone';
+import { AnalysisTextComponent } from '../analysis-visuals/analysis-text.component';
+import { FigureBarsComponent } from '../analysis-visuals/figure-bars.component';
+import { PointCardsComponent } from '../analysis-visuals/point-cards.component';
+import { ReturnBarsComponent } from '../analysis-visuals/return-bars.component';
 import { columnBars } from './column-bars';
 import { ReadingStage, stageOf } from './reading-stage';
+import { tableChart } from './table-chart';
 
 /**
  * The parts of an AI analysis that the editable prompt asks for and the fixed cards cannot hold (a title with text,
  * bullets and an optional table), then the news the server found (headline, publisher and date, no links). The prompt decides what appears here,
- * so a new part needs no change in the app. Figures are estimates. With `stage`, only the parts of that reading stage are shown, so a page
+ * so a new part needs no change in the app. A table is drawn first where it can be (`table-chart.ts`): numbered steps as a chain, returns from a
+ * zero line, one measure as bars. Figures are estimates. With `stage`, only the parts of that reading stage are shown, so a page
  * places each beside the fixed cards it belongs to.
  */
 @Component({
   selector: 'app-analysis-sections',
   standalone: true,
+  imports: [AnalysisTextComponent, FigureBarsComponent, PointCardsComponent, ReturnBarsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @for (section of charted(); track $index) {
       <section class="card research-card extra-section">
         <h4>{{ section.title }}</h4>
         @if (section.text) {
-          <p>{{ section.text }}</p>
+          <app-analysis-text [text]="section.text" />
         }
         @if (section.bullets.length) {
-          <ul class="plain" [class.tone-block]="section.tone" [attr.data-tone]="section.tone">
-            @for (bullet of section.bullets; track $index) {
-              <li>{{ bullet }}</li>
-            }
-          </ul>
+          <app-point-cards
+            class="part"
+            [points]="section.bullets"
+            [kind]="section.tone === 'good' || section.tone === 'bad' ? section.tone : 'note'"
+          />
         }
-        @if (section.rows.length) {
-          <div class="table-scroll" tabindex="0" role="group" [attr.aria-label]="section.title + ' table'">
+        @if (section.chart; as chart) {
+          @switch (chart.kind) {
+            @case ('steps') {
+              <ol class="value-chain part">
+                @for (step of chart.steps; track $index) {
+                  <li>
+                    <h4>{{ step.title }}</h4>
+                    @for (fact of step.facts; track $index) {
+                      <p>
+                        <small>{{ fact.label }}</small> {{ fact.value }}
+                      </p>
+                    }
+                  </li>
+                }
+              </ol>
+            }
+            @case ('returns') {
+              <app-return-bars class="part" [rows]="chart.rows" [series]="chart.series" />
+            }
+            @case ('figures') {
+              <p class="measure part">{{ chart.measure }}</p>
+              <app-figure-bars [rows]="chart.rows" [isColumns]="chart.isColumns" />
+            }
+          }
+        }
+        @if (section.rows.length && !section.chart?.isWhole) {
+          <div class="table-scroll part" tabindex="0" role="group" [attr.aria-label]="section.title + ' table'">
             <table class="data-table">
               @if (section.columns.length) {
                 <thead>
@@ -94,8 +126,21 @@ import { ReadingStage, stageOf } from './reading-stage';
         margin: 0;
         padding-left: 18px;
       }
-      .plain.tone-block {
-        padding-left: 28px;
+      .part {
+        display: block;
+        margin-top: var(--space-4);
+      }
+      .part.value-chain {
+        display: flex;
+      }
+      .value-chain small {
+        display: block;
+        color: var(--color-text-muted);
+      }
+      .extra-section p.measure {
+        margin: var(--space-4) 0 var(--space-2);
+        color: var(--color-text-muted);
+        font-size: var(--text-xs);
       }
       .news {
         list-style: none;
@@ -142,7 +187,14 @@ export class AnalysisSectionsComponent {
   readonly charted = computed(() =>
     this.sections()
       .filter((section) => !this.stage() || stageOf(section.title) === this.stage())
-      .map((section) => ({ ...section, bars: columnBars(section), tone: toneOfTitle(section.title) })),
+      .map((section) => {
+        const bars = columnBars(section);
+        const chart = tableChart(section, bars);
+        // The column that is drawn above the table has no second bar inside it.
+        const inTable =
+          chart?.kind === 'figures' ? bars.map((row) => row.map((bar, column) => (column === chart.column ? null : bar))) : bars;
+        return { ...section, bars: inTable, chart, tone: toneOfTitle(section.title) };
+      }),
   );
 
   protected readonly toneOf = toneOfWord;

@@ -6,9 +6,9 @@ import { PreferencesService } from '../preferences/preferences.service';
 import { AuthService } from './auth.service';
 
 /**
- * Lets signed-in people through; anyone else goes to the sign in page. It also refreshes the list of page switches (at
- * most every 30 seconds), so an admin's change reaches every open session at its next navigation, and loads the person's
- * Settings choices once.
+ * Lets signed-in people through; anyone else goes to the sign in page. The first page waits for the list
+ * of page switches and the person's Settings choices (a few seconds at most). Later the list is renewed in the background, at
+ * most every 30 seconds, so a click in the menu opens its page at once and an admin's change reaches every open session.
  */
 export const authGuard: CanActivateChildFn = (_route, state) => {
   const router = inject(Router);

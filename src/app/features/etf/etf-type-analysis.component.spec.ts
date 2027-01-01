@@ -132,7 +132,7 @@ describe('EtfTypeAnalysisComponent', () => {
     const page = render();
 
     expect(text(page)).toContain('Life cycle');
-    expect(text(page)).toContain('MATURE');
+    expect(text(page)).toContain('Mature');
     expect(text(page)).toContain('0.4%');
   });
 

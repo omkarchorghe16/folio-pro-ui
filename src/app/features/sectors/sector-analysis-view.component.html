@@ -1,57 +1,35 @@
-<section id="section-overview" class="card research-card wide overview">
-  <h3>Overview</h3>
-  <p>{{ content().summary }}</p>
-  @if (content().businessModel) {
-    <h4>How it makes money</h4>
-    <p>{{ content().businessModel }}</p>
-  }
-</section>
 @if (content().outlook?.verdict; as verdict) {
-  <section id="section-verdict" class="card research-card wide verdict">
+  <section id="section-verdict" class="card research-card wide verdict verdict-card">
     <h3>Verdict <small>AI opinion on the sector, not investment advice</small></h3>
-    <dl class="range-list">
-      <div>
-        <dt>Sector attractiveness</dt>
-        <dd>
-          <span class="rating" [attr.data-level]="verdict.attractiveness">{{ levelNames[verdict.attractiveness] }}</span>
-        </dd>
-      </div>
-      <div>
-        <dt>Competitive intensity</dt>
-        <dd>
-          <span class="rating" [attr.data-level]="verdict.competitiveIntensity">{{ levelNames[verdict.competitiveIntensity] }}</span>
-        </dd>
-      </div>
-      <div>
-        <dt>Long-term opportunity</dt>
-        <dd>
-          <span class="rating" [attr.data-level]="verdict.longTermOpportunity">{{ levelNames[verdict.longTermOpportunity] }}</span>
-        </dd>
-      </div>
-      <div>
-        <dt>Biggest growth driver</dt>
-        <dd>{{ verdict.biggestDriver || '—' }}</dd>
-      </div>
-      <div>
-        <dt>Biggest risk</dt>
-        <dd>{{ verdict.biggestRisk || '—' }}</dd>
-      </div>
-    </dl>
-    <p>{{ verdict.reasoning }}</p>
-  </section>
-}
-@if (content().keyMetrics.length) {
-  <dl class="metric-tiles wide">
-    @for (metric of content().keyMetrics; track $index) {
-      <div class="card">
-        <dt>{{ metric.label }}</dt>
-        <dd>{{ metric.value }}</dd>
-        @if (metric.note) {
-          <dd class="tile-note">{{ metric.note }}</dd>
+    <app-verdict-dials [dials]="dials(verdict)" />
+    @if (verdict.reasoning) {
+      <app-analysis-text [text]="verdict.reasoning" />
+    }
+    @if (verdict.biggestDriver || verdict.biggestRisk) {
+      <div class="two-sides">
+        @if (verdict.biggestDriver) {
+          <app-point-cards heading="Biggest growth driver" kind="good" [points]="[verdict.biggestDriver]" />
+        }
+        @if (verdict.biggestRisk) {
+          <app-point-cards heading="Biggest risk" kind="bad" [points]="[verdict.biggestRisk]" />
         }
       </div>
     }
-  </dl>
+  </section>
+}
+<section id="section-overview" class="card research-card wide overview">
+  <h3>Overview</h3>
+  <app-analysis-text [text]="content().summary" />
+  @if (content().businessModel) {
+    <h4>How it makes money</h4>
+    <app-analysis-text [text]="content().businessModel!" />
+  }
+</section>
+@if (content().keyMetrics.length) {
+  <section class="card research-card wide">
+    <h3>Key figures</h3>
+    <app-fact-tiles [facts]="content().keyMetrics" />
+  </section>
 }
 <app-sector-charts [content]="content()" />
 @if (content().industries.length) {

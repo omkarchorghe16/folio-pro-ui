@@ -10,7 +10,7 @@ import { AnalysisSectionsComponent } from '../../shared/components/analysis-sect
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, concat, map, merge, of, switchMap, tap } from 'rxjs';
-import { CryptoAnalyses, CryptoAnalysis, CryptoSubject, CryptoSubjectKind } from '../../core/crypto/crypto.models';
+import { CryptoAnalysisContent, CryptoAnalyses, CryptoAnalysis, CryptoSubject, CryptoSubjectKind } from '../../core/crypto/crypto.models';
 import { AI_PROVIDER_NAMES, AiProviderChoice } from '../../core/sectors/sector-research.models';
 import { CryptoAnalysisService } from '../../core/crypto/crypto-analysis.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
@@ -19,6 +19,13 @@ import { toAnalysisAge } from '../sectors/analysis-age';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
+import { AnalysisTextComponent } from '../../shared/components/analysis-visuals/analysis-text.component';
+import { FactTilesComponent } from '../../shared/components/analysis-visuals/fact-tiles.component';
+import { PointCardsComponent } from '../../shared/components/analysis-visuals/point-cards.component';
+import { RiskLadderComponent } from '../../shared/components/analysis-visuals/risk-ladder.component';
+import { VerdictDialsComponent } from '../../shared/components/analysis-visuals/verdict-dials.component';
+import { ReturnBarsComponent, ReturnRow } from '../../shared/components/analysis-visuals/return-bars.component';
+import { Dial, dialOf } from '../../shared/components/analysis-visuals/verdict-scales';
 
 interface Action {
   call: Observable<CryptoAnalyses>;
@@ -35,6 +42,12 @@ const label = (value: string): string => value.replace(/_/g, ' ');
   selector: 'app-crypto-analysis',
   standalone: true,
   imports: [
+    AnalysisTextComponent,
+    FactTilesComponent,
+    PointCardsComponent,
+    RiskLadderComponent,
+    VerdictDialsComponent,
+    ReturnBarsComponent,
     FetchAiButtonComponent,
     CompareLinkComponent,
     AnalysisDriversComponent,
@@ -112,8 +125,17 @@ export class CryptoAnalysisComponent {
 
   text = label;
 
-  percent(value: number | null): string {
-    return value === null ? '—' : `${value}%`;
+  protected dials(verdict: NonNullable<CryptoAnalysisContent['verdict']>): Dial[] {
+    return [
+      dialOf('Attractiveness', 'quality', verdict.attractiveness),
+      dialOf('Risk', 'risk', verdict.riskLevel),
+      dialOf('Maturity', 'maturity', verdict.maturity),
+      dialOf('Opportunity', 'quality', verdict.opportunity),
+    ];
+  }
+
+  protected returnRows(returns: readonly { period: string; percent: number | null }[]): ReturnRow[] {
+    return returns.map(({ period, percent }) => ({ label: period, values: [percent] }));
   }
 
   load(): void {

@@ -40,7 +40,7 @@ describe('AnalysisSectionsComponent', () => {
       [],
     );
 
-    expect(root.querySelector('ul')?.dataset['tone']).toBe('good');
+    expect(root.querySelector('app-point-cards')?.getAttribute('data-kind')).toBe('good');
     expect(root.querySelector<HTMLElement>('.tone-chip')?.dataset['tone']).toBe('bad');
     expect(root.querySelectorAll('.tone-chip')).toHaveLength(1);
   });

@@ -27,6 +27,13 @@
 | `/disclaimer`, `/privacy`, `/terms` | Disclaimer, Privacy policy, Terms of use (open without signing in; linked from the footer, sign in and register) | static (`core/site/site-info.ts`) |
 | `/admin` | Edit the AI prompts; run scheduled jobs and other backend calls on demand; links to System status (`/admin/status`: each app up or down with its answer time, calls per second, server errors, 95th percentile, memory, database connections and uptime from Prometheus, and the accounts database in numbers; refreshes every 30 seconds), People and recovery, Admin accounts (with a Switch off / Switch on button per admin), Sign-in activity, Logs and monitoring (`/admin/logs`) Page access by role (`/admin/access`) and Website details (`/admin/site`: company contact and store links for the About page, and the **Allow new registrations** switch) | real (8081, 8082, 8083) |
 
+## Opening a page from the menus
+
+Every entry of the top bar and the right rail opens from any page. The files of the other pages are fetched in the background shortly after the first
+page (signed in only, admin pages only for admins), so a click rarely waits. A slow page shows a thin progress line at the top. After a deploy an open tab
+asks for files that no longer exist: the app then loads the picked page anew by itself, once, and otherwise shows **The page could not be opened** with
+**Try again**. The page switches and settings are waited for only at the first load, at most 4 seconds.
+
 ## Stock search and stock analysis
 
 The search box in the top bar matches a ticker or company name against the US (Nasdaq Trader) and NSE stock lists, ETFs
@@ -308,8 +315,10 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   the ETFs page the type moves there too. On Sectors and ETFs, picking something after scrolling down brings its title
   back into view.
 - Every AI analysis, on its page and in the popups, has one layout (`src/styles/_analysis-layout.scss`): one column of topics in reading order that use the
-  whole width of their cards. Paragraphs, tables and charts fill the card, facts stand beside each other, and short entries (risks, peers, what helps or
-  hurts) two in a row. A table that is wider than the card scrolls sideways.
+  whole width, drawn before it is written (`shared/components/analysis-visuals`): dials for the verdict, tiles for figures, bars for holdings, returns (from a
+  zero line) and P/E against peers, a donut for shares, a scorecard for fundamentals, tailwinds beside headwinds, and risks from high to low with a
+  meter. Each text starts with its main sentence, larger. A table of the AI's own sections is drawn too: numbered steps as a chain, one measure or returns by
+  period as bars, and the table stays only when it says more than the drawing. Nothing is added to the answer; an unusual text is shown as it is. A wide table scrolls sideways.
 - The analysis header with **Listen**, **Pause**, **Compare with…** and **Fetch AI** stays below the top bar while the analysis scrolls (on Sectors with the menu of
   its sections), and the list on the left stays too. Picking something else there brings the top of the new one into view.
 - It needs API keys in folio-market-feed-svc (see its `docs/sector-research.md`). The free tiers have no live web
@@ -581,7 +590,7 @@ the research-site icons beside the name; each opens its site in a new tab.
 Every analysis (stock, sector, ETF, ETF type, crypto, mutual fund, IPO) follows the same line of questions, so a retail
 investor can stop early and still know the main points:
 
-1. **What is it, and the verdict**: summary, verdict, key facts
+1. **The verdict, and what it is**: verdict as dials, summary, key facts
 2. **How it earns**: revenue split, order book, products, customers (for a fund: what is inside)
 3. **Are the numbers healthy**: fundamentals, earnings, balance sheet, costs
 4. **How it compares**: strengths and weaknesses, peers, moat

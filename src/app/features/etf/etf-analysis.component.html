@@ -74,99 +74,39 @@
     }
     <div #report>
       <div class="ipo-cards ai-cards">
-        <section class="card research-card">
-          <h4>Summary</h4>
-          <p>{{ c.summary }}</p>
-          @if (c.objective) {
-            <h4>What it tracks</h4>
-            <p>{{ c.objective }}</p>
-          }
-        </section>
         @if (c.verdict; as verdict) {
-          <section class="card research-card">
+          <section class="card research-card verdict-card">
             <h4>Verdict</h4>
-            <dl class="ipo-facts">
-              <div>
-                <dt>Attractiveness</dt>
-                <dd>
-                  <span class="ipo-level" [attr.data-level]="verdict.attractiveness">{{ verdict.attractiveness }}</span>
-                </dd>
-              </div>
-              <div>
-                <dt>Risk</dt>
-                <dd>
-                  <span class="ipo-level" [attr.data-level]="verdict.riskLevel">{{ text(verdict.riskLevel) }}</span>
-                </dd>
-              </div>
-              <div>
-                <dt>Cost</dt>
-                <dd>{{ verdict.cost }}</dd>
-              </div>
-              <div>
-                <dt>Opportunity</dt>
-                <dd>
-                  <span class="ipo-level" [attr.data-level]="verdict.opportunity">{{ verdict.opportunity }}</span>
-                </dd>
-              </div>
-            </dl>
+            <app-verdict-dials [dials]="dials(verdict)" />
             @if (verdict.reasoning) {
-              <p>{{ verdict.reasoning }}</p>
+              <app-analysis-text [text]="verdict.reasoning" />
             }
           </section>
         }
+        <section class="card research-card">
+          <h4>Summary</h4>
+          <app-analysis-text [text]="c.summary" />
+          @if (c.objective) {
+            <h4>What it tracks</h4>
+            <app-analysis-text [text]="c.objective" />
+          }
+        </section>
         @if (c.keyFacts.length) {
           <section class="card research-card">
             <h4>Key facts</h4>
-            <dl class="ipo-facts">
-              @for (item of c.keyFacts; track item.label) {
-                <div>
-                  <dt>{{ item.label }}</dt>
-                  <dd>
-                    {{ item.value }}
-                    @if (item.note) {
-                      <small class="tile-note"> · {{ item.note }}</small>
-                    }
-                  </dd>
-                </div>
-              }
-            </dl>
+            <app-fact-tiles [facts]="c.keyFacts" />
           </section>
         }
         @if (c.holdings.length) {
           <section class="card research-card">
             <h4>Largest holdings</h4>
-            <ul class="ipo-ai-list">
-              @for (item of c.holdings; track $index) {
-                <li>
-                  <div class="head">
-                    <app-stock-link [market]="market()" [symbol]="item.symbol">{{ item.name || item.symbol }}</app-stock-link>
-                    @if (item.name && item.symbol) {
-                      <span class="tile-note"
-                        ><app-stock-link [market]="market()" [symbol]="item.symbol">{{ item.symbol }}</app-stock-link></span
-                      >
-                    }
-                    @if (item.symbol) {
-                      <app-add-to-watchlist [market]="market()" [symbol]="item.symbol" [name]="item.name" />
-                    }
-                    <span class="tile-note">{{ percent(item.weightPercent) }}</span>
-                  </div>
-                </li>
-              }
-            </ul>
+            <app-holding-bars [market]="market()" [holdings]="c.holdings" />
           </section>
         }
         @if (c.sectors.length) {
           <section class="card research-card">
             <h4>Sector split</h4>
-            <ul class="ipo-ai-list">
-              @for (item of c.sectors; track item.name) {
-                <li>
-                  <div class="head">
-                    {{ item.name }}<span class="tile-note">{{ percent(item.percent) }}</span>
-                  </div>
-                </li>
-              }
-            </ul>
+            <app-donut-chart [segments]="sectorShares(c.sectors)" />
           </section>
         }
         <app-analysis-sections [sections]="c.sections ?? []" stage="business" />
@@ -208,24 +148,9 @@
                 <span class="tile-note"> as of {{ performance.asOf }}</span>
               }
             </h4>
-            <ul class="ipo-ai-list">
-              @for (item of performance.returns; track item.period) {
-                <li>
-                  <div class="head">
-                    {{ item.period }}<span class="tile-note">{{ percent(item.percent) }}</span>
-                  </div>
-                </li>
-              }
-            </ul>
+            <app-return-bars [rows]="returnRows(performance.returns)" />
             @if (performance.risk.length) {
-              <dl class="ipo-facts">
-                @for (item of performance.risk; track item.label) {
-                  <div>
-                    <dt>{{ item.label }}</dt>
-                    <dd>{{ item.value }}</dd>
-                  </div>
-                }
-              </dl>
+              <app-fact-tiles [facts]="performance.risk" />
             }
             @if (performance.notes) {
               <p class="research-note">{{ performance.notes }}</p>
@@ -238,21 +163,7 @@
         }
         <app-analysis-sections [sections]="c.sections ?? []" stage="growth" />
         @if (c.risks.length) {
-          <section class="card research-card">
-            <h4>Risks</h4>
-            <ul class="ipo-ai-list">
-              @for (item of c.risks; track item.title) {
-                <li>
-                  <div class="head">
-                    {{ item.title }}<span class="ipo-level" [attr.data-level]="item.level">{{ item.level }}</span>
-                  </div>
-                  @if (item.detail) {
-                    <div class="note">{{ item.detail }}</div>
-                  }
-                </li>
-              }
-            </ul>
-          </section>
+          <app-risk-ladder [risks]="c.risks" />
         }
         <app-analysis-sections [sections]="c.sections ?? []" stage="risk" />
         @if (c.suitability || c.taxation) {
@@ -269,22 +180,12 @@
         <app-analysis-sections [sections]="c.sections ?? []" stage="more" [news]="c.news ?? []" />
         @if (c.verdict; as verdict) {
           @if (verdict.researchFurther.length || verdict.avoid.length) {
-            <section class="card research-card">
+            <section class="card research-card two-sides">
               @if (verdict.researchFurther.length) {
-                <h4>Research further</h4>
-                <ul class="ipo-ai-check">
-                  @for (item of verdict.researchFurther; track item) {
-                    <li>{{ item }}</li>
-                  }
-                </ul>
+                <app-point-cards heading="Research further" kind="look" [points]="verdict.researchFurther" />
               }
               @if (verdict.avoid.length) {
-                <h4>Avoid</h4>
-                <ul class="ipo-ai-check">
-                  @for (item of verdict.avoid; track item) {
-                    <li>{{ item }}</li>
-                  }
-                </ul>
+                <app-point-cards heading="Avoid" kind="bad" [points]="verdict.avoid" />
               }
             </section>
           }

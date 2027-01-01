@@ -1,7 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 import { collectScriptErrors, stubBackends } from './support';
 
-/** Every AI analysis is one column of topics that use the whole width of their cards (src/styles/_analysis-layout.scss). */
+/** Every AI analysis is one column of topics, drawn where it can be (src/styles/_analysis-layout.scss). */
 
 const columns = ['Year', 'Revenue'];
 const smallTable = {
@@ -92,7 +92,7 @@ for (const size of [
   { name: 'phone', width: 390, height: 844 },
 ]) {
   for (const kind of ['stock', 'sector'] as const) {
-    test(`a ${kind} analysis is one column that uses the whole width of its cards (${size.name})`, async ({ page }) => {
+    test(`a ${kind} analysis is one column and draws its figures (${size.name})`, async ({ page }) => {
       const errors = collectScriptErrors(page);
       await page.setViewportSize(size);
       const answer = { market: 'US', pending: [], failures: [], providers: [] };
@@ -125,7 +125,11 @@ for (const size of [
       expect(cards.filter(({ hidesText }) => hidesText)).toEqual([]);
       const share = (title: string) => cards.find((card) => card.title === title)!.tableShare!;
       expect(share('Business risks')).toBeGreaterThan(0.8);
-      expect(share('Revenue by year')).toBeGreaterThan(0.8);
+      // A table of one measure is drawn, and the table that would say the same is left out.
+      const drawn = page.locator('.research-card').filter({ hasText: 'Revenue by year' });
+      await expect(drawn.locator('app-figure-bars li')).toHaveCount(2);
+      await expect(drawn).toContainText('$12B');
+      await expect(drawn.locator('table')).toHaveCount(0);
       // Listen, Compare with and Fetch AI stay below the top bar at the end of the analysis too.
       await page.locator('.research-card').last().scrollIntoViewIfNeeded();
       const bar = (await page.locator('.topbar').boundingBox())!;

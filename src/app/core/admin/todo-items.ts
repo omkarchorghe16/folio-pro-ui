@@ -482,7 +482,11 @@ export const IOS_TODO: TodoGroup[] = [
         detail: 'The fund house filter inside a category table; for your own funds the card with the overlap of every two funds.',
       },
       { item: 'Admin links', detail: 'No links to the log dashboard or Swagger.' },
-      { item: 'Analyses', detail: 'Sectors and industries are added on the web only.' },
+      {
+        item: 'Analyses',
+        detail:
+          'Sectors and industries are added on the web only. The drawings of 2027-01-01 (verdict dials first, figure tiles, bars, scorecard, risks by level, tables as charts) are on the web only.',
+      },
       { item: 'Architecture diagram', detail: 'A separate iOS diagram (its sign in, tokens, calls and anonymous mode) is not started.' },
     ],
   },

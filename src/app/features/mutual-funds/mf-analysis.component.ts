@@ -9,7 +9,7 @@ import { AnalysisSectionsComponent } from '../../shared/components/analysis-sect
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, combineLatest, concat, map, merge, of, switchMap, tap } from 'rxjs';
-import { MfAnalyses, MfAnalysis, MfSubjectKind } from '../../core/mutual-funds/mutual-fund.models';
+import { MfAnalysisContent, MfAnalyses, MfAnalysis, MfSubjectKind } from '../../core/mutual-funds/mutual-fund.models';
 import { AI_PROVIDER_NAMES, AiProviderChoice } from '../../core/sectors/sector-research.models';
 import { MutualFundAnalysisService } from '../../core/mutual-funds/mutual-fund-analysis.service';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
@@ -19,6 +19,12 @@ import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { CompareLinkComponent } from '../compare/compare-link.component';
 import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
+import { AnalysisTextComponent } from '../../shared/components/analysis-visuals/analysis-text.component';
+import { FactTilesComponent } from '../../shared/components/analysis-visuals/fact-tiles.component';
+import { PointCardsComponent } from '../../shared/components/analysis-visuals/point-cards.component';
+import { RiskLadderComponent } from '../../shared/components/analysis-visuals/risk-ladder.component';
+import { VerdictDialsComponent } from '../../shared/components/analysis-visuals/verdict-dials.component';
+import { Dial, dialOf } from '../../shared/components/analysis-visuals/verdict-scales';
 
 interface Action {
   call: Observable<MfAnalyses>;
@@ -35,6 +41,11 @@ const label = (value: string): string => value.replace(/_/g, ' ');
   selector: 'app-mf-analysis',
   standalone: true,
   imports: [
+    AnalysisTextComponent,
+    FactTilesComponent,
+    PointCardsComponent,
+    RiskLadderComponent,
+    VerdictDialsComponent,
     CompareLinkComponent,
     FetchAiButtonComponent,
     AnalysisDriversComponent,
@@ -108,6 +119,15 @@ export class MfAnalysisComponent {
   }
 
   text = label;
+
+  protected dials(verdict: NonNullable<MfAnalysisContent['verdict']>): Dial[] {
+    return [
+      dialOf('Attractiveness', 'quality', verdict.attractiveness),
+      dialOf('Risk', 'risk', verdict.riskLevel),
+      dialOf('Cost', 'burden', verdict.cost),
+      dialOf('Opportunity', 'quality', verdict.opportunity),
+    ];
+  }
 
   load(): void {
     this.actions$.next({ call: this.service.getAnalyses(this.kind(), this.key()), fallback: 'The analysis could not be loaded.' });

@@ -45,6 +45,26 @@ describe('FeatureFlagsService and featureGuard', () => {
     expect(service.features()).toBeNull();
   });
 
+  it('never lets a later click wait for the list: an old one is renewed in the background', () => {
+    vi.useFakeTimers();
+    try {
+      const first = vi.fn();
+      service.ensureFresh().subscribe(first);
+      expect(first).not.toHaveBeenCalled();
+      http.expectOne(URL).flush(LIST);
+      expect(first).toHaveBeenCalledOnce();
+
+      vi.advanceTimersByTime(31_000);
+      const later = vi.fn();
+      service.ensureFresh().subscribe(later);
+      expect(later).toHaveBeenCalledOnce();
+      http.expectOne(URL).flush([{ key: 'crypto', label: 'Crypto', isEnabled: true }]);
+      expect(service.isEnabled('crypto')).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('loads the access matrix and saves only the switches that changed, in one call', () => {
     const matrix = [{ key: 'crypto', label: 'Crypto', access: { ADMIN: true, USER: false } }];
     service.loadAccess('IOS').subscribe((value) => expect(value).toEqual(matrix));

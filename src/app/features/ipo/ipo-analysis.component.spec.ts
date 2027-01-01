@@ -84,7 +84,7 @@ describe('IpoAnalysisComponent', () => {
     expect(text(page)).toContain('A maker of pumps.');
     expect(text(page)).toContain('Few customers');
     expect(text(page)).toContain('Kirloskar');
-    expect(text(page)).toContain('VERY HIGH');
+    expect(text(page)).toMatch(/very high/i);
     expect(text(page)).toContain('by Gemini');
     expect(text(page)).toContain('Not investment advice');
   });

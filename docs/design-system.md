@@ -60,6 +60,19 @@ Use these instead of writing the pattern again; they already follow the tokens, 
 | `app-empty-state` | Title, hint and an optional action when there is nothing to show. |
 | `app-error-banner` | A red failure message announced as an alert; renders nothing when empty. |
 
+For AI analyses (`shared/components/analysis-visuals/`):
+
+| Component | Use |
+|---|---|
+| `app-verdict-dials` | Levels of a verdict as half-circle dials (`dialOf(label, scale, level)`); an unknown level has no needle. |
+| `app-fact-tiles` | Figures: the number large, its unit small, a bar only for a part of a whole. |
+| `app-return-bars` | Gains and losses by period from one zero line, one or more series with a legend. |
+| `app-figure-bars` | One measure of several names, or of years as columns (`isColumns`); `isOwn` marks the subject among its peers. |
+| `app-holding-bars` | Holdings with their weight, stock links and add to watchlist. |
+| `app-risk-ladder`, `app-split-strip`, `app-level-meter` | Risks from high to low; one whole split into parts; low, medium or high as three steps with the word. |
+| `app-point-cards` | Short findings with a mark: `good`, `bad`, `look` (to look into) or `note`. |
+| `app-analysis-text` | A text with its main sentence first and the rest in short paragraphs. |
+
 A popup that is not an `app-dialog` yet closes from its backdrop with `(appBackdropClick)` (`shared/directives/backdrop-click.directive.ts`).
 
 Not moved yet: the portfolio breakdown dialog (`dashboard-dialog`, its own header with a close button), the roughly 80 `.research-error`, `.field-error`, `.form-error` and `.modal-error` messages, and the older `.badge`, `.chip`, `.age-badge` and `.empty-state` styles
