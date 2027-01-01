@@ -7,6 +7,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { ScreenerResult } from '../../core/screener/screener.models';
 import { ScreenerService } from '../../core/screener/screener.service';
 import { SectorResearchService } from '../../core/sectors/sector-research.service';
+import { signInAs } from '../../core/auth/sign-in-as.testing';
 import { StocksComponent } from './stocks.component';
 
 function result(provider: 'GEMINI' | 'GROQ' = 'GEMINI'): ScreenerResult {
@@ -101,7 +102,10 @@ describe('StocksComponent', () => {
     listIndustries.mockReset().mockReturnValue(of([{ id: 9, name: 'Software', description: null, builtIn: true, savedProviders: [] }]));
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    sessionStorage.clear();
+  });
 
   it('is the Stock screener with no static figures, and asks nothing of an AI on open', async () => {
     await render();
@@ -177,6 +181,40 @@ describe('StocksComponent', () => {
     expect(text()).not.toContain('Asking the AI for stocks that fit');
     expect(text()).toContain('Groq (test-model)');
     expect(page.querySelectorAll('tbody tr').length).toBe(2);
+  });
+
+  it('does not search again with filters the AI answered today, until a filter changes', async () => {
+    getSaved.mockReturnValue(of([{ ...result(), generatedAt: new Date().toISOString() }]));
+    await render();
+    const button = () => [...page.querySelectorAll('button')].find((item) => item.textContent!.includes('Search with AI'))!;
+
+    expect(button().disabled).toBe(true);
+    expect(text()).toContain('already answered these filters today');
+
+    getSaved.mockReturnValue(of([]));
+    await choose('ROE', 'Above 15%');
+    expect(button().disabled).toBe(false);
+  });
+
+  it('a search started before the saved list was read shows the list of today instead of asking', async () => {
+    await render();
+    getSaved.mockReturnValue(of([{ ...result(), generatedAt: new Date().toISOString() }]));
+    const control = select('ROE');
+    control.value = 'Above 15%';
+    control.dispatchEvent(new Event('change'));
+    click('Search with AI');
+
+    expect(screen).not.toHaveBeenCalled();
+    expect(page.querySelectorAll('tbody tr').length).toBe(2);
+  });
+
+  it('lets an admin search again on the same day', async () => {
+    signInAs('ADMIN');
+    getSaved.mockReturnValue(of([{ ...result(), generatedAt: new Date().toISOString() }]));
+    await render();
+    click('Search with AI');
+
+    expect(screen).toHaveBeenCalledOnce();
   });
 
   it('Search with AI tries Gemini first, then Groq', async () => {

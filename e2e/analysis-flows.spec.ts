@@ -133,3 +133,31 @@ for (const size of [
     });
   }
 }
+
+for (const width of [1280, 390]) {
+  test(`Fetch AI cannot be pressed for an analysis of today, and can for an older one (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const answer = { market: 'US', symbol: 'AAPL', pending: [], failures: [], providers: [] };
+    let generatedAt = new Date().toISOString();
+    const items = [{ id: 1, symbol: 'AAPL', name: 'Apple', isFavorite: false }];
+    await stubBackends(page, [
+      {
+        url: /\/api\/v1\/watchlists\?.*market=US/,
+        body: [{ id: 1, name: 'Core', market: 'US', currency: 'USD', userId: 7, isFavorite: false, items }],
+      },
+    ]);
+    await page.route(/\/api\/stocks\/us\/analysis/, (route) =>
+      route.fulfill({ json: { ...answer, analyses: [{ ...written, generatedAt, content: stock }] } }),
+    );
+    await page.goto('/stock/us/AAPL');
+    const button = page.getByRole('button', { name: 'Fetch AI' });
+    await expect(page.getByText('Analysed today. You can fetch a new one tomorrow.')).toBeVisible();
+    await expect(button).toBeDisabled();
+    await page.screenshot({ path: `test-results/fetch-today-${width}.png` });
+
+    generatedAt = written.generatedAt;
+    await page.reload();
+    await expect(button).toBeEnabled();
+    await expect(page.getByText('Analysed today.')).toHaveCount(0);
+  });
+}

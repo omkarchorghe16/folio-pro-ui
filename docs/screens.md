@@ -254,7 +254,8 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   reload or a sign out clears them, and the saved analysis is still on its page. It is disabled for the moment between
   pressing Fetch AI and the service accepting the request.
 - **Fetch AI** is the one button on every AI analysis (sector, industry, stock, ETF, ETF type, IPO, crypto, mutual fund;
-  US and India). The backend asks Gemini, then Groq if Gemini is over its limit or fails, using only the services switched
+  US and India). It stays visible but cannot be pressed when the saved analysis was written today (the person's own calendar day), with a line that
+  says so; an admin always can. **Search with AI** of the stock screener does the same for a list of the same filters. The backend asks Gemini, then Groq if Gemini is over its limit or fails, using only the services switched
   on under Admin > AI providers. There is one saved analysis per subject: the new one replaces it, whichever service wrote
   it, and **Last updated … by** names that service. When no service can write one, a message says so, gives the reasons
   and keeps the saved one.

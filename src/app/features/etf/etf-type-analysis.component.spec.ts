@@ -41,7 +41,12 @@ const content: EtfTypeAnalysisContent = {
 };
 
 function saved(provider: 'GEMINI' | 'GROQ', extra: Partial<EtfTypeAnalysisContent> = {}): EtfTypeAnalysis {
-  return { provider, model: 'm', generatedAt: new Date().toISOString(), content: { ...content, ...extra } };
+  return {
+    provider,
+    model: 'm',
+    generatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    content: { ...content, ...extra },
+  };
 }
 
 function state(extra: Partial<EtfTypeAnalyses> = {}): EtfTypeAnalyses {

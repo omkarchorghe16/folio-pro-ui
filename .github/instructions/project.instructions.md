@@ -97,7 +97,8 @@ throwaway databases.
   while the saved analysis loads, while the request is sent (`requesting`) and while a provider writes (`pending`), and keep the
   **Fetch AI** button disabled meanwhile (`busy`). Every AI analysis has that one button and sends
   `provider=AUTO` (never a provider choice; admins switch providers); it shows the newest analysis (`latestAnalysis`) and
-  failures with `app-ai-failure` (no provider names in them).
+  failures with `app-ai-failure` (no provider names in them). The button is `app-fetch-ai-button`, which also disables itself when the
+  saved analysis was written today, except for an admin (`core/ai/written-today.ts`): never put a button of your own on an analysis.
 - Stock search and page: `shared/components/stock-search` (in `ShellComponent`) searches the US and NSE symbol lists,
   equities only, and opens `/stock/:market/:symbol` (`features/stock-page`). The page fills a watchlist row from
   `/api/market` (`toStockItem`), so values are formatted as on the watchlists, and shows `StockAnalysisComponent`, the

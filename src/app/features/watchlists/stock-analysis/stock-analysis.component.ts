@@ -1,3 +1,4 @@
+import { FetchAiButtonComponent } from '../../../shared/components/fetch-ai-button/fetch-ai-button.component';
 import { AnalysisDriversComponent } from '../../../shared/components/analysis-drivers/analysis-drivers.component';
 import { AnalysisWindows } from '../../../core/ai/analysis-windows.service';
 import { MinimizeButtonComponent } from '../../../shared/components/minimize-button/minimize-button.component';
@@ -40,6 +41,7 @@ interface Action {
   selector: 'app-stock-analysis',
   standalone: true,
   imports: [
+    FetchAiButtonComponent,
     AnalysisDriversComponent,
     MinimizeButtonComponent,
     AiFailureComponent,

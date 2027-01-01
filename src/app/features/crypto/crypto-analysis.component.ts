@@ -1,3 +1,4 @@
+import { FetchAiButtonComponent } from '../../shared/components/fetch-ai-button/fetch-ai-button.component';
 import { CompareLinkComponent } from '../compare/compare-link.component';
 import { AnalysisDriversComponent } from '../../shared/components/analysis-drivers/analysis-drivers.component';
 import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
@@ -34,6 +35,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
   selector: 'app-crypto-analysis',
   standalone: true,
   imports: [
+    FetchAiButtonComponent,
     CompareLinkComponent,
     AnalysisDriversComponent,
     MinimizeButtonComponent,

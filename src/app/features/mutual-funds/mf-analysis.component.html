@@ -23,7 +23,7 @@
       @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
         <app-sector-audio market="INDIA" [report]="reportElement()?.nativeElement" />
       }
-      <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchAi()">Fetch AI</button>
+      <app-fetch-ai-button [generatedAt]="shown()?.generatedAt" [disabled]="!state() || busy()" (pressed)="fetchAi()" />
       @if (shown(); as written) {
         <app-raw-response kind="mutual-fund" [provider]="written.provider" [generatedAt]="written.generatedAt" />
       }

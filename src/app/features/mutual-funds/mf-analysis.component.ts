@@ -1,3 +1,4 @@
+import { FetchAiButtonComponent } from '../../shared/components/fetch-ai-button/fetch-ai-button.component';
 import { AnalysisDriversComponent } from '../../shared/components/analysis-drivers/analysis-drivers.component';
 import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
 import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
@@ -33,6 +34,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
   selector: 'app-mf-analysis',
   standalone: true,
   imports: [
+    FetchAiButtonComponent,
     AnalysisDriversComponent,
     MinimizeButtonComponent,
     AiFailureComponent,

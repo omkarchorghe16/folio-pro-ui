@@ -37,7 +37,7 @@
         ⬇ Download PDF
       </button>
     }
-    <button type="button" class="research-button primary" [disabled]="!state() || busy()" (click)="fetchAi()">Fetch AI</button>
+    <app-fetch-ai-button [generatedAt]="shown()?.generatedAt" [disabled]="!state() || busy()" (pressed)="fetchAi()" />
     @if (shown(); as written) {
       <app-raw-response kind="sector" [provider]="written.provider" [generatedAt]="written.generatedAt" />
     }
@@ -72,7 +72,7 @@
     investment advice.
   </p>
   @if (!isWriting() && (!analysis.content.competition || !analysis.content.stocks?.length || (!industry() && !analysis.content.outlook))) {
-    <p class="research-note">This analysis lacks the {{ extraSections() }} sections. Fetch AI asks for them again.</p>
+    <p class="research-note">This analysis lacks the {{ extraSections() }} sections. A new analysis can add them.</p>
   }
   <app-sector-menu class="section-menu" [sections]="sections()" />
   <div #report class="analysis-grid">

@@ -1,9 +1,11 @@
 import { latestAnalysis } from '../../core/ai/latest-analysis';
+import { isWrittenToday } from '../../core/ai/written-today';
 import { withoutProviderNames } from '../../core/ai/ai-failure-text';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
 import { FUNDAMENTAL_FILTERS, IDEA_MAX_LENGTH, SIZE_FILTER, ScreenerOptionGroup } from '../../core/screener/screener-options';
 import { ScreenerFilters, ScreenerResult } from '../../core/screener/screener.models';
 import { ScreenerService } from '../../core/screener/screener.service';
@@ -62,6 +64,8 @@ export class StocksComponent {
   readonly industries = signal<ResearchIndustry[]>([]);
   /** The saved or fresh list of the current filters. */
   readonly results = signal<ScreenerResult[]>([]);
+  /** The filters the list on screen belongs to; others for a moment after a filter was changed. */
+  private readonly listedFor = signal<ScreenerFilters | null>(null);
   /** Which request is waiting for a provider; null when none is. */
   readonly running = signal<AiProviderChoice | null>(null);
   readonly error = signal('');
@@ -77,6 +81,11 @@ export class StocksComponent {
   private readonly service = inject(ScreenerService);
   private readonly research = inject(SectorResearchService);
   private readonly features = inject(FeatureFlagsService);
+  private readonly auth = inject(AuthService);
+  /** True when the AI already answered these filters today: then only an admin can ask again. */
+  readonly isBlocked = computed(
+    () => !this.auth.isAdmin() && this.listedFor() === this.filters() && isWrittenToday(this.result()?.generatedAt),
+  );
   /** The markets the person's role may use on this page. */
   readonly allowedMarkets = computed(() => this.features.enabledMarkets('stocks'));
 
@@ -95,6 +104,7 @@ export class StocksComponent {
               this.error.set('The saved lists could not be loaded.');
               return of([] as ScreenerResult[]);
             }),
+            tap(() => this.listedFor.set(filters)),
           ),
         ),
         takeUntilDestroyed(),
@@ -131,17 +141,32 @@ export class StocksComponent {
     this.error.set('');
   }
 
-  /** Asks the AI services an admin switched on, in order; the new list replaces the saved one. */
+  /**
+   * Asks the AI services an admin switched on, in order; the new list replaces the saved one. A search started before the
+   * saved list of changed filters was read (Enter in the text box) reads it first, and a list of today is shown instead.
+   */
   search(): void {
     const choice: AiProviderChoice = 'AUTO';
-    if (this.running()) {
+    const filters = this.filters();
+    if (this.running() || this.isBlocked()) {
       return;
     }
     this.error.set('');
     this.running.set(choice);
-    this.service.screen(this.filters(), choice).subscribe({
-      next: (fresh) => {
-        this.results.set([fresh]);
+    const saved$ =
+      this.auth.isAdmin() || this.listedFor() === filters
+        ? of(this.results())
+        : this.service.getSaved(filters).pipe(catchError(() => of([])));
+    const list$ = saved$.pipe(
+      map((saved) => latestAnalysis<ScreenerResult>(saved)),
+      switchMap((saved) =>
+        saved && !this.auth.isAdmin() && isWrittenToday(saved.generatedAt) ? of(saved) : this.service.screen(filters, choice),
+      ),
+    );
+    list$.subscribe({
+      next: (list) => {
+        this.results.set([list]);
+        this.listedFor.set(filters);
         this.running.set(null);
       },
       error: (failure: unknown) => {

@@ -102,13 +102,17 @@
             />
           </label>
           <div class="search-actions">
-            <button type="submit" class="research-button primary" [disabled]="!!running()">Search with AI</button>
+            <button type="submit" class="research-button primary" [disabled]="!!running() || isBlocked()">Search with AI</button>
             <button type="button" class="research-button" [disabled]="!!running() || !chosenCount()" (click)="reset()">
               Clear filters
             </button>
           </div>
         </div>
-        <p class="research-note">Each search uses the free quota of the AI service, so it runs only when you press Search with AI.</p>
+        @if (isBlocked()) {
+          <p class="research-note">The AI already answered these filters today. Change a filter, or search again tomorrow.</p>
+        } @else {
+          <p class="research-note">Each search uses the free quota of the AI service, so it runs only when you press Search with AI.</p>
+        }
       </section>
     </form>
 

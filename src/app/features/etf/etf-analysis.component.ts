@@ -1,3 +1,4 @@
+import { FetchAiButtonComponent } from '../../shared/components/fetch-ai-button/fetch-ai-button.component';
 import { CompareLinkComponent } from '../compare/compare-link.component';
 import { AnalysisDriversComponent } from '../../shared/components/analysis-drivers/analysis-drivers.component';
 import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
@@ -39,6 +40,7 @@ interface Action {
   selector: 'app-etf-analysis',
   standalone: true,
   imports: [
+    FetchAiButtonComponent,
     CompareLinkComponent,
     AnalysisDriversComponent,
     MinimizeButtonComponent,
