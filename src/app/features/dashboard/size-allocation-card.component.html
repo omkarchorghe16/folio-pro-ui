@@ -50,8 +50,8 @@
     </div>
     @if (unknown(); as slice) {
       <p class="note">
-        {{ percent(slice.share) }} has no size yet: a theme ETF holds companies of several sizes. Open <strong>Size not set</strong> and
-        pick the size that fits best; it is kept in this browser.
+        {{ percent(slice.share) }} has no size yet. Open <strong>Size not set</strong>: where a list is shown, pick the size that fits best;
+        it is kept in this browser. An ETF counts for the sizes of the companies in it, as far as these are known.
       </p>
     }
   } @else {

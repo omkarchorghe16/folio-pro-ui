@@ -11,6 +11,7 @@ import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { BadgeComponent } from '../../../shared/ui/badge.component';
+import { CollapseButtonComponent } from '../../../shared/ui/collapse-button.component';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog.component';
 import { formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
 import { HoldingsState } from '../../dashboard/sector-allocation-calculations';
@@ -24,7 +25,7 @@ import { toSoldStock, totalSold } from './stock-sale-calculations';
 @Component({
   selector: 'app-sold-stocks',
   standalone: true,
-  imports: [AppDatePipe, BadgeComponent, ConfirmDialogComponent, StockSaleDialogComponent],
+  imports: [AppDatePipe, BadgeComponent, CollapseButtonComponent, ConfirmDialogComponent, StockSaleDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sold-stocks.component.html',
   styleUrls: ['../../dashboard/stock-holdings-panel.component.scss', '../mutual-funds/funds-panel.component.scss'],

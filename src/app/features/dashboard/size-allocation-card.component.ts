@@ -33,6 +33,7 @@ export class SizeAllocationCardComponent {
     allocateBySize(this.market(), this.state()?.rows ?? [], this.basis(), {
       facts: this.factsStore.of(this.market()).facts(),
       etfTypes: this.factsStore.of(this.market()).etfTypes(),
+      etfSplits: this.factsStore.of(this.market()).etfSplits(),
       picked: this.picks.of(this.market()),
     }),
   );

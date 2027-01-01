@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
-import { EtfHoldings, EtfHoldingsService, EtfHoldingsStatus } from '../../../core/market/etf-holdings.service';
+import { EtfHoldingsStatus } from '../../../core/market/etf-holdings.service';
 import { currencyOf } from '../../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { formatDate } from '../../../core/preferences/display-format';
+import { CollapseButtonComponent } from '../../../shared/ui/collapse-button.component';
 import { HoldingFactsStore } from '../../dashboard/holding-facts-store';
-import { HoldingsState } from '../../dashboard/sector-allocation-calculations';
+import { HoldingsState, SectorSlice, allocateBySector } from '../../dashboard/sector-allocation-calculations';
+import { sectorPartsOf } from '../../dashboard/sector-parts';
 import { SIZE_NAMES, allocateBySize } from '../../dashboard/size-allocation-calculations';
 import { SizePicks } from '../../dashboard/size-picks';
 import { FundSlice } from '../mutual-funds/fund-calculations';
@@ -14,19 +14,23 @@ import { basketPairs, companiesHeldTwice, repeatedCompanies } from '../mutual-fu
 import { FundPairsCardComponent } from '../mutual-funds/fund-pairs-card.component';
 import { FundPortfolioStore } from '../mutual-funds/fund-portfolio-store';
 import { FundShareCardComponent } from '../mutual-funds/fund-share-card.component';
-import { sliceByKind, sliceBySectorOf, toBaskets } from './holding-overlap';
+import { sliceByCategory, toBaskets } from './holding-overlap';
 
-interface EtfContents {
-  isLoading: boolean;
-  isFailed: boolean;
-  etfs: readonly EtfHoldings[];
+/** As the share card shows it. */
+function toSlice(name: string, { amount, share, holdings }: Pick<SectorSlice, 'amount' | 'share' | 'holdings'>): FundSlice {
+  return {
+    name,
+    amount,
+    share,
+    funds: holdings.map((holding) => ({ key: holding.symbol, name: holding.symbol, amount: holding.amount, share: holding.share })),
+  };
 }
 
 /** One country's stocks and ETFs by category, size and sector, and the companies held more than once. */
 @Component({
   selector: 'app-holdings-analysis',
   standalone: true,
-  imports: [FundPairsCardComponent, FundShareCardComponent],
+  imports: [CollapseButtonComponent, FundPairsCardComponent, FundShareCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './holdings-analysis.component.html',
   styleUrls: ['../../dashboard/stock-holdings-panel.component.scss', '../mutual-funds/funds-panel.component.scss'],
@@ -38,57 +42,39 @@ export class HoldingsAnalysisComponent {
   private readonly factsStore = inject(HoldingFactsStore);
   private readonly picks = inject(SizePicks);
   private readonly funds = inject(FundPortfolioStore);
-  private readonly etfHoldingsService = inject(EtfHoldingsService);
 
   protected readonly currency = computed(() => currencyOf(this.market()));
   protected readonly headingId = computed(() => `holdings-analysis-${this.market().toLowerCase()}`);
-  protected readonly sizeHint = 'By the value of each company. Set a size that is not known in the tab Sectors & company size.';
+  protected readonly sizeHint = computed(() =>
+    this.market() === 'US'
+      ? 'By the value of each company. An ETF counts for the companies inside it.'
+      : 'By the value of each company. Set a size that is not known in the tab Sectors & company size.',
+  );
+  protected readonly sectorHint = computed(() =>
+    this.market() === 'US'
+      ? 'The sector of each stock. An ETF counts for the sectors of the companies inside it.'
+      : 'The sector saved with each holding. Choose Edit in the table to change it.',
+  );
   private readonly rows = computed(() => this.state()?.rows ?? []);
   protected readonly hasValue = computed(() => this.rows().some(({ currentValue }) => currentValue !== null));
 
-  protected readonly byKind = computed(() => sliceByKind(this.rows(), this.factsStore.of(this.market()).etfTypes()));
-  protected readonly bySector = computed(() => sliceBySectorOf(this.rows()));
-  protected readonly bySize = computed((): FundSlice[] => {
-    const { facts, etfTypes } = this.factsStore.of(this.market());
-    const { slices } = allocateBySize(this.market(), this.rows(), 'currentValue', {
-      facts: facts(),
-      etfTypes: etfTypes(),
-      picked: this.picks.of(this.market()),
-    });
-    return slices
-      .filter(({ holdings }) => holdings.length)
-      .map(({ size, amount, share, holdings }) => ({
-        name: size ? SIZE_NAMES[size] : 'Size not set',
-        amount,
-        share,
-        funds: holdings.map((holding) => ({ key: holding.symbol, name: holding.symbol, amount: holding.amount, share: holding.share })),
-      }))
-      .sort((first, second) => second.amount - first.amount);
+  private readonly sources = computed(() => {
+    const { facts, etfTypes, etfSplits } = this.factsStore.of(this.market());
+    return { facts: facts(), etfTypes: etfTypes(), etfSplits: etfSplits(), picked: this.picks.of(this.market()) };
   });
-
-  /** One text, so that new prices of the same ETFs do not ask again. */
-  private readonly usEtfs = computed(() =>
-    this.market() === 'US'
-      ? this.rows()
-          .filter(({ holding }) => holding.assetType === 'ETF')
-          .map(({ holding }) => holding.symbol)
-          .sort()
-          .join(' ')
-      : '',
-  );
-  private readonly contents = toSignal(
-    toObservable(this.usEtfs).pipe(
-      distinctUntilChanged(),
-      switchMap((symbols) =>
-        this.etfHoldingsService.watch(symbols ? symbols.split(' ') : []).pipe(
-          map((etfs): EtfContents => ({ isLoading: false, isFailed: false, etfs })),
-          catchError(() => of<EtfContents>({ isLoading: false, isFailed: true, etfs: [] })),
-          startWith<EtfContents>({ isLoading: !!symbols, isFailed: false, etfs: [] }),
-        ),
-      ),
+  protected readonly byCategory = computed(() => sliceByCategory(this.rows(), this.sources().etfTypes));
+  protected readonly bySector = computed(() =>
+    allocateBySector(this.rows(), 'currentValue', (row) => sectorPartsOf(this.market(), row, this.sources())).slices.map((slice) =>
+      toSlice(slice.name, slice),
     ),
-    { initialValue: { isLoading: false, isFailed: false, etfs: [] } },
   );
+  protected readonly bySize = computed(() =>
+    allocateBySize(this.market(), this.rows(), 'currentValue', this.sources())
+      .slices.filter(({ holdings }) => holdings.length)
+      .map((slice) => toSlice(slice.size ? SIZE_NAMES[slice.size] : 'Size not known', slice))
+      .sort((first, second) => second.amount - first.amount),
+  );
+  private readonly contents = this.factsStore.usEtfContents;
   private readonly overlap = computed(() => toBaskets(this.rows(), this.contents().etfs));
   protected readonly pairs = computed(() => basketPairs(this.overlap().baskets));
   protected readonly repeated = computed(() =>
@@ -119,7 +105,7 @@ export class HoldingsAnalysisComponent {
   protected readonly notes = computed(() => (this.market() === 'US' ? this.usNotes() : this.indiaNotes()));
 
   private usNotes(): string[] {
-    const { isLoading, isFailed, etfs } = this.contents();
+    const { isLoading, isFailed, isLookingUp, etfs } = this.contents();
     if (isFailed) {
       return ['What your ETFs hold could not be loaded. Reload the page to try again.'];
     }
@@ -134,7 +120,14 @@ export class HoldingsAnalysisComponent {
       first && last
         ? `What each ETF holds comes from its last public report to the SEC, the US regulator, of ${formatDate(first)}${first === last ? '' : ` to ${formatDate(last)}`}. Funds report every quarter, so newer changes are missing. Only shares count, not bonds, cash or derivatives.`
         : '',
-      isLoading || named('LOADING') ? 'Reading what your ETFs hold…' : '',
+      etfs.some(({ companies }) => companies.length)
+        ? 'The sector and size of each company come from FMP and Finnhub. For companies listed only outside the US they are estimates from a list kept in this app. Cash and derivatives of an ETF are spread over its companies.'
+        : '',
+      isLoading || named('LOADING')
+        ? 'Reading what your ETFs hold…'
+        : isLookingUp
+          ? 'Still looking up the sector and size of some companies. The shares change until that is done, which can take a few minutes.'
+          : '',
       named('NOT_SET_UP')
         ? 'What your ETFs hold cannot be read yet: the SEC, which publishes it, asks for a contact address, and an administrator has not set one.'
         : '',
@@ -149,7 +142,7 @@ export class HoldingsAnalysisComponent {
       this.funds.held().length
         ? "Companies come from each mutual fund's last published portfolio and are matched by name, so a company that changed its name can be missed."
         : '',
-      hasEtfs ? 'What your India ETFs hold is not known, so they are not compared.' : '',
+      hasEtfs ? 'What your India ETFs hold is not known, so they count by their type and saved sector, and are not compared.' : '',
     ].filter(Boolean);
   }
 }

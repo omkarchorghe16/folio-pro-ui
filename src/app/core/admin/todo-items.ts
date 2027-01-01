@@ -426,7 +426,7 @@ export const IOS_TODO: TodoGroup[] = [
       {
         item: 'Sell stocks and ETFs, and see their overlap',
         detail:
-          'The web has Sell, a sold table and the split and overlap cards in the US and India holdings tabs since 2026-12-31 (stock-sales in folio-portfolio-api, /api/market/us/etf-holdings in folio-market-feed-svc). The phone has none of it yet.',
+          'The web has Buy, Sell, a sold table and the split (looking inside US ETFs) and overlap cards in the US and India holdings tabs since 2026-12-31 (stock-sales in folio-portfolio-api, /api/market/us/etf-holdings in folio-market-feed-svc). The phone has none of it yet.',
       },
       {
         item: 'Page access with its own iOS switches',

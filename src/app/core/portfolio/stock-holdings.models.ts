@@ -28,6 +28,12 @@ export interface StockHoldingPositionRequest {
   sector: string | null;
 }
 
+/** Shares bought on top of a holding; price is per share. */
+export interface StockPurchaseRequest {
+  quantity: number;
+  price: number;
+}
+
 export interface StockHoldingRequest extends StockHoldingPositionRequest {
   symbol: string;
   name: string;
@@ -41,4 +47,6 @@ export interface HoldingPrice {
   dayChangePercent: number | null;
   /** Display text such as "23 Nov 2026, 10:11 IST". */
   asOf: string | null;
+  /** The same moment in milliseconds, to compare. */
+  asOfTime?: number | null;
 }

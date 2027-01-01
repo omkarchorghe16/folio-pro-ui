@@ -10,6 +10,7 @@ export interface HoldingRow {
   profit: number | null;
   profitPercent: number | null;
   asOf: string | null;
+  asOfTime: number | null;
 }
 
 /** Totals over the holdings with a price and a quantity only, so that value, invested and profit describe the same shares. */
@@ -38,6 +39,24 @@ export function toHoldingRow(holding: StockHolding, price: HoldingPrice | undefi
     // The same for any quantity, so it is shown without one too.
     profitPercent: currentPrice === null ? null : percentOf(currentPrice - holding.averageCost, holding.averageCost),
     asOf: price?.asOf ?? null,
+    asOfTime: price?.asOfTime ?? null,
+  };
+}
+
+const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
+
+/** The time of the newest price, and the holdings whose price is more than a day older than that one. Null without prices. */
+export function priceTimes(rows: readonly HoldingRow[]): { newest: string; older: string[] } | null {
+  const timed = rows.flatMap(({ holding, asOf, asOfTime }) =>
+    asOf && asOfTime !== null ? [{ symbol: holding.symbol, asOf, asOfTime }] : [],
+  );
+  if (!timed.length) {
+    return null;
+  }
+  const newest = timed.reduce((latest, price) => (price.asOfTime > latest.asOfTime ? price : latest));
+  return {
+    newest: newest.asOf,
+    older: timed.filter(({ asOfTime }) => newest.asOfTime - asOfTime > DAY_MILLISECONDS).map(({ symbol, asOf }) => `${symbol} (${asOf})`),
   };
 }
 

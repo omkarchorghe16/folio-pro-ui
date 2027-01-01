@@ -34,3 +34,8 @@
     padding: 15px;
   }
 }
+// The last section; the one above it ends in plain text.
+app-sold-stocks {
+  display: block;
+  margin-top: var(--space-5);
+}

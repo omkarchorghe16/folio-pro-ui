@@ -38,3 +38,8 @@ tbody th {
 .split-note {
   margin: 0 0 var(--space-3);
 }
+// The last section; the one above it ends in plain text.
+app-sold-funds {
+  display: block;
+  margin-top: var(--space-5);
+}

@@ -2,7 +2,7 @@ import { EtfHoldings } from '../../../core/market/etf-holdings.service';
 import { StockHolding } from '../../../core/portfolio/stock-holdings.models';
 import { toHoldingRow } from '../../dashboard/holding-calculations';
 import { basketPairs, companiesHeldTwice } from '../mutual-funds/fund-overlap';
-import { sliceByKind, sliceBySectorOf, toBaskets, usCompanyKey } from './holding-overlap';
+import { sliceByCategory, toBaskets, usCompanyKey } from './holding-overlap';
 
 const row = (symbol: string, assetType: 'STOCK' | 'ETF', value: number | null, name = symbol, sector: string | null = null) =>
   toHoldingRow(
@@ -66,17 +66,14 @@ describe('overlap of US holdings', () => {
     expect(second).toMatchObject({ name: 'Robots Ltd', amount: 350 });
   });
 
-  it('splits by kind and by sector, without what has no value', () => {
+  it('groups own stocks, and ETFs by what they invest in, without what has no value', () => {
     const rows = [...ROWS, row('NOPRICE', 'STOCK', null)];
 
-    expect(sliceByKind(rows, new Map([['ONE', ['Semiconductors', 'Theme']]])).map(({ name, amount }) => [name, amount])).toEqual([
-      ['ETF: Semiconductors', 1000],
-      ['ETF: type not set', 600],
-      ['Stocks', 400],
-    ]);
-    expect(sliceBySectorOf(rows).map(({ name, share }) => [name, share])).toEqual([
-      ['No sector', 80],
-      ['Technology', 20],
+    expect(sliceByCategory(rows, new Map([['ONE', ['Semiconductors', 'Theme']]])).map(({ name, amount }) => [name, amount])).toEqual([
+      ['Technology ETFs', 1000],
+      ['Other ETFs', 500],
+      ['Individual stocks', 400],
+      ['Gold & commodity ETFs', 100],
     ]);
   });
 });

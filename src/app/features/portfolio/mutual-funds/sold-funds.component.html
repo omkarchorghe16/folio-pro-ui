@@ -2,126 +2,130 @@
   <div class="holdings-header">
     <div>
       <span class="eyebrow">India · INR</span>
-      <h2 id="sold-funds-heading">Sold mutual funds</h2>
-      <p class="price-note">
-        What each sale earned, and what the same units would be worth now{{ navDay() }}. So you can see whether selling was good.
-      </p>
+      <h2 id="sold-funds-heading"><app-collapse-button #section name="sold-funds">Sold mutual funds</app-collapse-button></h2>
+      @if (section.isOpen()) {
+        <p class="price-note">
+          What each sale earned, and what the same units would be worth now{{ navDay() }}. So you can see whether selling was good.
+        </p>
+      }
     </div>
   </div>
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Sold mutual funds table">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Fund</th>
-          <th scope="col">Sold</th>
-          <th scope="col" class="num">Units</th>
-          <th scope="col" class="num">Invested</th>
-          <th scope="col" class="num">Received</th>
-          <th scope="col" class="num">Profit</th>
-          <th scope="col" class="num">Profit %</th>
-          <th scope="col" class="num">Yearly return</th>
-          <th scope="col" class="num">Worth now</th>
-          <th scope="col">Result</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (sold of rows(); track sold.sale.id) {
+  @if (section.isOpen()) {
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Sold mutual funds table">
+      <table>
+        <thead>
           <tr>
-            <th scope="row" class="name">
-              {{ sold.sale.fundName }}
-              @if (sold.sale.planType === 'REGULAR') {
-                <small class="as-of">Regular plan</small>
-              }
-            </th>
-            <td class="day" [title]="boughtText(sold)">{{ sold.sale.saleDate | appDate }}</td>
-            <td class="num">{{ quantity(sold.sale.units) }}</td>
-            <td class="num">{{ money(sold.cost) }}</td>
-            <td class="num">{{ money(sold.sale.amount) }}</td>
-            <td class="num" [class]="gain(sold.profit)">{{ signedMoney(sold.profit) }}</td>
-            <td class="num" [class]="gain(sold.profit)">{{ percent(sold.profitPercent) }}</td>
-            <td class="num" [class]="gain(sold.yearlyReturn ?? sold.profit)">
-              {{ returnText(sold) }}
-              @if (sold.heldMonths !== null) {
-                <small class="as-of"
-                  >{{ sold.yearlyReturn === null ? 'in' : 'over' }}
-                  {{ heldText({ heldMonths: sold.heldMonths, isHeldEstimated: false }).toLowerCase() }}</small
-                >
-              }
-            </td>
-            <td class="num">{{ money(sold.review.worth) }}</td>
-            <td>
-              <app-badge [tone]="toneOf(sold.review.verdict)">{{ verdictText(sold.review.verdict) }}</app-badge>
-              @if (sold.review.changePercent !== null) {
-                <small class="as-of">{{ percent(sold.review.changePercent) }} since sale</small>
-              }
-            </td>
-            <td>
-              <div class="row-actions">
-                <button
-                  type="button"
-                  class="edit-button"
-                  [attr.aria-label]="'Edit the sale of ' + sold.sale.fundName + ' on ' + (sold.sale.saleDate | appDate)"
-                  [disabled]="store.loadingFunds()"
-                  (click)="changed.emit(sold.sale)"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  class="secondary-button"
-                  [attr.aria-label]="'Remove the sale of ' + sold.sale.fundName + ' on ' + (sold.sale.saleDate | appDate)"
-                  (click)="saleToRemove.set(sold.sale)"
-                >
-                  Remove
-                </button>
-              </div>
-            </td>
+            <th scope="col">Fund</th>
+            <th scope="col">Sold</th>
+            <th scope="col" class="num">Units</th>
+            <th scope="col" class="num">Invested</th>
+            <th scope="col" class="num">Received</th>
+            <th scope="col" class="num">Profit</th>
+            <th scope="col" class="num">Profit %</th>
+            <th scope="col" class="num">Yearly return</th>
+            <th scope="col" class="num">Worth now</th>
+            <th scope="col">Result</th>
+            <th scope="col">Actions</th>
           </tr>
-        }
-      </tbody>
-      <tfoot>
-        <tr>
-          <td colspan="3"><strong>Total</strong></td>
-          <td class="num">
-            <strong>{{ money(totals().cost) }}</strong>
-          </td>
-          <td class="num">
-            <strong>{{ money(totals().received) }}</strong>
-          </td>
-          <td class="num" [class]="gain(totals().profit)">
-            <strong>{{ signedMoney(totals().profit) }}</strong>
-          </td>
-          <td class="num" [class]="gain(totals().profit)">
-            <strong>{{ percent(totals().profitPercent) }}</strong>
-          </td>
-          <td></td>
-          <td class="num">
-            <strong>{{ money(store.salesReview().worth) }}</strong>
-          </td>
-          <td>
-            @if (store.salesReview().followed) {
-              <app-badge [tone]="toneOf(store.salesReview().verdict)">{{ verdictText(store.salesReview().verdict) }}</app-badge>
-              <small class="as-of">{{ percent(store.salesReview().changePercent) }} since sale</small>
-            }
-          </td>
-          <td></td>
-        </tr>
-      </tfoot>
-    </table>
-  </div>
-  <p class="price-note">
-    <strong>Good sale</strong>: the units would be worth at least {{ notable }}% less now than you received.
-    <strong>Sold too early</strong>: at least {{ notable }}% more. In between it is about the same. The result follows the latest NAV, so it
-    can change, and it does not count what you did with the money since. Before tax; the oldest units count as sold first.
-    @if (!store.loadingFunds() && store.salesReview().followed && store.salesReview().followed < rows().length) {
-      The totals of Worth now and Result leave out sales that have no newer NAV yet.
-    }
-    @if (!store.loadingFunds() && totals().withoutCost) {
-      The totals of Invested, Received and Profit leave out {{ money(totals().withoutCost) }} received for units whose purchase is not saved
-      or whose units are not known; Worth now and Result count it.
-    }
-  </p>
+        </thead>
+        <tbody>
+          @for (sold of rows(); track sold.sale.id) {
+            <tr>
+              <th scope="row" class="name">
+                {{ sold.sale.fundName }}
+                @if (sold.sale.planType === 'REGULAR') {
+                  <small class="as-of">Regular plan</small>
+                }
+              </th>
+              <td class="day" [title]="boughtText(sold)">{{ sold.sale.saleDate | appDate }}</td>
+              <td class="num">{{ quantity(sold.sale.units) }}</td>
+              <td class="num">{{ money(sold.cost) }}</td>
+              <td class="num">{{ money(sold.sale.amount) }}</td>
+              <td class="num" [class]="gain(sold.profit)">{{ signedMoney(sold.profit) }}</td>
+              <td class="num" [class]="gain(sold.profit)">{{ percent(sold.profitPercent) }}</td>
+              <td class="num" [class]="gain(sold.yearlyReturn ?? sold.profit)">
+                {{ returnText(sold) }}
+                @if (sold.heldMonths !== null) {
+                  <small class="as-of"
+                    >{{ sold.yearlyReturn === null ? 'in' : 'over' }}
+                    {{ heldText({ heldMonths: sold.heldMonths, isHeldEstimated: false }).toLowerCase() }}</small
+                  >
+                }
+              </td>
+              <td class="num">{{ money(sold.review.worth) }}</td>
+              <td>
+                <app-badge [tone]="toneOf(sold.review.verdict)">{{ verdictText(sold.review.verdict) }}</app-badge>
+                @if (sold.review.changePercent !== null) {
+                  <small class="as-of">{{ percent(sold.review.changePercent) }} since sale</small>
+                }
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="edit-button"
+                    [attr.aria-label]="'Edit the sale of ' + sold.sale.fundName + ' on ' + (sold.sale.saleDate | appDate)"
+                    [disabled]="store.loadingFunds()"
+                    (click)="changed.emit(sold.sale)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    [attr.aria-label]="'Remove the sale of ' + sold.sale.fundName + ' on ' + (sold.sale.saleDate | appDate)"
+                    (click)="saleToRemove.set(sold.sale)"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3"><strong>Total</strong></td>
+            <td class="num">
+              <strong>{{ money(totals().cost) }}</strong>
+            </td>
+            <td class="num">
+              <strong>{{ money(totals().received) }}</strong>
+            </td>
+            <td class="num" [class]="gain(totals().profit)">
+              <strong>{{ signedMoney(totals().profit) }}</strong>
+            </td>
+            <td class="num" [class]="gain(totals().profit)">
+              <strong>{{ percent(totals().profitPercent) }}</strong>
+            </td>
+            <td></td>
+            <td class="num">
+              <strong>{{ money(store.salesReview().worth) }}</strong>
+            </td>
+            <td>
+              @if (store.salesReview().followed) {
+                <app-badge [tone]="toneOf(store.salesReview().verdict)">{{ verdictText(store.salesReview().verdict) }}</app-badge>
+                <small class="as-of">{{ percent(store.salesReview().changePercent) }} since sale</small>
+              }
+            </td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="price-note">
+      <strong>Good sale</strong>: the units would be worth at least {{ notable }}% less now than you received.
+      <strong>Sold too early</strong>: at least {{ notable }}% more. In between it is about the same. The result follows the latest NAV, so
+      it can change, and it does not count what you did with the money since. Before tax; the oldest units count as sold first.
+      @if (!store.loadingFunds() && store.salesReview().followed && store.salesReview().followed < rows().length) {
+        The totals of Worth now and Result leave out sales that have no newer NAV yet.
+      }
+      @if (!store.loadingFunds() && totals().withoutCost) {
+        The totals of Invested, Received and Profit leave out {{ money(totals().withoutCost) }} received for units whose purchase is not
+        saved or whose units are not known; Worth now and Result count it.
+      }
+    </p>
+  }
 </section>
 
 @if (saleToRemove(); as sale) {

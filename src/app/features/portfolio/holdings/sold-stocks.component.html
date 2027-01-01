@@ -6,125 +6,131 @@
     <div class="holdings-header">
       <div>
         <span class="eyebrow">{{ market() }} · {{ currency() }}</span>
-        <h2 [id]="headingId()">Sold {{ market() }} stocks &amp; ETFs</h2>
-        <p class="price-note">
-          What each sale earned, and what the same shares would be worth at the latest price. So you can see whether selling was good.
-        </p>
+        <h2 [id]="headingId()">
+          <app-collapse-button #section [name]="headingId()">Sold {{ market() }} stocks &amp; ETFs</app-collapse-button>
+        </h2>
+        @if (section.isOpen()) {
+          <p class="price-note">
+            What each sale earned, and what the same shares would be worth at the latest price. So you can see whether selling was good.
+          </p>
+        }
       </div>
     </div>
-    <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'Sold ' + market() + ' stocks and ETFs table'">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Symbol</th>
-            <th scope="col">Name</th>
-            <th scope="col">Sold</th>
-            <th scope="col" class="num">Quantity</th>
-            <th scope="col" class="num">Invested</th>
-            <th scope="col" class="num">Received</th>
-            <th scope="col" class="num">Profit</th>
-            <th scope="col" class="num">Profit %</th>
-            <th scope="col" class="num">Yearly return</th>
-            <th scope="col" class="num">Worth now</th>
-            <th scope="col">Result</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (sold of rows(); track sold.sale.id) {
+    @if (section.isOpen()) {
+      <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'Sold ' + market() + ' stocks and ETFs table'">
+        <table>
+          <thead>
             <tr>
-              <th scope="row">{{ sold.sale.symbol }}</th>
-              <td class="name">
-                {{ sold.sale.name }}<small class="as-of">{{ sold.sale.assetType === 'ETF' ? 'ETF' : 'Stock' }}</small>
-              </td>
-              <td class="day">{{ sold.sale.saleDate | appDate }}</td>
-              <td class="num">{{ quantity(sold.sale.quantity) }}</td>
-              <td class="num">{{ money(sold.cost) }}</td>
-              <td class="num">{{ money(sold.sale.amount) }}</td>
-              <td class="num" [class]="gain(sold.profit)">{{ signedMoney(sold.profit) }}</td>
-              <td class="num" [class]="gain(sold.profit)">{{ percent(sold.profitPercent) }}</td>
-              @if (sold.heldMonths === null) {
-                <td class="num">Add the date</td>
-              } @else {
-                <td class="num" [class]="gain(sold.yearlyReturn ?? sold.profit)">
-                  {{ returnText(sold) }}
-                  <small class="as-of"
-                    >{{ sold.yearlyReturn === null ? 'in' : 'over' }}
-                    {{ heldText({ heldMonths: sold.heldMonths, isHeldEstimated: false }).toLowerCase() }}</small
-                  >
+              <th scope="col">Symbol</th>
+              <th scope="col">Name</th>
+              <th scope="col">Sold</th>
+              <th scope="col" class="num">Quantity</th>
+              <th scope="col" class="num">Invested</th>
+              <th scope="col" class="num">Received</th>
+              <th scope="col" class="num">Profit</th>
+              <th scope="col" class="num">Profit %</th>
+              <th scope="col" class="num">Yearly return</th>
+              <th scope="col" class="num">Worth now</th>
+              <th scope="col">Result</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (sold of rows(); track sold.sale.id) {
+              <tr>
+                <th scope="row">{{ sold.sale.symbol }}</th>
+                <td class="name">
+                  {{ sold.sale.name }}<small class="as-of">{{ sold.sale.assetType === 'ETF' ? 'ETF' : 'Stock' }}</small>
                 </td>
-              }
-              <td class="num">{{ money(sold.review.worth) }}</td>
+                <td class="day">{{ sold.sale.saleDate | appDate }}</td>
+                <td class="num">{{ quantity(sold.sale.quantity) }}</td>
+                <td class="num">{{ money(sold.cost) }}</td>
+                <td class="num">{{ money(sold.sale.amount) }}</td>
+                <td class="num" [class]="gain(sold.profit)">{{ signedMoney(sold.profit) }}</td>
+                <td class="num" [class]="gain(sold.profit)">{{ percent(sold.profitPercent) }}</td>
+                @if (sold.heldMonths === null) {
+                  <td class="num">Add the date</td>
+                } @else {
+                  <td class="num" [class]="gain(sold.yearlyReturn ?? sold.profit)">
+                    {{ returnText(sold) }}
+                    <small class="as-of"
+                      >{{ sold.yearlyReturn === null ? 'in' : 'over' }}
+                      {{ heldText({ heldMonths: sold.heldMonths, isHeldEstimated: false }).toLowerCase() }}</small
+                    >
+                  </td>
+                }
+                <td class="num">{{ money(sold.review.worth) }}</td>
+                <td>
+                  <app-badge [tone]="verdicts[sold.review.verdict].tone">{{ verdictText(sold.review.verdict) }}</app-badge>
+                  @if (sold.review.changePercent !== null) {
+                    <small class="as-of">{{ percent(sold.review.changePercent) }} since sale</small>
+                  }
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="edit-button"
+                      [attr.aria-label]="'Edit the sale of ' + sold.sale.symbol + ' on ' + (sold.sale.saleDate | appDate)"
+                      [disabled]="!isHoldingKnown()"
+                      (click)="edited.set(sold.sale)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="secondary-button"
+                      [attr.aria-label]="'Remove the sale of ' + sold.sale.symbol + ' on ' + (sold.sale.saleDate | appDate)"
+                      [disabled]="removingId() === sold.sale.id"
+                      (click)="toRemove.set(sold.sale)"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4"><strong>Total</strong></td>
+              <td class="num">
+                <strong>{{ money(totals().cost) }}</strong>
+              </td>
+              <td class="num">
+                <strong>{{ money(totals().received) }}</strong>
+              </td>
+              <td class="num" [class]="gain(totals().profit)">
+                <strong>{{ signedMoney(totals().profit) }}</strong>
+              </td>
+              <td class="num" [class]="gain(totals().profit)">
+                <strong>{{ percent(totals().profitPercent) }}</strong>
+              </td>
+              <td></td>
+              <td class="num">
+                <strong>{{ money(totals().review.worth) }}</strong>
+              </td>
               <td>
-                <app-badge [tone]="verdicts[sold.review.verdict].tone">{{ verdictText(sold.review.verdict) }}</app-badge>
-                @if (sold.review.changePercent !== null) {
-                  <small class="as-of">{{ percent(sold.review.changePercent) }} since sale</small>
+                @if (totals().followed) {
+                  <app-badge [tone]="verdicts[totals().review.verdict].tone">{{ verdictText(totals().review.verdict) }}</app-badge>
+                  <small class="as-of">{{ percent(totals().review.changePercent) }} since sale</small>
                 }
               </td>
-              <td>
-                <div class="row-actions">
-                  <button
-                    type="button"
-                    class="edit-button"
-                    [attr.aria-label]="'Edit the sale of ' + sold.sale.symbol + ' on ' + (sold.sale.saleDate | appDate)"
-                    [disabled]="!isHoldingKnown()"
-                    (click)="edited.set(sold.sale)"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    class="secondary-button"
-                    [attr.aria-label]="'Remove the sale of ' + sold.sale.symbol + ' on ' + (sold.sale.saleDate | appDate)"
-                    [disabled]="removingId() === sold.sale.id"
-                    (click)="toRemove.set(sold.sale)"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </td>
+              <td></td>
             </tr>
-          }
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="4"><strong>Total</strong></td>
-            <td class="num">
-              <strong>{{ money(totals().cost) }}</strong>
-            </td>
-            <td class="num">
-              <strong>{{ money(totals().received) }}</strong>
-            </td>
-            <td class="num" [class]="gain(totals().profit)">
-              <strong>{{ signedMoney(totals().profit) }}</strong>
-            </td>
-            <td class="num" [class]="gain(totals().profit)">
-              <strong>{{ percent(totals().profitPercent) }}</strong>
-            </td>
-            <td></td>
-            <td class="num">
-              <strong>{{ money(totals().review.worth) }}</strong>
-            </td>
-            <td>
-              @if (totals().followed) {
-                <app-badge [tone]="verdicts[totals().review.verdict].tone">{{ verdictText(totals().review.verdict) }}</app-badge>
-                <small class="as-of">{{ percent(totals().review.changePercent) }} since sale</small>
-              }
-            </td>
-            <td></td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-    <p class="price-note">
-      <strong>Good sale</strong>: the shares would be worth at least {{ notable }}% less now than you received.
-      <strong>Sold too early</strong>: at least {{ notable }}% more. In between it is about the same. The result follows the latest price,
-      so it can change, and it does not count dividends or what you did with the money since. A stock split after the sale is not corrected.
-      Before tax; the cost is the average buy price at the time of the sale.
-      @if (totals().followed && totals().followed < rows().length) {
-        The totals of Worth now and Result leave out sales of today and sales without a price.
-      }
-    </p>
+          </tfoot>
+        </table>
+      </div>
+      <p class="price-note">
+        <strong>Good sale</strong>: the shares would be worth at least {{ notable }}% less now than you received.
+        <strong>Sold too early</strong>: at least {{ notable }}% more. In between it is about the same. The result follows the latest price,
+        so it can change, and it does not count dividends or what you did with the money since. A stock split after the sale is not
+        corrected. Before tax; the cost is the average buy price at the time of the sale.
+        @if (totals().followed && totals().followed < rows().length) {
+          The totals of Worth now and Result leave out sales of today and sales without a price.
+        }
+      </p>
+    }
   </section>
 }
 

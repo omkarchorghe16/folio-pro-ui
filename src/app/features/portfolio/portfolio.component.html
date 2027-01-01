@@ -86,8 +86,8 @@
       @for (country of countries(); track trackMarket($index, country)) {
         <div [hidden]="activeTab() !== holdingsTab(country.market)">
           <app-stock-holdings-panel #held [market]="country.market" (sold)="soldStocks.load()"></app-stock-holdings-panel>
-          <app-sold-stocks #soldStocks [market]="country.market" [state]="held.state()" (changed)="held.loadHoldings()"></app-sold-stocks>
           <app-holdings-analysis [market]="country.market" [state]="held.state()"></app-holdings-analysis>
+          <app-sold-stocks #soldStocks [market]="country.market" [state]="held.state()" (changed)="held.loadHoldings()"></app-sold-stocks>
         </div>
       }
       @if (showsFunds()) {

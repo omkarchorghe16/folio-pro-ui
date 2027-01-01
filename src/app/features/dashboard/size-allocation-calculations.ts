@@ -1,5 +1,7 @@
 import { HoldingFacts } from '../../core/portfolio/holding-facts.service';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { notCompaniesName } from './etf-category';
+import { EtfSplit } from './etf-split';
 import { HoldingRow } from './holding-calculations';
 import { AllocationBasis } from './sector-allocation-calculations';
 
@@ -54,6 +56,8 @@ export interface SizeSources {
   facts: ReadonlyMap<string, HoldingFacts>;
   /** The types of each ETF on the ETFs page. */
   etfTypes: ReadonlyMap<string, readonly string[]>;
+  /** What is inside each ETF whose companies are known. */
+  etfSplits: ReadonlyMap<string, EtfSplit>;
   picked: Readonly<Record<string, SizeGroup>>;
 }
 
@@ -82,6 +86,25 @@ export function sizeOfEtf(types: readonly string[]): SizeGroup | null {
   return sizes.length === 1 ? (sizes[0] as SizeGroup) : null;
 }
 
+interface SizePart {
+  size: SizeGroup | null;
+  percent: number;
+  isPicked: boolean;
+}
+
+/** An ETF counts for the sizes of the companies in it; without those, for the size its type tells or the person picked. */
+function sizePartsOf(market: WatchlistMarket, { holding }: HoldingRow, sources: SizeSources): SizePart[] {
+  const isEtf = holding.assetType === 'ETF';
+  const marketValue = sources.facts.get(holding.symbol)?.marketCap;
+  const types = sources.etfTypes.get(holding.symbol) ?? [];
+  const etfSize = notCompaniesName(holding, types) ? 'NONE' : sizeOfEtf(types);
+  const known = isEtf ? etfSize : marketValue ? sizeOfCompany(market, marketValue) : null;
+  const split = isEtf && known !== 'NONE' ? sources.etfSplits.get(holding.symbol) : undefined;
+  return split
+    ? [...split.sizes].map(([size, percent]) => ({ size, percent, isPicked: false }))
+    : [{ size: known ?? sources.picked[holding.symbol] ?? null, percent: 100, isPicked: known === null }];
+}
+
 export function allocateBySize(
   market: WatchlistMarket,
   rows: readonly HoldingRow[],
@@ -91,16 +114,13 @@ export function allocateBySize(
   const counted = rows.filter((row) => row[basis] !== null);
   const total = counted.reduce((sum, row) => sum + (row[basis] ?? 0), 0);
   const shareOf = (amount: number): number => (total === 0 ? 0 : (amount / total) * 100);
-  const sized = counted.map(({ holding, ...row }) => {
-    const isEtf = holding.assetType === 'ETF';
-    const value = sources.facts.get(holding.symbol)?.marketCap;
-    const known = isEtf ? sizeOfEtf(sources.etfTypes.get(holding.symbol) ?? []) : value ? sizeOfCompany(market, value) : null;
-    const amount = row[basis] ?? 0;
-    return {
-      size: known ?? sources.picked[holding.symbol] ?? null,
-      holding: { symbol: holding.symbol, name: holding.name, isEtf, amount, share: shareOf(amount), isPicked: known === null },
-    };
-  });
+  const sized = counted.flatMap((row) =>
+    sizePartsOf(market, row, sources).map(({ size, percent, isPicked }) => {
+      const { symbol, name, assetType } = row.holding;
+      const amount = ((row[basis] ?? 0) * percent) / 100;
+      return { size, holding: { symbol, name, isEtf: assetType === 'ETF', amount, share: shareOf(amount), isPicked } };
+    }),
+  );
   const groups: (SizeGroup | null)[] = ['LARGE', 'MID', 'SMALL', 'NONE', null];
   const slices = groups
     .map((size) => {

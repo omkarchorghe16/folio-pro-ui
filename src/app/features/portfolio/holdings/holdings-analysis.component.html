@@ -1,36 +1,40 @@
 @if (hasValue()) {
   <section [attr.aria-labelledby]="headingId()">
     <div class="heading">
-      <h3 [id]="headingId()">Where your {{ market() }} stocks &amp; ETFs money is</h3>
+      <h3 [id]="headingId()">
+        <app-collapse-button #section [name]="headingId()">Where your {{ market() }} stocks &amp; ETFs money is</app-collapse-button>
+      </h3>
     </div>
-    <p class="price-note split-note">What you hold now is worth, at the latest price. Shares you sold are not counted.</p>
-    <div class="cards">
-      <app-fund-share-card
-        heading="By category"
-        hint="Stocks, and each ETF by its type on the ETFs page."
-        [slices]="byKind()"
-        [currency]="currency()"
-      ></app-fund-share-card>
-      <app-fund-share-card heading="By company size" [hint]="sizeHint" [slices]="bySize()" [currency]="currency()"></app-fund-share-card>
-      <app-fund-share-card
-        heading="By sector"
-        hint="The sector saved with each holding. Choose Edit in the table to change it."
-        [slices]="bySector()"
-        [currency]="currency()"
-      ></app-fund-share-card>
-      <app-fund-share-card
-        heading="Companies you hold more than once"
-        [hint]="repeatedHint()"
-        [slices]="repeated()"
-        [currency]="currency()"
-        [emptyText]="repeatedEmptyText()"
-      ></app-fund-share-card>
-      @if (market() === 'US') {
-        <app-fund-pairs-card kind="ETFs" [pairs]="pairs()" [emptyText]="pairsEmptyText()"></app-fund-pairs-card>
+    @if (section.isOpen()) {
+      <p class="price-note split-note">What you hold now is worth, at the latest price. Shares you sold are not counted.</p>
+      <div class="cards">
+        <app-fund-share-card
+          heading="By category"
+          hint="Your own stocks, and each ETF by what it invests in. Open a line to see which ones."
+          [slices]="byCategory()"
+          [currency]="currency()"
+        ></app-fund-share-card>
+        <app-fund-share-card
+          heading="By company size"
+          [hint]="sizeHint()"
+          [slices]="bySize()"
+          [currency]="currency()"
+        ></app-fund-share-card>
+        <app-fund-share-card heading="By sector" [hint]="sectorHint()" [slices]="bySector()" [currency]="currency()"></app-fund-share-card>
+        <app-fund-share-card
+          heading="Companies you hold more than once"
+          [hint]="repeatedHint()"
+          [slices]="repeated()"
+          [currency]="currency()"
+          [emptyText]="repeatedEmptyText()"
+        ></app-fund-share-card>
+        @if (market() === 'US') {
+          <app-fund-pairs-card kind="ETFs" [pairs]="pairs()" [emptyText]="pairsEmptyText()"></app-fund-pairs-card>
+        }
+      </div>
+      @for (note of notes(); track note) {
+        <p class="price-note" role="status">{{ note }}</p>
       }
-    </div>
-    @for (note of notes(); track note) {
-      <p class="price-note" role="status">{{ note }}</p>
     }
   </section>
 }

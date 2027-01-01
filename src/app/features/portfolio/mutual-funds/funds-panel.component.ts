@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { MfPurchase, MfSale } from '../../../core/mutual-funds/mutual-fund.models';
 import { formatDate } from '../../../core/preferences/display-format';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
+import { CollapseButtonComponent } from '../../../shared/ui/collapse-button.component';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog.component';
 import { formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
 import { MfPurchaseDialogComponent } from '../../mutual-funds/mf-purchase-dialog.component';
@@ -26,6 +27,7 @@ import { SoldFundsComponent } from './sold-funds.component';
   selector: 'app-funds-panel',
   standalone: true,
   imports: [
+    CollapseButtonComponent,
     ConfirmDialogComponent,
     FundEntriesDialogComponent,
     FundPairsCardComponent,

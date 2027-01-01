@@ -106,17 +106,25 @@ the address (`?tab=`), so a refresh or a bookmark opens it again:
 | Sectors & company size | `allocation` | sector cards and company size cards, US and India |
 | Rebalance | `rebalance` | Target vs actual, Concentration check, Theme exposure |
 | Performance & risk | `performance` | Portfolio map, Gain and loss by holding, Risk level, Growth over time |
-| US holdings, India holdings | `us-holdings`, `india-holdings` | the stocks & ETFs table of the country with **Sell**, what was sold, and where the money is (only countries the role may see); see "US and India holdings" below |
+| US holdings, India holdings | `us-holdings`, `india-holdings` | the stocks & ETFs table of the country with **Buy** and **Sell**, where the money is, and what was sold (only countries the role may see); see "US and India holdings" below |
 
 **US and India holdings** (`portfolio/holdings/`):
 
+- **Buy** adds shares to a holding (shares and price paid; the popup shows the new average). It stays one row with the average price of all its shares.
+- The time of the prices stands once above the table; a price more than a day older is named there.
 - **Sell** takes shares off a holding (date, price, shares, amount or everything; the day of purchase is optional). The popup shows the profit
   and what is left. The average buy price stays, and a holding sold completely leaves the table. A holding without a quantity cannot be sold.
-- **Sold stocks & ETFs** appears after the first sale: invested, received, profit, yearly return (only with the day of purchase), **Worth now** and the same
+- **Sold stocks & ETFs**, the last section, appears after the first sale: invested, received, profit, yearly return (only with the day of purchase), **Worth now** and the same
   **Result** as Sold mutual funds. Edit and Remove change the holding too: removing a sale puts the shares back.
-- **Where your money is** splits the current value by category (stocks, and ETFs by their type), company size and sector, and lists the **companies
+- **Where your money is** splits the current value by category (individual stocks, and ETFs by what they invest in, `etf-category.ts`), company size and sector, and lists the **companies
   held more than once**. US: own shares and ETFs, with **Overlap between ETFs**, from each ETF's last quarterly report to the SEC; it needs the
   contact address `SEC_CONTACT_EMAIL` in folio-market-feed-svc, else the page says it is not set. India: own shares and mutual funds; what India's ETFs hold is not known.
+
+- **US ETFs are looked through** for company size and sector (`etf-split.ts`, `sector-parts.ts`; also on Sectors & company size and in Target vs actual):
+  an ETF counts for the sizes and sectors of its companies, by their weight, with cash and derivatives spread over them. Sectors are brought back to eleven
+  names (`sector-names.ts`). Companies no provider knows are **Size not known** / **Sector not known**. India ETFs count by their type and saved sector.
+- The titles of **Where your money is** (all its cards together) and of the **Sold** tables, also on Mutual funds, are buttons that close and open the
+  section; the choice is kept in the browser per account (`CollapsedSections`).
 
 Closed tabs are hidden, not removed: all tabs read the holdings tables, and choices made in a tab stay.
 
@@ -153,8 +161,8 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   the profit percentage beside the profit.
 - **By company size** (US and India, under the sector cards; the Invested / Current value buttons apply to both): the percent
   in large, mid and small cap of all stocks and ETFs. A stock is placed by its market value from `/api/market` with details
-  (US: $10B and $2B; India: the reported AMFI cut-offs of June 2026, `SIZE_LIMITS`, to be updated with a new list). An ETF is
-  placed by its types on the ETFs page (S&P 500, Mid Cap…); gold, silver, currency and bond ETFs are **Not companies**. The
+  (US: $10B and $2B; India: the reported AMFI cut-offs of June 2026, `SIZE_LIMITS`, to be updated with a new list). A US ETF counts
+  for the companies in it; where these are not known, and in India, it is placed by its types on the ETFs page (S&P 500, Mid Cap…); gold, silver, currency and bond ETFs are **Not companies**. The
   market value providers give for an ETF is the fund's own size, so it is not used. A theme ETF, or a stock without a market
   value, is **Size not set** until the person picks a size in that row (kept in the browser, per account, `SizePicks`).
 - **Rebalance** and **Performance & risk** (`portfolio/insights/`): seven cards for the country chosen with the US / India buttons, for stocks and

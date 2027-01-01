@@ -1,6 +1,6 @@
 import { StockHolding } from '../../core/portfolio/stock-holdings.models';
 import { toHoldingRow } from './holding-calculations';
-import { allocateBySize, sizeOfCompany, sizeOfEtf } from './size-allocation-calculations';
+import { SizeGroup, allocateBySize, sizeOfCompany, sizeOfEtf } from './size-allocation-calculations';
 
 const row = (symbol: string, assetType: 'STOCK' | 'ETF', quantity: number | null) =>
   toHoldingRow({ id: 1, symbol, name: symbol, assetType, quantity, averageCost: 10 } as StockHolding, undefined);
@@ -39,6 +39,7 @@ describe('company sizes', () => {
         ['THEME', facts(1e8)],
       ]),
       etfTypes: new Map([['SPY', ['S&P 500']]]),
+      etfSplits: new Map(),
       picked: { THEME: 'MID', BIG: 'SMALL' },
     });
 
@@ -54,5 +55,32 @@ describe('company sizes', () => {
       'THEME',
       'NEW',
     ]);
+  });
+
+  it('counts an ETF for the sizes of the companies in it, but not a gold trust', () => {
+    const sizes = new Map<SizeGroup | null, number>([
+      ['LARGE', 70],
+      [null, 30],
+    ]);
+    const split = { sizes, sectors: new Map() };
+
+    const { slices } = allocateBySize('US', [row('THEME', 'ETF', 9), row('GOLD', 'ETF', 1)], 'invested', {
+      facts: new Map(),
+      etfTypes: new Map([['GOLD', ['Gold']]]),
+      etfSplits: new Map([
+        ['THEME', split],
+        ['GOLD', split],
+      ]),
+      picked: { THEME: 'SMALL' },
+    });
+
+    expect(slices.map(({ size, amount }) => [size, amount])).toEqual([
+      ['LARGE', 63],
+      ['MID', 0],
+      ['SMALL', 0],
+      ['NONE', 10],
+      [null, 27],
+    ]);
+    expect(slices.at(-1)?.holdings[0].isPicked).toBe(false);
   });
 });

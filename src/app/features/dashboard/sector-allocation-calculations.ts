@@ -37,27 +37,32 @@ export interface SectorAllocation {
   leftOut: string[];
 }
 
-const NO_SECTOR = 'No sector';
+/** The part of one holding that counts for a sector, in percent of the holding. */
+export interface SectorPart {
+  name: string;
+  percent: number;
+}
 
-export function allocateBySector(rows: readonly HoldingRow[], basis: AllocationBasis): SectorAllocation {
+export function allocateBySector(
+  rows: readonly HoldingRow[],
+  basis: AllocationBasis,
+  partsOf: (row: HoldingRow) => readonly SectorPart[],
+): SectorAllocation {
   const counted = rows.filter((row) => row[basis] !== null);
   const total = counted.reduce((sum, row) => sum + (row[basis] ?? 0), 0);
   const shareOf = (amount: number): number => (total === 0 ? 0 : (amount / total) * 100);
-  const rowsBySector = new Map<string, HoldingRow[]>();
+  const bySector = new Map<string, SectorHolding[]>();
   for (const row of counted) {
-    const sector = row.holding.sector?.trim() || NO_SECTOR;
-    rowsBySector.set(sector, [...(rowsBySector.get(sector) ?? []), row]);
+    for (const { name, percent } of partsOf(row)) {
+      const amount = ((row[basis] ?? 0) * percent) / 100;
+      const holding = { symbol: row.holding.symbol, name: row.holding.name, amount, share: shareOf(amount) };
+      bySector.set(name, [...(bySector.get(name) ?? []), holding]);
+    }
   }
-  const slices = [...rowsBySector]
-    .map(([name, sectorRows]) => {
-      const holdings = sectorRows
-        .map((row) => {
-          const amount = row[basis] ?? 0;
-          return { symbol: row.holding.symbol, name: row.holding.name, amount, share: shareOf(amount) };
-        })
-        .sort(byAmount);
+  const slices = [...bySector]
+    .map(([name, holdings]) => {
       const amount = holdings.reduce((sum, holding) => sum + holding.amount, 0);
-      return { name, amount, share: shareOf(amount), holdings };
+      return { name, amount, share: shareOf(amount), holdings: holdings.sort(byAmount) };
     })
     .sort(byAmount);
   return {

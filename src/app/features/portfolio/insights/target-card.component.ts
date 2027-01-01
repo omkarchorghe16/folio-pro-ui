@@ -92,6 +92,7 @@ export class TargetCardComponent {
     allocateBySize(this.market(), this.holdings(), 'currentValue', {
       facts: this.factsStore.of(this.market()).facts(),
       etfTypes: this.factsStore.of(this.market()).etfTypes(),
+      etfSplits: this.factsStore.of(this.market()).etfSplits(),
       picked: this.picks.of(this.market()),
     }),
   );

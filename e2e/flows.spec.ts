@@ -2536,13 +2536,26 @@ test.describe('portfolio', () => {
       { ...base, id: 4, symbol: 'SILVER', name: 'Sample Silver Trust', assetType: 'ETF', quantity: 1 },
     ];
     let sales: Record<string, unknown>[] = [];
-    const company = (name: string, id: string, weightPercent: number) => ({ name, ids: [id], weightPercent });
-    const price = (symbol: string, value: number) => ({ symbol, price: { value, source: 'Test', asOf: null } });
+    const company = (name: string, id: string, weightPercent: number) => ({
+      name,
+      ids: [id],
+      weightPercent,
+      ...(id === 'CUSIP:1' ? { sector: 'Semiconductors', marketCap: 50e9 } : { sector: 'Machinery', size: 'MID' }),
+    });
+    const price = (symbol: string, value: number) => ({ symbol, price: { value, source: 'Test', asOf: '2026-12-30T20:00:00Z' } });
     await stubBackends(page, [
       {
         url: /\/api\/market\/us$/,
         method: 'POST',
-        body: { rows: [price('CHIP', 150), price('ONE', 100), price('TWO', 100), price('SILVER', 100)], refreshing: [] },
+        body: {
+          rows: [
+            { ...price('CHIP', 150), marketCap: { value: 50e9, source: 'Test' } },
+            price('ONE', 100),
+            price('TWO', 100),
+            price('SILVER', 100),
+          ],
+          refreshing: [],
+        },
       },
       {
         url: /\/api\/market\/us\/etf-holdings$/,
@@ -2568,6 +2581,11 @@ test.describe('portfolio', () => {
       },
     ]);
     await page.route(/\/stock-holdings\/US$/, (route) => route.fulfill({ json: holdings }));
+    await page.route(/\/stock-holdings\/US\/1\/purchases$/, (route) => {
+      expect(route.request().postDataJSON()).toEqual({ quantity: 10, price: 200 });
+      holdings = holdings.map((one) => (one['id'] === 1 ? { ...one, quantity: 20, averageCost: 150 } : one));
+      return route.fulfill({ json: holdings[0] });
+    });
     await page.route(/\/stock-sales\/US(\/9)?$/, (route) => {
       const method = route.request().method();
       if (method === 'POST') {
@@ -2600,7 +2618,33 @@ test.describe('portfolio', () => {
     const pairs = page.getByRole('region', { name: 'Overlap between ETFs' });
     await expect(pairs.locator('summary strong')).toHaveText(['ONE', 'TWO', '28.00%']);
     await expect(page.getByText('No company shares are reported for: SILVER.')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'By category' }).locator('summary').first()).toContainText('ETF: type not set');
+    await expect(page.getByRole('region', { name: 'By category' }).locator('summary')).toHaveText([
+      /Individual stocks.*\$1,500/,
+      /Other ETFs.*\$1,500/,
+      /Gold & commodity ETFs.*\$100/,
+    ]);
+    // CHIP itself, a third of ONE and 8 of the 38 percent of TWO.
+    await expect(page.getByRole('region', { name: 'By company size' }).locator('summary')).toHaveText([
+      /Large cap.*\$1,939/,
+      /Mid cap.*\$1,061/,
+      /Not companies.*\$100/,
+    ]);
+    await expect(page.getByRole('region', { name: 'By sector' }).locator('summary')).toHaveText([
+      /Technology.*CHIP, ONE, TWO.*\$1,939/,
+      /Industrials.*\$1,061/,
+      /Gold & commodities.*\$100/,
+    ]);
+    await expect(page.getByText(/Prices as of/).first()).toContainText('2026');
+
+    // The widgets close and open together, and stay closed after a reload.
+    const widgets = page.getByRole('button', { name: 'Where your US stocks & ETFs money is' });
+    await widgets.click();
+    await expect(widgets).toHaveAttribute('aria-expanded', 'false');
+    await expect(repeated).toHaveCount(0);
+    await page.reload();
+    await expect(widgets).toHaveAttribute('aria-expanded', 'false');
+    await widgets.click();
+    await expect(repeated).toBeVisible();
 
     await page.getByRole('button', { name: 'Sell CHIP' }).click();
     const popup = page.getByRole('dialog', { name: 'Sell CHIP' });
@@ -2642,11 +2686,29 @@ test.describe('portfolio', () => {
     expect(overflow).toBeLessThanOrEqual(0);
     await page.setViewportSize({ width: 1440, height: 1000 });
 
+    // What was sold is the last section, and its title closes it.
+    const soldTitle = sold.getByRole('button', { name: 'Sold US stocks & ETFs', exact: true });
+    expect((await sold.boundingBox())!.y).toBeGreaterThan((await pairs.boundingBox())!.y);
+    await soldTitle.click();
+    await expect(sold.getByRole('table')).toHaveCount(0);
+    await soldTitle.click();
+
     await sold.getByRole('button', { name: /Remove the sale of CHIP/ }).click();
     await expect(page.getByRole('dialog')).toContainText('the shares go back to your US holdings');
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     await expect(sold).toHaveCount(0);
     await expect(repeated.locator('summary').first()).toContainText('$1,640');
+
+    await page.getByRole('button', { name: 'Buy CHIP' }).click();
+    const buy = page.getByRole('dialog', { name: 'Buy CHIP' });
+    await buy.getByLabel('Shares bought').fill('10');
+    await buy.getByLabel(/Price paid per share/).fill('200');
+    await expect(buy).toContainText('After this you hold 20 shares, bought for $150 each on average (now $100).');
+    await buy.getByRole('button', { name: 'Save purchase' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const held = page.getByRole('region', { name: 'US stocks and ETFs table', exact: true }).getByRole('row', { name: /CHIP/ });
+    await expect(held).toHaveCount(1);
+    await expect(held).toContainText('$3,000');
     expect(errors).toEqual([]);
   });
 

@@ -4,6 +4,7 @@ import { formatDate } from '../../../core/preferences/display-format';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { BadgeComponent, BadgeTone } from '../../../shared/ui/badge.component';
+import { CollapseButtonComponent } from '../../../shared/ui/collapse-button.component';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog.component';
 import { formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
 import { FundPortfolioStore } from './fund-portfolio-store';
@@ -15,7 +16,7 @@ import { heldText, soldReturnText } from './fund-yearly-text';
 @Component({
   selector: 'app-sold-funds',
   standalone: true,
-  imports: [AppDatePipe, BadgeComponent, ConfirmDialogComponent],
+  imports: [AppDatePipe, BadgeComponent, CollapseButtonComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sold-funds.component.html',
   styleUrls: ['../../dashboard/stock-holdings-panel.component.scss', './funds-panel.component.scss'],

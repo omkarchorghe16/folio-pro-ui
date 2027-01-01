@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { StockHolding, StockHoldingPositionRequest, StockHoldingRequest } from './stock-holdings.models';
+import { StockHolding, StockHoldingPositionRequest, StockHoldingRequest, StockPurchaseRequest } from './stock-holdings.models';
 import { WatchlistMarket } from './wealth.models';
 
 /** Stocks and ETFs the user holds, in folio-portfolio-api (stock_holdings_usa / stock_holdings_india). */
@@ -28,6 +28,11 @@ export class StockHoldingsService {
     request: StockHoldingPositionRequest,
   ): Observable<StockHolding> {
     return this.http.put<StockHolding>(`${this.url(userId, market)}/${id}`, request);
+  }
+
+  /** Adds the shares to the holding, which then has the average cost of all its shares. */
+  buyMore(userId: number, market: WatchlistMarket, id: number, request: StockPurchaseRequest): Observable<StockHolding> {
+    return this.http.post<StockHolding>(`${this.url(userId, market)}/${id}/purchases`, request);
   }
 
   deleteHolding(userId: number, market: WatchlistMarket, id: number): Observable<void> {

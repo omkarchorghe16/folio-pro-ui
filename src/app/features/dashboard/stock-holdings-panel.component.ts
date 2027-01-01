@@ -10,8 +10,9 @@ import { HoldingPricesService } from '../../core/portfolio/holding-prices.servic
 import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
 import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
 import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
+import { StockPurchaseDialogComponent } from '../portfolio/holdings/stock-purchase-dialog.component';
 import { SaleTarget, StockSaleDialogComponent } from '../portfolio/holdings/stock-sale-dialog.component';
-import { HoldingRow, toHoldingRow, totalHoldings } from './holding-calculations';
+import { HoldingRow, priceTimes, toHoldingRow, totalHoldings } from './holding-calculations';
 import { HoldingsState } from './sector-allocation-calculations';
 import { StockHoldingDialogComponent } from './stock-holding-dialog.component';
 import { currentUserId } from '../../core/auth/current-user';
@@ -22,7 +23,7 @@ const INDIA_REFRESH_MS = 60_000;
 @Component({
   selector: 'app-stock-holdings-panel',
   standalone: true,
-  imports: [ConfirmDialogComponent, StockHoldingDialogComponent, StockSaleDialogComponent],
+  imports: [ConfirmDialogComponent, StockHoldingDialogComponent, StockPurchaseDialogComponent, StockSaleDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-holdings-panel.component.html',
   styleUrl: './stock-holdings-panel.component.scss',
@@ -44,6 +45,8 @@ export class StockHoldingsPanelComponent implements OnInit {
   readonly holdingToRemove = signal<StockHolding | null>(null);
   readonly dialogOpen = signal(false);
   readonly editedHolding = signal<StockHolding | null>(null);
+  /** The row more is bought of; null while the popup is closed. */
+  readonly toBuy = signal<HoldingRow | null>(null);
   /** The row being sold; null while the popup is closed. */
   readonly toSell = signal<HoldingRow | null>(null);
   readonly saleTarget = computed((): SaleTarget | null => {
@@ -66,9 +69,11 @@ export class StockHoldingsPanelComponent implements OnInit {
   readonly priceNote = computed(() =>
     this.market() === 'India'
       ? 'Live NSE prices from Upstox, refreshed every minute while the market is open.'
-      : 'Latest saved US prices, refreshed in the background. The time is shown under each price.',
+      : 'Latest saved US prices, refreshed in the background.',
   );
   readonly rows = computed(() => this.holdings().map((holding) => toHoldingRow(holding, this.pricesBySymbol().get(holding.symbol))));
+  /** When the prices are from, shown once above the table. */
+  readonly times = computed(() => priceTimes(this.rows()));
   readonly totals = computed(() => totalHoldings(this.rows()));
   /** For the sector allocation, which shows the same holdings. */
   readonly state = computed<HoldingsState>(() => ({
@@ -123,6 +128,11 @@ export class StockHoldingsPanelComponent implements OnInit {
 
   onSaved(): void {
     this.dialogOpen.set(false);
+    this.loadHoldings();
+  }
+
+  onBought(): void {
+    this.toBuy.set(null);
     this.loadHoldings();
   }
 

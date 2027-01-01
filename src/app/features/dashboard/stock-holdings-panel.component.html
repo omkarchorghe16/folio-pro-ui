@@ -4,6 +4,14 @@
       <span class="eyebrow">{{ currency() }} · counted in your Stocks and ETFs</span>
       <h2 [id]="headingId()">{{ market() }} stocks &amp; ETFs portfolio</h2>
       <p class="price-note">{{ priceNote() }}</p>
+      @if (times(); as time) {
+        <p class="price-note">
+          Prices as of <strong>{{ time.newest }}</strong>.
+          @if (time.older.length) {
+            Older: {{ time.older.join(', ') }}.
+          }
+        </p>
+      }
     </div>
     <div class="holdings-actions">
       <button
@@ -62,9 +70,7 @@
               <td class="num">{{ quantity(row.holding.quantity) }}</td>
               <td class="num">{{ money(row.holding.averageCost) }}</td>
               <td class="num">{{ money(row.invested) }}</td>
-              <td class="num">
-                {{ money(row.price) }}<small class="as-of">{{ row.asOf ?? missing }}</small>
-              </td>
+              <td class="num">{{ money(row.price) }}</td>
               <td class="num" [class]="gain(row.dayChangePercent)">{{ percent(row.dayChangePercent) }}</td>
               <td class="num">{{ money(row.currentValue) }}</td>
               <td class="num" [class]="gain(row.profit)">{{ signedMoney(row.profit) }}</td>
@@ -78,6 +84,16 @@
                     (click)="openDialog(row.holding)"
                   >
                     Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    [attr.aria-label]="'Buy ' + row.holding.symbol"
+                    [disabled]="!row.holding.quantity"
+                    [title]="row.holding.quantity ? '' : 'Choose Edit and enter the quantity first'"
+                    (click)="toBuy.set(row)"
+                  >
+                    Buy
                   </button>
                   <button
                     type="button"
@@ -147,6 +163,9 @@
     (closed)="dialogOpen.set(false)"
     (saved)="onSaved()"
   ></app-stock-holding-dialog>
+}
+@if (toBuy(); as row) {
+  <app-stock-purchase-dialog [market]="market()" [row]="row" (closed)="toBuy.set(null)" (saved)="onBought()"></app-stock-purchase-dialog>
 }
 @if (saleTarget(); as target) {
   <app-stock-sale-dialog [market]="market()" [target]="target" (closed)="toSell.set(null)" (saved)="onSold()"></app-stock-sale-dialog>

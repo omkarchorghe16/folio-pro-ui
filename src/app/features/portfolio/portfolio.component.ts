@@ -7,6 +7,7 @@ import { PrivacyToggleComponent } from '../../shared/components/privacy-toggle/p
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { TabBarComponent } from '../../shared/ui/tab-bar.component';
 import { AmountPrivacy } from '../../shared/state/amount-privacy';
+import { CollapsedSections } from '../../shared/state/collapsed-sections';
 import { AssetBreakdownTableComponent } from '../dashboard/asset-breakdown-table.component';
 import { HoldingFactsStore } from '../dashboard/holding-facts-store';
 import { PortfolioEntryDialogComponent } from '../dashboard/portfolio-entry-dialog.component';
@@ -47,7 +48,7 @@ interface EntryDialogTarget {
     StockHoldingsPanelComponent,
     TabBarComponent,
   ],
-  providers: [AmountPrivacy, FundPortfolioStore, HoldingFactsStore, PortfolioGoals, PortfolioStore, SizePicks],
+  providers: [AmountPrivacy, CollapsedSections, FundPortfolioStore, HoldingFactsStore, PortfolioGoals, PortfolioStore, SizePicks],
   templateUrl: './portfolio.component.html',
   styleUrl: './portfolio.component.scss',
 })

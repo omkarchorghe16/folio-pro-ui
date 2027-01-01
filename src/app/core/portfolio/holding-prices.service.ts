@@ -61,6 +61,7 @@ function toPrice(row: PricedRow, formatTime: (value: unknown) => string | null):
       price: toNumber(row.price.value),
       dayChangePercent: toNumber(row.changePercentage?.value),
       asOf: formatTime(row.price.asOf),
+      asOfTime: toTime(row.price.asOf),
     },
   ];
 }
@@ -69,14 +70,19 @@ function toNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+function toTime(value: unknown): number | null {
+  const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
+  return Number.isFinite(time) ? time : null;
+}
+
 /** A saved time, shown in India time. */
 function formatIndia(value: unknown): string | null {
-  const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
-  return Number.isFinite(time) ? `${formatDate(time, 'dateTime', 'Asia/Kolkata')} IST` : null;
+  const time = toTime(value);
+  return time !== null ? `${formatDate(time, 'dateTime', 'Asia/Kolkata')} IST` : null;
 }
 
 /** A saved time, shown in the browser's time zone. */
 function formatLocal(value: unknown): string | null {
-  const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
-  return Number.isFinite(time) ? formatDate(time, 'dateTime') : null;
+  const time = toTime(value);
+  return time !== null ? formatDate(time, 'dateTime') : null;
 }

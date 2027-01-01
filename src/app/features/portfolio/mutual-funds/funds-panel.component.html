@@ -182,10 +182,6 @@
   }
 </section>
 
-@if (store.sold().length) {
-  <app-sold-funds (changed)="changeSale($event)"></app-sold-funds>
-}
-
 @if (!store.loadingFunds() && (store.positions().length || store.sold().length)) {
   <app-fund-patterns-card></app-fund-patterns-card>
 }
@@ -193,43 +189,55 @@
 @if (store.held().length && !store.loadingFunds()) {
   <section aria-labelledby="funds-analysis-heading">
     <div class="heading">
-      <h3 id="funds-analysis-heading">Where your mutual fund money is</h3>
+      <h3 id="funds-analysis-heading">
+        <app-collapse-button #section name="funds-analysis">Where your mutual fund money is</app-collapse-button>
+      </h3>
     </div>
-    <p class="price-note split-note">What the units you hold now are worth, at the latest NAV. Units you sold are not counted.</p>
-    @if (store.totals().currentValue === null) {
-      <p class="price-note">No current value yet. Add the units or the date of your investments.</p>
-    } @else {
-      <div class="cards">
-        <app-fund-share-card heading="By category" hint="The type and category of each fund." [slices]="byCategory()"></app-fund-share-card>
-        <app-fund-size-card [positions]="store.held()"></app-fund-size-card>
-        <app-fund-share-card
-          heading="By sector"
-          hint="Looks through each fund to the sectors in its last published portfolio."
-          [slices]="bySector()"
-        ></app-fund-share-card>
-        <app-fund-share-card
-          heading="Companies you hold more than once"
-          hint="Held through two or more funds, or through a fund and as your own India stock. Percent of your mutual funds and India stocks together."
-          [slices]="repeated()"
-          emptyText="No company is held more than once."
-        ></app-fund-share-card>
-        <app-fund-pairs-card [pairs]="pairs()" [emptyText]="pairsEmptyText()"></app-fund-pairs-card>
-      </div>
-      <p class="price-note">
-        Companies come from each fund's last published portfolio and are matched by name, so a company that changed its name can be missed.
-        Only shares count: no futures, options or bonds, and not what your ETFs hold.
-        @if (stockNote(); as note) {
-          {{ note }}
-        }
-        @if (withoutValue().length) {
-          Left out, because their value is not known: {{ withoutValue().join(', ') }}.
-        }
-        @if (withoutShares().length) {
-          No shares are listed for: {{ withoutShares().join(', ') }}.
-        }
-      </p>
+    @if (section.isOpen()) {
+      <p class="price-note split-note">What the units you hold now are worth, at the latest NAV. Units you sold are not counted.</p>
+      @if (store.totals().currentValue === null) {
+        <p class="price-note">No current value yet. Add the units or the date of your investments.</p>
+      } @else {
+        <div class="cards">
+          <app-fund-share-card
+            heading="By category"
+            hint="The type and category of each fund."
+            [slices]="byCategory()"
+          ></app-fund-share-card>
+          <app-fund-size-card [positions]="store.held()"></app-fund-size-card>
+          <app-fund-share-card
+            heading="By sector"
+            hint="Looks through each fund to the sectors in its last published portfolio."
+            [slices]="bySector()"
+          ></app-fund-share-card>
+          <app-fund-share-card
+            heading="Companies you hold more than once"
+            hint="Held through two or more funds, or through a fund and as your own India stock. Percent of your mutual funds and India stocks together."
+            [slices]="repeated()"
+            emptyText="No company is held more than once."
+          ></app-fund-share-card>
+          <app-fund-pairs-card [pairs]="pairs()" [emptyText]="pairsEmptyText()"></app-fund-pairs-card>
+        </div>
+        <p class="price-note">
+          Companies come from each fund's last published portfolio and are matched by name, so a company that changed its name can be
+          missed. Only shares count: no futures, options or bonds, and not what your ETFs hold.
+          @if (stockNote(); as note) {
+            {{ note }}
+          }
+          @if (withoutValue().length) {
+            Left out, because their value is not known: {{ withoutValue().join(', ') }}.
+          }
+          @if (withoutShares().length) {
+            No shares are listed for: {{ withoutShares().join(', ') }}.
+          }
+        </p>
+      }
     }
   </section>
+}
+
+@if (store.sold().length) {
+  <app-sold-funds (changed)="changeSale($event)"></app-sold-funds>
 }
 
 @if (target(); as open) {

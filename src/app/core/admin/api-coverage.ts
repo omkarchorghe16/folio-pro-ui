@@ -323,6 +323,13 @@ const PORTFOLIO: readonly Row[] = [
     'mutual-funds/mutual-fund-purchases.service.ts',
     '',
   ],
+  [
+    'POST',
+    '/api/v1/users/{userId}/stock-holdings/{market}/{id}/purchases',
+    'Buy more of a holding',
+    'portfolio/stock-holdings.service.ts',
+    '',
+  ],
   ['GET', '/api/v1/users/{userId}/stock-sales/{market}', 'List stock sales', 'portfolio/stock-sales.service.ts', ''],
   ['POST', '/api/v1/users/{userId}/stock-sales/{market}', 'Sell shares of a holding', 'portfolio/stock-sales.service.ts', ''],
   ['PUT', '/api/v1/users/{userId}/stock-sales/{market}/{id}', 'Change a stock sale', 'portfolio/stock-sales.service.ts', ''],

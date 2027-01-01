@@ -1331,6 +1331,18 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
   },
   {
     service: 'folio-portfolio-api',
+    method: 'POST',
+    path: '/api/v1/users/{userId}/stock-holdings/{market}/{id}/purchases',
+    area: 'Stock holdings',
+    summary: 'Buy more of a holding',
+    description:
+      "Adds the shares to the holding, whose average cost becomes the average of all its shares. 400 for a holding without a quantity; 404 for one that is not the user's.",
+    parameters: ['userId* (path)', 'market* (path)', 'id* (path)'],
+    body: 'StockPurchaseRequest',
+    answers: ['200'],
+  },
+  {
+    service: 'folio-portfolio-api',
     method: 'GET',
     path: '/api/v1/users/{userId}/stock-sales/{market}',
     area: 'Stock sales',

@@ -1,5 +1,6 @@
 /** Which companies the person holds more than once through US ETFs and own shares, and how the holdings split up. */
 import { EtfHoldings } from '../../../core/market/etf-holdings.service';
+import { etfCategory } from '../../dashboard/etf-category';
 import { HoldingRow } from '../../dashboard/holding-calculations';
 import { FundSlice } from '../mutual-funds/fund-calculations';
 import { Basket, Company, OwnShares, companyKey } from '../mutual-funds/fund-overlap';
@@ -60,19 +61,15 @@ export function toBaskets(rows: readonly HoldingRow[], etfs: readonly EtfHolding
   return { baskets, own };
 }
 
-/** Stocks together, and the ETFs by their type on the ETFs page; the first one when an ETF has several. */
-export function sliceByKind(rows: readonly HoldingRow[], etfTypes: ReadonlyMap<string, readonly string[]>): FundSlice[] {
+/** The person's own stocks together, and the ETFs by what they invest in. */
+export function sliceByCategory(rows: readonly HoldingRow[], etfTypes: ReadonlyMap<string, readonly string[]>): FundSlice[] {
   return sliceBy(rows, ({ holding }) =>
-    holding.assetType === 'ETF' ? `ETF: ${etfTypes.get(holding.symbol)?.[0] ?? 'type not set'}` : 'Stocks',
+    holding.assetType === 'ETF' ? etfCategory(holding, etfTypes.get(holding.symbol) ?? []) : 'Individual stocks',
   );
 }
 
-export function sliceBySectorOf(rows: readonly HoldingRow[]): FundSlice[] {
-  return sliceBy(rows, ({ holding }) => holding.sector?.trim() || 'No sector');
-}
-
 /** By current value, largest first. A holding without a value is left out. */
-export function sliceBy(rows: readonly HoldingRow[], nameOf: (row: HoldingRow) => string): FundSlice[] {
+function sliceBy(rows: readonly HoldingRow[], nameOf: (row: HoldingRow) => string): FundSlice[] {
   const total = rows.reduce((sum, { currentValue }) => sum + (currentValue ?? 0), 0);
   const shareOf = (amount: number): number => (total ? (amount / total) * 100 : 0);
   const byName = new Map<string, FundSlice>();

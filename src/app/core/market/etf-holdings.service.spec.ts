@@ -14,7 +14,7 @@ describe('EtfHoldingsService', () => {
     const row = (status: string): EtfHoldings => ({ symbol: 'TEST', status, companies: [] }) as unknown as EtfHoldings;
 
     service.watch([]).subscribe();
-    service.watch(['TEST']).subscribe((rows) => statuses.push(rows[0].status));
+    service.watch(['TEST']).subscribe(({ rows }) => statuses.push(rows[0].status));
     http.expectOne('/api/market/us/etf-holdings').flush({ rows: [row('LOADING')], refreshing: ['TEST'] });
     vi.advanceTimersByTime(REFRESH_POLL_MILLISECONDS);
     http.expectOne('/api/market/us/etf-holdings').flush({ rows: [row('READY')], refreshing: [] });
