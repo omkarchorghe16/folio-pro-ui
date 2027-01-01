@@ -467,9 +467,9 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   Gemini and Groq analyses show at once, **Fetch AI** writes a new one (it uses free quota), a spinner and bar show
   while the request is sent and while the provider writes, and **Listen** reads it aloud. The starting list (12 groups, 74 coins for
   user 1) was written into the database by migration V22; it is not read from a market API. Prices are not shown.
-- **Compare** (`/compare`, in the top bar and the side menu) has four tabs (**Stocks**, **ETFs**, **Mutual funds**, **Crypto**; one whose
-  own page is off for the role is left out) and one country for both sides (**US** or **India**; mutual funds are India only,
-  coins have no country). Each half has a search box over the chosen kind and country (coins: the person's own coins); changing
+- **Compare** (`/compare`, in the top bar and the side menu) has one **US / India** toggle for both sides (`market-toggle.component`), which
+  also decides the tabs: **Stocks**, **ETFs** and **Crypto** in the US, **Stocks**, **ETFs** and **Mutual funds** in India (one whose own page is
+  off for the role is left out). An open tab the other country lacks changes to Stocks. Each half has a search box over the chosen kind and country (coins: the person's own coins); changing
   the tab or the country empties both, so only like is compared with like; the page and an empty search say so. **Figures** (market values, or a fund's catalog figures) come first, then the **AI
   analysis** in the reading order of every analysis. Each figure is one row with its name in the middle: the names AIs use for
   one figure are matched (`compare-labels.ts`), figures both sides have come first, and a dash means the side has none. The

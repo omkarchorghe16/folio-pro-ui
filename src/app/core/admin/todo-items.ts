@@ -16,6 +16,41 @@ export interface TodoGroup {
 /** Pending work on this web app, as of 2026-12-30 (`docs/long-term-todo.md`). */
 export const WEB_TODO: TodoGroup[] = [
   {
+    title: 'Being built now (owner, 2026-12-31), in this order',
+    items: [
+      {
+        item: '1. Calculators',
+        detail:
+          'SIP, lump sum, and the monthly amount needed to reach a target. Web only, no backend. Estimates at a return the person types, not a forecast.',
+      },
+      {
+        item: '2. Compare 3 or 4, recent comparisons, Compare with…',
+        detail:
+          'Two by default; a Compare more button adds a third and a fourth (four at most). Recent comparisons can be opened again, and stock, ETF, fund and coin views get a Compare with… button. Compare more has its own switch in Admin > Access, on for admins and off for users (owner, 2026-12-31). Needs a migration in folio-accounts-api.',
+      },
+      {
+        item: '3. Important dates of holdings',
+        detail:
+          'Next results, ex-dividend and other dates of the stocks held now (not the watchlists), highlighted when near, on the Portfolio page and the dashboard, with a notice inside the app. Needs a source and an endpoint in folio-market-feed-svc. No email or push: nothing sends them yet.',
+      },
+      {
+        item: '4. Compare with the market',
+        detail:
+          'How the holdings of today did over 3 months, 6 months and 1 year against the S&P 500 or Nifty 50, as a chart, on Performance & risk. By period, because purchase dates are not known (owner, 2026-12-31). Needs index and price history in folio-market-feed-svc.',
+      },
+      {
+        item: '5. Goals',
+        detail:
+          'A goal (house, retirement) with a target amount and date, holdings linked to it and a progress bar. Needs tables and endpoints in folio-portfolio-api.',
+      },
+      {
+        item: '6. Import from a broker file',
+        detail:
+          'Upload a CSV, Excel, PDF, screenshot or photo; an AI reads the holdings; the person checks and edits them; only Confirm saves. When holdings exist, a second confirmation replaces the current holdings of that country; the Sold table stays. All file types are on, each with a switch in the backend (owner, 2026-12-31). Personal details are removed from text before it goes to the AI; in a picture that is not possible, and the page must say so.',
+      },
+    ],
+  },
+  {
     title: 'Planned features (decided, to build later)',
     items: [
       {

@@ -61,6 +61,7 @@ describe('CompareComponent', () => {
   });
 
   function choose(cheap: object, dear: object): void {
+    fixture.componentInstance.showMarket('US');
     fixture.componentInstance.showKind('etf');
     fixture.componentInstance.left.choose(etf('AAA'));
     fixture.componentInstance.right.choose(etf('BBB'));
@@ -186,19 +187,35 @@ describe('CompareComponent', () => {
     expect(compare.left.pick()?.id).toBe('AAA');
   });
 
-  it('has mutual funds for India only and no country for coins', () => {
-    fixture.componentInstance.showKind('fund');
+  const tabNames = () => [...page().querySelectorAll('[role="tab"]')].map((tab) => tab.textContent!.trim());
+
+  it('offers coins in the US only and mutual funds in India only', () => {
+    buttons('US')[0].click();
     fixture.detectChanges();
-    expect(buttons('US')[0].disabled).toBe(true);
-    expect(fixture.componentInstance.market()).toBe('India');
-    fixture.componentInstance.showKind('crypto');
+    expect(tabNames()).toEqual(['Stocks', 'ETFs', 'Crypto']);
+    expect(buttons('US')[0].getAttribute('aria-pressed')).toBe('true');
+    buttons('India')[0].click();
     fixture.detectChanges();
-    expect(buttons('US')).toHaveLength(0);
+    expect(tabNames()).toEqual(['Stocks', 'ETFs', 'Mutual funds']);
+  });
+
+  it('keeps the open tab when the other country has it, else opens Stocks', () => {
+    const { componentInstance: compare } = fixture;
+    compare.showMarket('US');
+    compare.showKind('etf');
+    compare.showMarket('India');
+    expect(compare.kind()).toBe('etf');
+    compare.showKind('fund');
+    compare.showMarket('US');
+    expect(compare.kind()).toBe('stock');
+    compare.showMarket('India');
+    expect(compare.kind()).toBe('stock');
   });
 
   it('leaves out a kind whose page the role may not open', () => {
+    fixture.componentInstance.showMarket('US');
     TestBed.inject(FeatureFlagsService).features.set([{ key: 'crypto', label: 'Crypto', isEnabled: false }]);
     fixture.detectChanges();
-    expect([...page().querySelectorAll('[role="tab"]')].map((tab) => tab.textContent!.trim())).toEqual(['Stocks', 'ETFs', 'Mutual funds']);
+    expect(tabNames()).toEqual(['Stocks', 'ETFs']);
   });
 });

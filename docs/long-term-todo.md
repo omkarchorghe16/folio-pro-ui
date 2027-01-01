@@ -4,6 +4,17 @@ What is not done yet, as of 2026-12-30, grouped by what is needed to start it. N
 built; when one starts, move it to the docs of the screen or service it becomes (`docs/screens.md`, `docs/code-map.md`)
 and delete it from here. Update this file in the same commit that finishes or adds an item, and mirror the change in `src/app/core/admin/todo-items.ts`, which shows these lists (and the iOS ones) on Admin > Architecture.
 
+## Being built now (owner, 2026-12-31), in this order
+
+| Item | What it means | Notes |
+|---|---|---|
+| 1. Calculators | SIP, lump sum, and the monthly amount needed to reach a target. | Web only, no backend. Estimates at a return the person types, not a forecast. |
+| 2. Compare 3 or 4, recent comparisons, Compare with… | Two by default; a Compare more button adds a third and a fourth (four at most). Recent comparisons can be opened again, and stock, ETF, fund and coin views get a Compare with… button. | Compare more has its own switch in Admin > Access, on for admins and off for users (owner, 2026-12-31). Needs a migration in folio-accounts-api. |
+| 3. Important dates of holdings | Next results, ex-dividend and other dates of the stocks held now (not the watchlists), highlighted when near, on the Portfolio page and the dashboard, with a notice inside the app. | Needs a source and an endpoint in folio-market-feed-svc. No email or push: nothing sends them yet. |
+| 4. Compare with the market | How the holdings of today did over 3 months, 6 months and 1 year against the S&P 500 or Nifty 50, as a chart, on Performance & risk. | By period, because purchase dates are not known (owner, 2026-12-31). Needs index and price history in folio-market-feed-svc. |
+| 5. Goals | A goal (house, retirement) with a target amount and date, holdings linked to it and a progress bar. | Needs tables and endpoints in folio-portfolio-api. |
+| 6. Import from a broker file | Upload a CSV, Excel, PDF, screenshot or photo; an AI reads the holdings; the person checks and edits them; only Confirm saves. When holdings exist, a second confirmation replaces the current holdings of that country; the Sold table stays. | All file types are on, each with a switch in the backend (owner, 2026-12-31). Personal details are removed from text before it goes to the AI; in a picture that is not possible, and the page must say so. |
+
 ## Planned features (decided, to build later)
 
 | Item | What it means | Notes |

@@ -3,24 +3,9 @@
     <div class="page-header">
       <div>
         <h1>Compare</h1>
-        <p>Two stocks, ETFs, mutual funds or coins side by side.</p>
+        <p>Two stocks, ETFs or {{ market() === 'US' ? 'coins' : 'mutual funds' }} side by side.</p>
       </div>
-      @if (kind() !== 'crypto') {
-        <div class="markets" role="group" aria-label="Country">
-          @for (option of markets; track option) {
-            <button
-              type="button"
-              class="research-button"
-              [disabled]="!allowsMarket(option)"
-              [title]="kind() === 'fund' && option === 'US' ? 'Mutual funds are available for India only' : ''"
-              [attr.aria-pressed]="option === market()"
-              (click)="showMarket(option)"
-            >
-              {{ option }}
-            </button>
-          }
-        </div>
-      }
+      <app-market-toggle [market]="market()" (chosen)="showMarket($event)" />
     </div>
     <app-tab-bar [tabs]="tabs()" [active]="kind()" label="What to compare" panelId="compare-panel" (opened)="showKind($event)" />
     <div id="compare-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + kind()">

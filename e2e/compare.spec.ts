@@ -76,6 +76,10 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await stubBackends(page, stubs);
     await page.goto('/compare');
+    await page.getByRole('button', { name: 'India', exact: true }).click();
+    await expect(page.getByRole('tab')).toHaveText(['Stocks', 'ETFs', 'Mutual funds']);
+    await page.getByRole('button', { name: 'US', exact: true }).click();
+    await expect(page.getByRole('tab')).toHaveText(['Stocks', 'ETFs', 'Crypto']);
     await page.getByRole('tab', { name: 'ETFs' }).click();
     await page.getByRole('combobox', { name: 'First ETF' }).fill('spy');
     await page.getByRole('option', { name: /SPY/ }).click();

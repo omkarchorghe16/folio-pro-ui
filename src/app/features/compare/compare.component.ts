@@ -12,6 +12,7 @@ import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { Tab, TabBarComponent } from '../../shared/ui/tab-bar.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
+import { MarketToggleComponent } from './market-toggle.component';
 import { ComparePickerComponent } from './compare-picker.component';
 import { CompareSide } from './compare-side';
 import { CompareKind, ComparePick, CompareSourceService } from './compare-source.service';
@@ -24,11 +25,13 @@ interface KindTab extends Tab {
   plural: string;
   example: string;
   feature: string | null;
+  /** The one country that has it; null for both. */
+  only: WatchlistMarket | null;
 }
 
 const KINDS: readonly KindTab[] = [
-  { id: 'stock', label: 'Stocks', noun: 'stock', plural: 'stocks', example: 'Ticker or company', feature: null },
-  { id: 'etf', label: 'ETFs', noun: 'ETF', plural: 'ETFs', example: 'Ticker or fund name', feature: 'etfs' },
+  { id: 'stock', label: 'Stocks', noun: 'stock', plural: 'stocks', example: 'Ticker or company', feature: null, only: null },
+  { id: 'etf', label: 'ETFs', noun: 'ETF', plural: 'ETFs', example: 'Ticker or fund name', feature: 'etfs', only: null },
   {
     id: 'fund',
     label: 'Mutual funds',
@@ -36,11 +39,18 @@ const KINDS: readonly KindTab[] = [
     plural: 'mutual funds',
     example: 'Fund or fund house',
     feature: 'mutual-funds',
+    only: 'India',
   },
-  { id: 'crypto', label: 'Crypto', noun: 'coin', plural: 'coins', example: 'One of your coins: ticker or name', feature: 'crypto' },
+  {
+    id: 'crypto',
+    label: 'Crypto',
+    noun: 'coin',
+    plural: 'coins',
+    example: 'One of your coins: ticker or name',
+    feature: 'crypto',
+    only: 'US',
+  },
 ];
-
-const MARKETS: readonly WatchlistMarket[] = ['US', 'India'];
 
 /**
  * Two stocks, ETFs, mutual funds or coins side by side: their saved figures, then their saved AI analyses topic by topic.
@@ -56,6 +66,7 @@ const MARKETS: readonly WatchlistMarket[] = ['US', 'India'];
     AppDatePipe,
     ComparePickerComponent,
     EmptyStateComponent,
+    MarketToggleComponent,
     ShellComponent,
     StockTableComponent,
     TabBarComponent,
@@ -69,22 +80,16 @@ export class CompareComponent {
   private readonly source = inject(CompareSourceService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly markets = MARKETS;
   readonly providerNames = AI_PROVIDER_NAMES;
   readonly hasMoreThanFacts = hasMoreThanFacts;
 
-  /** The kinds whose own page the person's role may open. */
-  readonly tabs = computed(() => KINDS.filter((kind) => !kind.feature || this.features.isEnabled(kind.feature)));
-  readonly kind = signal<CompareKind>('stock');
-  readonly tab = computed(() => KINDS.find((kind) => kind.id === this.kind())!);
-
-  private readonly chosenMarket = signal(
-    lastMarket<WatchlistMarket>('compare', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'),
-  );
-  /** The one market of both sides: the chosen one when this kind has it. */
-  readonly market = computed(() =>
-    this.allowsMarket(this.chosenMarket()) ? this.chosenMarket() : (MARKETS.find((market) => this.allowsMarket(market)) ?? 'US'),
-  );
+  /** The one country of both sides. */
+  readonly market = signal(lastMarket<WatchlistMarket>('compare', marketOf(inject(PreferencesService).preferences(), 'India'), 'India'));
+  /** The kinds the country has (no mutual funds in the US, no coins in India) and whose own page the person's role may open there. */
+  readonly tabs = computed(() => KINDS.filter((kind) => this.isOffered(kind, this.market())));
+  private readonly chosenKind = signal<CompareKind>('stock');
+  readonly tab = computed(() => this.tabs().find((kind) => kind.id === this.chosenKind()) ?? KINDS[0]);
+  readonly kind = computed(() => this.tab().id);
 
   /** What both sides must be: "India stocks"; coins have no country. */
   readonly allowed = computed(() => (this.kind() === 'crypto' ? this.tab().plural : `${this.market()} ${this.tab().plural}`));
@@ -118,23 +123,18 @@ export class CompareComponent {
     ].filter((part) => part.rows.length),
   );
 
-  /** Mutual funds are only in India, and a market the role may not use on the kind's own page is closed here too. */
-  allowsMarket(market: WatchlistMarket): boolean {
-    const { id, feature } = this.tab();
-    return (id !== 'fund' || market === 'India') && (!feature || id === 'crypto' || this.features.allowsMarket(feature, market));
-  }
-
   showKind(id: string): void {
     const kind = this.tabs().find((tab) => tab.id === id);
     if (kind && kind.id !== this.kind()) {
-      this.kind.set(kind.id);
+      this.chosenKind.set(kind.id);
       this.clear();
     }
   }
 
   showMarket(market: WatchlistMarket): void {
     if (market !== this.market()) {
-      this.chosenMarket.set(market);
+      this.chosenKind.set(this.kindIn(market));
+      this.market.set(market);
       rememberMarket('compare', market);
       this.clear();
     }
@@ -150,6 +150,18 @@ export class CompareComponent {
   nameOf(side: CompareSide): string {
     const pick = side.pick();
     return pick ? (pick.ticker ?? pick.name) : '—';
+  }
+
+  /** The open tab stays when the other country has it too, else Stocks opens. */
+  private kindIn(market: WatchlistMarket): CompareKind {
+    return this.isOffered(this.tab(), market) ? this.kind() : 'stock';
+  }
+
+  private isOffered({ id, feature, only }: KindTab, market: WatchlistMarket): boolean {
+    if (only && only !== market) {
+      return false;
+    }
+    return !feature || (this.features.isEnabled(feature) && (id === 'crypto' || this.features.allowsMarket(feature, market)));
   }
 
   private clear(): void {
