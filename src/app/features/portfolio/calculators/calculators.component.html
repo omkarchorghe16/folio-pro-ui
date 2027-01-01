@@ -1,0 +1,73 @@
+<section class="card calculators" aria-labelledby="calculators-heading">
+  <div class="top">
+    <div>
+      <h2 id="calculators-heading">Calculators</h2>
+      <p>Plan with your own assumptions. Nothing here is saved.</p>
+    </div>
+    @if (markets().length > 1) {
+      <app-market-toggle [market]="market()" (chosen)="market.set($event)" />
+    }
+  </div>
+  <div class="kinds" role="group" aria-label="Calculator">
+    @for (calculator of calculators; track calculator.id) {
+      <button type="button" class="secondary-button" [attr.aria-pressed]="calculator === open()" (click)="open.set(calculator)">
+        {{ calculator.label }}
+      </button>
+    }
+  </div>
+  <p>{{ open().hint }}</p>
+  <div class="fields">
+    @for (field of fields(); track field.id) {
+      <label>
+        {{ field.label }}
+        <input type="text" inputmode="decimal" autocomplete="off" [value]="field.text" (input)="type(field.id, $event)" />
+      </label>
+    }
+  </div>
+  @if (error()) {
+    <p class="problem" role="alert">{{ error() }}</p>
+  } @else {
+    <div role="status">
+      <dl>
+        @for (result of results(); track result.label) {
+          <div>
+            <dt>{{ result.label }}</dt>
+            <dd>{{ money(result.value) }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Year by year">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Year</th>
+            <th scope="col"><span class="key paid"></span>Paid in</th>
+            <th scope="col"><span class="key gain"></span>Growth</th>
+            <th scope="col">Worth</th>
+            <td></td>
+          </tr>
+        </thead>
+        <tbody>
+          @for (year of years(); track year.year) {
+            <tr>
+              <th scope="row">{{ year.year }}</th>
+              <td>{{ money(year.paidIn) }}</td>
+              <td>{{ money(year.gain) }}</td>
+              <td>{{ money(year.value) }}</td>
+              <td class="chart" aria-hidden="true">
+                <div class="bar">
+                  <span class="paid" [style.width.%]="year.paidWidth"></span><span class="gain" [style.width.%]="year.gainWidth"></span>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <p>
+    An estimate, not a forecast: real returns go up and down and can be negative. Money is paid in at the start of each month. Inflation,
+    tax and fees are not counted. Sites that divide the yearly return by 12 show slightly more.
+  </p>
+</section>

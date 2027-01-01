@@ -19,11 +19,6 @@ export const WEB_TODO: TodoGroup[] = [
     title: 'Being built now (owner, 2026-12-31), in this order',
     items: [
       {
-        item: '1. Calculators',
-        detail:
-          'SIP, lump sum, and the monthly amount needed to reach a target. Web only, no backend. Estimates at a return the person types, not a forecast.',
-      },
-      {
         item: '2. Compare 3 or 4, recent comparisons, Compare with…',
         detail:
           'Two by default; a Compare more button adds a third and a fourth (four at most). Recent comparisons can be opened again, and stock, ETF, fund and coin views get a Compare with… button. Compare more has its own switch in Admin > Access, on for admins and off for users (owner, 2026-12-31). Needs a migration in folio-accounts-api.',

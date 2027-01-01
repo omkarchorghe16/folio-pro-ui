@@ -16,6 +16,7 @@ const SCREENS: { route: string; admin?: boolean }[] = [
   { route: '/portfolio?tab=performance' },
   { route: '/portfolio?tab=us-holdings' },
   { route: '/portfolio?tab=mutual-funds' },
+  { route: '/portfolio?tab=calculators' },
   { route: '/watchlists/us' },
   { route: '/watchlists/india' },
   { route: '/sectors/us' },

@@ -95,6 +95,9 @@
           <app-funds-panel></app-funds-panel>
         </div>
       }
+      <div [hidden]="activeTab() !== 'calculators'">
+        <app-calculators [markets]="shownMarkets()"></app-calculators>
+      </div>
     </div>
   </div>
 

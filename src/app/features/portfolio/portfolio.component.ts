@@ -16,6 +16,7 @@ import { HoldingsState } from '../dashboard/sector-allocation-calculations';
 import { SectorAllocationComponent } from '../dashboard/sector-allocation.component';
 import { SizePicks } from '../dashboard/size-picks';
 import { StockHoldingsPanelComponent } from '../dashboard/stock-holdings-panel.component';
+import { CalculatorsComponent } from './calculators/calculators.component';
 import { FundPortfolioStore } from './mutual-funds/fund-portfolio-store';
 import { FundsPanelComponent } from './mutual-funds/funds-panel.component';
 import { FundsWidgetComponent } from './mutual-funds/funds-widget.component';
@@ -37,6 +38,7 @@ interface EntryDialogTarget {
   imports: [
     ShellComponent,
     AssetBreakdownTableComponent,
+    CalculatorsComponent,
     FundsPanelComponent,
     FundsWidgetComponent,
     HoldingsAnalysisComponent,
@@ -65,7 +67,7 @@ export class PortfolioComponent implements OnInit {
   readonly store = inject(PortfolioStore);
   private readonly features = inject(FeatureFlagsService);
   /** The countries the person's role may use on this page. */
-  private readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('portfolio', market)));
+  readonly shownMarkets = computed(() => MARKETS.filter((market) => this.features.allowsMarket('portfolio', market)));
   readonly countries = computed(() =>
     this.shownMarkets().map((market) =>
       this.store.view(market, this.holdings()[market], market === 'India' && this.showsFunds() ? this.funds.heldFunds() : undefined),
@@ -80,6 +82,7 @@ export class PortfolioComponent implements OnInit {
     { id: 'performance', label: 'Performance & risk' },
     ...this.shownMarkets().map((market) => ({ id: this.holdingsTab(market), label: `${market} holdings` })),
     ...(this.showsFunds() ? [{ id: 'mutual-funds', label: 'Mutual funds' }] : []),
+    { id: 'calculators', label: 'Calculators' },
   ]);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

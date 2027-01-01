@@ -12,7 +12,7 @@ import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { Tab, TabBarComponent } from '../../shared/ui/tab-bar.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
-import { MarketToggleComponent } from './market-toggle.component';
+import { MarketToggleComponent } from '../../shared/ui/market-toggle.component';
 import { ComparePickerComponent } from './compare-picker.component';
 import { CompareSide } from './compare-side';
 import { CompareKind, ComparePick, CompareSourceService } from './compare-source.service';

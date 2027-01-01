@@ -107,6 +107,11 @@ the address (`?tab=`), so a refresh or a bookmark opens it again:
 | Rebalance | `rebalance` | Target vs actual, Concentration check, Theme exposure |
 | Performance & risk | `performance` | Portfolio map, Gain and loss by holding, Risk level, Growth over time |
 | US holdings, India holdings | `us-holdings`, `india-holdings` | the stocks & ETFs table of the country with **Buy** and **Sell**, where the money is, and what was sold (only countries the role may see); see "US and India holdings" below |
+| Calculators | `calculators` | Monthly investment (SIP), One-time investment, and Reach an amount; nothing is saved (`portfolio/calculators/`) |
+
+- **Calculators**: the yearly return is the person's own assumption and is compounded to exactly that much a year (monthly rate = yearly rate to the
+  power 1/12), so a SIP shows a little less than sites that divide the rate by 12. Money is paid in at the start of each month. Inflation, tax and fees are
+  not counted, and the page says so.
 
 **US and India holdings** (`portfolio/holdings/`):
 
@@ -467,7 +472,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   Gemini and Groq analyses show at once, **Fetch AI** writes a new one (it uses free quota), a spinner and bar show
   while the request is sent and while the provider writes, and **Listen** reads it aloud. The starting list (12 groups, 74 coins for
   user 1) was written into the database by migration V22; it is not read from a market API. Prices are not shown.
-- **Compare** (`/compare`, in the top bar and the side menu) has one **US / India** toggle for both sides (`market-toggle.component`), which
+- **Compare** (`/compare`, in the top bar and the side menu) has one **US / India** toggle for both sides (`shared/ui/market-toggle.component`), which
   also decides the tabs: **Stocks**, **ETFs** and **Crypto** in the US, **Stocks**, **ETFs** and **Mutual funds** in India (one whose own page is
   off for the role is left out). An open tab the other country lacks changes to Stocks. Each half has a search box over the chosen kind and country (coins: the person's own coins); changing
   the tab or the country empties both, so only like is compared with like; the page and an empty search say so. **Figures** (market values, or a fund's catalog figures) come first, then the **AI
