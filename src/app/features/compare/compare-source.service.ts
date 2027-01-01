@@ -20,6 +20,7 @@ import { StockSubject } from '../../core/watchlists/stock-analysis.models';
 import { WatchlistsService } from '../../core/watchlists/watchlists.service';
 import { companyName } from '../../shared/components/stock-search/stock-matches';
 import { indiaApiSymbol } from '../../shared/utils/india-symbol';
+import { FundIds } from '../../shared/utils/research-links';
 import { toPromptText } from '../../shared/utils/prompt-text';
 import { cryptoTopics, etfTopics, fundTopics, stockTopics } from './compare-analysis';
 import { fundFigureTopics, marketTopics } from './compare-figures';
@@ -44,6 +45,8 @@ export interface SideFigures {
   /** For the prompt of a new stock analysis. */
   sector: string | null;
   industry: string | null;
+  /** What other websites know a fund by. */
+  fund?: FundIds;
 }
 
 /** The one analysis of a pick, whichever AI wrote it, and how a new one is going. */
@@ -108,7 +111,11 @@ export class CompareSourceService {
   /** The saved figures, then newer ones while the service refreshes them. Coins have none. */
   figures(pick: ComparePick): Observable<SideFigures> {
     if (pick.kind === 'fund') {
-      return this.funds.getFund(pick.id).pipe(map((fund) => ({ topics: fundFigureTopics(fund), sector: null, industry: null })));
+      return this.funds
+        .getFund(pick.id)
+        .pipe(
+          map((fund) => ({ topics: fundFigureTopics(fund), sector: null, industry: null, fund: { slug: fund.slug, isin: fund.isin } })),
+        );
     }
     if (pick.kind === 'crypto') {
       return of({ topics: [], sector: null, industry: null });

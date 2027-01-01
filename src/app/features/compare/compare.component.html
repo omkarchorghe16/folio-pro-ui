@@ -43,12 +43,17 @@
             }
             @if (side.pick(); as pick) {
               <div class="picked">
-                <h2>
-                  {{ pick.name }}
-                  @if (pick.ticker && pick.ticker !== pick.name) {
-                    <span class="ticker">{{ pick.ticker }}</span>
+                <div class="picked-name">
+                  <h2>
+                    {{ pick.name }}
+                    @if (pick.ticker && pick.ticker !== pick.name) {
+                      <span class="ticker">{{ pick.ticker }}</span>
+                    }
+                  </h2>
+                  @if (side.figures()?.fund; as fund) {
+                    <app-fund-research-links [schemeCode]="pick.id" [name]="pick.name" [fund]="fund" />
                   }
-                </h2>
+                </div>
                 @if (!side.analysis()?.written) {
                   <button
                     type="button"

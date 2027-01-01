@@ -439,6 +439,11 @@ export const IOS_TODO: TodoGroup[] = [
           "Admin > Page access by role has separate iOS switches since 2026-12-30, but the iOS app still follows the web app's. The app has to ask with platform=IOS, its admin screen needs the choice Web, iOS or Android, and an admin sees every page with the hidden ones marked Off for users.",
       },
       {
+        item: 'Website icons of mutual funds, and the admin switches for all website icons',
+        detail:
+          'Since 2027-01-01 the web opens a fund on Groww, Zerodha Coin, 5paisa and ClearTax, and an admin shows or hides every website icon per role on Admin > Website links (keys link-… in the features list). The iOS app shows its own links for stocks and ETFs, has none for funds and does not read the switches.',
+      },
+      {
         item: 'Install on the iPhone again (by 4 January 2027)',
         detail:
           'When the owner asks: the installed copy stops opening on that day. Then try Your mutual funds there with real funds; so far only demo data and stub servers were used.',

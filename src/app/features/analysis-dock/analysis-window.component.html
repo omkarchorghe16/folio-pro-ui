@@ -30,6 +30,11 @@
               @case ('etf') {
                 <app-etf-research-links [market]="target.subject.market" [symbol]="target.subject.symbol" [name]="target.subject.name" />
               }
+              @case ('mutual-fund') {
+                @if (target.subjectKind === 'FUND') {
+                  <app-fund-research-links [schemeCode]="target.key" [name]="target.name" />
+                }
+              }
             }
           </div>
         </div>

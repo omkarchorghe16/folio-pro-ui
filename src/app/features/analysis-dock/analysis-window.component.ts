@@ -7,6 +7,7 @@ import { EtfAnalysisComponent } from '../etf/etf-analysis.component';
 import { EtfResearchLinksComponent } from '../etf/etf-research-links.component';
 import { EtfTypeAnalysisComponent } from '../etf/etf-type-analysis.component';
 import { IpoAnalysisComponent } from '../ipo/ipo-analysis.component';
+import { FundResearchLinksComponent } from '../mutual-funds/fund-research-links.component';
 import { MfAnalysisComponent } from '../mutual-funds/mf-analysis.component';
 import { SectorDetailComponent } from '../sectors/sector-detail.component';
 import { StockAnalysisComponent } from '../watchlists/stock-analysis/stock-analysis.component';
@@ -34,6 +35,7 @@ interface Progress {
     EtfAnalysisComponent,
     EtfResearchLinksComponent,
     EtfTypeAnalysisComponent,
+    FundResearchLinksComponent,
     IpoAnalysisComponent,
     MfAnalysisComponent,
     MinimizeButtonComponent,

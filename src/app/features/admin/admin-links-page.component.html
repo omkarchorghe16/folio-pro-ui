@@ -1,0 +1,67 @@
+<app-shell>
+  <div class="page-shell admin-page">
+    <a class="back-link" routerLink="/admin">← Back to Admin</a>
+    <div class="page-header">
+      <div>
+        <h1>Website links</h1>
+        <p>
+          The icons beside a stock, an ETF or a mutual fund that open another website. Switch each one on or off for admins and for users; a
+          click is saved at once and applies on every page that shows the icon.
+        </p>
+      </div>
+    </div>
+    @if (error()) {
+      <app-error-banner [message]="error()" />
+    }
+    <p class="status" role="status">{{ isLoaded() || error() ? message() : 'Loading…' }}</p>
+    <div class="groups">
+      @for (group of groups(); track group.key) {
+        <section class="card" [attr.aria-labelledby]="'links-' + group.key">
+          <h2 [id]="'links-' + group.key">{{ group.title }}</h2>
+          <table>
+            <caption class="sr-only">
+              Website links of
+              {{
+                group.title
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Website</th>
+                @for (role of roles; track role) {
+                  <th scope="col">{{ roleName(role) }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of group.rows; track row.key) {
+                <tr>
+                  <th scope="row">
+                    <span class="site"><img [src]="row.icon" alt="" width="18" height="18" />{{ row.name }}</span>
+                  </th>
+                  @for (role of roles; track role) {
+                    <td [attr.data-role]="roleName(role)">
+                      <app-choice-toggle
+                        [label]="row.name + ' for ' + roleName(role)"
+                        [options]="choices"
+                        [value]="row.access[role] ? 'on' : 'off'"
+                        [disabled]="saving()"
+                        (chosen)="set(row, role, $event)"
+                      />
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    </div>
+    @if (isLoaded()) {
+      <p class="note">
+        Other people see a change within about half a minute, when they open another page. 5paisa and ClearTax do not have every fund, so
+        some of their links open an empty or general page.
+      </p>
+    }
+  </div>
+</app-shell>

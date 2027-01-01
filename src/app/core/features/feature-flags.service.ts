@@ -48,6 +48,11 @@ export interface AccessChange {
   indiaEnabled?: boolean;
 }
 
+/** True for the switch of a website icon (Admin > Website links), which is in the same list as the pages but is not one. */
+export function isLinkSwitch({ key }: { key: string }): boolean {
+  return key.startsWith('link-');
+}
+
 /** How long a loaded list is trusted before a page load asks again. */
 const FRESH_MS = 30_000;
 /** How long the first page waits for the list; without it every page counts as on. */

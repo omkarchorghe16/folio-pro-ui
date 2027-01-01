@@ -81,6 +81,7 @@ describe('Admin sub pages', () => {
       '/admin/metrics',
       '/admin/ai-providers',
       '/admin/access',
+      '/admin/links',
       '/admin/site',
       '/admin/install',
       '/admin/architecture',

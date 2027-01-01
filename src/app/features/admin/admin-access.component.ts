@@ -11,6 +11,7 @@ import {
   FeatureAccess,
   FeatureFlagsService,
   FeatureMarket,
+  isLinkSwitch,
 } from '../../core/features/feature-flags.service';
 
 /** The switches of one role on one page, in the order of the columns. */
@@ -206,9 +207,11 @@ export class AdminAccessComponent implements OnInit {
     });
   }
 
-  private show(platform: AppPlatform, matrix: FeatureAccess[]): void {
-    this.savedByPlatform.update((all) => ({ ...all, [platform]: matrix }));
-    this.draftByPlatform.update((all) => ({ ...all, [platform]: matrix }));
+  /** The website links have a page of their own. */
+  private show(platform: AppPlatform, all: FeatureAccess[]): void {
+    const matrix = all.filter((entry) => !isLinkSwitch(entry));
+    this.savedByPlatform.update((saved) => ({ ...saved, [platform]: matrix }));
+    this.draftByPlatform.update((drafts) => ({ ...drafts, [platform]: matrix }));
   }
 
   private setDraft(matrix: FeatureAccess[]): void {

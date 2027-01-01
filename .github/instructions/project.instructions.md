@@ -55,7 +55,8 @@ throwaway databases.
   `RowReorder` (`shared/state/row-reorder.ts`, also used by Crypto and Mutual Funds); `viewGroups` is in `etf-view.ts`.
   CSV import and export are `EtfCsvActionsComponent`. The research-site icons of a picked ETF (`EtfResearchLinksComponent`)
   and of the watchlist rows are one component and list (`shared/components/research-links`, `shared/utils/research-links.ts`);
-  change a site there. TradingView's US address has no exchange on purpose (it finds it), while Google Finance needs one,
+  change a site there, and add its switch (`link-<group>-<website>`) in a migration of folio-accounts-api, because Admin > Website links shows only
+  websites that have one. Mutual funds use `FundResearchLinksComponent` with the same list file. TradingView's US address has no exchange on purpose (it finds it), while Google Finance needs one,
   which the ETF page and the US
   watchlist take from the US symbol directory. Rows cannot move while a filter is typed, because only the matching rows are shown. Clicking an ETF shows
   `EtfAnalysisComponent` (`EtfAnalysisService`, `/api/etfs/{us|india}/analysis` on 8082, in `proxy.conf.json`), built like

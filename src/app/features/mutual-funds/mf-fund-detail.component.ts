@@ -6,6 +6,7 @@ import { MfFundDetail } from '../../core/mutual-funds/mutual-fund.models';
 import { researchErrorMessage } from '../../core/sectors/sector-research.service';
 import { MutualFundService } from '../../core/mutual-funds/mutual-fund.service';
 import { DonutChartComponent } from '../sectors/donut-chart.component';
+import { FundResearchLinksComponent } from './fund-research-links.component';
 import { crore, figure, percent, rupees, toSegments, trend } from './mf-view';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
@@ -17,7 +18,7 @@ const HOLDINGS_SHOWN = 15;
 @Component({
   selector: 'app-mf-fund-detail',
   standalone: true,
-  imports: [CompareLinkComponent, AppDatePipe, DonutChartComponent],
+  imports: [CompareLinkComponent, AppDatePipe, DonutChartComponent, FundResearchLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mf-fund-detail.component.html',
 })

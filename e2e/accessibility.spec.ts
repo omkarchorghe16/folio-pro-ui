@@ -45,6 +45,7 @@ const SCREENS: { route: string; admin?: boolean }[] = [
   { route: '/admin/endpoints', admin: true },
   { route: '/admin/logs', admin: true },
   { route: '/admin/access', admin: true },
+  { route: '/admin/links', admin: true },
   { route: '/admin/install', admin: true },
 ];
 

@@ -1,29 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { FeatureFlagsService } from '../../../core/features/feature-flags.service';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
-import { researchSites, researchUrl } from '../../utils/research-links';
+import { linkSwitch, researchGroup, researchUrl } from '../../utils/research-links';
+import { SiteLinksComponent } from './site-links.component';
 
-/**
- * One icon button per research site for a ticker, each opening in a new tab. The host adds no box, so the icons sit
- * in the parent's row.
- */
+/** The research websites for a ticker, without those an admin switched off for the person's role (Admin > Website links). */
 @Component({
   selector: 'app-research-links',
   standalone: true,
+  imports: [SiteLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './research-links.component.scss',
-  template: `
-    @for (link of links(); track link.name) {
-      <a
-        class="site-icon-link"
-        [href]="link.url"
-        target="_blank"
-        rel="noopener noreferrer"
-        [title]="link.name"
-        [attr.aria-label]="'Open ' + symbol() + ' on ' + link.name + ' in a new tab'"
-        ><img [src]="link.icon" alt="" width="18" height="18"
-      /></a>
-    }
-  `,
+  styles: ':host { display: contents; }',
+  template: `<app-site-links [links]="links()" [subject]="symbol()" />`,
 })
 export class ResearchLinksComponent {
   readonly market = input.required<WatchlistMarket>();
@@ -33,11 +21,16 @@ export class ResearchLinksComponent {
   /** The listing exchange as the symbol list names it, when known. */
   readonly exchange = input<string | null>(null);
 
-  readonly links = computed(() =>
-    researchSites(this.market(), this.isEtf()).map((site) => ({
-      name: site.name,
-      icon: site.icon,
-      url: researchUrl(this.market(), site, { symbol: this.symbol(), name: this.name() }, this.exchange()),
-    })),
-  );
+  private readonly features = inject(FeatureFlagsService);
+
+  readonly links = computed(() => {
+    const group = researchGroup(this.market(), this.isEtf());
+    return group.sites
+      .filter((site) => this.features.isEnabled(linkSwitch(group, site)))
+      .map((site) => ({
+        name: site.name,
+        icon: site.icon,
+        url: researchUrl(this.market(), site, { symbol: this.symbol(), name: this.name() }, this.exchange()),
+      }));
+  });
 }

@@ -14,6 +14,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { Tab, TabBarComponent } from '../../shared/ui/tab-bar.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { MarketToggleComponent } from '../../shared/ui/market-toggle.component';
+import { FundResearchLinksComponent } from '../mutual-funds/fund-research-links.component';
 import { ComparePickerComponent } from './compare-picker.component';
 import { pickFrom } from './compare-address';
 import { CompareSide } from './compare-side';
@@ -73,6 +74,7 @@ const RECENT_SHOWN = 5;
     AppDatePipe,
     ComparePickerComponent,
     EmptyStateComponent,
+    FundResearchLinksComponent,
     MarketToggleComponent,
     ShellComponent,
     StockTableComponent,

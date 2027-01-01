@@ -54,6 +54,13 @@ describe('AdminAccessComponent', () => {
     expect(root().querySelector('input[aria-label="Mutual Funds US for Users"]')).toBeNull();
   });
 
+  it('leaves out the website links, which have a page of their own', () => {
+    service.loadAccess.mockReturnValue(of([...MATRIX, { key: 'link-fund-groww', label: 'Groww', access: { ADMIN: true, USER: true } }]));
+    fixture.componentInstance.ngOnInit();
+    fixture.detectChanges();
+    expect(root().querySelectorAll('tbody tr').length).toBe(3);
+  });
+
   it('sends nothing when a box is ticked; Submit sends only the switches that changed, in one call', () => {
     tick('Crypto for Users');
     tick('IPO India for Users');

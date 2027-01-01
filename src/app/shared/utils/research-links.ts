@@ -6,6 +6,8 @@ import { indiaApiSymbol } from './india-symbol';
  * its asset name (left out, with its "+", when the row has no name or the name is just the ticker).
  */
 export interface ResearchSite {
+  /** The website in the key of its switch (see {@link linkSwitch}). */
+  id: string;
   /** The site's name: the icon's tooltip and screen-reader text, never drawn beside the icon. */
   name: string;
   urlTemplate: string;
@@ -15,16 +17,19 @@ export interface ResearchSite {
 
 const ICONS = 'site-icons/';
 const TRADINGVIEW_INDIA: ResearchSite = {
+  id: 'tradingview',
   name: 'TradingView',
   urlTemplate: 'https://in.tradingview.com/symbols/{exchange}-{symbol}/',
   icon: `${ICONS}tradingview.png`,
 };
 const SCREENER: ResearchSite = {
+  id: 'screener',
   name: 'Screener',
   urlTemplate: 'https://www.screener.in/company/{symbol}/consolidated/',
   icon: `${ICONS}screener.png`,
 };
 const IMAGE_SEARCH: ResearchSite = {
+  id: 'google-images',
   name: 'Google image search',
   icon: `${ICONS}google.png`,
   urlTemplate: 'https://www.google.com/search?q={symbol}+{name}+business+products+services+images+photos',
@@ -32,7 +37,7 @@ const IMAGE_SEARCH: ResearchSite = {
 const INDIA_RESEARCH_SITES: readonly ResearchSite[] = [
   TRADINGVIEW_INDIA,
   SCREENER,
-  { name: 'Finology', urlTemplate: 'https://ticker.finology.in/company/{symbol}', icon: `${ICONS}finology.png` },
+  { id: 'finology', name: 'Finology', urlTemplate: 'https://ticker.finology.in/company/{symbol}', icon: `${ICONS}finology.png` },
   IMAGE_SEARCH,
 ];
 /**
@@ -42,21 +47,63 @@ const INDIA_RESEARCH_SITES: readonly ResearchSite[] = [
 const INDIA_ETF_RESEARCH_SITES: readonly ResearchSite[] = [
   TRADINGVIEW_INDIA,
   SCREENER,
-  { name: 'ETF Screen', urlTemplate: 'https://etfscreen.in/etf/{symbol}', icon: `${ICONS}etf-screen.png` },
-  { name: 'Zerodha', urlTemplate: 'https://zerodha.com/markets/etf/NSE/{symbol}', icon: `${ICONS}zerodha.png` },
+  { id: 'etf-screen', name: 'ETF Screen', urlTemplate: 'https://etfscreen.in/etf/{symbol}', icon: `${ICONS}etf-screen.png` },
+  { id: 'zerodha', name: 'Zerodha', urlTemplate: 'https://zerodha.com/markets/etf/NSE/{symbol}', icon: `${ICONS}zerodha.png` },
   IMAGE_SEARCH,
 ];
 const US_RESEARCH_SITES: readonly ResearchSite[] = [
-  { name: 'Yahoo Finance', urlTemplate: 'https://finance.yahoo.com/quote/{symbol}/', icon: `${ICONS}yahoo-finance.png` },
-  { name: 'TradingView', urlTemplate: 'https://www.tradingview.com/symbols/{symbol}/', icon: `${ICONS}tradingview.png` },
-  { name: 'Finviz', urlTemplate: 'https://finviz.com/stock?t={symbol}&p=d', icon: `${ICONS}finviz.png` },
   {
+    id: 'yahoo-finance',
+    name: 'Yahoo Finance',
+    urlTemplate: 'https://finance.yahoo.com/quote/{symbol}/',
+    icon: `${ICONS}yahoo-finance.png`,
+  },
+  { id: 'tradingview', name: 'TradingView', urlTemplate: 'https://www.tradingview.com/symbols/{symbol}/', icon: `${ICONS}tradingview.png` },
+  { id: 'finviz', name: 'Finviz', urlTemplate: 'https://finviz.com/stock?t={symbol}&p=d', icon: `${ICONS}finviz.png` },
+  {
+    id: 'google-finance',
     name: 'Google Finance',
     urlTemplate: 'https://www.google.com/finance/beta/quote/{symbol}:{exchange}',
     icon: `${ICONS}google-finance.png`,
   },
   IMAGE_SEARCH,
 ];
+
+/**
+ * Mutual funds: {slug} is the fund's page name on Groww, which 5paisa and ClearTax mostly share, and {isin} its official id.
+ * 5paisa and ClearTax do not have every fund.
+ */
+const FUND_RESEARCH_SITES: readonly ResearchSite[] = [
+  { id: 'groww', name: 'Groww', urlTemplate: 'https://groww.in/mutual-funds/{slug}', icon: `${ICONS}groww.png` },
+  { id: 'zerodha', name: 'Zerodha Coin', urlTemplate: 'https://coin.zerodha.com/mf/fund/{isin}', icon: `${ICONS}zerodha.png` },
+  { id: '5paisa', name: '5paisa', urlTemplate: 'https://www.5paisa.com/mutual-funds/{slug}', icon: `${ICONS}5paisa.png` },
+  {
+    id: 'cleartax',
+    name: 'ClearTax',
+    urlTemplate: 'https://cleartax.in/mutual-funds/fund/{slug}/{isin}',
+    icon: `${ICONS}cleartax.png`,
+  },
+];
+
+/** The websites of one kind of asset. Its key is part of the switches' keys, which folio-accounts-api saves (V21). */
+export interface ResearchGroup {
+  key: 'us' | 'india-stock' | 'india-etf' | 'fund';
+  title: string;
+  sites: readonly ResearchSite[];
+}
+
+const US_GROUP: ResearchGroup = { key: 'us', title: 'US stocks and ETFs', sites: US_RESEARCH_SITES };
+const INDIA_STOCK_GROUP: ResearchGroup = { key: 'india-stock', title: 'India stocks', sites: INDIA_RESEARCH_SITES };
+const INDIA_ETF_GROUP: ResearchGroup = { key: 'india-etf', title: 'India ETFs', sites: INDIA_ETF_RESEARCH_SITES };
+export const FUND_GROUP: ResearchGroup = { key: 'fund', title: 'Mutual funds', sites: FUND_RESEARCH_SITES };
+
+/** Every group, in the order of Admin > Website links. */
+export const RESEARCH_GROUPS: readonly ResearchGroup[] = [US_GROUP, INDIA_STOCK_GROUP, INDIA_ETF_GROUP, FUND_GROUP];
+
+/** The key of the switch that shows or hides one website of a group, for example link-fund-groww. */
+export function linkSwitch(group: ResearchGroup, site: ResearchSite): string {
+  return `link-${group.key}-${site.id}`;
+}
 
 /** Google Finance's codes for the exchanges of the US symbol directory. */
 const GOOGLE_EXCHANGES: Readonly<Record<string, string>> = {
@@ -67,12 +114,12 @@ const GOOGLE_EXCHANGES: Readonly<Record<string, string>> = {
   'Cboe BZX': 'BATS',
 };
 
-/** Research links for a row. India ETFs get ETF Screen instead of Finology and a Zerodha link; everything else is unchanged. */
-export function researchSites(market: WatchlistMarket, isEtf: boolean): readonly ResearchSite[] {
+/** The websites for a row. India ETFs get ETF Screen instead of Finology and a Zerodha link. */
+export function researchGroup(market: WatchlistMarket, isEtf: boolean): ResearchGroup {
   if (market !== 'India') {
-    return US_RESEARCH_SITES;
+    return US_GROUP;
   }
-  return isEtf ? INDIA_ETF_RESEARCH_SITES : INDIA_RESEARCH_SITES;
+  return isEtf ? INDIA_ETF_GROUP : INDIA_STOCK_GROUP;
 }
 
 /**
@@ -93,6 +140,20 @@ export function researchUrl(
     .replace('{symbol}', encodeURIComponent(symbol))
     .replace('{exchange}', market === 'India' ? (exchange ?? 'NSE') : (GOOGLE_EXCHANGES[exchange ?? ''] ?? 'NASDAQ'));
   return name && name.toUpperCase() !== symbol ? url.replace('{name}', encodeURIComponent(name)) : url.replace(/\+?\{name\}/, '');
+}
+
+/** What the websites know a fund by. */
+export interface FundIds {
+  slug: string | null;
+  isin: string | null;
+}
+
+/** A fund's page on a website, or null when the fund lacks the id that the address needs. */
+export function fundResearchUrl(site: ResearchSite, { slug, isin }: FundIds): string | null {
+  if ((site.urlTemplate.includes('{slug}') && !slug) || (site.urlTemplate.includes('{isin}') && !isin)) {
+    return null;
+  }
+  return site.urlTemplate.replace('{slug}', encodeURIComponent(slug ?? '')).replace('{isin}', encodeURIComponent(isin ?? ''));
 }
 
 /**

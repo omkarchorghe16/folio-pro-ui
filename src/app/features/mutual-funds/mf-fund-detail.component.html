@@ -32,6 +32,7 @@
             {{ favorite() ? '★' : '☆' }}
           </button>
           <h2 id="mf-fund-title">{{ f.name }}</h2>
+          <app-fund-research-links [schemeCode]="f.schemeCode" [name]="f.name" [fund]="f" />
         </div>
         <p class="updated">
           {{ f.amc.name }} · {{ f.category.group }} / {{ f.category.name }}

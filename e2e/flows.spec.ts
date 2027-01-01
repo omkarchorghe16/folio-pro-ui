@@ -2071,6 +2071,86 @@ test.describe('portfolio', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a fund has its website icons on its page and on Compare, without one that an admin switched off', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const fund = {
+      schemeCode: '100001',
+      name: 'Sample ELSS Tax Saver Direct Growth',
+      slug: 'sample-elss-direct-growth',
+      isin: 'INF000A01AA1',
+    };
+    const detail = {
+      ...fund,
+      amc: { code: 'S', name: 'Sample Mutual Fund', fundCount: 1 },
+      category: { key: 'equity-elss', group: 'Equity', name: 'ELSS' },
+      returns: {},
+      risks: {},
+      managers: [],
+      plans: [],
+      assetAllocation: [],
+      sectorAllocation: [],
+      holdings: [],
+    };
+    await stubBackends(page, [
+      { url: /\/accounts\/features/, body: [{ key: 'link-fund-5paisa', label: '5paisa', isEnabled: false }] },
+      { url: /\/api\/mutual-funds\/analysis/, body: { analyses: [], pending: [], failures: [], providers: [] } },
+      { url: /\/api\/mutual-funds\/funds\/100001$/, body: detail },
+    ]);
+    const icons = page.locator('app-fund-research-links a');
+    const addresses = [
+      'https://groww.in/mutual-funds/sample-elss-direct-growth',
+      'https://coin.zerodha.com/mf/fund/INF000A01AA1',
+      'https://cleartax.in/mutual-funds/fund/sample-elss-direct-growth/INF000A01AA1',
+    ];
+    for (const address of [
+      '/mutual-funds?fund=100001',
+      `/compare?kind=fund&market=India&id=100001&name=${encodeURIComponent(fund.name)}`,
+    ]) {
+      await page.goto(address);
+      await expect(icons).toHaveCount(3);
+      expect(await icons.evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(addresses);
+      await page.screenshot({ path: `test-results/fund-links-${address.slice(1, 8)}.png` });
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('an admin switches a website icon off for users, saved by the click', async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const sites: Record<string, string[]> = {
+      us: ['yahoo-finance', 'tradingview', 'finviz', 'google-finance', 'google-images'],
+      'india-stock': ['tradingview', 'screener', 'finology', 'google-images'],
+      'india-etf': ['tradingview', 'screener', 'etf-screen', 'zerodha', 'google-images'],
+      fund: ['groww', 'zerodha', '5paisa', 'cleartax'],
+    };
+    let isOn = true;
+    const matrix = () =>
+      Object.entries(sites).flatMap(([group, ids]) =>
+        ids.map((id) => ({
+          key: `link-${group}-${id}`,
+          label: id,
+          access: { ADMIN: true, USER: id !== 'groww' || isOn },
+        })),
+      );
+    await stubBackends(page, [], { role: 'ADMIN' });
+    await page.route(/\/api\/v1\/admin\/features/, (route) => {
+      if (route.request().method() === 'PUT') {
+        expect(route.request().postDataJSON()).toEqual({ changes: [{ key: 'link-fund-groww', role: 'USER', isEnabled: false }] });
+        isOn = false;
+      }
+      return route.fulfill({ json: matrix() });
+    });
+    await page.goto('/admin/links');
+    const groww = page.getByRole('group', { name: 'Groww for Users' });
+    await groww.getByRole('button', { name: 'Off' }).click();
+    await expect(page.getByRole('status')).toHaveText('Saved: Groww is off for users.');
+    await expect(groww.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true');
+    await page.screenshot({ path: 'test-results/admin-links.png', fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await groww.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: 'test-results/admin-links-390.png' });
+    expect(errors).toEqual([]);
+  });
+
   test('a mutual fund is bought on its page, then tracked and split on the portfolio page', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const fund = {
