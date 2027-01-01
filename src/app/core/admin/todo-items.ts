@@ -13,18 +13,8 @@ export interface TodoGroup {
   items: TodoItem[];
 }
 
-/** Pending work on this web app, as of 2026-12-30 (`docs/long-term-todo.md`). */
+/** Pending work on this web app, as of 2026-12-31 (`docs/long-term-todo.md`). */
 export const WEB_TODO: TodoGroup[] = [
-  {
-    title: 'Being built now (owner, 2026-12-31), in this order',
-    items: [
-      {
-        item: '6. Import from a broker file',
-        detail:
-          'Upload a CSV, Excel, PDF, screenshot or photo; an AI reads the holdings; the person checks and edits them; only Confirm saves. When holdings exist, a second confirmation replaces the current holdings of that country; the Sold table stays. All file types are on, each with a switch in the backend (owner, 2026-12-31). Personal details are removed from text before it goes to the AI; in a picture that is not possible, and the page must say so.',
-      },
-    ],
-  },
   {
     title: 'Planned features (decided, to build later)',
     items: [

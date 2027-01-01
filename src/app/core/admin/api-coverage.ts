@@ -423,6 +423,7 @@ const PORTFOLIO: readonly Row[] = [
   ['PUT', '/api/v1/users/{userId}/sector-order/{market}', 'Replace the sector order', 'sectors/sector-order.service.ts', ''],
   ['GET', '/api/v1/users/{userId}/stock-holdings/{market}', 'List stock holdings', 'portfolio/stock-holdings.service.ts', ''],
   ['POST', '/api/v1/users/{userId}/stock-holdings/{market}', 'Add a stock holding', 'portfolio/stock-holdings.service.ts', ''],
+  ['PUT', '/api/v1/users/{userId}/stock-holdings/{market}', 'Replace all holdings (import)', 'portfolio/stock-holdings.service.ts', ''],
   [
     'PUT',
     '/api/v1/users/{userId}/stock-holdings/{market}/{id}',
@@ -519,6 +520,15 @@ const PORTFOLIO: readonly Row[] = [
 ];
 
 const MARKET_FEED: readonly Row[] = [
+  [
+    'POST',
+    '/api/ai/holdings-files/{market}',
+    "Read the holdings in a broker's file; saves nothing",
+    'portfolio/holdings-file.service.ts',
+    '',
+  ],
+  ['GET', '/api/ai/holdings-files/types', 'The file types an import accepts', 'portfolio/holdings-file.service.ts', ''],
+  ['PUT', '/api/ai/holdings-files/types/{type}', 'Admin: accept a file type or not', 'portfolio/holdings-file.service.ts', ''],
   ['GET', '/api/ai/providers', 'Which AI providers the signed-in person may use', 'ai/ai-providers.service.ts', ''],
   [
     'GET',

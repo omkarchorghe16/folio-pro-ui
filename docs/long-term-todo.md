@@ -4,12 +4,6 @@ What is not done yet, as of 2026-12-30, grouped by what is needed to start it. N
 built; when one starts, move it to the docs of the screen or service it becomes (`docs/screens.md`, `docs/code-map.md`)
 and delete it from here. Update this file in the same commit that finishes or adds an item, and mirror the change in `src/app/core/admin/todo-items.ts`, which shows these lists (and the iOS ones) on Admin > Architecture.
 
-## Being built now (owner, 2026-12-31), in this order
-
-| Item | What it means | Notes |
-|---|---|---|
-| 6. Import from a broker file | Upload a CSV, Excel, PDF, screenshot or photo; an AI reads the holdings; the person checks and edits them; only Confirm saves. When holdings exist, a second confirmation replaces the current holdings of that country; the Sold table stays. | All file types are on, each with a switch in the backend (owner, 2026-12-31). Personal details are removed from text before it goes to the AI; in a picture that is not possible, and the page must say so. |
-
 ## Planned features (decided, to build later)
 
 | Item | What it means | Notes |

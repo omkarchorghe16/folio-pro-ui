@@ -71,6 +71,7 @@ export const SITE_INFO: SiteInfo = {
   privacy: [
     'We keep the details you give when you register (name, email, country and the profile choices you make), the portfolio entries, holdings, watchlists and favorites you enter, and a record of your sign-ins (time, device and place) so you can see and end them on the Profile page.',
     'We use this only to run Folio Pro for you. We do not sell it. AI analyses are shared across users, so the text you send to a model (a ticker, sector or coin name) never includes your personal or portfolio details.',
+    "The one exception starts only when you choose it: Import from a file on the Portfolio page sends your broker's file to an AI provider (Google Gemini, or Groq for a short text) to read the holdings. We first take out the names, account numbers, PAN, email addresses and phone numbers that we recognise. A picture or a scanned PDF is sent as it is. We do not keep the file, and save only the list you confirm.",
     'Passwords are stored only as a one-way hash. You can change your password and end other sign-ins on the Profile page.',
     'To ask for a copy or the deletion of your data, use the contact details on the About page.',
   ],

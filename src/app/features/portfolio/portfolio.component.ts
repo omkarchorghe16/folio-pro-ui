@@ -1,6 +1,6 @@
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { HoldingDatesService } from '../../core/holding-dates/holding-dates.service';
-import { Component, OnInit, computed, effect, inject, viewChildren } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal, viewChildren } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
@@ -24,6 +24,7 @@ import { FundPortfolioStore } from './mutual-funds/fund-portfolio-store';
 import { FundsPanelComponent } from './mutual-funds/funds-panel.component';
 import { FundsWidgetComponent } from './mutual-funds/funds-widget.component';
 import { HoldingsAnalysisComponent } from './holdings/holdings-analysis.component';
+import { HoldingsImportComponent } from './import/holdings-import.component';
 import { SoldStocksComponent } from './holdings/sold-stocks.component';
 import { PortfolioGoals } from './insights/portfolio-goals';
 import { PortfolioInsightsComponent } from './insights/portfolio-insights.component';
@@ -47,6 +48,7 @@ interface EntryDialogTarget {
     GoalsComponent,
     HoldingDatesCardComponent,
     HoldingsAnalysisComponent,
+    HoldingsImportComponent,
     PortfolioEntryDialogComponent,
     PortfolioInsightsComponent,
     PrivacyToggleComponent,
@@ -61,6 +63,7 @@ interface EntryDialogTarget {
 })
 export class PortfolioComponent implements OnInit {
   entryDialog: EntryDialogTarget | null = null;
+  readonly importing = signal(false);
   /** What the stocks & ETFs tables show, for the sector allocation and the Stocks and ETFs amounts. */
   readonly holdings = computed(() => {
     const states: Partial<Record<WatchlistMarket, HoldingsState>> = {};
@@ -98,6 +101,10 @@ export class PortfolioComponent implements OnInit {
     const asked = this.query()?.get('tab');
     return this.tabs().find(({ id }) => id === asked)?.id ?? 'all';
   });
+  /** The country of the open holdings tab, for the import; else the first. */
+  readonly openMarket = computed(
+    () => this.shownMarkets().find((market) => this.holdingsTab(market) === this.activeTab()) ?? this.shownMarkets()[0],
+  );
   private readonly funds = inject(FundPortfolioStore);
   private readonly holdingPanels = viewChildren(StockHoldingsPanelComponent);
 
@@ -131,6 +138,15 @@ export class PortfolioComponent implements OnInit {
 
   holdingsTab(market: WatchlistMarket): string {
     return `${market.toLowerCase()}-holdings`;
+  }
+
+  /** Shows the imported holdings; every other tab reads them from the same table. */
+  onImported(market: WatchlistMarket): void {
+    this.importing.set(false);
+    this.holdingPanels()
+      .find((panel) => panel.market() === market)
+      ?.loadHoldings();
+    this.openTab(this.holdingsTab(market));
   }
 
   openEntryDialog(market: WatchlistMarket, code: string | null = null): void {

@@ -74,7 +74,7 @@ describe('AdminAiProvidersPageComponent', () => {
   });
 
   afterEach(() => {
-    http.match((request) => request.url.includes('/api/v1/accounts/'));
+    http.match((request) => request.url.includes('/api/v1/accounts/') || request.url.endsWith('/holdings-files/types'));
     http.verify();
     sessionStorage.clear();
   });

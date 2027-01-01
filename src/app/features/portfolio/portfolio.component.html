@@ -10,6 +10,7 @@
           >{{ showsFunds() ? 'Stocks, ETFs and mutual funds' : 'Stocks and ETFs' }} from your holdings · other amounts as you entered
           them</span
         >
+        <button type="button" class="secondary-button" (click)="importing.set(true)">Import from a file</button>
         <app-privacy-toggle></app-privacy-toggle>
       </div>
     </div>
@@ -106,6 +107,14 @@
     </div>
   </div>
 
+  @if (importing()) {
+    <app-holdings-import
+      [markets]="shownMarkets()"
+      [startMarket]="openMarket()"
+      (closed)="importing.set(false)"
+      (saved)="onImported($event)"
+    ></app-holdings-import>
+  }
   @if (entryDialog; as target) {
     <app-portfolio-entry-dialog
       [market]="target.market"

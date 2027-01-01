@@ -1,0 +1,55 @@
+.country,
+.file {
+  max-width: 420px;
+  margin-top: var(--space-3);
+}
+.table-wrap {
+  max-height: 48vh;
+  margin-top: var(--space-3);
+}
+td {
+  padding: var(--space-1) var(--space-2);
+}
+td input,
+td select {
+  width: 100%;
+}
+th {
+  padding: var(--space-2);
+}
+td select {
+  min-width: 84px;
+}
+.short {
+  min-width: 92px;
+}
+.long {
+  min-width: 160px;
+}
+.remark {
+  min-width: 130px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+.remark.blocks,
+.warning {
+  color: var(--color-negative);
+}
+.warning {
+  font-size: var(--text-sm);
+}
+.add {
+  margin: var(--space-3) 0;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 620px) {
+  .dialog-actions {
+    flex-wrap: wrap;
+  }
+}

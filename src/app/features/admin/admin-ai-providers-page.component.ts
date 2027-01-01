@@ -7,6 +7,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { AdminFileTypesComponent } from './admin-file-types.component';
 import { AiProviderUsageComponent } from './ai-provider-usage.component';
 
 /**
@@ -17,7 +18,16 @@ import { AiProviderUsageComponent } from './ai-provider-usage.component';
   selector: 'app-admin-ai-providers-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AiProviderUsageComponent, AppDatePipe, BadgeComponent, ErrorBannerComponent, FormsModule, RouterLink, ShellComponent],
+  imports: [
+    AdminFileTypesComponent,
+    AiProviderUsageComponent,
+    AppDatePipe,
+    BadgeComponent,
+    ErrorBannerComponent,
+    FormsModule,
+    RouterLink,
+    ShellComponent,
+  ],
   template: `
     <app-shell>
       <div class="page-shell admin-page">
@@ -109,6 +119,7 @@ import { AiProviderUsageComponent } from './ai-provider-usage.component';
             </section>
           }
         }
+        <app-admin-file-types></app-admin-file-types>
       </div>
     </app-shell>
   `,

@@ -1,0 +1,144 @@
+<app-dialog heading="Import holdings from a file" size="wide" [dismissible]="!reading() && !result()" (closed)="closed.emit()">
+  @if (!result()) {
+    <p class="dialog-hint">
+      Choose the file or screenshot of your holdings from your broker. AI reads it and shows you a list to check. Nothing is saved until you
+      confirm.
+    </p>
+    @if (markets().length > 1) {
+      <label class="country"
+        >Country of these holdings
+        <select [disabled]="reading()" (change)="chooseMarket($event)">
+          @for (option of markets(); track option) {
+            <option [value]="option" [selected]="option === market()">{{ option }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (types()?.length === 0) {
+      <p class="dialog-hint" role="status">Imports are switched off at the moment.</p>
+    } @else {
+      <label class="file"
+        >{{ fileNames() }}, up to 5 MB
+        <input type="file" [accept]="accept()" [disabled]="reading()" (change)="chooseFile($event)" />
+      </label>
+    }
+    <p class="dialog-hint">
+      The file goes to an AI provider (Google Gemini, or Groq for a short text). Before that, our server takes out the names, account
+      numbers, PAN, email addresses and phone numbers that it recognises.
+      <strong>A picture or a scanned PDF is sent as it is, so crop or cover personal details first.</strong> We do not keep the file.
+    </p>
+    @if (reading()) {
+      <p role="status">Reading {{ fileName() }}… This can take a minute or two.</p>
+    }
+    <app-error-banner [message]="error()" />
+    <footer class="dialog-actions">
+      <button type="button" class="secondary-button" (click)="reading() ? stopReading() : closed.emit()">
+        {{ reading() ? 'Stop' : 'Cancel' }}
+      </button>
+    </footer>
+  } @else {
+    <p class="dialog-hint" role="status">
+      {{ rows().length }} {{ market() }} {{ rows().length === 1 ? 'holding' : 'holdings' }} from {{ fileName() }},
+      {{ invested() }} invested. AI can misread a file: compare the list with your broker's and correct it here.
+    </p>
+    @if (result()?.shortened) {
+      <p class="warning" role="alert">The file was too long to read whole, so holdings at its end can be missing.</p>
+    }
+    @if (result()?.notes) {
+      <p class="dialog-hint">AI's note: {{ result()?.notes }}</p>
+    }
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Holdings from the file">
+      <table>
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Quantity</th>
+            <th>Average cost ({{ currency() }})</th>
+            <th>To check</th>
+            <th><span class="visually-hidden">Remove</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of checked(); track item.row.id; let index = $index) {
+            <tr>
+              <td>
+                <input
+                  class="short"
+                  maxlength="20"
+                  autocomplete="off"
+                  [attr.aria-label]="'Symbol, row ' + (index + 1)"
+                  [value]="item.row.symbol"
+                  (input)="edit(item.row, 'symbol', $event)"
+                />
+              </td>
+              <td>
+                <input
+                  class="long"
+                  maxlength="160"
+                  autocomplete="off"
+                  [attr.aria-label]="'Name, row ' + (index + 1)"
+                  [value]="item.row.name"
+                  (input)="edit(item.row, 'name', $event)"
+                />
+              </td>
+              <td>
+                <select [attr.aria-label]="'Type, row ' + (index + 1)" (change)="edit(item.row, 'assetType', $event)">
+                  <option value="STOCK" [selected]="item.row.assetType === 'STOCK'">Stock</option>
+                  <option value="ETF" [selected]="item.row.assetType === 'ETF'">ETF</option>
+                </select>
+              </td>
+              <td>
+                <input
+                  class="short"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [attr.aria-label]="'Quantity, row ' + (index + 1)"
+                  [value]="item.row.quantity"
+                  (input)="edit(item.row, 'quantity', $event)"
+                />
+              </td>
+              <td>
+                <input
+                  class="short"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [attr.aria-label]="'Average cost, row ' + (index + 1)"
+                  [value]="item.row.averageCost"
+                  (input)="edit(item.row, 'averageCost', $event)"
+                />
+              </td>
+              <td class="remark" [class.blocks]="item.remark?.blocks">{{ item.remark?.text }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="edit-button"
+                  [attr.aria-label]="'Remove ' + (item.row.symbol || 'row ' + (index + 1))"
+                  (click)="remove(item.row)"
+                >
+                  ✕
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <button type="button" class="secondary-button add" [disabled]="saving()" (click)="add()">＋ Add a row</button>
+    <app-error-banner [message]="error()" />
+    @if (toCorrect()) {
+      <p class="dialog-hint" role="status">
+        {{ toCorrect() }} {{ toCorrect() === 1 ? 'row needs' : 'rows need' }} a correction before you can save.
+      </p>
+    }
+    <footer class="dialog-actions">
+      <button type="button" class="secondary-button" [disabled]="saving()" (click)="closed.emit()">Cancel</button>
+      <button type="button" class="secondary-button" [disabled]="saving()" (click)="startAgain()">Choose another file</button>
+      <button type="button" class="primary-button" [disabled]="saving() || !rows().length || toCorrect() > 0" (click)="save()">
+        {{ saving() ? 'Saving…' : 'Confirm and save' }}
+      </button>
+    </footer>
+  }
+</app-dialog>
+<app-confirm [state]="confirm" />

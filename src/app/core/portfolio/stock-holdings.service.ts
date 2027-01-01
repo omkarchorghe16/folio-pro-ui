@@ -35,6 +35,19 @@ export class StockHoldingsService {
     return this.http.post<StockHolding>(`${this.url(userId, market)}/${id}/purchases`, request);
   }
 
+  /**
+   * The list becomes all holdings of the market, all or nothing. Answers 409 when there are holdings and `replaceExisting` is
+   * false; with true they are deleted. Sales stay.
+   */
+  replaceHoldings(
+    userId: number,
+    market: WatchlistMarket,
+    holdings: StockHoldingRequest[],
+    replaceExisting: boolean,
+  ): Observable<StockHolding[]> {
+    return this.http.put<StockHolding[]>(this.url(userId, market), { holdings, replaceExisting });
+  }
+
   deleteHolding(userId: number, market: WatchlistMarket, id: number): Observable<void> {
     return this.http.delete<void>(`${this.url(userId, market)}/${id}`);
   }
