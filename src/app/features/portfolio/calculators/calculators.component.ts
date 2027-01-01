@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { currencyOf } from '../../../core/portfolio/portfolio-entries.models';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { PreferencesService, marketOf } from '../../../core/preferences/preferences.service';
+import { ChoiceToggleComponent } from '../../../shared/ui/choice-toggle.component';
 import { MarketToggleComponent } from '../../../shared/ui/market-toggle.component';
 import { formatMoney, parseDecimal } from '../../dashboard/dashboard-format';
 import { growth, monthlyFor } from './growth-calculations';
@@ -62,7 +63,7 @@ const MAX_YEARS = 50;
 @Component({
   selector: 'app-calculators',
   standalone: true,
-  imports: [MarketToggleComponent],
+  imports: [ChoiceToggleComponent, MarketToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calculators.component.html',
   styleUrl: './calculators.component.scss',
@@ -71,7 +72,7 @@ export class CalculatorsComponent {
   /** The countries the person may see; the currency can only be chosen when there are two. */
   readonly markets = input.required<readonly WatchlistMarket[]>();
 
-  protected readonly calculators = CALCULATORS;
+  protected readonly calculators = CALCULATORS.map(({ id, label }) => ({ value: id, label }));
   private readonly preferred = marketOf(inject(PreferencesService).preferences(), 'India') as WatchlistMarket;
   protected readonly market = linkedSignal(() =>
     this.markets().includes(this.preferred) ? this.preferred : (this.markets()[0] ?? this.preferred),
@@ -86,6 +87,10 @@ export class CalculatorsComponent {
       return { id, label: field.isMoney ? `${field.label} (${this.currency()})` : field.label, text: this.texts()[id] };
     }),
   );
+
+  protected show(id: CalculatorId): void {
+    this.open.set(CALCULATORS.find((calculator) => calculator.id === id)!);
+  }
 
   protected readonly error = computed(() => {
     const { fields } = this.open();

@@ -1,3 +1,4 @@
+import { ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
@@ -33,7 +34,7 @@ type Matrices = Readonly<Partial<Record<AppPlatform, FeatureAccess[]>>>;
 @Component({
   selector: 'app-admin-access',
   standalone: true,
-  imports: [ErrorBannerComponent],
+  imports: [ChoiceToggleComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-access.component.html',
   styleUrl: './admin-access.component.scss',
@@ -41,8 +42,13 @@ type Matrices = Readonly<Partial<Record<AppPlatform, FeatureAccess[]>>>;
 export class AdminAccessComponent implements OnInit {
   private readonly service = inject(FeatureFlagsService);
 
-  readonly platforms = APP_PLATFORMS;
-  readonly platformNames = PLATFORM_NAMES;
+  /** The apps, each with how many of its ticks are not saved yet. */
+  readonly platforms = computed(() =>
+    APP_PLATFORMS.map((value) => {
+      const unsaved = this.countOf(value);
+      return { value, label: PLATFORM_NAMES[value] + (unsaved ? ` (${unsaved} unsaved)` : '') };
+    }),
+  );
   readonly platform = signal<AppPlatform>('WEB');
   readonly roles = computed(() => (this.platform() === 'WEB' ? ACCESS_ROLES : MOBILE_ROLES));
   readonly switches = SWITCHES;

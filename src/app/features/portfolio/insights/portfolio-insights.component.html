@@ -5,13 +5,9 @@
         <span class="eyebrow">Stocks and ETFs at current value</span>
         <h2 id="insights-heading">{{ view() === 'rebalance' ? 'Rebalance' : 'Performance and risk' }}</h2>
       </div>
-      <div class="markets" role="group" aria-label="Country to check">
-        @for (choice of countries(); track choice.market) {
-          <button type="button" class="secondary-button" [attr.aria-pressed]="market() === choice.market" (click)="choose(choice.market)">
-            {{ choice.market }}
-          </button>
-        }
-      </div>
+      @if (markets().length > 1) {
+        <app-market-toggle label="Country to check" [markets]="markets()" [market]="market()" (chosen)="choose($event)" />
+      }
     </div>
 
     <div class="cards">

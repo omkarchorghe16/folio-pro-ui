@@ -7,18 +7,7 @@
       </div>
       <div class="topbar-actions">
         @if (allowedMarkets().length > 1) {
-          <div class="market-control" role="group" aria-label="Market">
-            @for (option of allowedMarkets(); track option) {
-              <button
-                type="button"
-                [class.selected]="filters().market === option"
-                [attr.aria-pressed]="filters().market === option"
-                (click)="setMarket(option)"
-              >
-                {{ option === 'US' ? 'US' : 'India' }}
-              </button>
-            }
-          </div>
+          <app-market-toggle [markets]="allowedMarkets()" [market]="filters().market" (chosen)="setMarket($event)" />
         }
       </div>
     </div>

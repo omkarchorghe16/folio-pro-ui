@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { FEATURE_PARITY, IOS_STATUS_LABEL, IosStatus, ParityGroup } from '../../core/admin/feature-parity';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { BadgeComponent } from '../../shared/ui/badge.component';
+import { Choice, ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 
 type Filter = 'all' | 'missing';
 
@@ -10,13 +11,17 @@ type Filter = 'all' | 'missing';
 @Component({
   selector: 'app-admin-feature-comparison-page',
   standalone: true,
-  imports: [BadgeComponent, RouterLink, ShellComponent],
+  imports: [BadgeComponent, ChoiceToggleComponent, RouterLink, ShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-feature-comparison-page.component.html',
   styleUrl: './admin-feature-comparison-page.component.scss',
 })
 export class AdminFeatureComparisonPageComponent {
   readonly label = IOS_STATUS_LABEL;
+  readonly filters: readonly Choice<Filter>[] = [
+    { value: 'all', label: 'All features' },
+    { value: 'missing', label: 'Missing or partly in iOS' },
+  ];
   readonly filter = signal<Filter>('all');
 
   readonly groups = computed<ParityGroup[]>(() =>

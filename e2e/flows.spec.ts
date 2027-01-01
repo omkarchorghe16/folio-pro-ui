@@ -716,10 +716,13 @@ test.describe('flows', () => {
       return route.fallback();
     });
     await page.goto('/settings');
-    await page.getByLabel(/Market to show first/).selectOption('INDIA');
+    await page
+      .getByRole('group', { name: /Market to show first/ })
+      .getByRole('button', { name: 'India' })
+      .click();
     await page.getByLabel('Date format').selectOption('ISO');
     await page.getByLabel('Number format').selectOption('INDIAN');
-    await page.getByLabel('Theme', { exact: true }).selectOption('LIGHT');
+    await page.getByRole('group', { name: 'Theme', exact: true }).getByRole('button', { name: 'Light' }).click();
     await page.getByLabel(/Compact tables/).check();
     await page.getByLabel(/Hide money amounts/).check();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -858,7 +861,7 @@ test.describe('flows', () => {
     await stubBackends(page, [{ url: /\/api\/v1\/accounts\/features$/, body: features }]);
     await page.goto('/ipo');
     await expect(page.getByRole('heading', { name: 'IPO Screen' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Market' })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Country' })).toHaveCount(0);
     await expect(page.getByRole('tablist', { name: 'India IPO status' })).toBeVisible();
     // ETFs have both markets on: the bare address opens one of them and the menu offers both.
     await page.goto('/etfs');

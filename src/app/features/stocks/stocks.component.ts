@@ -20,6 +20,7 @@ import { SectorResearchService, researchErrorMessage } from '../../core/sectors/
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { ScreenerTableComponent } from './screener-table.component';
+import { MarketToggleComponent } from '../../shared/ui/market-toggle.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
 import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
@@ -48,7 +49,7 @@ const NO_FILTERS: ScreenerFilters = {
 @Component({
   selector: 'app-stocks',
   standalone: true,
-  imports: [RawResponseComponent, AppDatePipe, ShellComponent, AiProgressComponent, ScreenerTableComponent],
+  imports: [MarketToggleComponent, RawResponseComponent, AppDatePipe, ShellComponent, AiProgressComponent, ScreenerTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stocks.component.html',
   styleUrl: './stocks.component.scss',

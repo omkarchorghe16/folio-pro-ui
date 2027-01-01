@@ -14,26 +14,7 @@
     <p class="summary" id="parity-summary">
       {{ counts().total }} features: {{ counts().done }} working in iOS, {{ counts().partial }} partly, {{ counts().none }} not yet.
     </p>
-    <div class="filter" role="group" aria-label="Show">
-      <button
-        type="button"
-        class="secondary-button"
-        [class.active]="filter() === 'all'"
-        [attr.aria-pressed]="filter() === 'all'"
-        (click)="filter.set('all')"
-      >
-        All features
-      </button>
-      <button
-        type="button"
-        class="secondary-button"
-        [class.active]="filter() === 'missing'"
-        [attr.aria-pressed]="filter() === 'missing'"
-        (click)="filter.set('missing')"
-      >
-        Missing or partly in iOS
-      </button>
-    </div>
+    <app-choice-toggle label="Show" [options]="filters" [value]="filter()" (chosen)="filter.set($event)" />
 
     @for (group of groups(); track group.title) {
       <section [attr.aria-labelledby]="'g-' + $index">

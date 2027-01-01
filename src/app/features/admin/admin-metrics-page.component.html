@@ -20,13 +20,13 @@
           <a [href]="aiDashboardUrl" target="_blank" rel="noopener noreferrer">Folio Pro AI analysis ↗</a>.
         </p>
       </div>
-      <div class="range-picker" role="group" aria-label="Time range of the AI panels">
-        @for (range of aiRanges; track range.from) {
-          <button type="button" class="range-button" [attr.aria-pressed]="aiFrom() === range.from" (click)="chooseAiRange(range.from)">
-            {{ range.label }}
-          </button>
-        }
-      </div>
+      <app-choice-toggle
+        class="range-picker"
+        label="Time range of the AI panels"
+        [options]="aiRanges"
+        [value]="aiFrom()"
+        (chosen)="chooseAiRange($event)"
+      />
       @switch (usage().kind) {
         @case ('loading') {
           <p class="ai-note" role="status">Reading the numbers…</p>

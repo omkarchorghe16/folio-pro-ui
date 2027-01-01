@@ -201,7 +201,7 @@
 
 <section id="jobs">
   <h2>7. Scheduled jobs and syncs</h2>
-  <p class="muted">All in folio-market-feed-svc, and <strong>each is off until an admin switches it on</strong> (Admin &gt; Scheduled jobs, <code>/api/jobs</code>, table <code>job_switch</code>). Each can also be run now from the Admin page, on or off. Times are the defaults; an environment variable can change them.</p>
+  <p class="muted">All in folio-market-feed-svc, and <strong>each is off until an admin switches it on</strong> (Admin &gt; Scheduled jobs, <code>/api/jobs</code>, table <code>job_switch</code>). Each can also be run now from the Admin page, on or off. Times are the defaults; an environment variable can change them. <code>job_switch</code> also keeps the last run by the schedule and the last run by hand. The health and service checks of the Admin page are calls of the browser; it reports each one to folio-accounts-api (<code>PUT /api/v1/admin/checks/{check}</code>, table <code>accounts.admin_check_runs</code>), so the Admin page shows when each job and check last ran.</p>
   <div class="card scroll">
     <table>
       <thead><tr><th>Job</th><th>When</th><th>Reads</th><th>Writes</th></tr></thead>

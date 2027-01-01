@@ -8,13 +8,7 @@
       <app-market-toggle [market]="market()" (chosen)="market.set($event)" />
     }
   </div>
-  <div class="kinds" role="group" aria-label="Calculator">
-    @for (calculator of calculators; track calculator.id) {
-      <button type="button" class="secondary-button" [attr.aria-pressed]="calculator === open()" (click)="open.set(calculator)">
-        {{ calculator.label }}
-      </button>
-    }
-  </div>
+  <app-choice-toggle label="Calculator" [options]="calculators" [value]="open().id" (chosen)="show($event)" />
   <p>{{ open().hint }}</p>
   <div class="fields">
     @for (field of fields(); track field.id) {

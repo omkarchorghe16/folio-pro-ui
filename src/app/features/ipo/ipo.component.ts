@@ -7,6 +7,8 @@ import { IpoService } from '../../core/ipo/ipo.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { FavoriteOrderedList } from '../../shared/state/favorite-ordered-list';
 import { moveWithinGroup } from '../sectors/sector-order';
+import { ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
+import { MarketToggleComponent } from '../../shared/ui/market-toggle.component';
 import { ShowTopOnChangeDirective } from '../../shared/directives/show-top-on-change.directive';
 import { IpoDetailComponent } from './ipo-detail.component';
 import { loadIpoLists } from './ipo-lists';
@@ -21,18 +23,14 @@ type IssueFilter = 'all' | 'regular' | 'sme';
 @Component({
   selector: 'app-ipo',
   standalone: true,
-  imports: [ShellComponent, IpoDetailComponent, ShowTopOnChangeDirective],
+  imports: [ChoiceToggleComponent, IpoDetailComponent, MarketToggleComponent, ShellComponent, ShowTopOnChangeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ipo.component.html',
 })
 export class IpoComponent implements OnInit {
   private readonly features = inject(FeatureFlagsService);
-  private readonly allMarkets: readonly { value: IpoMarket; label: string }[] = [
-    { value: 'US', label: 'US' },
-    { value: 'India', label: 'India' },
-  ];
   /** The markets the person's role may use on this page. */
-  readonly markets = computed(() => this.allMarkets.filter((option) => this.features.allowsMarket('ipo', option.value)));
+  readonly markets = computed(() => (['US', 'India'] as const).filter((option) => this.features.allowsMarket('ipo', option)));
   readonly issueTypes: readonly { value: IssueFilter; label: string }[] = [
     { value: 'all', label: 'All' },
     { value: 'regular', label: 'Mainboard' },

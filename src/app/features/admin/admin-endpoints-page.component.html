@@ -32,13 +32,7 @@
         >Search
         <input type="search" name="query" placeholder="Path, method or words" autocomplete="off" (input)="setQuery($event)" />
       </label>
-      <div class="use-filter" role="group" aria-label="Called by">
-        @for (option of useFilters; track option) {
-          <button type="button" class="secondary-button" [attr.aria-pressed]="use() === option" (click)="use.set(option)">
-            {{ filterLabel(option) }}
-          </button>
-        }
-      </div>
+      <app-choice-toggle label="Called by" [options]="useFilters" [value]="use()" (chosen)="use.set($event)" />
     </div>
 
     <p class="result-count" aria-live="polite">{{ shown().length }} shown</p>

@@ -13,6 +13,8 @@ const job = (enabled: boolean, lastRunOk: boolean | null = null) => ({
   enabled,
   lastRunAt: lastRunOk === null ? null : '2026-12-25T15:00:00Z',
   lastRunOk,
+  lastManualRunAt: null as string | null,
+  lastManualRunOk: null as boolean | null,
 });
 
 describe('AdminJobsPageComponent', () => {
@@ -47,6 +49,16 @@ describe('AdminJobsPageComponent', () => {
     expect(box().checked).toBe(true);
     expect(page.textContent).toContain('Saved.');
     expect(page.textContent).toContain('(failed)');
+  });
+
+  it('shows the last run by the schedule and by hand', async () => {
+    http
+      .expectOne({ method: 'GET', url: '/api/jobs' })
+      .flush([{ ...job(false), lastManualRunAt: '2026-12-26T15:00:00Z', lastManualRunOk: false }]);
+    await settle();
+    const lines = [...page.querySelectorAll('.job small')].map((line) => line.textContent!.replace(/\s+/g, ' ').trim());
+    expect(lines).toContain('Last run by its schedule: —');
+    expect(lines.at(-1)).toMatch(/^Last run by hand: .*2026.* \(failed\)$/);
   });
 
   it('says so and reads the switches again when a change cannot be saved', async () => {

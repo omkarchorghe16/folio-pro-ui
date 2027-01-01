@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
+import { MarketToggleComponent } from '../../../shared/ui/market-toggle.component';
 import { HoldingFactsStore } from '../../dashboard/holding-facts-store';
 import { PortfolioGrowthChartComponent } from '../../dashboard/portfolio-growth-chart.component';
 import { CountryPortfolio } from '../../dashboard/portfolio-store';
@@ -25,6 +26,7 @@ export type InsightView = 'rebalance' | 'performance';
     GainsCardComponent,
     MapCardComponent,
     MarketComparisonCardComponent,
+    MarketToggleComponent,
     PortfolioGrowthChartComponent,
     RiskCardComponent,
     TargetCardComponent,
@@ -43,6 +45,7 @@ export class PortfolioInsightsComponent {
 
   private readonly factsStore = inject(HoldingFactsStore);
   private readonly chosen = signal<WatchlistMarket | null>(null);
+  protected readonly markets = computed(() => this.countries().map(({ market }) => market));
   protected readonly country = computed(() => this.countries().find(({ market }) => market === this.chosen()) ?? this.countries()[0]);
   protected readonly market = computed(() => this.country().market);
   protected readonly rows = computed(() => this.states()[this.market()]?.rows ?? []);

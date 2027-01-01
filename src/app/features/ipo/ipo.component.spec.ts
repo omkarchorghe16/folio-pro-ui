@@ -123,7 +123,7 @@ describe('IpoComponent', () => {
   it('loads the four India statuses and shows timeline and documents of the picked IPO', () => {
     const page = render();
 
-    click(page, '.research-button', 'India');
+    click(page, 'app-market-toggle button', 'India');
 
     expect(listIndiaIpos.mock.calls.map((call) => call[0])).toEqual(['upcoming', 'open', 'closed', 'listed']);
     expect(text(page)).toContain('Open now 1');
@@ -138,7 +138,7 @@ describe('IpoComponent', () => {
     listIndiaIpos.mockImplementation((status: string) => (status === 'closed' ? throwError(() => ({ status: 429 })) : of([])));
 
     const page = render();
-    click(page, '.research-button', 'India');
+    click(page, 'app-market-toggle button', 'India');
 
     expect(text(page)).toContain('The closed IPOs could not be loaded. The data provider is busy');
   });

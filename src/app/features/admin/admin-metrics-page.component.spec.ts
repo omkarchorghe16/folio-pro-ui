@@ -72,7 +72,9 @@ describe('AdminMetricsPageComponent', () => {
   it('reads the numbers again and moves the panels when another range is chosen', () => {
     const { fixture, http, page } = render();
     aiCall(http, '24h').flush(usage);
-    const week = [...page.querySelectorAll<HTMLButtonElement>('.range-button')].find((button) => button.textContent?.includes('7 days'))!;
+    const week = [...page.querySelectorAll<HTMLButtonElement>('app-choice-toggle button')].find((button) =>
+      button.textContent?.includes('7 days'),
+    )!;
     week.click();
     fixture.detectChanges();
     aiCall(http, '7d').flush({ ...usage, range: '7d', providers: [], kinds: [] });
@@ -91,7 +93,9 @@ describe('AdminMetricsPageComponent', () => {
     fixture.detectChanges();
     expect(page.textContent).toContain('Prometheus is not set for the accounts service');
 
-    [...page.querySelectorAll<HTMLButtonElement>('.range-button')].find((button) => button.textContent?.includes('6 hours'))!.click();
+    [...page.querySelectorAll<HTMLButtonElement>('app-choice-toggle button')]
+      .find((button) => button.textContent?.includes('6 hours'))!
+      .click();
     fixture.detectChanges();
     aiCall(http, '6h').flush('boom', { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();

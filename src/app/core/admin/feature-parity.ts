@@ -250,6 +250,12 @@ export const FEATURE_PARITY: ParityGroup[] = [
         ios: 'done',
         iosNote: 'More, Admin, Alerts (no bell).',
       },
+      {
+        feature: 'Last run of every job and check, by schedule and by hand',
+        web: 'On the cards of the Admin page and on Admin > Scheduled jobs; kept in the database.',
+        ios: 'none',
+        iosNote: 'Job switches shows the last scheduled run only.',
+      },
       { feature: 'Scheduled job switches', web: 'Admin > Scheduled jobs.', ios: 'done', iosNote: 'More, Admin, Job switches.' },
       {
         feature: 'People and recovery (unlock, temporary password, delete)',

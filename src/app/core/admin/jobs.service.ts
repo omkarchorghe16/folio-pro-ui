@@ -2,15 +2,19 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-/** One scheduled job of folio-market-feed-svc. The last run is null until it ran by its schedule. */
+/** One scheduled job of folio-market-feed-svc. A last run is null until there was one. */
 export interface ScheduledJob {
   job: string;
   title: string;
   schedule: string;
   description: string;
   enabled: boolean;
+  /** By its schedule. */
   lastRunAt: string | null;
   lastRunOk: boolean | null;
+  /** With Run now on the Admin page. */
+  lastManualRunAt: string | null;
+  lastManualRunOk: boolean | null;
 }
 
 /** The switches of the scheduled jobs (admin only). Every job is off until switched on. */

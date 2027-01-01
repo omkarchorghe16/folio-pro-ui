@@ -414,6 +414,11 @@ export const IOS_TODO: TodoGroup[] = [
     title: 'Long term, after the web app is complete (on hold until the owner starts it)',
     items: [
       {
+        item: 'Last run of every job and check',
+        detail:
+          'Show when each job last ran by hand (lastManualRunAt of GET /api/jobs) and when each check last ran (GET /api/v1/admin/checks), and report a check that the app runs (PUT /api/v1/admin/checks/{check}).',
+      },
+      {
         item: 'Your mutual funds: follow the web page',
         detail:
           'On the phone, large, mid and small cap by the companies each fund holds (it still goes by the category), and a yearly return for a SIP without a start date, with a hint for a wrong date, how long each fund is held, and the profit so far in the first year. The web has both since 2026-12-30.',

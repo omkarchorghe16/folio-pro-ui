@@ -11,6 +11,7 @@ import { PreferencesService } from '../../core/preferences/preferences.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { BadgeComponent, BadgeTone } from '../../shared/ui/badge.component';
 import { CardComponent } from '../../shared/ui/card.component';
+import { ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 
 /** What the cards show: loading, the numbers, or why there are none. */
 type AiUsageState = { kind: 'loading' } | { kind: 'ready'; usage: AiUsage } | { kind: 'failed' };
@@ -40,7 +41,7 @@ interface ShownPanel {
 @Component({
   selector: 'app-admin-metrics-page',
   standalone: true,
-  imports: [BadgeComponent, CardComponent, RouterLink, ShellComponent],
+  imports: [BadgeComponent, CardComponent, ChoiceToggleComponent, RouterLink, ShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-metrics-page.component.html',
   styleUrl: './admin-metrics-page.component.scss',
@@ -53,7 +54,7 @@ export class AdminMetricsPageComponent {
   readonly groups = SLO_GROUPS;
   readonly dashboardUrl = SLO_DASHBOARD_URL;
   readonly aiDashboardUrl = AI_DASHBOARD_URL;
-  readonly aiRanges = AI_RANGES;
+  readonly aiRanges = AI_RANGES.map(({ label, from }) => ({ label, value: from }));
   readonly ranges = [
     { label: 'Last hour', from: 'now-1h' },
     { label: 'Last 6 hours', from: 'now-6h' },

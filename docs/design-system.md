@@ -53,6 +53,8 @@ Use these instead of writing the pattern again; they already follow the tokens, 
 | `app-dialog` | A modal on the native `<dialog>`: `heading`, `dismissible`, `size` (`wide` for a big text box), `(closed)`; the content brings its own `<footer>` of buttons. Used by every popup: sector (add, delete), admin (add, prompt, People and recovery), ETF, crypto, the dashboard dialogs (portfolio entry, stock holding, portfolio breakdown) and add to watchlist; new dialogs start here. |
 | `app-confirm` | The app's own confirm popup, used instead of `window.confirm`: a `ConfirmState` asks a question (`heading`, `text`, `action`, `onConfirm`). Cancel has the focus; the action is red unless `destructive` is false. |
 | `app-badge` | A small pill; `tone` is neutral, info, positive, negative or warning. |
+| `app-choice-toggle` | **The one look for this or that**: two to five short choices side by side, the chosen one filled (`options`, `value`, `label`, `disabled`, `(chosen)`). Owner's standard since 2027-01-01, taken from the Portfolio calculators. |
+| `app-market-toggle` | The same control for **US / India** (`market`, `markets`, `label`, `(chosen)`). Every country switch on a page or in a popup uses it. |
 | `app-data-table` | A read-only text table with a hidden caption and the first column as row header. |
 | `app-tab-bar` | A row of tabs with arrow keys, Home and End; the page brings one `role="tabpanel"` element. Used by Portfolio. |
 | `app-empty-state` | Title, hint and an optional action when there is nothing to show. |

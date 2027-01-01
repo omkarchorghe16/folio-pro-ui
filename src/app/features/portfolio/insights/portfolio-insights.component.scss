@@ -13,14 +13,6 @@ h2 {
   margin: 7px 0 0;
   font-size: 1.2rem;
 }
-.markets {
-  display: flex;
-  gap: 8px;
-}
-.markets button[aria-pressed='true'] {
-  border-color: var(--color-primary);
-  background: var(--color-primary-a20);
-}
 .cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -5,14 +5,10 @@
       <input type="text" maxlength="80" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))" />
     </label>
     @if (markets().length > 1 && !goal()) {
-      <label
-        >Country
-        <select (change)="setMarket($event)">
-          @for (option of markets(); track option) {
-            <option [value]="option" [selected]="option === market()">{{ option }}</option>
-          }
-        </select>
-      </label>
+      <div>
+        <span class="name">Country</span>
+        <app-market-toggle [markets]="markets()" [market]="market()" (chosen)="setMarket($event)" />
+      </div>
     }
     <label
       >Amount you need ({{ currency() }})

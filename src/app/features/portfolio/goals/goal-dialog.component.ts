@@ -7,6 +7,7 @@ import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { DialogComponent } from '../../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../../shared/ui/error-banner.component';
+import { MarketToggleComponent } from '../../../shared/ui/market-toggle.component';
 import { formatMoney, parseDecimal } from '../../dashboard/dashboard-format';
 import { localDay } from '../../mutual-funds/mf-entry';
 import { GoalAsset, linkKey } from './goal-progress';
@@ -15,7 +16,7 @@ import { GoalAsset, linkKey } from './goal-progress';
 @Component({
   selector: 'app-goal-dialog',
   standalone: true,
-  imports: [DialogComponent, ErrorBannerComponent],
+  imports: [DialogComponent, ErrorBannerComponent, MarketToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './goal-dialog.component.html',
   styleUrl: './goal-dialog.component.scss',
@@ -70,8 +71,11 @@ export class GoalDialogComponent implements OnInit {
     return (event.target as HTMLInputElement | HTMLSelectElement).value;
   }
 
-  protected setMarket(event: Event): void {
-    this.market.set(this.textOf(event) as WatchlistMarket);
+  protected setMarket(market: WatchlistMarket): void {
+    if (market === this.market()) {
+      return;
+    }
+    this.market.set(market);
     this.chosen.set(new Set());
   }
 

@@ -202,6 +202,11 @@ the scrape list. A backend feature that needs a panel changes it in this reposit
 - The Admin page's AI prompt editor is `AdminPromptsComponent` with `PromptDialogComponent` (`PromptService`,
   `/api/prompts` on 8082, in `proxy.conf.json`). The prompts stay the owner's: the app shows and saves what they type.
 
+- **Toggles** (owner, 2027-01-01): every US / India switch is `app-market-toggle`, and every other choice between two to five short
+  options (this or that) is `app-choice-toggle`, both in `shared/ui`. Do not write an own pair of buttons, a segmented control or a select
+  for it. Tabs that open another part of a page stay `app-tab-bar`; a select stays for longer lists; on and off stays a checkbox.
+- Every card of the Admin page starts with an `app-admin-icon`; a new card gets its own picture in `admin-icon.component.ts`. A new entry of
+  `ADMIN_ACTIONS` names its `jobs` or its `check`, so that the card shows when it last ran (`core/admin/last-runs.ts`).
 - Reuse `ShellComponent` for product pages.
 - Load large pages with `loadComponent` (dashboard and watchlists do) to stay within the 500 kB initial budget.
 - `main.ts` enables `provideZoneChangeDetection`. Every component is `OnPush` (no `Eager` is left): state that

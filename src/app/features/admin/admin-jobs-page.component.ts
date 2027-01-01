@@ -7,7 +7,7 @@ import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 
-/** Scheduled jobs (admin only): an on and off switch for each, all off until switched on, and how the last run went. */
+/** Scheduled jobs (admin only): an on and off switch for each, all off until switched on, what it does, and how its last runs went. */
 @Component({
   selector: 'app-admin-jobs-page',
   standalone: true,
@@ -43,10 +43,17 @@ import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
                   />
                   {{ item.title }}
                 </span>
-                <small>{{ item.schedule }}. {{ item.description }}</small>
+                <small>{{ item.description }}</small>
+                <small>Runs: {{ item.schedule }}</small>
                 <small [class.failed]="item.lastRunOk === false">
-                  Last scheduled run: {{ item.lastRunAt ? (item.lastRunAt | appDate: 'dateTime') : '—' }}
+                  Last run by its schedule: {{ item.lastRunAt ? (item.lastRunAt | appDate: 'dateTime') : '—' }}
                   @if (item.lastRunOk === false) {
+                    (failed)
+                  }
+                </small>
+                <small [class.failed]="item.lastManualRunOk === false">
+                  Last run by hand: {{ item.lastManualRunAt ? (item.lastManualRunAt | appDate: 'dateTime') : '—' }}
+                  @if (item.lastManualRunOk === false) {
                     (failed)
                   }
                 </small>

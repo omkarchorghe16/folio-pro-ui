@@ -18,14 +18,17 @@
       </div>
       <div class="page-links">
         <a class="card page-link" routerLink="/admin/admins">
+          <app-admin-icon name="shield" />
           <strong>Admin accounts</strong>
           <span>List the admins, add another admin, set a password.</span>
         </a>
         <a class="card page-link" routerLink="/admin/users">
+          <app-admin-icon name="people" />
           <strong>People and recovery</strong>
           <span>Everyone who registered. Unlock a locked sign in or give a temporary password to someone who lost theirs.</span>
         </a>
         <a class="card page-link" routerLink="/admin/activity">
+          <app-admin-icon name="sign-in" />
           <strong>Sign-in activity</strong>
           <span>Sign-ins, failures and sign-outs of every account, and active sign-ins you can end.</span>
         </a>
@@ -39,10 +42,12 @@
       </div>
       <div class="page-links">
         <a class="card page-link" routerLink="/admin/logs">
+          <app-admin-icon name="logs" />
           <strong>Logs and monitoring</strong>
           <span>The Grafana log dashboard of every app, searches by request ID and terminal commands.</span>
         </a>
         <a class="card page-link" routerLink="/admin/status">
+          <app-admin-icon name="pulse" />
           <strong>System status</strong>
           <span
             >Which apps are up or down, their speed, errors, memory and database connections, and the sign-in numbers. Refreshes by
@@ -50,18 +55,22 @@
           >
         </a>
         <a class="card page-link" routerLink="/admin/alerts">
+          <app-admin-icon name="bell" />
           <strong>Alerts</strong>
           <span>What went wrong in the last 7 days, what to do about it, and when the last database backup was made.</span>
         </a>
         <a class="card page-link" routerLink="/admin/jobs">
+          <app-admin-icon name="clock" />
           <strong>Scheduled jobs</strong>
           <span>Switch each scheduled job on or off. All are off until you switch them on.</span>
         </a>
         <a class="card page-link" routerLink="/admin/metrics">
+          <app-admin-icon name="chart" />
           <strong>Metrics</strong>
           <span>The objectives (SLOs) for availability, latency and providers, with links to the live Grafana dashboard.</span>
         </a>
         <a class="card page-link" routerLink="/admin/ai-providers">
+          <app-admin-icon name="spark" />
           <strong>AI providers</strong>
           <span>Switch Gemini, Groq and Claude (paid, admins only) on or off, and see how much of each daily limit is used.</span>
           @for (limit of exceededLimits(); track limit) {
@@ -69,14 +78,17 @@
           }
         </a>
         <a class="card page-link" routerLink="/admin/access">
+          <app-admin-icon name="lock" />
           <strong>Page access by role</strong>
           <span>Choose which pages admins and users can open, separately for the web, iOS and Android apps.</span>
         </a>
         <a class="card page-link" routerLink="/admin/site">
+          <app-admin-icon name="globe" />
           <strong>Website details</strong>
           <span>Company phone, email and address, and the Android and iOS store links shown on the About page.</span>
         </a>
         <a class="card page-link" routerLink="/admin/install">
+          <app-admin-icon name="phone" />
           <strong>iPhone app</strong>
           <span>A QR code that opens the Folio Pro app on an iPhone, and how to install or update it.</span>
         </a>
@@ -89,15 +101,17 @@
       <div class="group-heading">
         <h2 id="group-api-docs">API documentation</h2>
         <p>
-          Open a service's Swagger UI in a new tab to browse its contract and run requests with "Try it out".
-          <strong>Dev Swagger</strong> is the dev stack (Docker Desktop Kubernetes, port 8090). <strong>Local Swagger</strong> is the
-          service on its own port on this machine (8081, 8082, 8083), which only works while that service runs there.
+          Open a service's Swagger UI in a new tab to browse its contract and run requests with "Try it out". Press
+          <strong>Authorize</strong> there first and paste an access token; the popup says how to get one. <strong>Dev Swagger</strong> is
+          the dev stack (Docker Desktop Kubernetes, port 8090). <strong>Local Swagger</strong> is the service on its own port on this
+          machine (8081, 8082, 8083), which only works while that service runs there.
         </p>
       </div>
       <div class="action-grid">
         @for (docs of apiDocs; track docs) {
           <article class="card action-card">
-            <header class="action-header">
+            <header class="action-header swagger-header">
+              <app-admin-icon name="code" />
               <div>
                 <span class="service-badge" [class.service-8081]="docs.service === 'folio-portfolio-api'">
                   {{ docs.service }}
@@ -164,6 +178,7 @@
       </div>
       <div class="page-links">
         <a class="card page-link" routerLink="/admin/architecture">
+          <app-admin-icon name="diagram" />
           <strong>Architecture diagram</strong>
           <span
             >Request flows, token sign in and refresh, databases, scheduled jobs, retries and provider pauses, with the pending work of the
@@ -171,14 +186,17 @@
           >
         </a>
         <a class="card page-link" routerLink="/admin/design">
+          <app-admin-icon name="palette" />
           <strong>Design guide</strong>
           <span>Every colour, type size, spacing step and shared component as it renders, to check a screen against.</span>
         </a>
         <a class="card page-link" routerLink="/admin/features">
+          <app-admin-icon name="compare" />
           <strong>Feature comparison</strong>
           <span>Every web feature next to what the iOS app has, to decide what to build in iOS next.</span>
         </a>
         <a class="card page-link" routerLink="/admin/endpoints">
+          <app-admin-icon name="plug" />
           <strong>Endpoints</strong>
           <span
             >Every endpoint of the three backends, what it does, and whether the web app and the iOS app call it, to decide which to
@@ -188,6 +206,9 @@
       </div>
     </section>
 
+    @if (lastRunError()) {
+      <app-error-banner [message]="lastRunError()" />
+    }
     @for (group of groups; track group) {
       <section class="admin-group" [attr.aria-labelledby]="'group-' + slug(group.name)">
         <div class="group-heading">
@@ -198,6 +219,7 @@
           @for (action of actionsIn(group.name); track action) {
             <article class="card action-card">
               <header class="action-header">
+                <app-admin-icon [name]="iconOf(action)" />
                 <div>
                   <span class="service-badge" [class.service-8081]="action.service === 'folio-portfolio-api'">
                     {{ action.service }}
@@ -220,6 +242,29 @@
                   <div>
                     <dt>Schedule</dt>
                     <dd>{{ action.schedule }}</dd>
+                  </div>
+                }
+                @for (run of lastRuns(action); track run.key) {
+                  <div class="last-run" [class.failed]="!run.ok">
+                    <dt>Last run</dt>
+                    <dd>
+                      @if (run.title) {
+                        {{ run.title }}:
+                      }
+                      {{ run.at ? (run.at | appDate: 'dateTime') : '—' }}
+                      {{ run.startedBy }}
+                      @if (!run.ok) {
+                        (failed)
+                      }
+                      @if (run.enabled === false) {
+                        · schedule is off
+                      }
+                    </dd>
+                  </div>
+                } @empty {
+                  <div class="last-run">
+                    <dt>Last run</dt>
+                    <dd>—</dd>
                   </div>
                 }
                 <div>

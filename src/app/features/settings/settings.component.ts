@@ -1,3 +1,4 @@
+import { Choice, ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -7,6 +8,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { DataExportService } from '../../core/account/data-export.service';
 import { Preferences, PreferencesService } from '../../core/preferences/preferences.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { MarketToggleComponent } from '../../shared/ui/market-toggle.component';
 import { downloadTextFile } from '../../shared/utils/download-file';
 
 /**
@@ -17,7 +19,7 @@ import { downloadTextFile } from '../../shared/utils/download-file';
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [ErrorBannerComponent, FormsModule, RouterLink, ShellComponent],
+  imports: [ChoiceToggleComponent, ErrorBannerComponent, FormsModule, MarketToggleComponent, RouterLink, ShellComponent],
   templateUrl: './settings.component.html',
   styles: [
     `
@@ -43,7 +45,8 @@ import { downloadTextFile } from '../../shared/utils/download-file';
         margin: 8px 0 0;
         font-size: 1.3rem;
       }
-      label {
+      label,
+      .choice-name {
         color: var(--color-text-muted);
         font-size: 0.8rem;
       }
@@ -103,6 +106,11 @@ export class SettingsComponent implements OnInit {
   private readonly service = inject(PreferencesService);
   private readonly dataExport = inject(DataExportService);
 
+  protected readonly markets = ['US', 'INDIA'] as const;
+  protected readonly themes: readonly Choice<Preferences['theme']>[] = [
+    { value: 'DARK', label: 'Dark' },
+    { value: 'LIGHT', label: 'Light' },
+  ];
   protected readonly draft = signal<Preferences>(this.service.preferences());
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);

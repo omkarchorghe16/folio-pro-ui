@@ -1,13 +1,7 @@
 <section class="card insight" aria-labelledby="market-comparison-heading">
   <div class="line top">
     <h3 id="market-comparison-heading">Your holdings against the {{ indexName() }}</h3>
-    <div class="periods" role="group" aria-label="Period to compare">
-      @for (period of periods; track period.months) {
-        <button type="button" class="secondary-button" [attr.aria-pressed]="months() === period.months" (click)="months.set(period.months)">
-          {{ period.label }}
-        </button>
-      }
-    </div>
+    <app-choice-toggle label="Period to compare" [options]="periods" [value]="months()" (chosen)="months.set($event)" />
   </div>
   @if (comparison(); as result) {
     <p role="status">

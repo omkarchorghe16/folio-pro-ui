@@ -14,6 +14,7 @@ import { injectAmountMask } from '../../../shared/state/amount-privacy';
 import { ConfirmComponent, ConfirmState } from '../../../shared/ui/confirm-dialog.component';
 import { DialogComponent } from '../../../shared/ui/dialog.component';
 import { ErrorBannerComponent } from '../../../shared/ui/error-banner.component';
+import { MarketToggleComponent } from '../../../shared/ui/market-toggle.component';
 import { formatMoney } from '../../dashboard/dashboard-format';
 import { ImportRow, emptyRow, investedIn, remarkOn, symbolOf, toImportRow, toRequests } from './import-rows';
 import { preparePicture } from './picture-file';
@@ -37,7 +38,7 @@ const ALL_TYPES = Object.keys(ACCEPT) as HoldingsFileType[];
 @Component({
   selector: 'app-holdings-import',
   standalone: true,
-  imports: [ConfirmComponent, DialogComponent, ErrorBannerComponent],
+  imports: [ConfirmComponent, DialogComponent, ErrorBannerComponent, MarketToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './holdings-import.component.html',
   styleUrl: './holdings-import.component.scss',
@@ -97,10 +98,6 @@ export class HoldingsImportComponent implements OnInit {
         // Labelled names are taken out without it.
         error: () => undefined,
       });
-  }
-
-  protected chooseMarket(event: Event): void {
-    this.market.set((event.target as HTMLSelectElement).value as WatchlistMarket);
   }
 
   protected chooseFile(event: Event): void {

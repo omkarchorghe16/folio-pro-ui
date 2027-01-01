@@ -61,7 +61,7 @@ prompt and job endpoints themselves are not protected until the services check t
 
 **Alerts** (`/admin/alerts`, admin only, and the bell in the top bar of an admin) lists what went wrong in the last 7 days, the ones going on first, with what to do, and when the last database backup was made. The bell shows how many are new, opens the latest five and then counts them as seen, on every device of that admin. The app asks when a page opens and every minute in a visible tab. When Prometheus does not answer the page says so instead of "No alerts". The rules are in [monitoring.md](monitoring.md).
 
-**Scheduled jobs** (`/admin/jobs`, admin only, with a link back) has an on and off switch for each job, its times and its last scheduled run. Every job is off until switched on; the Run now buttons work either way.
+**Scheduled jobs** (`/admin/jobs`, admin only, with a link back) says what each job does and has an on and off switch, its times, its last run by the schedule and its last run by hand. Every job is off until switched on; the Run now buttons work either way.
 
 **iPhone app** (`/admin/install`, admin only, with a link back) shows a QR code of `foliopro://open`: the iPhone's Camera opens the installed Folio Pro app with it, not the browser. An iPhone without the app has nothing to open, so the page also says how to install it from the Mac (`Install on iPhone.command` in folio-pro-ios, every 7 days with a free Apple ID).
 
@@ -83,7 +83,7 @@ from `environment.logsBaseUrl` (`http://localhost:3000`) and the dashboard's `ap
 with two buttons each: **Dev Swagger** (the dev stack, port 8090) and **Local Swagger** (the service on its own port 8081, 8082 or 8083, each `/swagger-ui.html`), plus OpenAPI JSON (`/v3/api-docs`) links. On the dev stack only
 the page's port is published, so the market feed and accounts Swagger are static pages on it (`/api-docs/market-feed.html`,
 `/api-docs/accounts.html`, in `public/api-docs/`) that read the OpenAPI document through nginx. Either way "Try it out" reaches
-the right service. The links are in `API_DOCS` (`src/app/core/admin/api-docs.ts`) and
+the right service. **Authorize** takes an access token (`accessToken` in the answer of `POST /api/v1/auth/login`) and sends it with every call. The links are in `API_DOCS` (`src/app/core/admin/api-docs.ts`) and
 use `environment.apiBaseUrl` and `environment.devDocsBaseUrl`.
 
 Below that, each card runs one backend call and shows the HTTP status, time
@@ -91,8 +91,13 @@ and response body. Scheduled jobs (all in folio-market-feed-svc; they run by the
 digest (`POST /api/digest/run`, asks for confirmation), NSE symbol sync (`POST /api/india/nse/sync`), US symbol
 sync (`POST /api/us/nasdaq/sync`), mutual fund sync from Groww (`POST /api/mutual-funds/sync`, asks for
 confirmation). Other actions: mutual fund sync status, health checks for both services. To add a call, add an entry
-to `ADMIN_ACTIONS` in `src/app/core/admin/admin-actions.ts` (and its path prefix to `proxy.conf.json` if it
+to `ADMIN_ACTIONS` in `src/app/core/admin/admin-actions.ts` with its `jobs` or `check` (and its path prefix to `proxy.conf.json` if it
 is a new 8082 path).
+
+Every card also shows its **last run**, also after a reload and on another device: for a job the later of the run by its schedule and the run by
+hand (`GET /api/jobs`, table `job_switch`), for a check the time an admin last ran it (`GET /api/v1/admin/checks`; the page reports each
+run with `PUT /api/v1/admin/checks/{check}`, table `accounts.admin_check_runs`). A dash means that no run is saved. Every card of the Admin page has
+its own icon (`admin-icon.component`).
 
 ## Dashboard and Portfolio page
 

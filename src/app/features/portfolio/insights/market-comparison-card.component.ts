@@ -4,6 +4,7 @@ import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { INDEX_SYMBOL, StockHistory, StockHistoryService } from '../../../core/market/stock-history.service';
 import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { formatDate } from '../../../core/preferences/display-format';
+import { Choice, ChoiceToggleComponent } from '../../../shared/ui/choice-toggle.component';
 import { formatSignedPercent, gainClass } from '../../dashboard/dashboard-format';
 import { HoldingRow } from '../../dashboard/holding-calculations';
 import { ComparisonPoint, HeldShares, PERIODS, compareWithMarket } from './market-comparison';
@@ -24,6 +25,7 @@ const LOADING: Loaded = { histories: new Map(), isLoading: true, isFailed: false
 @Component({
   selector: 'app-market-comparison-card',
   standalone: true,
+  imports: [ChoiceToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market-comparison-card.component.html',
   styleUrls: ['./insight-card.scss', './market-comparison-card.component.scss'],
@@ -32,7 +34,7 @@ export class MarketComparisonCardComponent {
   readonly market = input.required<WatchlistMarket>();
   readonly rows = input.required<readonly HoldingRow[]>();
 
-  protected readonly periods = PERIODS;
+  protected readonly periods: readonly Choice<number>[] = PERIODS.map(({ months, label }) => ({ value: months, label }));
   protected readonly months = signal<number>(12);
   protected readonly percent = formatSignedPercent;
   protected readonly tone = gainClass;

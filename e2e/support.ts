@@ -149,6 +149,8 @@ export const SHAPED_ANSWERS: Stub[] = [
         enabled: false,
         lastRunAt: null,
         lastRunOk: null,
+        lastManualRunAt: null,
+        lastManualRunOk: null,
       },
     ],
   },

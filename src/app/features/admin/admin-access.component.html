@@ -1,22 +1,14 @@
 @if (error()) {
   <app-error-banner [message]="error()" />
 }
-<div class="platforms" role="group" aria-label="App">
-  @for (option of platforms; track option) {
-    <button
-      type="button"
-      class="secondary-button"
-      [attr.aria-pressed]="platform() === option"
-      [disabled]="saving()"
-      (click)="choose(option)"
-    >
-      {{ platformNames[option] }}
-      @if (countOf(option); as unsaved) {
-        ({{ unsaved }} unsaved)
-      }
-    </button>
-  }
-</div>
+<app-choice-toggle
+  class="platforms"
+  label="App"
+  [options]="platforms()"
+  [value]="platform()"
+  [disabled]="saving()"
+  (chosen)="choose($event)"
+/>
 @switch (platform()) {
   @case ('IOS') {
     <p class="note" role="note">

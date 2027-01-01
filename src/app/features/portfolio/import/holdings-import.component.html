@@ -5,14 +5,16 @@
       confirm.
     </p>
     @if (markets().length > 1) {
-      <label class="country"
-        >Country of these holdings
-        <select [disabled]="reading()" (change)="chooseMarket($event)">
-          @for (option of markets(); track option) {
-            <option [value]="option" [selected]="option === market()">{{ option }}</option>
-          }
-        </select>
-      </label>
+      <div class="country">
+        <span>Country of these holdings</span>
+        <app-market-toggle
+          label="Country of these holdings"
+          [markets]="markets()"
+          [market]="market()"
+          [disabled]="reading()"
+          (chosen)="market.set($event)"
+        />
+      </div>
     }
     @if (types()?.length === 0) {
       <p class="dialog-hint" role="status">Imports are switched off at the moment.</p>

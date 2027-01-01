@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { Choice, ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 import { SectorAllocationCardComponent } from './sector-allocation-card.component';
 import { SizeAllocationCardComponent } from './size-allocation-card.component';
 import { AllocationBasis, HoldingsState } from './sector-allocation-calculations';
@@ -8,7 +9,7 @@ import { AllocationBasis, HoldingsState } from './sector-allocation-calculations
 @Component({
   selector: 'app-sector-allocation',
   standalone: true,
-  imports: [SectorAllocationCardComponent, SizeAllocationCardComponent],
+  imports: [ChoiceToggleComponent, SectorAllocationCardComponent, SizeAllocationCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="sector-allocation-heading">
@@ -17,19 +18,7 @@ import { AllocationBasis, HoldingsState } from './sector-allocation-calculations
           <span class="eyebrow">US and India</span>
           <h2 id="sector-allocation-heading">Stocks &amp; ETFs portfolio by sector and company size</h2>
         </div>
-        <div class="basis" role="group" aria-label="Amounts to show">
-          <button type="button" class="secondary-button" [attr.aria-pressed]="basis() === 'invested'" (click)="basis.set('invested')">
-            Invested
-          </button>
-          <button
-            type="button"
-            class="secondary-button"
-            [attr.aria-pressed]="basis() === 'currentValue'"
-            (click)="basis.set('currentValue')"
-          >
-            Current value
-          </button>
-        </div>
+        <app-choice-toggle label="Amounts to show" [options]="bases" [value]="basis()" (chosen)="basis.set($event)" />
       </div>
       <div class="cards">
         @for (market of markets; track market) {
@@ -46,6 +35,10 @@ import { AllocationBasis, HoldingsState } from './sector-allocation-calculations
 export class SectorAllocationComponent {
   readonly states = input.required<Partial<Record<WatchlistMarket, HoldingsState>>>();
 
+  readonly bases: readonly Choice<AllocationBasis>[] = [
+    { value: 'invested', label: 'Invested' },
+    { value: 'currentValue', label: 'Current value' },
+  ];
   readonly markets: WatchlistMarket[] = ['US', 'India'];
   readonly basis = signal<AllocationBasis>('invested');
 }

@@ -110,6 +110,46 @@ describe('Admin sub pages', () => {
     expect(page.querySelector('dialog')).toBeNull();
   });
 
+  it('shows when a check last ran, saves a new run and says so when that fails', async () => {
+    const page = render(AdminComponent);
+    const http = TestBed.inject(HttpTestingController);
+    const saved = (request: { url: string; method: string }, method: string) =>
+      request.url.includes('/api/v1/admin/checks') && request.method === method;
+    const card = () => page.querySelector('button[aria-label$="News scheduler health check"]')!.closest('article')!;
+    const lastRun = () => card().querySelector('.last-run')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(lastRun()).toBe('Last run—');
+    http
+      .expectOne((request) => saved(request, 'GET'))
+      .flush([{ check: 'NEWS_SERVICE_HEALTH', lastRunAt: '2026-12-26T15:00:00Z', lastRunOk: false }]);
+    TestBed.tick();
+    expect(lastRun()).toMatch(/2026.*\(failed\)/);
+
+    const run = () => {
+      card().querySelector('button')!.click();
+      http.expectOne('/api/digest/health').flush('OK');
+    };
+    run();
+    const save = http.expectOne((request) => saved(request, 'PUT'));
+    expect(save.request.url).toMatch(/NEWS_SERVICE_HEALTH$/);
+    expect(save.request.body).toEqual({ passed: true });
+    save.flush({ check: 'NEWS_SERVICE_HEALTH', lastRunAt: '2026-12-27T15:00:00Z', lastRunOk: true });
+    TestBed.tick();
+    expect(lastRun()).toMatch(/2026/);
+    expect(lastRun()).not.toContain('failed');
+
+    run();
+    http.expectOne((request) => saved(request, 'PUT')).flush(null, { status: 503, statusText: 'away' });
+    TestBed.tick();
+    expect(page.querySelector('app-error-banner')!.textContent).toContain('could not be saved');
+  });
+
+  it('has a picture on every card', () => {
+    const page = render(AdminComponent);
+    for (const card of page.querySelectorAll('.page-link, .action-card')) {
+      expect(card.querySelector('app-admin-icon path')!.getAttribute('d')).toBeTruthy();
+    }
+  });
+
   it('names the AI limits that are used up on the AI providers card, and works without the usage', () => {
     const page = render(AdminComponent);
     const card = page.querySelector('a[href="/admin/ai-providers"]')!;
@@ -222,7 +262,7 @@ describe('Admin sub pages', () => {
     expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
     expect(page.querySelectorAll('tbody tr').length).toBe(all.length);
     expect(page.querySelector('#parity-summary')!.textContent).toContain(`${all.length} features`);
-    const missing = page.querySelectorAll<HTMLButtonElement>('.filter button')[1];
+    const missing = page.querySelectorAll<HTMLButtonElement>('app-choice-toggle button')[1];
     missing.click();
     TestBed.tick();
     const wanted = all.filter((row) => row.ios === 'none' || row.ios === 'partial').length;
@@ -236,7 +276,7 @@ describe('Admin sub pages', () => {
     expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
     expect(page.querySelectorAll('tbody tr').length).toBe(all.length);
     expect(page.querySelector('#endpoints-summary')!.textContent).toContain(`${all.length} endpoints`);
-    const buttons = [...page.querySelectorAll<HTMLButtonElement>('.use-filter button')];
+    const buttons = [...page.querySelectorAll<HTMLButtonElement>('app-choice-toggle button')];
     buttons.find((button) => button.textContent!.includes('Neither'))!.click();
     TestBed.tick();
     expect(page.querySelectorAll('tbody tr').length).toBe(all.filter((row) => row.use === 'none').length);

@@ -36,9 +36,8 @@ describe('SettingsComponent', () => {
     const save = root.querySelector('button[type=submit]') as HTMLButtonElement;
     expect(save.disabled).toBe(true);
 
-    const market = root.querySelector('#default-market') as HTMLSelectElement;
-    market.value = 'INDIA';
-    market.dispatchEvent(new Event('change'));
+    const markets = [...root.querySelectorAll<HTMLButtonElement>('app-market-toggle button')];
+    markets.find((button) => button.textContent!.includes('India'))!.click();
     fixture.detectChanges();
     await fixture.whenStable();
     expect(save.disabled).toBe(false);

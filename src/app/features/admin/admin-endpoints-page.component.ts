@@ -12,6 +12,7 @@ import {
 } from '../../core/admin/endpoint-rows';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { BadgeComponent, BadgeTone } from '../../shared/ui/badge.component';
+import { Choice, ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 
 type UseFilter = EndpointUse | 'all';
 
@@ -27,14 +28,18 @@ interface EndpointGroup {
 @Component({
   selector: 'app-admin-endpoints-page',
   standalone: true,
-  imports: [BadgeComponent, RouterLink, ShellComponent],
+  imports: [BadgeComponent, ChoiceToggleComponent, RouterLink, ShellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-endpoints-page.component.html',
   styleUrl: './admin-endpoints-page.component.scss',
 })
 export class AdminEndpointsPageComponent {
   readonly useLabel = ENDPOINT_USE_LABEL;
-  readonly useFilters: readonly UseFilter[] = ['all', 'none', 'web', 'ios', 'both'];
+  readonly useFilters: readonly Choice<UseFilter>[] = [
+    { value: 'all', label: 'All' },
+    { value: 'none', label: 'Neither (candidates to delete)' },
+    ...(['web', 'ios', 'both'] as const).map((value) => ({ value, label: ENDPOINT_USE_LABEL[value] })),
+  ];
   readonly allRows = endpointRows();
   readonly services = [...new Set(this.allRows.map((row) => row.service))];
 
@@ -75,10 +80,6 @@ export class AdminEndpointsPageComponent {
     }
     return [...groups].map(([title, rows]) => ({ title, rows }));
   });
-
-  filterLabel(use: UseFilter): string {
-    return use === 'all' ? 'All' : use === 'none' ? 'Neither (candidates to delete)' : this.useLabel[use];
-  }
 
   tone(use: EndpointUse): BadgeTone {
     return { both: 'positive', web: 'info', ios: 'info', none: 'negative' }[use] as BadgeTone;

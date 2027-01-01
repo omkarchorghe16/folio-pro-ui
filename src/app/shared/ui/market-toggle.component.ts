@@ -1,22 +1,25 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { WatchlistMarket } from '../../core/portfolio/wealth.models';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChoiceToggleComponent } from './choice-toggle.component';
 
-/** One control with two sides, US and India: the chosen side is filled, and a click on the other one switches over. */
+/** Some services spell India in capitals. */
+type Market = 'US' | 'India' | 'INDIA';
+
+/** One control with two sides, US and India. A page whose service says INDIA, or that hides a country, passes its own `markets`. */
 @Component({
   selector: 'app-market-toggle',
   standalone: true,
+  imports: [ChoiceToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="track" role="group" aria-label="Country">
-      @for (option of markets; track option) {
-        <button type="button" [attr.aria-pressed]="option === market()" (click)="chosen.emit(option)">{{ option }}</button>
-      }
-    </div>
+    <app-choice-toggle [options]="options()" [value]="market()" [label]="label()" [disabled]="disabled()" (chosen)="chosen.emit($event)" />
   `,
-  styleUrl: './market-toggle.component.scss',
 })
-export class MarketToggleComponent {
-  readonly market = input.required<WatchlistMarket>();
-  readonly chosen = output<WatchlistMarket>();
-  readonly markets: readonly WatchlistMarket[] = ['US', 'India'];
+export class MarketToggleComponent<M extends Market> {
+  readonly market = input.required<M>();
+  readonly markets = input<readonly M[]>(['US', 'India'] as M[]);
+  readonly label = input('Country');
+  readonly disabled = input(false);
+  readonly chosen = output<M>();
+
+  protected readonly options = computed(() => this.markets().map((value) => ({ value, label: value === 'US' ? 'US' : 'India' })));
 }

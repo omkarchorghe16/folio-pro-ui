@@ -64,6 +64,14 @@
           <app-badge [tone]="tone">{{ tone }}</app-badge>
         }
       </div>
+      <h3>Choice toggle</h3>
+      <p class="muted">
+        The one control for picking one of two to five short choices. US and India use app-market-toggle, anything else app-choice-toggle.
+      </p>
+      <div class="inline">
+        <app-market-toggle [market]="market()" (chosen)="market.set($event)" />
+        <app-choice-toggle label="Amounts to show" [options]="sides" [value]="side()" (chosen)="side.set($event)" />
+      </div>
       <h3>Error banner</h3>
       <app-error-banner message="The sector could not be added." />
       <h3>Gain and loss</h3>
