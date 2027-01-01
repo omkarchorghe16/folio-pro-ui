@@ -1,0 +1,43 @@
+<app-dialog [heading]="goal() ? 'Change this goal' : 'Add a goal'" [dismissible]="!saving()" (closed)="closed.emit()">
+  <form (submit)="save($event)" (input)="error.set('')" novalidate>
+    <label
+      >Name
+      <input type="text" maxlength="80" autocomplete="off" [value]="name()" (input)="name.set(textOf($event))" />
+    </label>
+    @if (markets().length > 1 && !goal()) {
+      <label
+        >Country
+        <select (change)="setMarket($event)">
+          @for (option of markets(); track option) {
+            <option [value]="option" [selected]="option === market()">{{ option }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label
+      >Amount you need ({{ currency() }})
+      <input type="text" inputmode="decimal" autocomplete="off" [value]="amount()" (input)="amount.set(textOf($event))" />
+    </label>
+    <label
+      >By when
+      <input type="date" [min]="today" [value]="date()" (input)="date.set(textOf($event))" />
+    </label>
+    <fieldset>
+      <legend>Which holdings count for it?</legend>
+      @for (option of options(); track option.key) {
+        <label class="option">
+          <input type="checkbox" [checked]="chosen().has(option.key)" [disabled]="!!option.takenBy" (change)="toggle(option.key)" />
+          <span>{{ option.asset.name }}</span>
+          <small>{{ option.takenBy ? 'counts for ' + option.takenBy : valueText(option.asset) }}</small>
+        </label>
+      } @empty {
+        <p class="dialog-hint">You hold nothing in {{ market() }} yet. You can add the goal now and choose holdings later.</p>
+      }
+    </fieldset>
+    <app-error-banner [message]="error()" />
+    <footer class="dialog-actions">
+      <button type="button" class="secondary-button" [disabled]="saving()" (click)="closed.emit()">Cancel</button>
+      <button type="submit" class="primary-button" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save goal' }}</button>
+    </footer>
+  </form>
+</app-dialog>

@@ -107,6 +107,7 @@ the address (`?tab=`), so a refresh or a bookmark opens it again:
 | Rebalance | `rebalance` | Target vs actual, Concentration check, Theme exposure |
 | Performance & risk | `performance` | Your holdings against the S&P 500 or Nifty 50 (3 months, 6 months, 1 year; chart and each holding), Portfolio map, Gain and loss by holding, Risk level, Growth over time |
 | US holdings, India holdings | `us-holdings`, `india-holdings` | the stocks & ETFs table of the country with **Buy** and **Sell**, where the money is, and what was sold (only countries the role may see); see "US and India holdings" below |
+| Goals | `goals` | What the person saves for (name, country, amount, date), the holdings that count for it, a progress bar and what is missing a month |
 | Calculators | `calculators` | Monthly investment (SIP), One-time investment, and Reach an amount; nothing is saved (`portfolio/calculators/`) |
 
 - **Calculators**: the yearly return is the person's own assumption and is compounded to exactly that much a year (monthly rate = yearly rate to the

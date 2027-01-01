@@ -1,0 +1,34 @@
+// A long option must not make the fields wider than the popup on a phone.
+form {
+  grid-template-columns: minmax(0, 1fr);
+}
+fieldset {
+  min-width: 0;
+  max-height: 260px;
+  margin: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+legend {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) 0;
+}
+.option input {
+  width: auto;
+}
+.option span {
+  overflow-wrap: anywhere;
+}
+small {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}

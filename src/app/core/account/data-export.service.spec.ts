@@ -4,6 +4,7 @@ import { ProfileService } from '../auth/profile.service';
 import { CryptoCatalogService } from '../crypto/crypto-catalog.service';
 import { MutualFundPurchasesService } from '../mutual-funds/mutual-fund-purchases.service';
 import { MutualFundSalesService } from '../mutual-funds/mutual-fund-sales.service';
+import { GoalsService } from '../portfolio/goals.service';
 import { PortfolioEntriesService } from '../portfolio/portfolio-entries.service';
 import { StockHoldingsService } from '../portfolio/stock-holdings.service';
 import { StockSalesService } from '../portfolio/stock-sales.service';
@@ -25,6 +26,7 @@ describe('DataExportService', () => {
           },
         },
         { provide: StockSalesService, useValue: { listSales: (market: string) => of([{ symbol: `SOLD-${market}` }]) } },
+        { provide: GoalsService, useValue: { listGoals: () => of([{ name: 'House' }]) } },
         { provide: MutualFundPurchasesService, useValue: { listPurchases: () => of([{ schemeCode: '100001' }]) } },
         { provide: MutualFundSalesService, useValue: { listSales: () => of([{ schemeCode: '100002' }]) } },
         { provide: WatchlistsService, useValue: { getWatchlists: () => of([]) } },
@@ -46,6 +48,7 @@ describe('DataExportService', () => {
       portfolioEntries: { US: { market: 'US' }, India: { market: 'India' } },
       stockHoldings: { US: [{ symbol: 'AAPL' }], India: null },
       stockSales: { US: [{ symbol: 'SOLD-US' }], India: [{ symbol: 'SOLD-India' }] },
+      goals: [{ name: 'House' }],
       mutualFundPurchases: [{ schemeCode: '100001' }],
       mutualFundSales: [{ schemeCode: '100002' }],
       watchlists: { US: [], India: [] },

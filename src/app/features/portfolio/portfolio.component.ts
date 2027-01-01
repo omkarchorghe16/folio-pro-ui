@@ -19,6 +19,7 @@ import { SectorAllocationComponent } from '../dashboard/sector-allocation.compon
 import { SizePicks } from '../dashboard/size-picks';
 import { StockHoldingsPanelComponent } from '../dashboard/stock-holdings-panel.component';
 import { CalculatorsComponent } from './calculators/calculators.component';
+import { GoalsComponent } from './goals/goals.component';
 import { FundPortfolioStore } from './mutual-funds/fund-portfolio-store';
 import { FundsPanelComponent } from './mutual-funds/funds-panel.component';
 import { FundsWidgetComponent } from './mutual-funds/funds-widget.component';
@@ -43,6 +44,7 @@ interface EntryDialogTarget {
     CalculatorsComponent,
     FundsPanelComponent,
     FundsWidgetComponent,
+    GoalsComponent,
     HoldingDatesCardComponent,
     HoldingsAnalysisComponent,
     PortfolioEntryDialogComponent,
@@ -85,6 +87,7 @@ export class PortfolioComponent implements OnInit {
     { id: 'performance', label: 'Performance & risk' },
     ...this.shownMarkets().map((market) => ({ id: this.holdingsTab(market), label: `${market} holdings` })),
     ...(this.showsFunds() ? [{ id: 'mutual-funds', label: 'Mutual funds' }] : []),
+    { id: 'goals', label: 'Goals' },
     { id: 'calculators', label: 'Calculators' },
   ]);
   private readonly route = inject(ActivatedRoute);

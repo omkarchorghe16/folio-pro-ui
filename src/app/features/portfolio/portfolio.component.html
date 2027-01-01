@@ -84,6 +84,10 @@
           [view]="activeTab() === 'performance' ? 'performance' : 'rebalance'"
         ></app-portfolio-insights>
       </div>
+      <!-- Whatever reads holdings() stands above the holdings tables: below them it would ask before they know their country. -->
+      <div [hidden]="activeTab() !== 'goals'">
+        <app-goals [markets]="shownMarkets()" [states]="holdings()" [showsFunds]="showsFunds()"></app-goals>
+      </div>
       @for (country of countries(); track trackMarket($index, country)) {
         <div [hidden]="activeTab() !== holdingsTab(country.market)">
           <app-stock-holdings-panel #held [market]="country.market" (sold)="soldStocks.load()"></app-stock-holdings-panel>

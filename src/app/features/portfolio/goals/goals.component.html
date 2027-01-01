@@ -1,0 +1,97 @@
+<section class="card goals" aria-labelledby="goals-heading">
+  <div class="top">
+    <div>
+      <h2 id="goals-heading">Goals</h2>
+      <p>What you save for, and how far the holdings you chose for it have come at today's value.</p>
+    </div>
+    <button type="button" class="primary-button" [disabled]="loading()" (click)="edited.set('new')">＋ Add goal</button>
+  </div>
+  @if (error()) {
+    <p class="dialog-error" role="alert">
+      {{ error() }} <button type="button" class="secondary-button" (click)="load()">Try again</button>
+    </p>
+  }
+  <div class="list">
+    @for (row of shown(); track row.goal.id) {
+      <article [attr.aria-labelledby]="'goal-' + row.goal.id">
+        <div class="top">
+          <div>
+            <h3 [id]="'goal-' + row.goal.id">{{ row.goal.name }}</h3>
+            <p>
+              {{ row.goal.country }} · by {{ row.goal.targetDate | appDate }} ·
+              {{ row.progress.monthsLeft ? timeLeft(row.progress.monthsLeft) : 'no month left' }}
+            </p>
+          </div>
+          <div class="actions">
+            <button type="button" class="edit-button" [attr.aria-label]="'Edit ' + row.goal.name" (click)="edited.set(row.goal)">
+              Edit
+            </button>
+            <button type="button" class="secondary-button" [attr.aria-label]="'Delete ' + row.goal.name" (click)="toDelete.set(row.goal)">
+              Delete
+            </button>
+          </div>
+        </div>
+        <p class="amounts">
+          <strong>{{ money(row.progress.value, row.goal.country) }}</strong> of {{ money(row.goal.targetAmount, row.goal.country) }}
+          <strong class="percent">{{ share(row.progress.percent) }}</strong>
+        </p>
+        <div
+          class="track"
+          role="progressbar"
+          [attr.aria-label]="row.goal.name + ' progress'"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="bar(row.progress.percent)"
+        >
+          <span [class.reached]="!row.progress.missing" [style.width.%]="bar(row.progress.percent)"></span>
+        </div>
+        <p>
+          @if (!row.progress.missing) {
+            You have reached this goal.
+          } @else {
+            {{ money(row.progress.missing, row.goal.country) }} to go.
+            @if (row.progress.monthly; as monthly) {
+              That is {{ money(monthly, row.goal.country) }} a month until then, without any growth.
+            }
+          }
+        </p>
+        @if (row.progress.counted.length) {
+          <ul [attr.aria-label]="'Counts for ' + row.goal.name">
+            @for (asset of row.progress.counted; track asset.kind + asset.reference) {
+              <li>
+                <span>{{ asset.name }}</span><strong>{{ money(asset.value ?? 0, row.goal.country) }}</strong>
+              </li>
+            }
+          </ul>
+        }
+        @if (row.progress.withoutValue.length) {
+          <p>
+            {{ pricing() ? 'Value still loading' : 'Without a value now (sold, or no price or quantity)' }}:
+            {{ row.progress.withoutValue.join(', ') }}.
+          </p>
+        } @else if (!row.goal.links.length) {
+          <p>Nothing counts for this goal yet. Choose Edit to pick holdings.</p>
+        }
+      </article>
+    } @empty {
+      <p role="status">{{ loading() ? 'Loading your goals…' : error() ? '' : 'No goals yet. Add one, such as a house or retirement.' }}</p>
+    }
+  </div>
+  <p>A holding counts for one goal only, so no money is counted twice. Goals do not change your holdings.</p>
+</section>
+
+@if (edited(); as target) {
+  <app-goal-dialog
+    [markets]="markets()"
+    [goal]="target === 'new' ? null : target"
+    [goals]="goals()"
+    [assets]="assets()"
+    (closed)="edited.set(null)"
+    (saved)="onSaved()"
+  ></app-goal-dialog>
+}
+@if (toDelete(); as goal) {
+  <app-confirm-dialog [heading]="'Delete ' + goal.name + '?'" (cancelled)="toDelete.set(null)" (confirmed)="confirmDelete()">
+    <p>The goal will be deleted. Your holdings stay as they are.</p>
+  </app-confirm-dialog>
+}
