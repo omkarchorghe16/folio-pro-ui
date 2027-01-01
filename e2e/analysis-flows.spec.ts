@@ -1,7 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 import { collectScriptErrors, stubBackends } from './support';
 
-/** Every AI analysis is one column of topics, and its tables are as wide as their content (src/styles/_analysis-layout.scss). */
+/** Every AI analysis is one column of topics that use the whole width of their cards (src/styles/_analysis-layout.scss). */
 
 const columns = ['Year', 'Revenue'];
 const smallTable = {
@@ -92,7 +92,7 @@ for (const size of [
   { name: 'phone', width: 390, height: 844 },
 ]) {
   for (const kind of ['stock', 'sector'] as const) {
-    test(`a ${kind} analysis is one column with tables as wide as their content (${size.name})`, async ({ page }) => {
+    test(`a ${kind} analysis is one column that uses the whole width of its cards (${size.name})`, async ({ page }) => {
       const errors = collectScriptErrors(page);
       await page.setViewportSize(size);
       const answer = { market: 'US', pending: [], failures: [], providers: [] };
@@ -125,7 +125,13 @@ for (const size of [
       expect(cards.filter(({ hidesText }) => hidesText)).toEqual([]);
       const share = (title: string) => cards.find((card) => card.title === title)!.tableShare!;
       expect(share('Business risks')).toBeGreaterThan(0.8);
-      expect(share('Revenue by year')).toBeLessThan(size.name === 'desktop' ? 0.4 : 0.8);
+      expect(share('Revenue by year')).toBeGreaterThan(0.8);
+      // Listen, Compare with and Fetch AI stay below the top bar at the end of the analysis too.
+      await page.locator('.research-card').last().scrollIntoViewIfNeeded();
+      const bar = (await page.locator('.topbar').boundingBox())!;
+      const header = page.locator('.stock-ai > .detail-header, app-sector-detail > .detail-header');
+      await expect.poll(async () => Math.abs((await header.boundingBox())!.y - bar.height)).toBeLessThan(2);
+      await expect(header.getByRole('button', { name: 'Fetch AI' })).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
       await page.screenshot({ path: `test-results/analysis-${kind}-${size.name}.png`, fullPage: true });

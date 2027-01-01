@@ -17,7 +17,6 @@
         <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }} · {{ age.advice }}</span>
       }
     </div>
-    <p>{{ subject().description }}</p>
     @if (shown(); as analysis) {
       <p class="updated">
         {{
@@ -45,7 +44,11 @@
       <app-minimize-button [disabled]="requesting() && !isWriting()" (pressed)="minimize()" />
     }
   </div>
+  @if (shown()) {
+    <app-sector-menu class="section-menu" [sections]="sections()" />
+  }
 </header>
+<p class="research-note">{{ subject().description }}</p>
 @if (!state() && !error()) {
   <app-ai-progress title="Loading the saved analysis…" />
 }
@@ -74,7 +77,6 @@
   @if (!isWriting() && (!analysis.content.competition || !analysis.content.stocks?.length || (!industry() && !analysis.content.outlook))) {
     <p class="research-note">This analysis lacks the {{ extraSections() }} sections. A new analysis can add them.</p>
   }
-  <app-sector-menu class="section-menu" [sections]="sections()" />
   <div #report class="analysis-grid">
     <app-sector-analysis-view
       [market]="market() === 'INDIA' ? 'India' : 'US'"

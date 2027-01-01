@@ -134,7 +134,7 @@
           }
         </ul>
       </nav>
-      <div class="sector-detail">
+      <div class="sector-detail" [appShowTopOnChange]="selected()?.id">
         @if (selected(); as ipo) {
           <app-ipo-detail [listing]="ipo" />
         } @else {

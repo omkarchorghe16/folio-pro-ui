@@ -31,7 +31,7 @@
     min-width: 0;
   }
   .sector-detail {
-    scroll-margin-top: 12px;
+    scroll-margin-top: calc(var(--analysis-bar-top) + 14px);
   }
   .sector-list ul {
     display: grid;
@@ -253,6 +253,9 @@
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 14px;
+  }
+  .detail-header h3 {
+    margin: 0;
   }
   .detail-header h2 {
     margin: 0;

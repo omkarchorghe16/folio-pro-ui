@@ -20,6 +20,9 @@
       </p>
     </div>
     <div class="detail-actions">
+      @if (kind() === 'FUND') {
+        <app-compare-link kind="fund" market="India" [id]="key()" [name]="name()" />
+      }
       @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
         <app-sector-audio market="INDIA" [report]="reportElement()?.nativeElement" />
       }

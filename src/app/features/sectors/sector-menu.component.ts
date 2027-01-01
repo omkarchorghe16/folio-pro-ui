@@ -10,10 +10,13 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { stickyHeaderBottom } from '../../shared/utils/sticky-header';
 import { ReportSection } from './sector-sections';
 
 /** A section counts as being read once its start is this close to the top of the window: below the bars on top. */
 const READING_LINE_PIXELS = 170;
+/** How far below the header that stays on top a section may start and still count. */
+const READING_ROOM_PIXELS = 20;
 
 /**
  * Stays on top while the report scrolls: marks the section being read and jumps to the one picked. The report itself
@@ -97,6 +100,7 @@ export class SectorMenuComponent {
     }
     section.setAttribute('tabindex', '-1');
     section.focus({ preventScroll: true });
+    section.style.scrollMarginTop = `${this.headerBottom()}px`;
     section.scrollIntoView?.({ block: 'start' });
     this.activate(id);
   }
@@ -108,11 +112,17 @@ export class SectorMenuComponent {
       .filter((section) => section.element);
     const page = document.documentElement;
     const isAtEnd = page.scrollHeight > page.clientHeight && page.scrollTop + page.clientHeight >= page.scrollHeight - 2;
-    const reached = present.filter((section) => section.element!.getBoundingClientRect().top <= READING_LINE_PIXELS);
+    const readingLine = Math.max(READING_LINE_PIXELS, this.headerBottom() + READING_ROOM_PIXELS);
+    const reached = present.filter((section) => section.element!.getBoundingClientRect().top <= readingLine);
     const current = isAtEnd ? present.at(-1) : (reached.at(-1) ?? present[0]);
     if (current) {
       this.activate(current.id);
     }
+  }
+
+  /** The analysis header this menu belongs to stays on top, over the start of a section. */
+  private headerBottom(): number {
+    return stickyHeaderBottom(this.host.nativeElement.closest('.detail-header'));
   }
 
   private activate(id: string): void {

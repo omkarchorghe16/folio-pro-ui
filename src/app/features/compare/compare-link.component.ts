@@ -5,7 +5,7 @@ import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { compareParams } from './compare-address';
 import { CompareKind } from './compare-source.service';
 
-/** "Compare with…": opens the Compare page with this on the first side. Hidden when the role may not open that page. */
+/** "Compare with…": opens the Compare page in a new tab with this on the first side, so the analysis stays open. Hidden when the role may not open that page. */
 @Component({
   selector: 'app-compare-link',
   standalone: true,
@@ -13,7 +13,9 @@ import { CompareKind } from './compare-source.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (features.isEnabled('compare')) {
-      <a class="research-button" routerLink="/compare" [queryParams]="params()">⇄ Compare with…</a>
+      <a class="research-button" routerLink="/compare" [queryParams]="params()" target="_blank" rel="noopener"
+        >⇄ Compare with…<span class="visually-hidden"> (opens in a new tab)</span></a
+      >
     }
   `,
 })

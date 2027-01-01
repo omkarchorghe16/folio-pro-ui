@@ -143,3 +143,42 @@ test('compares three for who may, opens a recent comparison again, and starts fr
   expect(overflow).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });
+
+for (const market of ['US', 'India'] as const) {
+  test(`a stock without an analysis is compared from its popup and its minimized window (${market})`, async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    const item = (id: number, symbol: string, name: string) => ({ id, symbol, name, isFavorite: false });
+    const items = [item(1, 'ONE', 'Sample One')];
+    const list = { id: 1, name: 'Core', market, currency: market === 'US' ? 'USD' : 'INR', userId: 7, isFavorite: false, items };
+    await stubBackends(page, [
+      { url: new RegExp(`/api/v1/watchlists\\?.*market=${market}`, 'i'), body: [list] },
+      { url: /watchlist-column-preferences/, body: { columns: [{ columnKey: 'description', displayOrder: 1 }] } },
+      { url: /\/api\/stocks\/(us|india)\/analysis/, body: { analyses: [], pending: [], failures: [], providers } },
+    ]);
+    await page.goto(`/watchlists/${market.toLowerCase()}`);
+    await page.getByRole('button', { name: 'AI analysis of Sample One' }).click();
+    const popup = page.getByRole('dialog');
+    await expect(popup.getByRole('link', { name: /Compare with/ })).toBeVisible();
+    await page.screenshot({ path: `test-results/compare-from-popup-${market}.png` });
+    // The Compare page opens beside it; the popup, and later the minimized window, stay as they are.
+    const compare = async () => {
+      const opened = page.waitForEvent('popup');
+      await page
+        .getByRole('dialog')
+        .getByRole('link', { name: /Compare with/ })
+        .click();
+      const tab = await opened;
+      await expect(tab).toHaveURL(new RegExp(`/compare\\?kind=stock&market=${market}&id=ONE`));
+      await tab.close();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    };
+    await compare();
+    await popup.getByRole('button', { name: 'Minimize AI analysis' }).click();
+    await page
+      .getByRole('region', { name: 'Minimized AI analyses' })
+      .getByRole('button', { name: /^Sample One/ })
+      .click();
+    await compare();
+    expect(errors).toEqual([]);
+  });
+}

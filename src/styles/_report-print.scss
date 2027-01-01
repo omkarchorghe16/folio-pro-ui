@@ -2,23 +2,12 @@
 .print-only {
   display: none;
 }
+/* The menu is the last line of the analysis header, which stays on top (_analysis-layout.scss). */
 .sectors-page .section-menu {
-  position: sticky;
-  top: 62px;
-  z-index: 4;
   display: block;
-  margin-bottom: 14px;
-}
-.sectors-page .analysis-grid [id^='section-'] {
-  scroll-margin-top: 122px;
-}
-@media (max-width: 620px) {
-  .sectors-page .section-menu {
-    top: 102px;
-  }
-  .sectors-page .analysis-grid [id^='section-'] {
-    scroll-margin-top: 162px;
-  }
+  flex: 1 0 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 /* On paper: only the report, dark text on white, one card under the other. */
 @media print {

@@ -17,6 +17,7 @@ import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { toAnalysisAge } from '../sectors/analysis-age';
 import { SectorAudioComponent } from '../sectors/sector-audio.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { CompareLinkComponent } from '../compare/compare-link.component';
 import { RawResponseComponent } from '../../shared/components/raw-response/raw-response.component';
 
 interface Action {
@@ -34,6 +35,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
   selector: 'app-mf-analysis',
   standalone: true,
   imports: [
+    CompareLinkComponent,
     FetchAiButtonComponent,
     AnalysisDriversComponent,
     MinimizeButtonComponent,

@@ -32,6 +32,11 @@ small {
   color: var(--color-text-muted);
   font-weight: 500;
 }
+/* The ticker and its + follow the name instead of taking lines of their own. */
+tbody th small {
+  display: inline-block;
+  margin-inline: 4px;
+}
 .size-row th {
   background: var(--color-primary-a12);
   color: var(--color-link);

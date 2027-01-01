@@ -1,3 +1,4 @@
+import { stickyHeaderBottom } from '../../shared/utils/sticky-header';
 import { ReadingChunk } from './sector-reading';
 
 /** Names of the highlights styled in src/styles, and the class of the card or row being read. */
@@ -84,7 +85,11 @@ export class ReadingHighlight {
       return;
     }
     const box = place();
-    const top = box?.height ? distance(box.top, box.bottom, TOP_BARS_PIXELS, globalThis.innerHeight - BOTTOM_PIXELS) : 0;
+    const low = Math.max(
+      TOP_BARS_PIXELS,
+      stickyHeaderBottom(this.element?.closest('.ipo-ai, .stock-ai, app-sector-detail')?.querySelector('.detail-header')),
+    );
+    const top = box?.height ? distance(box.top, box.bottom, low, globalThis.innerHeight - BOTTOM_PIXELS) : 0;
     if (top) {
       // At once: the page's smooth scrolling would start again with every word and fall behind the voice.
       globalThis.scrollBy({ top, behavior: 'instant' });

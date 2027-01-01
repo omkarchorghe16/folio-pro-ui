@@ -12,6 +12,7 @@ import { MfPurchaseDialogComponent } from './mf-purchase-dialog.component';
 import { MfStore } from './mf-store';
 import { MfSyncStatusComponent } from './mf-sync-status.component';
 import { GroupView, crore, viewGroups } from './mf-view';
+import { ShowTopOnChangeDirective } from '../../shared/directives/show-top-on-change.directive';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
 /** What the main area shows. */
@@ -37,6 +38,7 @@ type MainView =
     MfPurchaseDialogComponent,
     MfSyncStatusComponent,
     RouterLink,
+    ShowTopOnChangeDirective,
   ],
   providers: [MfStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

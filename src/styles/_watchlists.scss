@@ -145,19 +145,13 @@
   .ai-analysis-body app-etf-research-links {
     display: none;
   }
+  /* The analysis header stays on top here too (_analysis-layout.scss): below the popup's own header, in its colour. */
   .ai-analysis-body {
+    --analysis-bar-top: 0px;
+    --analysis-header-background: var(--color-surface);
+
     min-height: 0;
     overflow: auto;
-  }
-  /* Listen, pause and Fetch AI stay in reach while the analysis scrolls under them. */
-  .ai-analysis-body .detail-header {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    margin-bottom: 14px;
-    padding-block: 8px;
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
   }
   /* The ETF analysis also titles itself on the ETFs page; the popup's header already names the ETF. */
   .ai-analysis-body .ipo-ai {

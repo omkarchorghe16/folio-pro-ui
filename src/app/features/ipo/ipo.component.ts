@@ -7,6 +7,7 @@ import { IpoService } from '../../core/ipo/ipo.service';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { FavoriteOrderedList } from '../../shared/state/favorite-ordered-list';
 import { moveWithinGroup } from '../sectors/sector-order';
+import { ShowTopOnChangeDirective } from '../../shared/directives/show-top-on-change.directive';
 import { IpoDetailComponent } from './ipo-detail.component';
 import { loadIpoLists } from './ipo-lists';
 import { IPO_STATUS_TABS, filterIpos, formatDay, formatOfferSize, formatPriceRange, orderIpos, sortIpos } from './ipo-view';
@@ -20,7 +21,7 @@ type IssueFilter = 'all' | 'regular' | 'sme';
 @Component({
   selector: 'app-ipo',
   standalone: true,
-  imports: [ShellComponent, IpoDetailComponent],
+  imports: [ShellComponent, IpoDetailComponent, ShowTopOnChangeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ipo.component.html',
 })

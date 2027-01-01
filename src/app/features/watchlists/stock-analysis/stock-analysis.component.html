@@ -16,6 +16,7 @@
         }
       </p>
       <div class="detail-actions">
+        <app-compare-link kind="stock" [market]="subject().market" [id]="subject().symbol" [name]="subject().name" />
         @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
           <app-sector-audio [market]="subject().market === 'India' ? 'INDIA' : 'US'" [report]="reportElement()?.nativeElement" />
         }

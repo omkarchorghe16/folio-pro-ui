@@ -196,7 +196,7 @@
           }
         </ul>
       </nav>
-      <div class="sector-detail">
+      <div class="sector-detail" [appShowTopOnChange]="selectedGroup()?.id ?? selectedCoin()?.symbol">
         @if (selectedGroup(); as group) {
           <app-crypto-analysis kind="GROUP" [name]="group.name" [symbol]="null" [symbols]="symbolsOf(group)" />
         } @else if (selectedCoin(); as coin) {

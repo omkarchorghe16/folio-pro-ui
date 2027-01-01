@@ -3,6 +3,7 @@ import { CryptoCoin, CryptoGroup } from '../../core/crypto/crypto.models';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
 import { toggled } from '../../shared/utils/sets';
+import { ShowTopOnChangeDirective } from '../../shared/directives/show-top-on-change.directive';
 import { CryptoAnalysisComponent } from './crypto-analysis.component';
 import { CryptoCatalogStore } from './crypto-catalog-store';
 import { CryptoDialogComponent } from './crypto-dialog.component';
@@ -16,7 +17,7 @@ import { viewGroups } from './crypto-view';
 @Component({
   selector: 'app-crypto',
   standalone: true,
-  imports: [ShellComponent, CryptoDialogComponent, CryptoAnalysisComponent],
+  imports: [ShellComponent, CryptoDialogComponent, CryptoAnalysisComponent, ShowTopOnChangeDirective],
   providers: [CryptoCatalogStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './crypto.component.html',

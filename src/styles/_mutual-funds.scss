@@ -2,6 +2,8 @@
 .mf-page {
   .mf-main {
     display: grid;
+    /* A wide table scrolls in its card instead of pushing the cards under the menu on the right. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
   /* A fund in the side list is one line: the name, cut with … when long, the full name in the tooltip. */

@@ -22,6 +22,7 @@ import { AnalysisSectionsComponent } from '../../../shared/components/analysis-s
 import { FundamentalsCardComponent } from '../../../shared/components/fundamentals-card/fundamentals-card.component';
 import { ScaleBadgeComponent } from '../../../shared/components/scale-badge/scale-badge.component';
 import { AppDatePipe } from '../../../shared/pipes/app-date.pipe';
+import { CompareLinkComponent } from '../../compare/compare-link.component';
 import { RawResponseComponent } from '../../../shared/components/raw-response/raw-response.component';
 import { SectorAudioComponent } from '../../sectors/sector-audio.component';
 import { OrderBookCardComponent } from './order-book-card.component';
@@ -41,6 +42,7 @@ interface Action {
   selector: 'app-stock-analysis',
   standalone: true,
   imports: [
+    CompareLinkComponent,
     FetchAiButtonComponent,
     AnalysisDriversComponent,
     MinimizeButtonComponent,

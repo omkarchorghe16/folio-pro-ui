@@ -260,7 +260,7 @@
         </ul>
       </nav>
 
-      <div class="sector-detail mf-main">
+      <div class="sector-detail mf-main" [appShowTopOnChange]="view()">
         <div role="status">
           @if (boughtFund(); as name) {
             <p class="research-note">

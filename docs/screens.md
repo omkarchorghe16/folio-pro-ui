@@ -302,8 +302,11 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   keys, Home and End) to change the order, which is saved in the database. It is the same order as the list's, so on
   the ETFs page the type moves there too. On Sectors and ETFs, picking something after scrolling down brings its title
   back into view.
-- Every AI analysis is one column (`src/styles/_analysis-layout.scss`): the topics follow each other in reading order, and a
-  card is as tall as its content. A table is as wide as its content; one that is wider than the card scrolls sideways.
+- Every AI analysis, on its page and in the popups, has one layout (`src/styles/_analysis-layout.scss`): one column of topics in reading order that use the
+  whole width of their cards. Paragraphs, tables and charts fill the card, facts stand beside each other, and short entries (risks, peers, what helps or
+  hurts) two in a row. A table that is wider than the card scrolls sideways.
+- The analysis header with **Listen**, **Pause**, **Compare with…** and **Fetch AI** stays below the top bar while the analysis scrolls (on Sectors with the menu of
+  its sections), and the list on the left stays too. Picking something else there brings the top of the new one into view.
 - It needs API keys in folio-market-feed-svc (see its `docs/sector-research.md`). The free tiers have no live web
   search, so every figure is an AI estimate from training data and can be outdated or wrong.
 
@@ -498,7 +501,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   also decides the tabs: **Stocks**, **ETFs** and **Crypto** in the US, **Stocks**, **ETFs** and **Mutual funds** in India (one whose own page is
   off for the role is left out). An open tab the other country lacks changes to Stocks. It starts with two; **＋ Compare more** adds a third and a
   fourth, only for a role that has the switch **Compare 3 or 4** under Admin > Page access (admins at first). The last comparisons are buttons under
-  **Recent** (kept in the browser, `recent-comparisons.ts`), and **⇄ Compare with…** on the stock page, an ETF, a fund and a coin opens the page with it on
+  **Recent** (kept in the browser, `recent-comparisons.ts`), and **⇄ Compare with…** in the header of every AI analysis of a stock, an ETF, a fund or a coin (page, popup or minimized window, analysed or not) opens the page in a new tab with it on
   the first side (`/compare?kind=…&market=…&id=…&name=…`). Each half has a search box over the chosen kind and country (coins: the person's own coins); changing
   the tab or the country empties them, so only like is compared with like; the page and an empty search say so. **Figures** (market values, or a fund's catalog figures) come first, then the **AI
   analysis** in the reading order of every analysis. Each figure is one row with its name in the middle: the names AIs use for
