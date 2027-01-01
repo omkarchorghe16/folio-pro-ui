@@ -1,0 +1,71 @@
+<section class="card insight" aria-labelledby="market-comparison-heading">
+  <div class="line top">
+    <h3 id="market-comparison-heading">Your holdings against the {{ indexName() }}</h3>
+    <div class="periods" role="group" aria-label="Period to compare">
+      @for (period of periods; track period.months) {
+        <button type="button" class="secondary-button" [attr.aria-pressed]="months() === period.months" (click)="months.set(period.months)">
+          {{ period.label }}
+        </button>
+      }
+    </div>
+  </div>
+  @if (comparison(); as result) {
+    <p role="status">
+      <strong>{{ verdict() }}</strong> over {{ periodName() }}.
+    </p>
+    <dl>
+      <div>
+        <dt><span class="key holdings" aria-hidden="true"></span>Your holdings</dt>
+        <dd [class]="tone(result.holdings)">{{ percent(result.holdings) }}</dd>
+      </div>
+      <div>
+        <dt><span class="key index" aria-hidden="true"></span>{{ indexName() }}</dt>
+        <dd [class]="tone(result.index)">{{ percent(result.index) }}</dd>
+      </div>
+    </dl>
+    <svg viewBox="0 0 900 220" role="img" [attr.aria-label]="'Change in percent by week. ' + verdict()" preserveAspectRatio="none">
+      <line x1="0" x2="900" [attr.y1]="chart().zero" [attr.y2]="chart().zero" class="zero" />
+      <path [attr.d]="chart().index" class="index" />
+      <path [attr.d]="chart().holdings" class="holdings" />
+    </svg>
+    <div class="line dates" aria-hidden="true">
+      <span>{{ chart().from }}</span><span>Dotted line: no change</span><span>{{ chart().to }}</span>
+    </div>
+
+    <h4>Each holding against the {{ indexName() }}</h4>
+    <ul>
+      @for (one of result.returns; track one.symbol) {
+        <li>
+          <div class="line">
+            <strong>{{ one.symbol }}</strong>
+            <span class="number"
+              >{{ percent(one.percent) }} ·
+              <span [class]="tone(one.ahead)"
+                >{{ one.ahead.toFixed(2).replace('-', '') }} points {{ one.ahead >= 0 ? 'ahead' : 'behind' }}</span
+              ></span
+            >
+          </div>
+          <div class="track" aria-hidden="true">
+            <span class="bar" [class.behind]="one.ahead < 0" [style.width.%]="barWidth(one.ahead)"></span>
+          </div>
+        </li>
+      }
+    </ul>
+    @if (result.leftOut.length && !loaded().isLoading) {
+      <p class="note">Left out, no price at the start of the period: {{ result.leftOut.join(', ') }}.</p>
+    }
+  }
+  <div role="status">
+    @if (loaded().isLoading) {
+      <p>Reading the price history of your holdings…</p>
+    } @else if (loaded().isFailed) {
+      <p>The price history could not be loaded. Open this tab again later.</p>
+    } @else if (!comparison()) {
+      <p>No price history is known for these holdings and the {{ indexName() }} yet.</p>
+    }
+  </div>
+  <p class="note">
+    As if you had held today's shares for the whole period; your real result depends on when you bought. Weekly prices, without dividends on
+    both sides.
+  </p>
+</section>

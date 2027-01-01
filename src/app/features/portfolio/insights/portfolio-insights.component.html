@@ -22,6 +22,7 @@
         <app-concentration-card [market]="market()" [holdings]="holdings()"></app-concentration-card>
         <app-theme-card class="wide" [holdings]="holdings()"></app-theme-card>
       } @else {
+        <app-market-comparison-card class="wide" [market]="market()" [rows]="rows()"></app-market-comparison-card>
         <app-map-card [holdings]="holdings()"></app-map-card>
         <app-gains-card [market]="market()" [holdings]="holdings()"></app-gains-card>
         <app-risk-card [market]="market()" [holdings]="holdings()" [rows]="rows()"></app-risk-card>

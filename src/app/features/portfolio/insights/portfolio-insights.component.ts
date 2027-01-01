@@ -8,6 +8,7 @@ import { ConcentrationCardComponent } from './concentration-card.component';
 import { GainsCardComponent } from './gains-card.component';
 import { valuedHoldings } from './insight-calculations';
 import { MapCardComponent } from './map-card.component';
+import { MarketComparisonCardComponent } from './market-comparison-card.component';
 import { RiskCardComponent } from './risk-card.component';
 import { TargetCardComponent } from './target-card.component';
 import { ThemeCardComponent } from './theme-card.component';
@@ -23,6 +24,7 @@ export type InsightView = 'rebalance' | 'performance';
     ConcentrationCardComponent,
     GainsCardComponent,
     MapCardComponent,
+    MarketComparisonCardComponent,
     PortfolioGrowthChartComponent,
     RiskCardComponent,
     TargetCardComponent,

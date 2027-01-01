@@ -105,7 +105,7 @@ the address (`?tab=`), so a refresh or a bookmark opens it again:
 | All portfolios | `all` | asset types and sub asset types of both countries |
 | Sectors & company size | `allocation` | sector cards and company size cards, US and India |
 | Rebalance | `rebalance` | Target vs actual, Concentration check, Theme exposure |
-| Performance & risk | `performance` | Portfolio map, Gain and loss by holding, Risk level, Growth over time |
+| Performance & risk | `performance` | Your holdings against the S&P 500 or Nifty 50 (3 months, 6 months, 1 year; chart and each holding), Portfolio map, Gain and loss by holding, Risk level, Growth over time |
 | US holdings, India holdings | `us-holdings`, `india-holdings` | the stocks & ETFs table of the country with **Buy** and **Sell**, where the money is, and what was sold (only countries the role may see); see "US and India holdings" below |
 | Calculators | `calculators` | Monthly investment (SIP), One-time investment, and Reach an amount; nothing is saved (`portfolio/calculators/`) |
 

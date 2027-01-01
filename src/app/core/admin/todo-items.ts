@@ -19,11 +19,6 @@ export const WEB_TODO: TodoGroup[] = [
     title: 'Being built now (owner, 2026-12-31), in this order',
     items: [
       {
-        item: '4. Compare with the market',
-        detail:
-          'How the holdings of today did over 3 months, 6 months and 1 year against the S&P 500 or Nifty 50, as a chart, on Performance & risk. By period, because purchase dates are not known (owner, 2026-12-31). Needs index and price history in folio-market-feed-svc.',
-      },
-      {
         item: '5. Goals',
         detail:
           'A goal (house, retirement) with a target amount and date, holdings linked to it and a progress bar. Needs tables and endpoints in folio-portfolio-api.',
