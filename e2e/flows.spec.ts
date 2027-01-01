@@ -283,7 +283,9 @@ test.describe('flows', () => {
       await expect(eye).toHaveAttribute('aria-pressed', 'false');
       await eye.click();
       await expect(main.getByText('••••').first()).toBeVisible();
-      await expect(main.getByText(/\$\d/)).toHaveCount(0);
+      // The calculators (a tab of the Portfolio page) show what follows from typed numbers, not the person's money.
+      const calculated = await page.locator('app-calculators').getByText(/\$\d/).count();
+      await expect(main.getByText(/\$\d/)).toHaveCount(calculated);
       await eye.click();
       await expect(main.getByText('$1,500').first()).toBeVisible();
     }

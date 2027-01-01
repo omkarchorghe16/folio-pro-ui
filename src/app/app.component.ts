@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, Injector, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AlertsService } from './core/admin/alerts.service';
 import { AnalysisWindows } from './core/ai/analysis-windows.service';
@@ -36,5 +36,10 @@ export class AppComponent {
     inject(SessionWatcher).start();
     // The bell of an admin.
     inject(AlertsService).start();
+    // The coming dates of the holdings, for the calendar in the top bar. Loaded apart, so the first page opens as fast as before.
+    const injector = inject(Injector);
+    import('./core/holding-dates/holding-dates.service')
+      .then(({ HoldingDatesService }) => injector.get(HoldingDatesService).start())
+      .catch((error: unknown) => console.error('[Holding dates] Could not start', error));
   }
 }

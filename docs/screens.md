@@ -153,6 +153,10 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   and **Show hidden types** brings them back. In a new calendar month the popup is filled in from the latest saved amounts. Saving replaces
   that country's current month and stores the types in one request (`PUT /api/v1/users/{userId}/portfolio-entries/{US|India}/months/{yyyy-MM}`); totals,
   allocation and profit come from `GET …/portfolio-entries/{US|India}/summary`.
+- **Coming dates** (dashboard and All portfolios): results, ex-dividend days, bonus shares, splits and board meetings of the next 120
+  days, only for stocks and ETFs held now. Dates within 7 days are highlighted there and next to the symbol in the holdings tables, and
+  counted on the calendar in the top bar until it is opened (kept in the browser per account). "Expected" marks a dividend worked out
+  from earlier payments. There is no email or push.
 - **Portfolio allocation**: **View** opens a popup with every asset type and sub asset type of that country
   (invested, current value, profit, share of the country's value) and **Edit** and a trash icon on each row.
 - **Delete** (trash icon in the View and Edit popups; immediate after the app's popup is confirmed in View, with Save in Edit) removes the

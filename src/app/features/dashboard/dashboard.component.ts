@@ -13,6 +13,7 @@ import { AmountPrivacy } from '../../shared/state/amount-privacy';
 import { SourceChange } from './asset-breakdown-table.component';
 import { FundPortfolioStore } from '../portfolio/mutual-funds/fund-portfolio-store';
 import { MISSING, formatMoney, formatShare, formatSignedMoney, formatSignedPercent } from './dashboard-format';
+import { HoldingDatesCardComponent } from './holding-dates-card.component';
 import { HoldingStatesService } from './holding-states.service';
 import { PortfolioEntryDialogComponent } from './portfolio-entry-dialog.component';
 import { CountryPortfolio, HELD_NAMES, MARKETS, PortfolioStore } from './portfolio-store';
@@ -39,6 +40,7 @@ interface EntryDialogTarget {
   imports: [
     CommonModule,
     ShellComponent,
+    HoldingDatesCardComponent,
     MetricCardComponent,
     PortfolioEntryDialogComponent,
     PortfolioViewDialogComponent,

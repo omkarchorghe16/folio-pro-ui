@@ -19,11 +19,6 @@ export const WEB_TODO: TodoGroup[] = [
     title: 'Being built now (owner, 2026-12-31), in this order',
     items: [
       {
-        item: '3. Important dates of holdings',
-        detail:
-          'Next results, ex-dividend and other dates of the stocks held now (not the watchlists), highlighted when near, on the Portfolio page and the dashboard, with a notice inside the app. Needs a source and an endpoint in folio-market-feed-svc. No email or push: nothing sends them yet.',
-      },
-      {
         item: '4. Compare with the market',
         detail:
           'How the holdings of today did over 3 months, 6 months and 1 year against the S&P 500 or Nifty 50, as a chart, on Performance & risk. By period, because purchase dates are not known (owner, 2026-12-31). Needs index and price history in folio-market-feed-svc.',

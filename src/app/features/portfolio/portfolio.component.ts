@@ -1,4 +1,5 @@
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
+import { HoldingDatesService } from '../../core/holding-dates/holding-dates.service';
 import { Component, OnInit, computed, effect, inject, viewChildren } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,6 +10,7 @@ import { TabBarComponent } from '../../shared/ui/tab-bar.component';
 import { AmountPrivacy } from '../../shared/state/amount-privacy';
 import { CollapsedSections } from '../../shared/state/collapsed-sections';
 import { AssetBreakdownTableComponent } from '../dashboard/asset-breakdown-table.component';
+import { HoldingDatesCardComponent } from '../dashboard/holding-dates-card.component';
 import { HoldingFactsStore } from '../dashboard/holding-facts-store';
 import { PortfolioEntryDialogComponent } from '../dashboard/portfolio-entry-dialog.component';
 import { CountryPortfolio, MARKETS, PortfolioStore } from '../dashboard/portfolio-store';
@@ -41,6 +43,7 @@ interface EntryDialogTarget {
     CalculatorsComponent,
     FundsPanelComponent,
     FundsWidgetComponent,
+    HoldingDatesCardComponent,
     HoldingsAnalysisComponent,
     PortfolioEntryDialogComponent,
     PortfolioInsightsComponent,
@@ -98,6 +101,17 @@ export class PortfolioComponent implements OnInit {
   constructor() {
     const factsStore = inject(HoldingFactsStore);
     effect(() => factsStore.states.set(this.holdings()));
+    const holdingDates = inject(HoldingDatesService);
+    effect(() => {
+      for (const panel of this.holdingPanels()) {
+        if (!panel.loading() && !panel.error()) {
+          holdingDates.holdingsChanged(
+            panel.market(),
+            panel.holdings().map(({ symbol }) => symbol),
+          );
+        }
+      }
+    });
   }
 
   ngOnInit(): void {

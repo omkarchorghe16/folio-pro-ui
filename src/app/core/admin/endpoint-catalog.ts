@@ -2091,6 +2091,30 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
   },
   {
     service: 'folio-market-feed-svc',
+    method: 'POST',
+    path: '/api/market/{market}/dates',
+    area: 'Market data',
+    summary: 'Coming results, dividends and other dates of stocks',
+    description:
+      "The next 120 days. US results from Finnhub, Indian board meetings and corporate actions from NSE; the next ex-dividend day is worked out from earlier payments (isExpected) when none is announced. Answers at once with what is saved; ask again while 'refreshing' lists symbols.",
+    parameters: ['market* (path)'],
+    body: 'SymbolsRequest',
+    answers: ['200'],
+  },
+  {
+    service: 'folio-market-feed-svc',
+    method: 'POST',
+    path: '/api/market/{market}/history',
+    area: 'Market data',
+    summary: 'Weekly prices of two years',
+    description:
+      "Of stocks, ETFs and, with the symbol INDEX, the S&P 500 or the Nifty 50. From Yahoo Finance, read at most once a day. Answers at once with what is saved; ask again while 'refreshing' lists symbols.",
+    parameters: ['market* (path)'],
+    body: 'SymbolsRequest',
+    answers: ['200'],
+  },
+  {
+    service: 'folio-market-feed-svc',
     method: 'GET',
     path: '/api/mutual-funds/amcs',
     area: 'Mutual funds',

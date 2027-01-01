@@ -7,7 +7,9 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { SITE_INFO } from '../../../core/site/site-info';
 import { PreferencesService } from '../../../core/preferences/preferences.service';
 import { FeatureFlagsService } from '../../../core/features/feature-flags.service';
+import { HoldingDatesService } from '../../../core/holding-dates/holding-dates.service';
 import { AlertBellComponent } from '../alert-bell/alert-bell.component';
+import { DatesBellComponent } from '../dates-bell/dates-bell.component';
 import { LegalLinksComponent } from '../legal-links/legal-links.component';
 import { StockSearchComponent } from '../stock-search/stock-search.component';
 
@@ -27,7 +29,15 @@ interface NavMenu {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [AlertBellComponent, NgTemplateOutlet, RouterLink, RouterLinkActive, StockSearchComponent, LegalLinksComponent],
+  imports: [
+    AlertBellComponent,
+    DatesBellComponent,
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+    StockSearchComponent,
+    LegalLinksComponent,
+  ],
   template: `
     <div class="shell-layout">
       <header class="topbar">
@@ -95,6 +105,9 @@ interface NavMenu {
           >
             {{ preferences.theme() === 'DARK' ? '☀' : '☾' }}
           </button>
+          @if (holdingDates.isAllowed()) {
+            <app-dates-bell />
+          }
           @if (auth.isAdmin()) {
             <app-alert-bell />
           }
@@ -146,6 +159,7 @@ interface NavMenu {
 export class ShellComponent implements OnInit {
   @Input() wideRail = false;
   protected readonly userInitial = inject(UserInitial);
+  protected readonly holdingDates = inject(HoldingDatesService);
   /** The drop-down that is open, if any. */
   readonly openMenu = signal<string | null>(null);
   private readonly url = signal('');

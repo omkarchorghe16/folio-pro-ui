@@ -1,0 +1,53 @@
+<section class="card dates" aria-labelledby="holding-dates-heading">
+  <div class="top">
+    <div>
+      <span class="eyebrow">Stocks and ETFs you hold now</span>
+      <h2 id="holding-dates-heading">Coming dates</h2>
+    </div>
+    @if (dates.near().length; as count) {
+      <app-badge tone="warning">{{ count }} in the next {{ nearDays }} days</app-badge>
+    }
+  </div>
+  @if (shown().length) {
+    <ul>
+      @for (one of shown(); track one.key) {
+        <li [class.near]="one.isNear">
+          <div class="what">
+            <strong>{{ one.symbol }} · {{ one.title }}</strong>
+            <small>{{ one.name }} · {{ one.market }}</small>
+            @if (one.detail) {
+              <small>{{ one.detail }}</small>
+            }
+          </div>
+          <div class="when">
+            <app-badge [tone]="one.isNear ? 'warning' : 'neutral'">{{ daysLeft(one.daysLeft) }}</app-badge>
+            <small>{{ one.date | appDate }}{{ one.isExpected ? ' · expected' : '' }}</small>
+          </div>
+        </li>
+      }
+    </ul>
+    @if (canShowMore()) {
+      <button type="button" class="secondary-button" [attr.aria-expanded]="isShowingAll()" (click)="isShowingAll.set(!isShowingAll())">
+        {{ isShowingAll() ? 'Show fewer' : 'Show all ' + dates.upcoming().length }}
+      </button>
+    }
+  }
+  <div role="status">
+    @if (dates.isLoading()) {
+      <p>Reading the dates of your holdings…</p>
+    } @else if (dates.isFailed()) {
+      <p>Some dates could not be loaded. <button type="button" class="secondary-button" (click)="dates.load()">Try again</button></p>
+    } @else if (!shown().length) {
+      <p>No dates are known for your holdings in the next 120 days.</p>
+    }
+  </div>
+  @if (dates.unknownSymbols(); as unknown) {
+    @if (unknown.length) {
+      <p>The announced dates of {{ unknown.join(', ') }} could not be read yet.</p>
+    }
+  }
+  <p>
+    To get a dividend you must own the share before its ex-dividend day. “Expected” is worked out from earlier payments, not announced by
+    the company. Dates can change.
+  </p>
+</section>

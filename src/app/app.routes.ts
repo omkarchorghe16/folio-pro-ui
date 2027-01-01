@@ -4,7 +4,6 @@ import { rememberedMarket } from './shared/state/market-memory';
 import { adminGuard, authGuard } from './core/auth/auth.guard';
 import { featureGuard } from './core/features/feature.guard';
 import { marketRoutes } from './core/features/market-routes';
-import { StocksComponent } from './features/stocks/stocks.component';
 
 /** Loaded on demand to keep the initial bundle within its budget. */
 const loadWatchlists = () => import('./features/watchlists/watchlists.component').then((module) => module.WatchlistsComponent);
@@ -64,7 +63,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/portfolio/portfolio.component').then((module) => module.PortfolioComponent),
         title: 'Portfolio',
       },
-      { path: 'stocks', component: StocksComponent, canActivate: [featureGuard('stocks')] },
+      {
+        // Loaded on demand to keep the initial bundle within its budget.
+        path: 'stocks',
+        canActivate: [featureGuard('stocks')],
+        loadComponent: () => import('./features/stocks/stocks.component').then((module) => module.StocksComponent),
+      },
       {
         // Loaded on demand to keep the initial bundle within its budget.
         path: 'stock/:market/:symbol',

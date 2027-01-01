@@ -63,6 +63,11 @@
             <tr>
               <td>
                 <strong>{{ row.holding.symbol }}</strong>
+                @if (dates.nearOf(market(), row.holding.symbol); as next) {
+                  <div>
+                    <app-badge tone="warning">{{ next.title }} {{ daysLeft(next.daysLeft).toLowerCase() }}</app-badge>
+                  </div>
+                }
               </td>
               <td class="name">{{ row.holding.name }}</td>
               <td>{{ row.holding.assetType === 'ETF' ? 'ETF' : 'Stock' }}</td>

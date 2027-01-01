@@ -3,11 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, filter, interval } from 'rxjs';
 import { currencyOf } from '../../core/portfolio/portfolio-entries.models';
 import { HoldingPrice, StockHolding } from '../../core/portfolio/stock-holdings.models';
+import { HoldingDatesService } from '../../core/holding-dates/holding-dates.service';
+import { daysLeftText } from '../../core/holding-dates/upcoming-dates';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { injectAmountMask } from '../../shared/state/amount-privacy';
 import { HoldingPricesService } from '../../core/portfolio/holding-prices.service';
 import { StockHoldingsService } from '../../core/portfolio/stock-holdings.service';
+import { BadgeComponent } from '../../shared/ui/badge.component';
 import { ConfirmDialogComponent } from '../../shared/ui/confirm-dialog.component';
 import { MISSING, formatMoney, formatQuantity, formatSignedMoney, formatSignedPercent, gainClass } from './dashboard-format';
 import { StockPurchaseDialogComponent } from '../portfolio/holdings/stock-purchase-dialog.component';
@@ -23,7 +26,7 @@ const INDIA_REFRESH_MS = 60_000;
 @Component({
   selector: 'app-stock-holdings-panel',
   standalone: true,
-  imports: [ConfirmDialogComponent, StockHoldingDialogComponent, StockPurchaseDialogComponent, StockSaleDialogComponent],
+  imports: [BadgeComponent, ConfirmDialogComponent, StockHoldingDialogComponent, StockPurchaseDialogComponent, StockSaleDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-holdings-panel.component.html',
   styleUrl: './stock-holdings-panel.component.scss',
@@ -34,6 +37,9 @@ export class StockHoldingsPanelComponent implements OnInit {
   /** Shares were sold, so there is a new sale to show. */
   readonly sold = output<void>();
 
+  /** Marks a holding that has a date within a week. */
+  protected readonly dates = inject(HoldingDatesService);
+  protected readonly daysLeft = daysLeftText;
   readonly missing = MISSING;
   readonly holdings = signal<StockHolding[]>([]);
   readonly loading = signal(true);

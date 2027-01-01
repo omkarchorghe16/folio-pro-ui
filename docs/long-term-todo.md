@@ -8,7 +8,6 @@ and delete it from here. Update this file in the same commit that finishes or ad
 
 | Item | What it means | Notes |
 |---|---|---|
-| 3. Important dates of holdings | Next results, ex-dividend and other dates of the stocks held now (not the watchlists), highlighted when near, on the Portfolio page and the dashboard, with a notice inside the app. | Needs a source and an endpoint in folio-market-feed-svc. No email or push: nothing sends them yet. |
 | 4. Compare with the market | How the holdings of today did over 3 months, 6 months and 1 year against the S&P 500 or Nifty 50, as a chart, on Performance & risk. | By period, because purchase dates are not known (owner, 2026-12-31). Needs index and price history in folio-market-feed-svc. |
 | 5. Goals | A goal (house, retirement) with a target amount and date, holdings linked to it and a progress bar. | Needs tables and endpoints in folio-portfolio-api. |
 | 6. Import from a broker file | Upload a CSV, Excel, PDF, screenshot or photo; an AI reads the holdings; the person checks and edits them; only Confirm saves. When holdings exist, a second confirmation replaces the current holdings of that country; the Sold table stays. | All file types are on, each with a switch in the backend (owner, 2026-12-31). Personal details are removed from text before it goes to the AI; in a picture that is not possible, and the page must say so. |

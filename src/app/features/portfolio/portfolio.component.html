@@ -25,6 +25,7 @@
     <!-- Closed tabs are hidden, not removed: every tab reads the holdings tables, and choices made in a tab stay. -->
     <div role="tabpanel" id="portfolio-view" [attr.aria-labelledby]="'tab-' + activeTab()">
       <div [hidden]="activeTab() !== 'all'">
+        <app-holding-dates-card></app-holding-dates-card>
         <section class="card panel-block portfolios-panel" aria-labelledby="portfolios-heading">
           <div class="panel-header">
             <span class="eyebrow">Asset types and sub asset types</span>
