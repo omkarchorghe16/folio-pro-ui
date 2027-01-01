@@ -6,6 +6,26 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
+.halves[data-sides='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.halves[data-sides='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.add,
+.remove {
+  margin-top: var(--space-3);
+}
+.scroll {
+  overflow-x: auto;
+}
 .side {
   padding: var(--space-4);
 }
@@ -44,8 +64,8 @@ table {
   border-collapse: collapse;
   font-size: var(--text-sm);
 }
-/* The name of a figure stands between the two values, so each value is on its own half. */
-tr > :nth-child(2) {
+/* The name of a figure stands between two values, so each value is on its own half. */
+table[data-sides='2'] tr > :nth-child(2) {
   width: 30%;
   color: var(--color-text-muted);
   font-weight: 500;
@@ -65,11 +85,24 @@ thead th,
 thead tr > :is(td, th) {
   border-top: 0;
 }
-tr > :first-child {
+table[data-sides='2'] tr > :first-child {
   text-align: right;
 }
 tr > :last-child {
   text-align: left;
+}
+/* With more sides the name comes first, and a narrow screen scrolls the table. */
+table:not([data-sides='2']) {
+  min-width: 640px;
+
+  tr > * {
+    text-align: left;
+  }
+  tr > :first-child {
+    width: 22%;
+    color: var(--color-text-muted);
+    font-weight: 500;
+  }
 }
 tbody td {
   font-weight: 600;
@@ -108,11 +141,19 @@ table + .details {
   white-space: nowrap;
 }
 
+@media (max-width: 1000px) {
+  .halves:is([data-sides='3'], [data-sides='4']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 620px) {
-  .halves {
+  .halves:is(*, [data-sides='3'], [data-sides='4']) {
     grid-template-columns: minmax(0, 1fr);
   }
   tr > :is(td, th) {
     padding: var(--space-2) var(--space-1);
   }
+}
+.side .age-badge {
+  white-space: nowrap;
 }

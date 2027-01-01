@@ -45,6 +45,12 @@
           @if (!isUnknown()) {
             <div class="links">
               <app-research-links [market]="listing.market" [symbol]="listing.symbol" [name]="stock.name" [exchange]="listing.exchange" />
+              <app-compare-link
+                [kind]="listing.isEtf ? 'etf' : 'stock'"
+                [market]="listing.market"
+                [id]="listing.symbol"
+                [name]="stock.name"
+              />
             </div>
           }
         </div>

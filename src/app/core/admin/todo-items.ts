@@ -19,11 +19,6 @@ export const WEB_TODO: TodoGroup[] = [
     title: 'Being built now (owner, 2026-12-31), in this order',
     items: [
       {
-        item: '2. Compare 3 or 4, recent comparisons, Compare with…',
-        detail:
-          'Two by default; a Compare more button adds a third and a fourth (four at most). Recent comparisons can be opened again, and stock, ETF, fund and coin views get a Compare with… button. Compare more has its own switch in Admin > Access, on for admins and off for users (owner, 2026-12-31). Needs a migration in folio-accounts-api.',
-      },
-      {
         item: '3. Important dates of holdings',
         detail:
           'Next results, ex-dividend and other dates of the stocks held now (not the watchlists), highlighted when near, on the Portfolio page and the dashboard, with a notice inside the app. Needs a source and an endpoint in folio-market-feed-svc. No email or push: nothing sends them yet.',

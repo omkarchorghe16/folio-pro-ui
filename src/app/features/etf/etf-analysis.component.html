@@ -29,6 +29,7 @@
       </p>
     </div>
     <div class="detail-actions">
+      <app-compare-link kind="etf" [market]="market()" [id]="symbol()" [name]="name()" />
       <app-etf-research-links [market]="market()" [symbol]="symbol()" [name]="name()" />
       @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
         <app-sector-audio [market]="market() === 'India' ? 'INDIA' : 'US'" [report]="reportElement()?.nativeElement" />

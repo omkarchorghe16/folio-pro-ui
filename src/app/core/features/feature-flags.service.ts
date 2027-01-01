@@ -71,6 +71,11 @@ export class FeatureFlagsService {
     return feature.isEnabled !== false && (!feature.markets?.length || feature.markets.some((market) => this.marketOn(feature, market)));
   }
 
+  /** True only when the list says so: for an extra that must stay hidden until it is known to be allowed. */
+  isGranted(key: string): boolean {
+    return this.features()?.find((candidate) => candidate.key === key)?.isEnabled === true;
+  }
+
   /** True unless the page or this market of the page is off for the signed-in person's role. */
   isMarketEnabled(key: string, market: FeatureMarket): boolean {
     const feature = this.features()?.find((candidate) => candidate.key === key);

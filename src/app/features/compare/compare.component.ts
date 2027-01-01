@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { WatchlistMarket } from '../../core/portfolio/wealth.models';
 import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
@@ -14,8 +15,10 @@ import { Tab, TabBarComponent } from '../../shared/ui/tab-bar.component';
 import { AiProgressComponent } from '../sectors/ai-progress.component';
 import { MarketToggleComponent } from '../../shared/ui/market-toggle.component';
 import { ComparePickerComponent } from './compare-picker.component';
+import { pickFrom } from './compare-address';
 import { CompareSide } from './compare-side';
 import { CompareKind, ComparePick, CompareSourceService } from './compare-source.service';
+import { RecentComparisons, isSameComparison } from './recent-comparisons';
 import { TopicRow, compareTopics, hasMoreThanFacts } from './compare-topics';
 
 /** A tab with what its search box asks for, and the menu page whose access switch also counts here. */
@@ -52,8 +55,12 @@ const KINDS: readonly KindTab[] = [
   },
 ];
 
+/** What everybody compares; more needs the switch `compare-more`. */
+const FEWEST = 2;
+const RECENT_SHOWN = 5;
+
 /**
- * Two stocks, ETFs, mutual funds or coins side by side: their saved figures, then their saved AI analyses topic by topic.
+ * Two to four stocks, ETFs, mutual funds or coins side by side: their saved figures, then their saved AI analyses topic by topic.
  * An AI provider is asked only when the person presses Fetch AI on a side that has no saved analysis.
  */
 @Component({
@@ -94,22 +101,35 @@ export class CompareComponent {
   /** What both sides must be: "India stocks"; coins have no country. */
   readonly allowed = computed(() => (this.kind() === 'crypto' ? this.tab().plural : `${this.market()} ${this.tab().plural}`));
 
-  readonly left = new CompareSide('First', this.source, this.destroyRef);
-  readonly right = new CompareSide('Second', this.source, this.destroyRef);
-  readonly sides = [
-    { id: 'compare-left', side: this.left, other: this.right },
-    { id: 'compare-right', side: this.right, other: this.left },
-  ] as const;
+  private readonly allSides = ['First', 'Second', 'Third', 'Fourth'].map((name) => new CompareSide(name, this.source, this.destroyRef));
+  private readonly count = signal(FEWEST);
+  /** The sides on the page: two, or up to four for who may compare more. */
+  readonly sides = computed(() => this.allSides.slice(0, this.mayAddMore() ? this.count() : FEWEST));
+  readonly mayAddMore = computed(() => this.features.isGranted('compare-more'));
+  readonly canAdd = computed(() => this.mayAddMore() && this.sides().length < this.allSides.length);
+  readonly canRemove = computed(() => this.sides().length > FEWEST);
+  /** Two figures have their name between them (null); with more sides the name comes first. */
+  readonly columns = computed((): (number | null)[] => {
+    const sides = this.sides().map((_, index) => index);
+    return sides.length === FEWEST ? [0, null, 1] : [null, ...sides];
+  });
+  private readonly picks = computed(() => this.sides().flatMap((side) => side.pick() ?? []));
+  private readonly recentStore = inject(RecentComparisons);
+  /** Without the one that is open and those the person's role may not open. */
+  readonly recent = computed(() =>
+    this.recentStore
+      .list()
+      .filter((picks) => !isSameComparison(picks, this.picks()) && this.canOpen(picks))
+      .slice(0, RECENT_SHOWN),
+  );
 
   /** Changes with the tab and the market, so that the search boxes start empty again. */
   readonly pickerKeys = computed(() => [`${this.kind()}:${this.market()}`]);
-  readonly hasPick = computed(() => !!this.left.pick() || !!this.right.pick());
-  readonly hasAnalysis = computed(() => !!this.left.analysis()?.written || !!this.right.analysis()?.written);
+  readonly hasPick = computed(() => this.picks().length > 0);
+  readonly hasAnalysis = computed(() => this.sides().some((side) => !!side.analysis()?.written));
 
-  readonly figureRows = computed(() => compareTopics(this.left.figures()?.topics ?? [], this.right.figures()?.topics ?? []));
-  readonly analysisRows = computed(() =>
-    compareTopics(this.left.analysis()?.written?.topics ?? [], this.right.analysis()?.written?.topics ?? []),
-  );
+  readonly figureRows = computed(() => compareTopics(this.sides().map((side) => side.figures()?.topics ?? [])));
+  readonly analysisRows = computed(() => compareTopics(this.sides().map((side) => side.analysis()?.written?.topics ?? [])));
   /** The figures the services saved and what an AI wrote are never mixed: each has its own heading. */
   readonly parts = computed((): { id: string; title: string; note: string; rows: TopicRow[] }[] =>
     [
@@ -122,6 +142,19 @@ export class CompareComponent {
       },
     ].filter((part) => part.rows.length),
   );
+
+  constructor() {
+    const asked = pickFrom(inject(ActivatedRoute).snapshot.queryParamMap);
+    if (asked && this.canOpen([asked])) {
+      this.open([asked]);
+    }
+    effect(() => {
+      const picks = this.picks();
+      if (picks.length >= FEWEST) {
+        untracked(() => this.recentStore.remember(picks));
+      }
+    });
+  }
 
   showKind(id: string): void {
     const kind = this.tabs().find((tab) => tab.id === id);
@@ -147,6 +180,38 @@ export class CompareComponent {
     }
   }
 
+  takenBy(side: CompareSide): string[] {
+    return this.sides().flatMap((other) => (other !== side && other.pick()?.id) || []);
+  }
+
+  addSide(): void {
+    if (this.canAdd()) {
+      this.count.update((count) => count + 1);
+    }
+  }
+
+  /** Takes one side away; the ones after it move up. */
+  removeSide(index: number): void {
+    const sides = this.sides();
+    for (let at = index; at < sides.length; at++) {
+      sides[at].choose(sides[at + 1]?.pick() ?? null);
+    }
+    this.count.set(sides.length - 1);
+  }
+
+  /** Shows these side by side, with the country and the tab they belong to. */
+  open(picks: readonly ComparePick[]): void {
+    const { kind, market } = picks[0];
+    this.market.set(market);
+    this.chosenKind.set(kind);
+    this.count.set(Math.max(FEWEST, picks.length));
+    this.allSides.forEach((side, index) => side.choose(picks[index] ?? null));
+  }
+
+  titleOf(picks: readonly ComparePick[]): string {
+    return picks.map((pick) => pick.ticker ?? pick.name).join(' and ');
+  }
+
   nameOf(side: CompareSide): string {
     const pick = side.pick();
     return pick ? (pick.ticker ?? pick.name) : '—';
@@ -164,8 +229,13 @@ export class CompareComponent {
     return !feature || (this.features.isEnabled(feature) && (id === 'crypto' || this.features.allowsMarket(feature, market)));
   }
 
+  private canOpen(picks: readonly ComparePick[]): boolean {
+    const kind = KINDS.find(({ id }) => id === picks[0].kind);
+    return !!kind && this.isOffered(kind, picks[0].market) && (picks.length <= FEWEST || this.mayAddMore());
+  }
+
   private clear(): void {
-    this.left.choose(null);
-    this.right.choose(null);
+    this.allSides.forEach((side) => side.choose(null));
+    this.count.set(FEWEST);
   }
 }

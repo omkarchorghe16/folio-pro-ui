@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { convertToParamMap, provideRouter } from '@angular/router';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
+import { compareParams, pickFrom } from './compare-address';
 import { CompareComponent } from './compare.component';
 import { ComparePick } from './compare-source.service';
 
@@ -51,6 +52,7 @@ describe('CompareComponent', () => {
 
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [CompareComponent],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -63,8 +65,8 @@ describe('CompareComponent', () => {
   function choose(cheap: object, dear: object): void {
     fixture.componentInstance.showMarket('US');
     fixture.componentInstance.showKind('etf');
-    fixture.componentInstance.left.choose(etf('AAA'));
-    fixture.componentInstance.right.choose(etf('BBB'));
+    fixture.componentInstance.sides()[0].choose(etf('AAA'));
+    fixture.componentInstance.sides()[1].choose(etf('BBB'));
     analysisOf('AAA').flush(cheap);
     analysisOf('BBB').flush(dear);
     fixture.detectChanges();
@@ -133,13 +135,13 @@ describe('CompareComponent', () => {
     const isStock = (method: string) => (request: { method: string; url: string }) =>
       request.method === method && request.url === '/api/stocks/us/analysis';
     compare.showMarket('US');
-    compare.left.choose({ kind: 'stock', market: 'US', id: 'CHIP', ticker: 'CHIP', name: 'Chip Makers' });
+    compare.sides()[0].choose({ kind: 'stock', market: 'US', id: 'CHIP', ticker: 'CHIP', name: 'Chip Makers' });
     http.expectOne(isStock('GET')).flush(NOTHING);
     http.expectOne('/api/market/us').flush({
       rows: [{ symbol: 'CHIP', sector: { value: 'Technology' }, industry: { value: 'Semiconductors' } }],
       refreshing: [],
     });
-    compare.left.fetchAi();
+    compare.sides()[0].fetchAi();
     http.expectOne(isStock('GET')).flush(NOTHING);
     http
       .expectOne((request) => request.url.endsWith('/api/v1/watchlists'))
@@ -170,7 +172,7 @@ describe('CompareComponent', () => {
     choose(NOTHING, NOTHING);
     buttons('India')[0].click();
     fixture.detectChanges();
-    expect(fixture.componentInstance.left.pick()).toBeNull();
+    expect(fixture.componentInstance.sides()[0].pick()).toBeNull();
     expect(text()).toContain('Nothing to compare yet');
   });
 
@@ -180,11 +182,11 @@ describe('CompareComponent', () => {
     compare.showMarket('US');
     fixture.detectChanges();
     expect(text()).toContain('Only US ETFs are compared with each other.');
-    compare.choose(compare.left, { ...etf('AAA'), kind: 'stock' });
-    compare.choose(compare.left, { ...etf('AAA'), market: 'India' });
-    expect(compare.left.pick()).toBeNull();
-    compare.choose(compare.left, etf('AAA'));
-    expect(compare.left.pick()?.id).toBe('AAA');
+    compare.choose(compare.sides()[0], { ...etf('AAA'), kind: 'stock' });
+    compare.choose(compare.sides()[0], { ...etf('AAA'), market: 'India' });
+    expect(compare.sides()[0].pick()).toBeNull();
+    compare.choose(compare.sides()[0], etf('AAA'));
+    expect(compare.sides()[0].pick()?.id).toBe('AAA');
   });
 
   const tabNames = () => [...page().querySelectorAll('[role="tab"]')].map((tab) => tab.textContent!.trim());
@@ -217,5 +219,53 @@ describe('CompareComponent', () => {
     TestBed.inject(FeatureFlagsService).features.set([{ key: 'crypto', label: 'Crypto', isEnabled: false }]);
     fixture.detectChanges();
     expect(tabNames()).toEqual(['Stocks', 'ETFs']);
+  });
+
+  const allowMore = () => {
+    TestBed.inject(FeatureFlagsService).features.set([{ key: 'compare-more', label: 'Compare 3 or 4', isEnabled: true }]);
+    fixture.detectChanges();
+  };
+
+  it('compares up to four, only for who may compare more', () => {
+    expect(buttons('＋ Compare more')).toHaveLength(0);
+    allowMore();
+    buttons('＋ Compare more')[0].click();
+    fixture.detectChanges();
+    expect(page().querySelectorAll('.side')).toHaveLength(3);
+    buttons('＋ Compare more')[0].click();
+    fixture.detectChanges();
+    expect(page().querySelectorAll('.side')).toHaveLength(4);
+    expect(buttons('＋ Compare more')).toHaveLength(0);
+  });
+
+  it('moves the later sides up when one is removed', () => {
+    const { componentInstance: compare } = fixture;
+    allowMore();
+    compare.open(['AAA', 'BBB', 'CCC'].map(etf));
+    compare.removeSide(1);
+    expect(compare.sides().map((side) => side.pick()?.id)).toEqual(['AAA', 'CCC']);
+  });
+
+  it('offers recent comparisons again, but not the one that is open', () => {
+    const { componentInstance: compare } = fixture;
+    compare.open(['AAA', 'BBB'].map(etf));
+    fixture.detectChanges();
+    expect(buttons('AAA and BBB')).toHaveLength(0);
+    compare.showMarket('India');
+    fixture.detectChanges();
+    buttons('AAA and BBB')[0].click();
+    expect(compare.market()).toBe('US');
+    expect(compare.kind()).toBe('etf');
+    expect(compare.sides().map((side) => side.pick()?.id)).toEqual(['AAA', 'BBB']);
+  });
+});
+
+describe('the address of a comparison', () => {
+  it('goes there and back, and refuses what is not a stock, ETF, fund or coin', () => {
+    const pick = { kind: 'stock', market: 'India', id: 'M&M', name: 'Mahindra' } as const;
+    expect(pickFrom(convertToParamMap(compareParams(pick)))).toEqual({ ...pick, ticker: 'M&M' });
+    expect(pickFrom(convertToParamMap({ ...pick, kind: 'bond' }))).toBeNull();
+    expect(pickFrom(convertToParamMap({ ...pick, id: '../x' }))).toBeNull();
+    expect(pickFrom(convertToParamMap({}))).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1>Compare</h1>
-        <p>Two stocks, ETFs or {{ market() === 'US' ? 'coins' : 'mutual funds' }} side by side.</p>
+        <p>Stocks, ETFs or {{ market() === 'US' ? 'coins' : 'mutual funds' }} side by side.</p>
       </div>
       <app-market-toggle [market]="market()" (chosen)="showMarket($event)" />
     </div>
@@ -13,21 +13,33 @@
         Only {{ allowed() }} are compared with each other. Another tab{{ kind() === 'crypto' ? '' : ' or country' }} starts a new
         comparison.
       </p>
-      <div class="halves">
-        @for (half of sides; track half.id) {
-          @let side = half.side;
+      @if (recent().length) {
+        <div class="recent" role="group" aria-label="Recent comparisons">
+          <span class="research-note">Recent:</span>
+          @for (picks of recent(); track titleOf(picks)) {
+            <button type="button" class="research-button" (click)="open(picks)">{{ titleOf(picks) }}</button>
+          }
+        </div>
+      }
+      <div class="halves" [attr.data-sides]="sides().length">
+        @for (side of sides(); track side; let index = $index) {
           <section class="card side" [attr.aria-label]="side.name + ' ' + tab().noun">
             @for (key of pickerKeys(); track key) {
               <app-compare-picker
-                [id]="half.id"
+                [id]="'compare-' + side.name.toLowerCase()"
                 [label]="side.name + ' ' + tab().noun"
                 [placeholder]="tab().example"
                 [kind]="kind()"
                 [market]="market()"
-                [takenId]="half.other.pick()?.id ?? null"
+                [takenIds]="takenBy(side)"
                 [allowed]="allowed()"
                 (picked)="choose(side, $event)"
               />
+            }
+            @if (canRemove()) {
+              <button type="button" class="research-button remove" (click)="removeSide(index)">
+                Remove<span class="unseen"> {{ side.name.toLowerCase() }}</span>
+              </button>
             }
             @if (side.pick(); as pick) {
               <div class="picked">
@@ -97,10 +109,13 @@
           </section>
         }
       </div>
+      @if (canAdd()) {
+        <button type="button" class="research-button add" (click)="addSide()">＋ Compare more</button>
+      }
       @if (!hasPick()) {
         <app-empty-state
           title="Nothing to compare yet"
-          hint="Pick one on each side. Their figures and AI analyses then show here, topic by topic."
+          hint="Pick at least two. Their figures and AI analyses then show here, topic by topic."
         />
       }
       @for (part of parts(); track part.id) {
@@ -111,53 +126,57 @@
             <section class="card topic" [attr.data-topic]="topic.id">
               <h3>{{ topic.title }}</h3>
               @if (topic.facts.length) {
-                <table>
-                  <caption class="unseen">
-                    {{
-                      topic.title
-                    }}
-                    of both
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">{{ nameOf(left) }}</th>
-                      <td></td>
-                      <th scope="col">{{ nameOf(right) }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (row of topic.facts; track row.key) {
+                <div class="scroll">
+                  <table [attr.data-sides]="sides().length">
+                    <caption class="unseen">
+                      {{
+                        topic.title
+                      }}
+                      of all
+                    </caption>
+                    <thead>
                       <tr>
-                        <td [class.better]="row.better === 'left'">
-                          @if (row.better === 'left') {
-                            <span aria-hidden="true">✓</span><span class="unseen">Better: </span>
+                        @for (column of columns(); track column) {
+                          @if (column === null) {
+                            <td></td>
+                          } @else {
+                            <th scope="col">{{ nameOf(sides()[column]) }}</th>
                           }
-                          {{ row.left?.value ?? '—' }}
-                          @if (row.left?.note) {
-                            <small>{{ row.left.note }}</small>
-                          }
-                        </td>
-                        <th scope="row">{{ row.label }}</th>
-                        <td [class.better]="row.better === 'right'">
-                          @if (row.better === 'right') {
-                            <span aria-hidden="true">✓</span><span class="unseen">Better: </span>
-                          }
-                          {{ row.right?.value ?? '—' }}
-                          @if (row.right?.note) {
-                            <small>{{ row.right.note }}</small>
-                          }
-                        </td>
+                        }
                       </tr>
-                    }
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      @for (row of topic.facts; track row.key) {
+                        <tr>
+                          @for (column of columns(); track column) {
+                            @if (column === null) {
+                              <th scope="row">{{ row.label }}</th>
+                            } @else {
+                              @let isBest = row.best.includes(column);
+                              <td [class.better]="isBest">
+                                @if (isBest) {
+                                  <span aria-hidden="true">✓</span
+                                  ><span class="unseen">{{ sides().length > 2 ? 'Best' : 'Better' }}: </span>
+                                }
+                                {{ row.cells[column]?.value ?? '—' }}
+                                @if (row.cells[column]?.note; as note) {
+                                  <small>{{ note }}</small>
+                                }
+                              </td>
+                            }
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
               }
               @if (topic.hasDetails) {
-                <div class="halves details">
-                  @for (half of sides; track half.id) {
-                    @let content = half.side === left ? topic.left : topic.right;
+                <div class="halves details" [attr.data-sides]="sides().length">
+                  @for (side of sides(); track side; let index = $index) {
+                    @let content = topic.sides[index];
                     <div>
-                      <p class="whose">{{ nameOf(half.side) }}</p>
+                      <p class="whose">{{ nameOf(side) }}</p>
                       @if (content && hasMoreThanFacts(content)) {
                         @for (text of content.texts ?? []; track $index) {
                           <p>{{ text }}</p>

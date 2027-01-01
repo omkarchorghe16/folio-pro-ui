@@ -1,3 +1,4 @@
+import { CompareLinkComponent } from '../compare/compare-link.component';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -16,7 +17,7 @@ const HOLDINGS_SHOWN = 15;
 @Component({
   selector: 'app-mf-fund-detail',
   standalone: true,
-  imports: [AppDatePipe, DonutChartComponent],
+  imports: [CompareLinkComponent, AppDatePipe, DonutChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mf-fund-detail.component.html',
 })

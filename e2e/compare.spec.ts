@@ -109,3 +109,37 @@ for (const width of [1280, 390]) {
     expect(errors).toEqual([]);
   });
 }
+
+test('compares three for who may, opens a recent comparison again, and starts from an address', async ({ page }) => {
+  const errors = collectScriptErrors(page);
+  await stubBackends(page, [
+    ...stubs,
+    {
+      url: /\/api\/us\/nasdaq\/symbols\?.*query=qqq.*type=ETF/i,
+      body: [{ symbol: 'QQQ', name: 'Invesco QQQ', type: 'ETF', exchange: null }],
+    },
+    { url: /\/api\/etfs\/us\/analysis\?.*symbol=QQQ/, body: saved('0.20%') },
+    { url: /\/accounts\/features/, body: [{ key: 'compare-more', label: 'Compare 3 or 4', isEnabled: true }] },
+  ]);
+  await page.goto('/compare?kind=etf&market=US&id=SPY&name=SPDR%20S%26P%20500');
+  await expect(page.getByRole('region', { name: 'First ETF' })).toContainText('SPDR S&P 500');
+  await page.getByRole('combobox', { name: 'Second ETF' }).fill('voo');
+  await page.getByRole('option', { name: /VOO/ }).click();
+  await page.getByRole('button', { name: 'Compare more' }).click();
+  await page.getByRole('combobox', { name: 'Third ETF' }).fill('qqq');
+  await page.getByRole('option', { name: /QQQ/ }).click();
+
+  const row = page.getByRole('row', { name: /Expense Ratio/ });
+  await expect(row.getByRole('cell')).toHaveText([/Best:\s+0\.09%/, /—/, /0\.20%/]);
+  await page.screenshot({ path: 'test-results/compare-three.png', fullPage: true });
+
+  await page.getByRole('button', { name: 'India', exact: true }).click();
+  await page.getByRole('button', { name: 'SPY and VOO and QQQ' }).click();
+  await expect(page.getByRole('region', { name: 'Third ETF' })).toContainText('Invesco QQQ');
+  await page.getByRole('button', { name: 'Remove third' }).click();
+  await expect(page.getByRole('region', { name: 'Third ETF' })).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 900 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});

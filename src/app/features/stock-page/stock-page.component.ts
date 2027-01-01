@@ -1,3 +1,4 @@
+import { CompareLinkComponent } from '../compare/compare-link.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -46,7 +47,15 @@ interface StockData {
 @Component({
   selector: 'app-stock-page',
   standalone: true,
-  imports: [AddToWatchlistComponent, EtfAnalysisComponent, AppNumberPipe, ShellComponent, ResearchLinksComponent, StockAnalysisComponent],
+  imports: [
+    CompareLinkComponent,
+    AddToWatchlistComponent,
+    EtfAnalysisComponent,
+    AppNumberPipe,
+    ShellComponent,
+    ResearchLinksComponent,
+    StockAnalysisComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stock-page.component.html',
   styleUrl: './stock-page.component.scss',

@@ -474,8 +474,11 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   user 1) was written into the database by migration V22; it is not read from a market API. Prices are not shown.
 - **Compare** (`/compare`, in the top bar and the side menu) has one **US / India** toggle for both sides (`shared/ui/market-toggle.component`), which
   also decides the tabs: **Stocks**, **ETFs** and **Crypto** in the US, **Stocks**, **ETFs** and **Mutual funds** in India (one whose own page is
-  off for the role is left out). An open tab the other country lacks changes to Stocks. Each half has a search box over the chosen kind and country (coins: the person's own coins); changing
-  the tab or the country empties both, so only like is compared with like; the page and an empty search say so. **Figures** (market values, or a fund's catalog figures) come first, then the **AI
+  off for the role is left out). An open tab the other country lacks changes to Stocks. It starts with two; **＋ Compare more** adds a third and a
+  fourth, only for a role that has the switch **Compare 3 or 4** under Admin > Page access (admins at first). The last comparisons are buttons under
+  **Recent** (kept in the browser, `recent-comparisons.ts`), and **⇄ Compare with…** on the stock page, an ETF, a fund and a coin opens the page with it on
+  the first side (`/compare?kind=…&market=…&id=…&name=…`). Each half has a search box over the chosen kind and country (coins: the person's own coins); changing
+  the tab or the country empties them, so only like is compared with like; the page and an empty search say so. **Figures** (market values, or a fund's catalog figures) come first, then the **AI
   analysis** in the reading order of every analysis. Each figure is one row with its name in the middle: the names AIs use for
   one figure are matched (`compare-labels.ts`), figures both sides have come first, and a dash means the side has none. The
   better value is green with a ✓ only where that is clear (expense ratio, margins, returns, debt ratio), never for P/E, size

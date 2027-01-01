@@ -43,6 +43,7 @@
           }
         </p>
         <button type="button" class="primary-button" (click)="bought.emit(f)">＋ Buy (add to portfolio)</button>
+        <app-compare-link kind="fund" market="India" [id]="f.schemeCode" [name]="f.name" />
       </div>
       <dl class="mf-headline">
         <div>

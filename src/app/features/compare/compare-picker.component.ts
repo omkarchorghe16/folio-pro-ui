@@ -74,8 +74,8 @@ export class ComparePickerComponent {
   readonly market = input.required<WatchlistMarket>();
   /** What can be found here, such as "India stocks". */
   readonly allowed = input.required<string>();
-  /** What the other side shows: it is not offered here. */
-  readonly takenId = input<string | null>(null);
+  /** What the other sides show: it is not offered here. */
+  readonly takenIds = input<readonly string[]>([]);
   readonly picked = output<ComparePick>();
 
   readonly query = signal('');
@@ -95,7 +95,7 @@ export class ComparePickerComponent {
         switchMap((query) =>
           query
             ? this.source.search(this.kind(), this.market(), query).pipe(
-                map((found): ComparePick[] | null => found.filter((match) => match.id !== this.takenId())),
+                map((found): ComparePick[] | null => found.filter((match) => !this.takenIds().includes(match.id))),
                 catchError(() => of(null)),
               )
             : of([]),

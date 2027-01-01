@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
@@ -51,6 +52,7 @@ describe('CryptoAnalysisComponent', () => {
     TestBed.configureTestingModule({
       imports: [CryptoAnalysisComponent],
       providers: [
+        provideRouter([]),
         { provide: CryptoAnalysisService, useValue: { getAnalyses, requestAnalysis, watchPending } },
         { provide: AiProvidersService, useValue: { providers: signal(offered) } },
       ],

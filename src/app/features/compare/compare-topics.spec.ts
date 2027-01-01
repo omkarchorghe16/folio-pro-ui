@@ -5,7 +5,8 @@ import { factKey, periodLabel, readFigure } from './compare-labels';
 import { Fact, aiFact, compareFacts, compareTopics } from './compare-topics';
 
 const better = (label: string, left: string, right: string, rightLabel = label) =>
-  compareFacts([aiFact(label, left)], [aiFact(rightLabel, right)])[0].better;
+  sideOf(compareFacts([[aiFact(label, left)], [aiFact(rightLabel, right)]])[0].best);
+const sideOf = (best: number[]) => (best.length ? ['left', 'right'][best[0]] : null);
 
 describe('compare labels', () => {
   it('gives one key to the names AIs use for the same figure', () => {
@@ -62,21 +63,28 @@ describe('comparing two sides', () => {
   });
 
   it('lists shared figures first, the rest beside nothing, and names unlike years', () => {
-    const rows = compareFacts([aiFact('Beta', '1.1'), aiFact('Revenue (FY25)', '₹10 Cr')], [aiFact('Revenue (FY24)', '₹8 Cr')]);
-    expect(rows.map((row) => [row.label, row.left?.value, row.right?.value])).toEqual([
+    const rows = compareFacts([[aiFact('Beta', '1.1'), aiFact('Revenue (FY25)', '₹10 Cr')], [aiFact('Revenue (FY24)', '₹8 Cr')]]);
+    expect(rows.map((row) => [row.label, row.cells[0]?.value, row.cells[1]?.value])).toEqual([
       ['Revenue (FY25)', '₹10 Cr', '₹8 Cr'],
       ['Beta', '1.1', undefined],
     ]);
-    expect(rows[0].right?.note).toBe('Revenue (FY24)');
+    expect(rows[0].cells[1]?.note).toBe('Revenue (FY24)');
+  });
+
+  it('finds the best of four, also when two share it or one has no figure', () => {
+    const cost = (...values: string[]) => compareFacts(values.map((value) => (value ? [aiFact('Expense Ratio', value)] : [])))[0].best;
+    expect(cost('0.2%', '0.09%', '0.3%', '0.1%')).toEqual([1]);
+    expect(cost('0.09%', '', '0.09%', '0.3%')).toEqual([0, 2]);
+    expect(cost('0.09%', '0.3%', 'varies')).toEqual([]);
   });
 
   it('keeps both of two figures of one side that have the same key', () => {
-    expect(compareFacts([aiFact('Revenue (FY25)', '10'), aiFact('Revenue (FY24)', '8')], [])).toHaveLength(2);
+    expect(compareFacts([[aiFact('Revenue (FY25)', '10'), aiFact('Revenue (FY24)', '8')], []])).toHaveLength(2);
   });
 
   it('leaves out a topic that neither side has anything on', () => {
     const fact: Fact = { key: 'a', label: 'A', value: '1' };
-    const rows = compareTopics(
+    const rows = compareTopics([
       [
         { id: 'one', title: 'One', facts: [fact] },
         { id: 'two', title: 'Two', texts: [] },
@@ -85,7 +93,7 @@ describe('comparing two sides', () => {
         { id: 'one', title: 'One' },
         { id: 'two', title: 'Two' },
       ],
-    );
+    ]);
     expect(rows.map((row) => row.id)).toEqual(['one']);
   });
 
@@ -115,18 +123,18 @@ describe('comparing two sides', () => {
       notes: null,
       sections: [{ title: 'Business risks', text: 'One supplier.', bullets: [], columns: [], rows: [] }],
     });
-    const rows = compareTopics(stockTopics(content('LOW', '1Y', 12), 'US'), stockTopics(content('HIGH', '1 Year', 30), 'US'));
+    const rows = compareTopics([stockTopics(content('LOW', '1Y', 12), 'US'), stockTopics(content('HIGH', '1 Year', 30), 'US')]);
     expect(rows.map((row) => row.id)).toEqual(['summary', 'verdict', 'performance', 'more-risk']);
-    expect(rows[1].facts.map((row) => [row.label, row.better])).toEqual([
+    expect(rows[1].facts.map((row) => [row.label, sideOf(row.best)])).toEqual([
       ['Attractiveness', null],
       ['Risk', 'left'],
       ['Valuation', null],
       ['Opportunity', null],
     ]);
-    expect(rows[2].facts[0]).toMatchObject({ label: 'Return, 1 year', better: 'right' });
+    expect(rows[2].facts[0]).toMatchObject({ label: 'Return, 1 year', best: [1] });
 
-    const long = compareTopics(stockTopics(content('LOW', '3Y', 12), 'US'), stockTopics(content('LOW', '3Y', 30), 'US'));
-    expect(long[2].facts[0].better).toBeNull();
+    const long = compareTopics([stockTopics(content('LOW', '3Y', 12), 'US'), stockTopics(content('LOW', '3Y', 30), 'US')]);
+    expect(long[2].facts[0].best).toEqual([]);
   });
 });
 
@@ -167,7 +175,7 @@ describe('the topics of a saved analysis', () => {
   it('keep the table of stocks of an ETF', () => {
     const stocks = [{ name: 'Chip Makers', symbol: 'CHIP', capSize: 'LARGE', weightPercent: 5 }];
     const content = { ...nothing, objective: null, holdings: [], sectors: [], alternatives: [], suitability: null, taxation: null, stocks };
-    const rows = compareTopics(etfTopics(content as unknown as EtfAnalysisContent), []);
-    expect(rows.find(({ id }) => id === 'stocks')).toMatchObject({ hasDetails: true, left: { stocks } });
+    const rows = compareTopics([etfTopics(content as unknown as EtfAnalysisContent), []]);
+    expect(rows.find(({ id }) => id === 'stocks')).toMatchObject({ hasDetails: true, sides: [{ stocks }, null] });
   });
 });

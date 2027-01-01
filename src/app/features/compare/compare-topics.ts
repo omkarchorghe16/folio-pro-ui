@@ -45,19 +45,20 @@ export interface Topic {
 export interface FactRow {
   key: string;
   label: string;
-  left: Fact | null;
-  right: Fact | null;
-  better: 'left' | 'right' | null;
+  /** One per side, in their order; null where a side has no such figure. */
+  cells: (Fact | null)[];
+  /** The sides with the best figure; empty when there is no clear best. */
+  best: number[];
 }
 
 export interface TopicRow {
   id: string;
   title: string;
   facts: FactRow[];
-  /** False when neither side has more than figures here. */
+  /** False when no side has more than figures here. */
   hasDetails: boolean;
-  left: Topic | null;
-  right: Topic | null;
+  /** One per side, in their order. */
+  sides: (Topic | null)[];
 }
 
 /** A fact as an AI wrote it: the number is read from its text. */
@@ -71,15 +72,14 @@ export function texts(...values: (string | null | undefined)[]): string[] {
   return values.filter((value): value is string => !!value?.trim());
 }
 
-/** The topics of both sides one after another; a topic neither side has anything on is left out. */
-export function compareTopics(left: readonly Topic[], right: readonly Topic[]): TopicRow[] {
-  const ids = [...new Set([...left, ...right].map((topic) => topic.id))];
+/** The topics of all sides one after another; a topic no side has anything on is left out. */
+export function compareTopics(sides: readonly (readonly Topic[])[]): TopicRow[] {
+  const ids = [...new Set(sides.flat().map((topic) => topic.id))];
   return ids.flatMap((id) => {
-    const ofLeft = left.find((topic) => topic.id === id) ?? null;
-    const ofRight = right.find((topic) => topic.id === id) ?? null;
-    const facts = compareFacts(ofLeft?.facts ?? [], ofRight?.facts ?? []);
-    const hasDetails = hasMoreThanFacts(ofLeft) || hasMoreThanFacts(ofRight);
-    return facts.length || hasDetails ? [{ id, title: (ofLeft ?? ofRight)!.title, facts, hasDetails, left: ofLeft, right: ofRight }] : [];
+    const found = sides.map((topics) => topics.find((topic) => topic.id === id) ?? null);
+    const facts = compareFacts(found.map((topic) => topic?.facts ?? []));
+    const hasDetails = found.some(hasMoreThanFacts);
+    return facts.length || hasDetails ? [{ id, title: found.find((topic) => topic)!.title, facts, hasDetails, sides: found }] : [];
   });
 }
 
@@ -88,17 +88,16 @@ export function hasMoreThanFacts(topic: Topic | null): boolean {
   return !!(topic?.texts?.length || topic?.points?.length || topic?.stocks?.length || topic?.sections?.length || topic?.news?.length);
 }
 
-/** One row per figure: first what both sides have, then what only one of them has, each in the order of its side. */
-export function compareFacts(left: readonly Fact[], right: readonly Fact[]): FactRow[] {
-  const ofLeft = byKey(left);
-  const ofRight = byKey(right);
-  const rows = [...new Set([...ofLeft.keys(), ...ofRight.keys()])].map((key): FactRow => {
-    const first = ofLeft.get(key) ?? null;
-    const second = ofRight.get(key) ?? null;
-    return { key, label: (first ?? second)!.label, left: first, right: named(second, first), better: betterSide(first, second) };
+/** One row per figure: first what the most sides have, each in the order of its side. */
+export function compareFacts(sides: readonly (readonly Fact[])[]): FactRow[] {
+  const maps = sides.map(byKey);
+  const rows = [...new Set(maps.flatMap((facts) => [...facts.keys()]))].map((key): FactRow => {
+    const cells = maps.map((facts) => facts.get(key) ?? null);
+    const first = cells.find((fact) => fact)!;
+    return { key, label: first.label, cells: cells.map((fact) => (fact === first ? fact : named(fact, first))), best: bestSides(cells) };
   });
-  const isShared = (row: FactRow): boolean => !!row.left && !!row.right;
-  return [...rows.filter(isShared), ...rows.filter((row) => !isShared(row))];
+  const known = (row: FactRow): number => row.cells.filter((fact) => fact).length;
+  return rows.sort((first, second) => known(second) - known(first));
 }
 
 /** Two figures of one side with the same key (revenue of two years) both stay: the second keeps its own name as key. */
@@ -110,7 +109,7 @@ function byKey(facts: readonly Fact[]): Map<string, Fact> {
   return found;
 }
 
-/** The right side's figure says its own name when a year or period in either name differs, so unlike years are not mistaken for like. */
+/** A later side's figure says its own name when a year or period in either name differs, so unlike years are not mistaken for like. */
 function named(fact: Fact | null, other: Fact | null): Fact | null {
   if (!fact || !other || fact.label === other.label || !/\d/.test(fact.label + other.label)) {
     return fact;
@@ -118,24 +117,22 @@ function named(fact: Fact | null, other: Fact | null): Fact | null {
   return { ...fact, note: texts(fact.label, fact.note).join(' · ') };
 }
 
-function betterSide(left: Fact | null, right: Fact | null): 'left' | 'right' | null {
-  const better = left?.better;
-  if (!left || !right || !better || better !== right.better) {
-    return null;
-  }
-  const first = amountOf(left);
-  const second = amountOf(right);
-  if (!first || !second || first.isPercent !== second.isPercent || first.value === second.value) {
-    return null;
+/** The best among the sides that have the figure; none when they cannot be compared with each other or are all the same. */
+function bestSides(cells: readonly (Fact | null)[]): number[] {
+  const facts = cells.flatMap((fact, side) => (fact ? [{ fact, side, amount: amountOf(fact) }] : []));
+  const better = facts[0]?.fact.better;
+  const isPercent = facts[0]?.amount?.isPercent;
+  if (facts.length < 2 || !better || facts.some(({ fact, amount }) => fact.better !== better || amount?.isPercent !== isPercent)) {
+    return [];
   }
   // A fall is written as 18% or -18%; a negative debt ratio means lost equity, not little debt.
-  if (left.key.includes('drawdown')) {
-    return Math.abs(first.value) < Math.abs(second.value) ? 'left' : 'right';
+  const isFall = facts[0].fact.key.includes('drawdown');
+  const values = facts.map(({ amount }) => (isFall ? Math.abs(amount!.value) : amount!.value));
+  if (better === 'lower' && values.some((value) => value < 0)) {
+    return [];
   }
-  if (better === 'lower' && (first.value < 0 || second.value < 0)) {
-    return null;
-  }
-  return first.value > second.value === (better === 'higher') ? 'left' : 'right';
+  const best = isFall || better === 'lower' ? Math.min(...values) : Math.max(...values);
+  return values.every((value) => value === best) ? [] : facts.filter((_, index) => values[index] === best).map(({ side }) => side);
 }
 
 function amountOf(fact: Fact): { value: number; isPercent: boolean } | null {

@@ -25,6 +25,9 @@
       </p>
     </div>
     <div class="detail-actions">
+      @if (kind() === 'COIN' && symbol(); as coin) {
+        <app-compare-link kind="crypto" market="US" [id]="coin" [name]="name()" />
+      }
       @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {
         <app-sector-audio market="US" [report]="reportElement()?.nativeElement" />
       }
