@@ -4,12 +4,13 @@ import { AuthSession } from './auth.models';
 /**
  * What tabs of this app say to each other about the sign in. `request`: a new tab (opened from a link in an AI answer)
  * has no session and asks for one. `session`: a signed-in tab answers with a live access token, never the refresh
- * token. `signout`: the person signed out in one tab.
+ * token. `signout`: the person signed out in one tab. `activity`: the person used one tab, so none of them is idle.
  */
 export type SessionMessage =
   | { type: 'request' }
   | { type: 'session'; session: Pick<AuthSession, 'accessToken' | 'role' | 'accountId' | 'expiresAt'> }
-  | { type: 'signout' };
+  | { type: 'signout' }
+  | { type: 'activity'; at: number };
 
 /** The part of `BroadcastChannel` the app uses, so specs can replace it. */
 export interface SessionChannel {

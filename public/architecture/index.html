@@ -108,7 +108,8 @@
       <li>Where you start: <strong>admins open <code>/admin</code>, everyone else opens <code>/dashboard</code></strong>, after every sign in and whenever a signed-in person opens <code>/</code> or <code>/login</code>. It is not a Settings choice.</li>
       <li>Wrong password five times locks that email (or admin name) for 15 minutes.</li>
       <li>Calls made together share one renewal, because a refresh token works once; a failed renewal signs the person out.</li>
-      <li>A <code>401</code> on a call that needs the token means the sign-in ended (another device, an admin, a password change): the app drops the session and goes to <code>/login</code>.</li>
+      <li>A <code>401</code> on a call that needs the token means the sign-in ended (another device, an admin, a password change): the app drops the session and goes to <code>/login</code>. A page that lost its session in another way (signed out in another tab, renewal refused) does the same at once, for every role, and no call is sent without a token.</li>
+      <li>After 28 minutes without a click or key in any tab a popup asks whether to continue; at 30 minutes the person is signed out. A renewal that gets no answer (the accounts service is being deployed) is tried again and signs nobody out; only a refusal does. Signing in again opens the page of before, for the same account (kept in <code>sessionStorage</code>).</li>
       <li>Menu pages the admin switched off are hidden and their routes closed (<code>authGuard</code> refreshes the list at most every 30 s; <code>featureGuard</code> per route).</li>
       <li>Sectors, ETFs and Watchlists have one route per market (<code>/sectors/us</code>, <code>/sectors/india</code>, <code>/etfs/us</code>, <code>/etfs/india</code>, <code>/watchlists/us</code>, <code>/watchlists/india</code>); the address is the market. A market switched off for the role redirects to the other; the bare <code>/sectors</code> and <code>/etfs</code> open the side last used. No API change: every call already carries <code>market</code>.</li>
       <li>Calculators (Portfolio page): worked out in the browser only; no endpoint, nothing saved.</li>
@@ -388,7 +389,7 @@
     { from: 'b', to: 'a', text: 'POST /auth/refresh { refreshToken }' },
     { from: 'a', to: 'd', text: 'swap: old refresh token used up, new pair stored' },
     { from: 'a', to: 'b', text: 'new access + refresh token', dashed: true },
-    { note: 'Renewal fails, or any 401 on a call that needs the token: session dropped, go to /login.', over: ['b', 'a'] },
+    { note: 'Renewal refused, or any 401 on a call that needs the token: session dropped, go to /login.', over: ['b', 'a'] },
     { from: 'b', to: 'a', text: 'POST /auth/logout { refreshToken } (errors ignored)' },
     { from: 'a', to: 'd', text: 'end this sign-in' },
     { note: 'An admin (or a password change) can end other sign-ins: their next call gets 401.', over: ['a', 'd'] }

@@ -240,7 +240,12 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   coming back to the tab does the same; every 30 seconds the page renews its own token. When the sign in is over (ended from
   another device, token not renewable) the person goes to Sign in with the message "Your session has ended. Sign in again to
   continue."; after 30 minutes without a click or key they are signed out with "You were signed out because the page was left
-  idle…" (this tab only; the refresh token it holds is ended). Every call of the three services carries the token (only sign in,
+  idle…" (the refresh token is ended). Two minutes before that a popup asks **Do you want to continue?** with the time left: **Continue** (or Escape) keeps the
+  session, **Sign out** ends it, and without an answer the person is signed out. Clicks count for all open tabs, so a tab in the background signs nobody out. While
+  folio-accounts-api cannot be reached (a deploy) nobody is signed out: the renewal is tried again. Signing in again opens the page the session ended on (its address, with the tab where that is in it), for the same
+  person only; an address opened without a session opens after signing in too. After Sign out the start page opens. The same holds for every page and for admins: a page that needs a sign in and has lost its
+  session in any way (signed out in another tab, renewal refused) goes to Sign in at once, and no call is sent without a token, so no page shows the
+  service's "Sign in to use this call". An address opened with an expired session says why too. Every call of the three services carries the token (only sign in,
   registration, the public website details and `GET /api/digest/health` are open).
 - **Market is the address (Sectors and ETFs).** `/sectors/us`, `/sectors/india`, `/etfs/us` and `/etfs/india` are separate
   routes (`marketRoutes`), picked from the **Sectors** and **ETFs** drop-downs in the top bar, like Watchlists. The page has

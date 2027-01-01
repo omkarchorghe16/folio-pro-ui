@@ -39,7 +39,7 @@ function isStableRead(request: HttpRequest<unknown>): boolean {
 }
 
 /** Failures worth another try: no answer at all, or a gateway that has no service behind it. */
-function isTemporary(error: unknown): boolean {
+export function isTemporary(error: unknown): boolean {
   return (
     error instanceof HttpErrorResponse &&
     error.statusText !== 'Timeout' &&

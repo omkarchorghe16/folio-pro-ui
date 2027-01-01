@@ -125,6 +125,36 @@ describe('AuthService', () => {
     expect(sessionStorage.getItem('folio-session')).toBeNull();
   });
 
+  it('keeps the session while the service cannot be reached, and uses a token that still works', () => {
+    const stored = { accessToken: 'old', refreshToken: 'r-old', role: 'USER', accountId: 7, expiresAt: Date.now() + 5_000 };
+    const { service, http } = createService(stored);
+    let allowed: boolean | undefined;
+    service.ensureSignedIn().subscribe((value) => (allowed = value));
+    http.expectOne('http://localhost:8083/api/v1/auth/refresh').flush({}, { status: 503, statusText: 'x' });
+    expect(allowed).toBe(true);
+    expect(service.isSignedIn()).toBe(true);
+  });
+
+  it('tries the renewal of an expired token again before it gives up, without signing out', () => {
+    vi.useFakeTimers();
+    const stored = { accessToken: 'old', refreshToken: 'r-old', role: 'USER', accountId: 7, expiresAt: Date.now() - 1 };
+    const { service, http } = createService(stored);
+    let status: number | undefined;
+    service.ensureSignedIn().subscribe({ error: (error) => (status = error.status) });
+    for (const pause of [1_000, 3_000, 0]) {
+      http.expectOne('http://localhost:8083/api/v1/auth/refresh').flush({}, { status: 502, statusText: 'x' });
+      vi.advanceTimersByTime(pause);
+    }
+    expect(status).toBe(502);
+    expect(service.isSignedIn()).toBe(true);
+
+    // The service is back: the next call renews.
+    service.ensureSignedIn().subscribe();
+    http.expectOne('http://localhost:8083/api/v1/auth/refresh').flush(USER_TOKENS);
+    expect(service.accessToken()).toBe('access-1');
+    vi.useRealTimers();
+  });
+
   it('signs out an expired admin session, which has no refresh token', () => {
     const { service } = createService({
       accessToken: 'a',

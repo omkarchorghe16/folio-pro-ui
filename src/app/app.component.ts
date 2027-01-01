@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { AlertsService } from './core/admin/alerts.service';
 import { AnalysisWindows } from './core/ai/analysis-windows.service';
 import { AuthService } from './core/auth/auth.service';
+import { SessionWarningComponent } from './core/auth/session-warning.component';
 import { SessionWatcher } from './core/auth/session-watcher';
 import { NavigationStatusComponent } from './core/navigation/navigation-status.component';
 import { AnalysisDockComponent } from './features/analysis-dock/analysis-dock.component';
@@ -10,10 +11,11 @@ import { AnalysisDockComponent } from './features/analysis-dock/analysis-dock.co
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, AnalysisDockComponent, NavigationStatusComponent],
+  imports: [RouterOutlet, AnalysisDockComponent, NavigationStatusComponent, SessionWarningComponent],
   template: `
     <div class="app-shell">
       <app-navigation-status />
+      <app-session-warning />
       <router-outlet></router-outlet>
       @if (windows.windows().length) {
         @defer (on immediate) {

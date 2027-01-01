@@ -19,5 +19,5 @@ export function needsAccessToken(url: string): boolean {
     return true;
   }
   const isOurService = url.startsWith(environment.accountsBaseUrl) || url.startsWith(environment.apiBaseUrl);
-  return isOurService && /\/api\/v1\//.test(url) && !/\/api\/v1\/(auth\/|registration\/|site$)/.test(url);
+  return isOurService && /\/api\/v1\//.test(url) && !/\/api\/v1\/(auth\/|registration(\/|$)|site$)/.test(url);
 }

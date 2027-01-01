@@ -1,14 +1,36 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, Subject, catchError, defer, finalize, map, of, race, shareReplay, take, tap, timer } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  catchError,
+  defer,
+  finalize,
+  map,
+  of,
+  race,
+  retry,
+  shareReplay,
+  take,
+  tap,
+  throwError,
+  timeout,
+  timer,
+} from 'rxjs';
+import { isTemporary } from '../http/http-policy.interceptor';
 import { accountsUrl } from './accounts-url';
 import { forgetMarkets } from '../../shared/state/market-memory';
+import { forgetReturnPage, rememberAccount } from './return-page';
 import { AuthSession, TokenResponse } from './auth.models';
 import { SESSION_CHANNEL, SessionMessage } from './session-channel';
 
 const STORAGE_KEY = 'folio-session';
 /** A token this close to its end is renewed before it is used. */
 const RENEW_MARGIN_MILLISECONDS = 30_000;
+/** A renewal without an answer is given up after this long. */
+const RENEW_TIMEOUT_MILLISECONDS = 10_000;
+/** The pauses before a renewal is tried again while the service cannot be reached, such as during a deploy. */
+const RENEW_RETRY_MILLISECONDS = [1_000, 3_000];
 /** How long a tab with no session waits for another tab to hand one over. */
 const BORROW_WAIT_MILLISECONDS = 600;
 
@@ -56,7 +78,8 @@ export class AuthService {
 
   /**
    * True when the person is signed in with a token that works now: a token near its end is swapped first. False (and the
-   * session is dropped) when it cannot be renewed.
+   * session is dropped) when the service refuses to renew it. Fails, and keeps the session, when the token has run out and
+   * the service cannot be reached: that says nothing about the sign in, and the next call tries again.
    */
   ensureSignedIn(): Observable<boolean> {
     const session = this.current();
@@ -75,11 +98,24 @@ export class AuthService {
     }
     // Calls made together share one renewal: a refresh token works once, so a second renewal would fail and sign out.
     this.renewal ??= this.http.post<TokenResponse>(accountsUrl('/api/v1/auth/refresh'), { refreshToken: session.refreshToken }).pipe(
+      timeout({
+        first: RENEW_TIMEOUT_MILLISECONDS,
+        with: () => throwError(() => new HttpErrorResponse({ status: 0, statusText: 'Timeout' })),
+      }),
+      retry({
+        count: RENEW_RETRY_MILLISECONDS.length,
+        // A token that still works is used meanwhile, so nobody waits for it.
+        delay: (error, attempt) =>
+          isTemporary(error) && session.expiresAt <= Date.now() ? timer(RENEW_RETRY_MILLISECONDS[attempt - 1]) : throwError(() => error),
+      }),
       tap((tokens) => this.start(tokens)),
       map(() => true),
-      catchError(() => {
-        this.clear();
-        return of(false);
+      catchError((error: unknown) => {
+        if (isRefused(error)) {
+          this.clear();
+          return of(false);
+        }
+        return session.expiresAt > Date.now() ? of(true) : throwError(() => error);
       }),
       finalize(() => (this.renewal = null)),
       shareReplay(1),
@@ -107,6 +143,7 @@ export class AuthService {
   logout(): void {
     this.channel?.post({ type: 'signout' });
     this.endHere();
+    forgetReturnPage();
   }
 
   /**
@@ -148,6 +185,9 @@ export class AuthService {
   }
 
   private hear(message: SessionMessage): void {
+    if (message.type === 'activity') {
+      return; // The SessionWatcher listens to these.
+    }
     if (message.type === 'signout') {
       this.endHere();
       return;
@@ -164,7 +204,8 @@ export class AuthService {
     // Only a tab that signed in itself answers: it can renew the token, so what it hands over is live.
     const own = this.current();
     if (own && !own.borrowed) {
-      this.ensureSignedIn().subscribe((isSignedIn) => {
+      const live = this.ensureSignedIn().pipe(catchError(() => of(false)));
+      live.subscribe((isSignedIn) => {
         const session = this.current();
         if (isSignedIn && session && !session.borrowed) {
           const { accessToken, role, accountId, expiresAt } = session;
@@ -201,6 +242,7 @@ export class AuthService {
 
   private store(session: AuthSession): void {
     this.current.set(session);
+    rememberAccount(session.accountId);
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   }
 
@@ -209,6 +251,11 @@ export class AuthService {
     sessionStorage.removeItem(STORAGE_KEY);
     forgetMarkets();
   }
+}
+
+/** True when the service answered that the sign in is over, and not merely that something went wrong. */
+function isRefused(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && [400, 401, 403].includes(error.status);
 }
 
 function readStoredSession(): AuthSession | null {

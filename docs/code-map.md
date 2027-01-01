@@ -60,7 +60,7 @@ is added, moved or removed, change its row here in the same commit.
 | The + beside a ticker (add to a watchlist) | `shared/components/add-to-watchlist`, `core/watchlists/watchlist-additions.service.ts` (`watchlists/watchlist-additions`), `watchlists/watchlists` (8081 `/api/v1/watchlists/{us\|india}/{id}/items`) |
 | Prompt text helpers | `shared/utils/prompt-text.ts` |
 | HTTP error text | `core/http/api-error.ts` (8081), `core/auth/accounts-error.ts` (8083) |
-| Sign in session, route guard, token on calls | `core/auth/session-watcher.ts` (idle sign out, session check on the first click after a pause, `session-ended.ts` for the Sign in message), `core/auth/auth.service.ts`, `auth.guard.ts` (on every route except `/login`, `/register`, `/forgot-password`, `/reset-password`, `/confirm-email`, `/about` and the legal pages; it also sends a person with a temporary password to `/set-password`), `auth.interceptor.ts` (adds the token to 8083 `/accounts` and `/admin` calls only) |
+| Sign in session, route guard, token on calls | `core/auth/session-watcher.ts` (idle sign out with its popup `session-warning.component.ts`, the page to return to in `return-page.ts`, session check on the first click after a pause, `session-ended.ts` for the Sign in message), `core/auth/auth.service.ts`, `auth.guard.ts` (on every route except `/login`, `/register`, `/forgot-password`, `/reset-password`, `/confirm-email`, `/about` and the legal pages; it also sends a person with a temporary password to `/set-password`), `auth.interceptor.ts` (adds the token to 8083 `/accounts` and `/admin` calls only) |
 | Dev proxy paths for 8082 | `proxy.conf.json` (repository root); nginx for images: `docker/nginx.conf.template` |
 | Base URLs and the user id | `src/environments/` |
 

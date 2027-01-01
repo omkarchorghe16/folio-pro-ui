@@ -416,16 +416,25 @@ test.describe('flows', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a signed-out visitor is sent to sign in, and signing in opens the dashboard', async ({ page }) => {
+  test('a signed-out visitor is sent to sign in, then to the page they asked for, and after Sign out to the dashboard', async ({
+    page,
+  }) => {
     const errors = collectScriptErrors(page);
     await stubBackends(page, [], { signedIn: false });
     await page.goto('/portfolio');
     await expect(page).toHaveURL(/\/login$/);
 
-    await page.getByLabel('Email').fill('asha@example.com');
-    await page.getByLabel('Password', { exact: true }).fill('Sunrise2026');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    const signIn = async () => {
+      await page.getByLabel('Email').fill('asha@example.com');
+      await page.getByLabel('Password', { exact: true }).fill('Sunrise2026');
+      await page.getByRole('button', { name: 'Sign in' }).click();
+    };
+    await signIn();
+    await expect(page).toHaveURL(/\/portfolio$/);
 
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await signIn();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(/\/login$/);
@@ -829,6 +838,102 @@ test.describe('flows', () => {
     await expect(page).toHaveURL(/\/login\?reason=expired$/);
     await expect(page.getByText('Your session has ended. Sign in again to continue.')).toBeVisible();
   });
+
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`a popup asks before the idle sign out (${size.width})`, async ({ page }) => {
+      const errors = collectScriptErrors(page);
+      await page.setViewportSize(size);
+      await page.clock.install();
+      await stubBackends(page);
+      await page.goto('/dashboard');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+      await page.clock.fastForward('28:10');
+      const popup = page.getByRole('dialog', { name: 'Do you want to continue?' });
+      await expect(popup.getByRole('timer')).toHaveText(/^1:[0-5]\d$/);
+      await expect(popup.getByRole('button', { name: 'Continue' })).toBeFocused();
+      await page.screenshot({ path: `test-results/idle-popup-${size.width}.png` });
+      await popup.getByRole('button', { name: 'Continue' }).click();
+      await expect(popup).toHaveCount(0);
+
+      await page.clock.fastForward('05:00');
+      await expect(page).toHaveURL(/\/dashboard$/);
+      await page.clock.fastForward('23:30');
+      await expect(popup).toBeVisible();
+      await page.clock.fastForward('02:00');
+      await expect(page).toHaveURL(/\/login\?reason=idle$/);
+      await expect(popup).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  for (const [accountId, next] of [
+    [7, /\/portfolio\?tab=allocation$/],
+    [8, /\/dashboard$/],
+  ] as const) {
+    test(`signing in after the idle sign out opens ${accountId === 7 ? 'the page of before' : 'the start page for another person'}`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await stubBackends(page, [{ url: /\/auth\/login$/, method: 'POST', body: { ...SIGN_IN_ANSWER, accountId } }], { signedIn: false });
+      await page.goto('/login');
+      const signIn = async () => {
+        await page.getByLabel('Email').fill('asha@example.com');
+        await page.getByLabel('Password', { exact: true }).fill('Sunrise2026');
+        await page.getByRole('button', { name: 'Sign in' }).click();
+      };
+      await page.evaluate(() => {
+        const session = { accessToken: 'a', refreshToken: 'r', role: 'USER', accountId: 7, expiresAt: Date.now() + 9e6 };
+        sessionStorage.setItem('folio-session', JSON.stringify(session));
+        sessionStorage.setItem('folio-last-account', '7');
+      });
+      await page.goto('/portfolio?tab=allocation');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await page.clock.fastForward('31:00');
+      await expect(page).toHaveURL(/\/login\?reason=idle$/);
+      await signIn();
+      await expect(page).toHaveURL(next);
+    });
+  }
+
+  test('Sign out in the idle popup signs out', async ({ page }) => {
+    await page.clock.install();
+    await stubBackends(page);
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.clock.fastForward('28:10');
+    await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  for (const role of ['USER', 'ADMIN'] as const) {
+    test(`signing out in one tab takes the pages of the other tabs to Sign in (${role})`, async ({ page, context }) => {
+      await stubBackends(page, [], { role });
+      await page.goto('/sectors/us');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const other = await context.newPage();
+      await stubBackends(other, [], { role });
+      await other.goto(role === 'ADMIN' ? '/admin' : '/dashboard');
+
+      await other.getByRole('button', { name: 'Sign out' }).click();
+      await expect(other).toHaveURL(/\/login$/);
+      await expect(page).toHaveURL(/\/login\?reason=expired$/);
+      await expect(page.getByText('Your session has ended. Sign in again to continue.')).toBeVisible();
+    });
+
+    test(`an address opened with an expired session goes to Sign in and says why (${role})`, async ({ page }) => {
+      await stubBackends(page, [{ url: /\/auth\/refresh$/, method: 'POST', status: 401, body: { detail: 'Sign in again' } }], { role });
+      await page.addInitScript(() => {
+        const session = JSON.parse(sessionStorage.getItem('folio-session')!);
+        sessionStorage.setItem('folio-session', JSON.stringify({ ...session, expiresAt: Date.now() - 1 }));
+      });
+      await page.goto(role === 'ADMIN' ? '/admin/users' : '/etfs/us');
+      await expect(page).toHaveURL(/\/login\?reason=expired$/);
+    });
+  }
 
   test('a normal user cannot add sectors, industries or ETF types or import ETFs, and an admin can', async ({ page }) => {
     const errors = collectScriptErrors(page);

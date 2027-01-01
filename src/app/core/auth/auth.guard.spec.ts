@@ -10,12 +10,15 @@ describe('authGuard', () => {
   const ensureFresh = vi.fn().mockReturnValue(of(undefined));
   const ensureLoaded = vi.fn().mockReturnValue(of(undefined));
 
-  function run(isSignedIn: boolean, mustChangePassword = false, url = '/dashboard'): boolean | UrlTree {
+  function run(isSignedIn: boolean, mustChangePassword = false, url = '/dashboard', hadSession = isSignedIn): boolean | UrlTree {
     ensureFresh.mockClear();
     ensureLoaded.mockClear();
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthService, useValue: { ensureSignedIn: () => of(isSignedIn), mustChangePassword: () => mustChangePassword } },
+        {
+          provide: AuthService,
+          useValue: { isSignedIn: () => hadSession, ensureSignedIn: () => of(isSignedIn), mustChangePassword: () => mustChangePassword },
+        },
         { provide: FeatureFlagsService, useValue: { ensureFresh } },
         { provide: PreferencesService, useValue: { ensureLoaded } },
       ],
@@ -49,12 +52,19 @@ describe('authGuard', () => {
     expect(ensureFresh).not.toHaveBeenCalled();
     expect(ensureLoaded).not.toHaveBeenCalled();
   });
+
+  it('tells a person whose session has just run out why they are at sign in', () => {
+    const result = run(false, false, '/dashboard', true);
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/login?reason=expired');
+  });
 });
 
 describe('adminGuard', () => {
   function run(isSignedIn: boolean, isAdmin: boolean): string | true {
     TestBed.configureTestingModule({
-      providers: [{ provide: AuthService, useValue: { ensureSignedIn: () => of(isSignedIn), isAdmin: () => isAdmin } }],
+      providers: [
+        { provide: AuthService, useValue: { isSignedIn: () => isSignedIn, ensureSignedIn: () => of(isSignedIn), isAdmin: () => isAdmin } },
+      ],
     });
     let result: boolean | UrlTree = false as boolean | UrlTree;
     (

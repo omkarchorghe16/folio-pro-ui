@@ -12,19 +12,21 @@ describe('authInterceptor', () => {
   let token: string | null;
   let expire: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.fn>;
+  let page: object;
   let ensureSignedIn: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     token = 'abc';
     expire = vi.fn();
     navigate = vi.fn();
+    page = { firstChild: { routeConfig: { canActivateChild: [() => true] }, firstChild: null } };
     ensureSignedIn = vi.fn().mockReturnValue(of(true));
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { accessToken: () => token, expire, ensureSignedIn } },
-        { provide: Router, useValue: { navigate } },
+        { provide: Router, useValue: { navigate, currentNavigation: () => null, routerState: { snapshot: { root: page } } } },
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -93,12 +95,32 @@ describe('authInterceptor', () => {
     }
   });
 
-  it('sends nothing extra when nobody is signed in', () => {
+  it('sends the open calls without a session, registration among them', () => {
     token = null;
-    http.get('http://localhost:8083/api/v1/accounts/me').subscribe();
-    const request = controller.expectOne('http://localhost:8083/api/v1/accounts/me');
-    expect(request.request.headers.has('Authorization')).toBe(false);
-    request.flush({});
+    for (const path of ['registration', 'registration/options', 'auth/login', 'auth/reset-with-code', 'site']) {
+      http.post(`http://localhost:8083/api/v1/${path}`, {}).subscribe();
+      controller.expectOne(`http://localhost:8083/api/v1/${path}`).flush({});
+    }
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('sends no call that needs a session without one, and leaves the page for sign in', () => {
+    token = null;
+    let status = 0;
+    http.get('/api/research/sectors/3/analyses').subscribe({ error: (error) => (status = error.status) });
+    controller.expectNone('/api/research/sectors/3/analyses');
+    expect(status).toBe(401);
+    expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { reason: 'expired' } });
+  });
+
+  it('sends no call when the token cannot be renewed', () => {
+    ensureSignedIn.mockImplementation(() => {
+      token = null;
+      return of(false);
+    });
+    http.get('/api/market/us').subscribe({ error: () => undefined });
+    controller.expectNone('/api/market/us');
+    expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { reason: 'expired' } });
   });
 
   it('drops the session and goes to sign in when the service says the sign-in is over', () => {

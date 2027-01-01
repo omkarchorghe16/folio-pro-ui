@@ -6,6 +6,7 @@ import { LegalLinksComponent } from '../../shared/components/legal-links/legal-l
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { accountsErrorMessage } from '../../core/auth/accounts-error';
 import { AuthService } from '../../core/auth/auth.service';
+import { takeReturnPage } from '../../core/auth/return-page';
 import { sessionEndNotice } from '../../core/auth/session-ended';
 import { ProfileService } from '../../core/auth/profile.service';
 import { SET_PASSWORD_URL } from '../../core/auth/auth.guard';
@@ -62,6 +63,7 @@ export class LoginComponent implements OnInit {
     this.isSigningIn.set(true);
     this.auth.login(identifier, password).subscribe({
       next: (session) => {
+        const returnPage = takeReturnPage(session.accountId);
         if (session.mustChangePassword) {
           // An admin gave this person a temporary password: they choose their own before anything else.
           this.isSigningIn.set(false);
@@ -72,8 +74,8 @@ export class LoginComponent implements OnInit {
         this.preferences.load().subscribe(() => {
           this.needsRecoveryCode(session.role === 'ADMIN').subscribe((needsCode) => {
             this.isSigningIn.set(false);
-            // An account made before recovery codes has none: the profile page asks the person to make one.
-            void this.router.navigateByUrl(needsCode ? '/profile' : this.preferences.startRoute(session.role === 'ADMIN'));
+            // Back to the page where the session ended, else the start page. An account made before recovery codes has none: the profile page asks the person to make one.
+            void this.router.navigateByUrl(needsCode ? '/profile' : (returnPage ?? this.preferences.startRoute(session.role === 'ADMIN')));
           });
         });
       },
