@@ -13,10 +13,10 @@
             type="search"
             aria-label="Filter coins"
             placeholder="Filter by coin symbol, name or group"
-            [value]="filter()"
-            (input)="filter.set(textOf($event))"
+            [value]="menu.filter()"
+            (input)="menu.filter.set(textOf($event))"
           />
-          <app-choice-toggle label="Show" [options]="listChoices" [value]="shownList()" (chosen)="showList($event)" />
+          <app-choice-toggle label="Show" [options]="menu.listChoices" [value]="menu.shownList()" (chosen)="menu.showList($event)" />
         </div>
         <div class="etf-actions" role="group" aria-label="Add a group or a coin">
           <button type="button" class="research-button" (click)="dialog.set('group')">Add group</button>
@@ -42,10 +42,10 @@
         </p>
         <p class="visually-hidden" aria-live="polite">{{ store.announcement() }}</p>
 
-        @if (shownList() === 'favorites') {
+        @if (menu.shownList() === 'favorites') {
           @if (favoriteCoins().length) {
-            <ng-container *ngTemplateOutlet="heading; context: { title: 'Favorite coins', count: favoriteCoins().length }" />
-            @if (isSectionOpen('Favorite coins')) {
+            <app-menu-heading [menu]="menu" title="Favorite coins" [count]="favoriteCoins().length" />
+            @if (menu.isSectionOpen('Favorite coins')) {
               <ul class="favorite-coins">
                 @for (coin of favoriteCoins(); track coin.id) {
                   <li class="sector-row">
@@ -56,8 +56,8 @@
             }
           }
           @if (favoriteViews().length) {
-            <ng-container *ngTemplateOutlet="heading; context: { title: 'Favorite groups', count: favoriteViews().length }" />
-            @if (isSectionOpen('Favorite groups')) {
+            <app-menu-heading [menu]="menu" title="Favorite groups" [count]="favoriteViews().length" />
+            @if (menu.isSectionOpen('Favorite groups')) {
               <ul>
                 @for (view of favoriteViews(); track view.group.id) {
                   <li>
@@ -71,7 +71,7 @@
                     </div>
                     @if (openFavorite() === view.group.id) {
                       <ul class="industry-list favorite-list">
-                        @for (coin of coinsShown(view); track coin.id) {
+                        @for (coin of menu.rowsShown(view.coins); track coin.id) {
                           <li class="sector-row">
                             <ng-container *ngTemplateOutlet="coinButtons; context: { coin, starId: 'f' + view.group.id + '-' + coin.id }" />
                           </li>
@@ -89,17 +89,22 @@
           }
         } @else {
           <div class="menu-heading-row">
-            <ng-container *ngTemplateOutlet="heading; context: { title: 'Coin groups', count: views().length }" />
-            <button type="button" class="research-button" [attr.aria-pressed]="isArranging()" (click)="isArranging.set(!isArranging())">
-              {{ isArranging() ? 'Done' : 'Arrange' }}
+            <app-menu-heading [menu]="menu" title="Coin groups" [count]="views().length" />
+            <button
+              type="button"
+              class="research-button"
+              [attr.aria-pressed]="menu.isArranging()"
+              (click)="menu.isArranging.set(!menu.isArranging())"
+            >
+              {{ menu.isArranging() ? 'Done' : 'Arrange' }}
             </button>
           </div>
-          @if (isArranging()) {
+          @if (menu.isArranging()) {
             <p class="research-note">
-              {{ isFiltering() ? 'Clear the filter to rearrange.' : 'Drag a handle, or use the up and down arrow keys.' }}
+              {{ menu.isFiltering() ? 'Clear the filter to rearrange.' : 'Drag a handle, or use the up and down arrow keys.' }}
             </p>
           }
-          @if (isFiltering() || isSectionOpen('Coin groups')) {
+          @if (menu.isSectionOpen('Coin groups')) {
             <ul>
               @for (view of views(); track view.group.id) {
                 <li>
@@ -108,7 +113,7 @@
                     [attr.data-group-head]="view.group.id"
                     [class.dragging]="reorder.draggingKey() === 'g' + view.group.id"
                   >
-                    @if (isArranging()) {
+                    @if (menu.isArranging()) {
                       <button
                         type="button"
                         class="drag-handle"
@@ -128,13 +133,13 @@
                   </div>
                   @if (isExpanded(view.group)) {
                     <ul class="industry-list">
-                      @for (coin of coinsShown(view); track coin.id) {
+                      @for (coin of menu.rowsShown(view.coins); track coin.id) {
                         <li
                           class="sector-row"
                           [attr.data-coin-row]="view.group.id + '-' + coin.id"
                           [class.dragging]="reorder.draggingKey() === 'c' + view.group.id + '-' + coin.id"
                         >
-                          @if (isArranging()) {
+                          @if (menu.isArranging()) {
                             <button
                               type="button"
                               class="drag-handle"
@@ -158,22 +163,11 @@
                   }
                 </li>
               } @empty {
-                <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : 'None yet. Add a group.' }}</li>
+                <li class="research-note">{{ menu.isFiltering() ? 'Nothing matches.' : 'None yet. Add a group.' }}</li>
               }
             </ul>
           }
         }
-
-        <ng-template #heading let-title="title" let-count="count">
-          <button
-            type="button"
-            class="list-heading menu-heading"
-            [attr.aria-expanded]="isFiltering() || isSectionOpen(title)"
-            (click)="sections.toggle('Crypto ' + title)"
-          >
-            {{ isFiltering() || isSectionOpen(title) ? '▾' : '▸' }} {{ title }} ({{ count }})
-          </button>
-        </ng-template>
 
         <ng-template #groupButtons let-view="view" let-starId="starId" let-isOpen="isOpen">
           <button
@@ -217,10 +211,10 @@
         </ng-template>
 
         <ng-template #showAll let-view="view">
-          @if (canShorten(view)) {
+          @if (menu.canShorten(view.coins.length)) {
             <li>
-              <button type="button" class="research-button" (click)="isFullList.set(!isFullList())">
-                {{ isFullList() ? 'Show fewer' : 'Show all ' + view.coins.length }}
+              <button type="button" class="research-button" (click)="menu.isFullList.set(!menu.isFullList())">
+                {{ menu.isFullList() ? 'Show fewer' : 'Show all ' + view.coins.length }}
               </button>
             </li>
           }

@@ -53,6 +53,7 @@ is added, moved or removed, change its row here in the same commit.
 | Fixed table headers (every table) | `styles/_tables.scss` |
 | Website icons beside a ticker or a fund | `shared/components/research-links` (`site-links.component`: the icons), `mutual-funds/fund-research-links.component`, `shared/utils/research-links.ts` (every website and its address); switched on Admin > Website links |
 | Favorites plus dragging and saving a list (Sectors, IPO) | `shared/state/favorite-ordered-list.ts` |
+| Left menu with Favorites / All, Show all and Arrange (ETF, Crypto, Mutual Funds) | `shared/state/side-menu.ts`, `shared/ui/menu-heading.component.ts` |
 | Row dragging and arrow-key moves (ETF, Crypto, Mutual Funds) | `shared/state/row-reorder.ts`, `shared/state/save-queue.ts` |
 | The US / India toggle and every other this-or-that toggle | `shared/ui/market-toggle.component`, `shared/ui/choice-toggle.component` |
 | Hiding amounts (Dashboard, Portfolio) | `shared/state/amount-privacy.ts`, `shared/components/privacy-toggle` |

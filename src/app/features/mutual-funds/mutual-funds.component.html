@@ -14,13 +14,16 @@
     <app-mf-sync-status (finished)="load()" />
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="Mutual fund categories">
-        <input
-          type="search"
-          aria-label="Filter types, categories, funds and fund houses"
-          placeholder="Filter by type, category, fund or fund house"
-          [value]="filter()"
-          (input)="find($event)"
-        />
+        <div class="menu-tools">
+          <input
+            type="search"
+            aria-label="Filter types, categories, funds and fund houses"
+            placeholder="Filter by type, category, fund or fund house"
+            [value]="menu.filter()"
+            (input)="find(textOf($event))"
+          />
+          <app-choice-toggle label="Show" [options]="menu.listChoices" [value]="menu.shownList()" (chosen)="showList($event)" />
+        </div>
         <button
           type="button"
           class="research-button"
@@ -46,218 +49,230 @@
           Drag, or press the up and down arrow keys, Home or End, to move it within its list.
         </p>
         <p class="visually-hidden" aria-live="polite">{{ store.announcement() }}</p>
-        @if (isFiltering()) {
-          <p class="research-note">Clear the filter to rearrange.</p>
-        }
 
-        @if (isFiltering()) {
-          <p class="list-heading">Funds matching “{{ filter().trim() }}”</p>
-          <div role="status">
-            @if (store.isSearching()) {
-              <p class="research-note">Searching funds…</p>
+        @if (menu.shownList() === 'favorites') {
+          @if (store.favoriteFunds().length) {
+            <app-menu-heading [menu]="menu" title="Favorite funds" [count]="store.favoriteFunds().length" />
+            @if (menu.isSectionOpen('Favorite funds')) {
+              <ul class="favorite-funds">
+                @for (fund of store.favoriteFunds(); track fund.schemeCode) {
+                  <li class="sector-row">
+                    <ng-container *ngTemplateOutlet="fundButtons; context: { fund }" />
+                  </li>
+                }
+              </ul>
             }
-          </div>
-          @if (store.searchError()) {
-            <p class="research-error" role="alert">{{ store.searchError() }}</p>
           }
-          <ul>
-            @for (fund of store.searchResults(); track fund.schemeCode) {
-              <li class="sector-row">
-                <button
-                  type="button"
-                  class="favorite-star"
-                  [attr.aria-label]="'Favorite ' + fund.name"
-                  [attr.aria-pressed]="store.isFavoriteFund(fund.schemeCode)"
-                  (click)="store.toggleFundFavorite(fund.schemeCode)"
-                >
-                  {{ store.isFavoriteFund(fund.schemeCode) ? '★' : '☆' }}
-                </button>
-                <button
-                  type="button"
-                  class="sector-pick fund-pick"
-                  [attr.title]="fund.name"
-                  (click)="openFund(fund.schemeCode)"
-                  [attr.aria-current]="isCurrentFund(fund.schemeCode) ? 'true' : null"
-                >
-                  <span class="sector-name">{{ fund.name }}</span>
-                </button>
-              </li>
-            } @empty {
-              @if (!store.isSearching() && !store.searchError()) {
-                <li class="research-note">No fund or fund house matches.</li>
-              }
+          @if (store.favoriteCategories().length) {
+            <app-menu-heading [menu]="menu" title="Favorite categories" [count]="store.favoriteCategories().length" />
+            @if (menu.isSectionOpen('Favorite categories')) {
+              <ul class="favorite-categories">
+                @for (category of store.favoriteCategories(); track category.key) {
+                  <li>
+                    <div class="sector-row">
+                      <ng-container *ngTemplateOutlet="categoryButtons; context: { category, isOpen: openFavorite() === category.key }" />
+                    </div>
+                    @if (openFavorite() === category.key) {
+                      <ul class="industry-list">
+                        @for (fund of menu.rowsShown(store.fundsOf(category.key)); track fund.schemeCode) {
+                          <li class="sector-row">
+                            <ng-container *ngTemplateOutlet="fundButtons; context: { fund }" />
+                          </li>
+                        }
+                        <ng-container *ngTemplateOutlet="listEnd; context: { category }" />
+                      </ul>
+                    }
+                  </li>
+                }
+              </ul>
             }
-          </ul>
-          @if (store.searchTotal() > store.searchResults().length) {
+          }
+          @if (!hasFavorites()) {
+            <p class="research-note">No favorites yet. Press the star of a fund or a category under All.</p>
+          }
+        } @else {
+          @if (menu.isFiltering()) {
+            <p class="list-heading">Funds matching “{{ menu.filter().trim() }}”</p>
+            <div role="status">
+              @if (store.isSearching()) {
+                <p class="research-note">Searching funds…</p>
+              }
+            </div>
+            @if (store.searchError()) {
+              <p class="research-error" role="alert">{{ store.searchError() }}</p>
+            }
+            <ul>
+              @for (fund of store.searchResults(); track fund.schemeCode) {
+                <li class="sector-row">
+                  <ng-container *ngTemplateOutlet="fundButtons; context: { fund }" />
+                </li>
+              } @empty {
+                @if (!store.isSearching() && !store.searchError()) {
+                  <li class="research-note">No fund or fund house matches.</li>
+                }
+              }
+            </ul>
+            @if (store.searchTotal() > store.searchResults().length) {
+              <p class="research-note">
+                Showing the largest {{ store.searchResults().length }} of {{ store.searchTotal() }} funds. Type more to narrow.
+              </p>
+            }
+          }
+
+          <div class="menu-heading-row">
+            <app-menu-heading [menu]="menu" title="Fund types" [count]="views().length" />
+            <button
+              type="button"
+              class="research-button"
+              [attr.aria-pressed]="menu.isArranging()"
+              (click)="menu.isArranging.set(!menu.isArranging())"
+            >
+              {{ menu.isArranging() ? 'Done' : 'Arrange' }}
+            </button>
+          </div>
+          @if (menu.isArranging()) {
             <p class="research-note">
-              Showing the largest {{ store.searchResults().length }} of {{ store.searchTotal() }} funds. Type more to narrow.
+              {{ menu.isFiltering() ? 'Clear the filter to rearrange.' : 'Drag a handle, or use the up and down arrow keys.' }}
             </p>
           }
-        }
-        @if (store.favoriteCategories().length) {
-          <p class="list-heading">Favorite categories</p>
-          <ul>
-            @for (category of store.favoriteCategories(); track category.key) {
-              <li class="sector-row">
-                <button
-                  type="button"
-                  class="favorite-star"
-                  [attr.aria-label]="'Favorite category ' + category.name"
-                  aria-pressed="true"
-                  (click)="store.toggleCategoryFavorite(category)"
-                >
-                  ★
-                </button>
-                <button
-                  type="button"
-                  class="sector-pick"
-                  (click)="selectCategory(category)"
-                  [attr.aria-current]="isCurrentCategory(category.key) ? 'true' : null"
-                >
-                  <span class="sector-name">{{ category.name }}</span>
-                  <span class="ipo-line">{{ category.group }} · {{ category.fundCount }} funds</span>
-                </button>
-              </li>
-            }
-          </ul>
-        }
-        @if (store.favoriteFunds().length) {
-          <p class="list-heading">Favorite funds</p>
-          <ul>
-            @for (fund of store.favoriteFunds(); track fund.schemeCode) {
-              <li class="sector-row">
-                <button
-                  type="button"
-                  class="favorite-star"
-                  [attr.aria-label]="'Favorite ' + fund.name"
-                  aria-pressed="true"
-                  (click)="store.toggleFundFavorite(fund.schemeCode)"
-                >
-                  ★
-                </button>
-                <button
-                  type="button"
-                  class="sector-pick fund-pick"
-                  [attr.title]="fund.name"
-                  (click)="openFund(fund.schemeCode)"
-                  [attr.aria-current]="isCurrentFund(fund.schemeCode) ? 'true' : null"
-                >
-                  <span class="sector-name">{{ fund.name }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-        }
-
-        <p class="list-heading">Fund types</p>
-        <ul>
-          @for (groupView of views(); track groupView.group.name) {
-            <li>
-              <div class="sector-row">
-                <button
-                  type="button"
-                  class="sector-pick type-pick"
-                  [attr.aria-expanded]="isGroupOpen(groupView.group.name)"
-                  (click)="toggleGroup(groupView.group.name)"
-                >
-                  <span class="sector-name">{{ isGroupOpen(groupView.group.name) ? '▾' : '▸' }} {{ groupView.group.name }}</span>
-                  <span class="ipo-line">({{ groupView.group.fundCount }} funds)</span>
-                </button>
-              </div>
-              @if (isGroupOpen(groupView.group.name)) {
-                <ul class="industry-list">
-                  @for (category of groupView.categories; track category.key) {
-                    <li>
-                      <div
-                        class="sector-row etf-group-head"
-                        [attr.data-category-row]="category.key"
-                        [class.dragging]="reorder.draggingKey() === 'c:' + category.key"
-                      >
-                        <button
-                          type="button"
-                          class="drag-handle"
-                          [attr.aria-label]="'Move ' + category.name"
-                          aria-describedby="mf-reorder-help"
-                          [disabled]="!canReorder()"
-                          (pointerdown)="reorder.startDrag($event, categoryRow(groupView, category))"
-                          (keydown)="reorder.moveWithKey($event, categoryRow(groupView, category))"
-                        >
-                          ⠿
-                        </button>
-                        <button
-                          type="button"
-                          class="favorite-star"
-                          [attr.aria-label]="'Favorite category ' + category.name"
-                          [attr.aria-pressed]="store.isFavoriteCategory(category.key)"
-                          (click)="store.toggleCategoryFavorite(category)"
-                        >
-                          {{ store.isFavoriteCategory(category.key) ? '★' : '☆' }}
-                        </button>
-                        <button
-                          type="button"
-                          class="sector-pick type-pick"
-                          [attr.aria-expanded]="isCategoryOpen(category.key)"
-                          [attr.aria-current]="isCurrentCategory(category.key) ? 'true' : null"
-                          (click)="selectCategory(category)"
-                        >
-                          <span class="sector-name">{{ isCategoryOpen(category.key) ? '▾' : '▸' }} {{ category.name }}</span>
-                          <span class="ipo-line">({{ category.fundCount }})</span>
-                        </button>
-                      </div>
-                      @if (isCategoryOpen(category.key)) {
-                        <ul class="industry-list">
-                          @for (fund of store.fundsOf(category.key); track fund.schemeCode) {
-                            <li
-                              class="sector-row"
-                              [attr.data-fund-row]="fund.schemeCode"
-                              [class.dragging]="reorder.draggingKey() === 'f:' + fund.schemeCode"
-                            >
+          @if (menu.isSectionOpen('Fund types')) {
+            <ul class="fund-types">
+              @for (groupView of views(); track groupView.group.name) {
+                <li>
+                  <div class="sector-row">
+                    <button
+                      type="button"
+                      class="sector-pick type-pick"
+                      [attr.aria-expanded]="isGroupOpen(groupView.group.name)"
+                      (click)="toggleGroup(groupView.group.name, $event)"
+                    >
+                      <span class="sector-name">{{ isGroupOpen(groupView.group.name) ? '▾' : '▸' }} {{ groupView.group.name }}</span>
+                      <span class="ipo-line">({{ groupView.group.fundCount }} funds)</span>
+                    </button>
+                  </div>
+                  @if (isGroupOpen(groupView.group.name)) {
+                    <ul class="industry-list">
+                      @for (category of groupView.categories; track category.key) {
+                        <li>
+                          <div
+                            class="sector-row etf-group-head"
+                            [attr.data-category-row]="category.key"
+                            [class.dragging]="reorder.draggingKey() === 'c:' + category.key"
+                          >
+                            @if (menu.isArranging()) {
                               <button
                                 type="button"
                                 class="drag-handle"
-                                [attr.aria-label]="'Move ' + fund.name"
+                                [attr.aria-label]="'Move ' + category.name"
                                 aria-describedby="mf-reorder-help"
                                 [disabled]="!canReorder()"
-                                (pointerdown)="reorder.startDrag($event, fundRow(category, fund))"
-                                (keydown)="reorder.moveWithKey($event, fundRow(category, fund))"
+                                (pointerdown)="reorder.startDrag($event, categoryRow(groupView, category))"
+                                (keydown)="reorder.moveWithKey($event, categoryRow(groupView, category))"
                               >
                                 ⠿
                               </button>
-                              <button
-                                type="button"
-                                class="favorite-star"
-                                [attr.aria-label]="'Favorite ' + fund.name"
-                                [attr.aria-pressed]="store.isFavoriteFund(fund.schemeCode)"
-                                (click)="store.toggleFundFavorite(fund.schemeCode)"
-                              >
-                                {{ store.isFavoriteFund(fund.schemeCode) ? '★' : '☆' }}
-                              </button>
-                              <button
-                                type="button"
-                                class="sector-pick fund-pick"
-                                [attr.title]="fund.name"
-                                (click)="openFund(fund.schemeCode)"
-                                [attr.aria-current]="isCurrentFund(fund.schemeCode) ? 'true' : null"
-                              >
-                                <span class="sector-name">{{ fund.name }}</span>
-                              </button>
-                            </li>
-                          } @empty {
-                            <li class="research-note">{{ store.categoryErrors()[category.key] || 'Loading funds…' }}</li>
+                            }
+                            <ng-container
+                              *ngTemplateOutlet="categoryButtons; context: { category, isOpen: openCategory() === category.key }"
+                            />
+                          </div>
+                          @if (openCategory() === category.key) {
+                            <ul class="industry-list">
+                              @for (fund of menu.rowsShown(store.fundsOf(category.key)); track fund.schemeCode) {
+                                <li
+                                  class="sector-row"
+                                  [attr.data-fund-row]="fund.schemeCode"
+                                  [class.dragging]="reorder.draggingKey() === 'f:' + fund.schemeCode"
+                                >
+                                  @if (menu.isArranging()) {
+                                    <button
+                                      type="button"
+                                      class="drag-handle"
+                                      [attr.aria-label]="'Move ' + fund.name"
+                                      aria-describedby="mf-reorder-help"
+                                      [disabled]="!canReorder()"
+                                      (pointerdown)="reorder.startDrag($event, fundRow(category, fund))"
+                                      (keydown)="reorder.moveWithKey($event, fundRow(category, fund))"
+                                    >
+                                      ⠿
+                                    </button>
+                                  }
+                                  <ng-container *ngTemplateOutlet="fundButtons; context: { fund }" />
+                                </li>
+                              }
+                              <ng-container *ngTemplateOutlet="listEnd; context: { category }" />
+                            </ul>
                           }
-                        </ul>
+                        </li>
                       }
-                    </li>
+                    </ul>
                   }
-                </ul>
+                </li>
+              } @empty {
+                @if (!store.isLoading() && !store.loadError()) {
+                  <li class="research-note">{{ menu.isFiltering() ? 'No type or category matches.' : 'No categories saved yet.' }}</li>
+                }
               }
-            </li>
-          } @empty {
-            @if (!store.isLoading() && !store.loadError()) {
-              <li class="research-note">{{ isFiltering() ? 'No type or category matches.' : 'No categories saved yet.' }}</li>
-            }
+            </ul>
           }
-        </ul>
+        }
+
+        <ng-template #fundButtons let-fund="fund">
+          <button
+            type="button"
+            class="favorite-star"
+            [attr.aria-label]="'Favorite ' + fund.name"
+            [attr.aria-pressed]="store.isFavoriteFund(fund.schemeCode)"
+            (click)="store.toggleFundFavorite(fund.schemeCode)"
+          >
+            {{ store.isFavoriteFund(fund.schemeCode) ? '★' : '☆' }}
+          </button>
+          <button
+            type="button"
+            class="sector-pick fund-pick"
+            [attr.title]="fund.name"
+            (click)="openFund(fund.schemeCode)"
+            [attr.aria-current]="isCurrentFund(fund.schemeCode) ? 'true' : null"
+          >
+            <span class="sector-name">{{ fund.name }}</span>
+          </button>
+        </ng-template>
+
+        <ng-template #categoryButtons let-category="category" let-isOpen="isOpen">
+          <button
+            type="button"
+            class="favorite-star"
+            [attr.aria-label]="'Favorite category ' + category.name"
+            [attr.aria-pressed]="store.isFavoriteCategory(category.key)"
+            (click)="store.toggleCategoryFavorite(category)"
+          >
+            {{ store.isFavoriteCategory(category.key) ? '★' : '☆' }}
+          </button>
+          <button
+            type="button"
+            class="sector-pick type-pick"
+            [attr.title]="category.name"
+            [attr.aria-expanded]="isOpen"
+            [attr.aria-current]="isCurrentCategory(category.key) ? 'true' : null"
+            (click)="selectCategory(category, $event)"
+          >
+            <span class="sector-name">{{ isOpen ? '▾' : '▸' }} {{ category.name }}</span>
+            <span class="ipo-line">({{ category.fundCount }})</span>
+          </button>
+        </ng-template>
+
+        <ng-template #listEnd let-category="category">
+          @if (!store.fundsOf(category.key).length) {
+            <li class="research-note">{{ store.categoryErrors()[category.key] || 'Loading funds…' }}</li>
+          }
+          @if (menu.canShorten(store.fundsOf(category.key).length)) {
+            <li>
+              <button type="button" class="research-button" (click)="menu.isFullList.set(!menu.isFullList())">
+                {{ menu.isFullList() ? 'Show fewer' : 'Show all ' + store.fundsOf(category.key).length }}
+              </button>
+            </li>
+          }
+        </ng-template>
       </nav>
 
       <div class="sector-detail mf-main" [appShowTopOnChange]="view()">

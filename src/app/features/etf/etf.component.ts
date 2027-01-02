@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,15 +16,17 @@ import { Etf, EtfGroup, EtfMarket } from '../../core/etf/etf.models';
 import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favorite-bar.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
-import { moveKey } from '../../shared/utils/list-order';
-import { toggled } from '../../shared/utils/sets';
+import { CollapsedSections } from '../../shared/state/collapsed-sections';
+import { SideMenu } from '../../shared/state/side-menu';
+import { ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
+import { MenuHeadingComponent } from '../../shared/ui/menu-heading.component';
 import { showTop } from '../../shared/utils/show-top';
 import { EtfAnalysisComponent } from './etf-analysis.component';
 import { EtfCatalogStore } from './etf-catalog-store';
 import { EtfCsvActionsComponent } from './etf-csv-actions.component';
 import { EtfDialogComponent } from './etf-dialog.component';
 import { EtfTypeAnalysisComponent } from './etf-type-analysis.component';
-import { matchesEtf, viewGroups } from './etf-view';
+import { viewGroups } from './etf-view';
 
 /**
  * ETF page: the ETFs of the US or India grouped by type (S&P 500, Nifty 50, Gold…), laid out like the
@@ -33,6 +36,9 @@ import { matchesEtf, viewGroups } from './etf-view';
   selector: 'app-etf',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
+    ChoiceToggleComponent,
+    MenuHeadingComponent,
     ShellComponent,
     FavoriteBarComponent,
     EtfDialogComponent,
@@ -40,7 +46,7 @@ import { matchesEtf, viewGroups } from './etf-view';
     EtfAnalysisComponent,
     EtfCsvActionsComponent,
   ],
-  providers: [EtfCatalogStore],
+  providers: [EtfCatalogStore, CollapsedSections],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etf.component.html',
 })
@@ -51,31 +57,32 @@ export class EtfComponent implements OnInit {
   readonly store = inject(EtfCatalogStore);
   readonly market = this.store.market;
   readonly notice = signal('');
-  readonly filter = signal('');
   readonly selectedId = signal<number | null>(null);
   /** The ETF type whose analysis is shown; it replaces the selected ETF. */
   readonly selectedTypeId = signal<number | null>(null);
-  private readonly opened = signal<ReadonlySet<number>>(new Set());
-  /** Which favorite types are open in the list on top; separate from the main list. */
-  private readonly openedFavorites = signal<ReadonlySet<number>>(new Set());
+  /** The one open type of each list: opening another closes it. */
+  readonly openGroup = signal<number | null>(null);
+  readonly openFavorite = signal<number | null>(null);
   /** Whether the dialog to add an ETF type is open. */
   readonly dialog = signal(false);
 
-  readonly isFiltering = computed(() => !!this.filter().trim());
   /** Moving rows of a filtered list would save only the rows shown. */
-  readonly canReorder = computed(() => !!this.store.catalog() && !this.isFiltering() && !this.store.isLoading());
+  readonly canReorder = computed(() => !!this.store.catalog() && !this.menu.isFiltering() && !this.store.isLoading());
   /** Every type that matches the filter, with its ETFs. */
-  private readonly matchingViews = computed(() => viewGroups(this.store.allGroups(), this.store.etfById(), this.filter()));
-  /** The types that are not favorites; a favorite type is listed once, under Favorite ETF types, and not again here. */
-  readonly sections = computed(() => [{ heading: 'ETF types', views: this.matchingViews().filter((view) => !view.group.favorite) }]);
-  /** The favorite types with their ETFs, for the list on top. A starred ETF stays under its own type. */
-  readonly favoriteViews = computed(() => this.matchingViews().filter((view) => view.group.favorite));
+  readonly views = computed(() => viewGroups(this.store.allGroups(), this.store.etfById(), this.menu.filter()));
+  /** The favorite types with their ETFs. They are under All too. */
+  readonly favoriteViews = computed(() => this.views().filter((view) => view.group.favorite));
   /** The starred ETFs, each once, by ticker. They also stay under their own types. */
   readonly favoriteEtfs = computed(() =>
-    (this.store.catalog()?.etfs ?? [])
-      .filter((etf) => etf.favorite && matchesEtf(etf, this.filter()))
-      .sort((first, second) => first.symbol.localeCompare(second.symbol)),
+    (this.store.catalog()?.etfs ?? []).filter((etf) => etf.favorite).sort((first, second) => first.symbol.localeCompare(second.symbol)),
   );
+  readonly hasFavorites = computed(() => !!this.favoriteEtfs().length || !!this.favoriteTypes().length);
+  readonly menu: SideMenu = new SideMenu({
+    name: 'ETFs',
+    hasLoaded: () => !!this.store.catalog(),
+    hasFavorites: () => this.hasFavorites(),
+    filtersRows: true,
+  });
   /** The buttons above the list; the filter does not change them. */
   readonly favoriteTypes = computed(() => this.store.allGroups().filter((group) => group.favorite));
   readonly selectedType = computed(() => this.store.allGroups().find((group) => group.id === this.selectedTypeId()) ?? null);
@@ -102,10 +109,12 @@ export class EtfComponent implements OnInit {
     this.store.load();
   }
 
-  /** Opens or closes the type and shows its analysis. */
-  selectType(group: EtfGroup): void {
+  /** Shows the type's analysis and opens its ETFs, closing the type that was open; a click on the open one closes it. */
+  selectType(group: EtfGroup, event: Event): void {
+    this.menu.beforeOpening(event);
     this.pickType(group);
-    this.toggleGroup(group.id);
+    const open = this.menu.shownList() === 'favorites' ? this.openFavorite : this.openGroup;
+    open.update((id) => (id === group.id ? null : group.id));
   }
 
   /** Shows the type's analysis without opening or closing its list. */
@@ -127,9 +136,12 @@ export class EtfComponent implements OnInit {
     if (!group) {
       return;
     }
-    this.filter.set('');
+    this.menu.showList('favorites');
     this.pickType(group);
-    this.openedFavorites.update((ids) => (ids.has(group.id) ? ids : toggled(ids, group.id)));
+    if (!this.menu.isSectionOpen('Favorite ETF types')) {
+      this.menu.toggleSection('Favorite ETF types');
+    }
+    this.openFavorite.set(group.id);
     afterNextRender(
       () => this.host.nativeElement.querySelector(`[data-type-star="f-${group.id}"]`)?.scrollIntoView?.({ block: 'nearest' }),
       { injector: this.injector },
@@ -148,25 +160,12 @@ export class EtfComponent implements OnInit {
 
   /** A filter opens every group it found something in. */
   isExpanded(group: EtfGroup): boolean {
-    return this.isFiltering() || this.opened().has(group.id);
-  }
-
-  toggleGroup(groupId: number): void {
-    this.opened.update((ids) => toggled(ids, groupId));
-  }
-
-  /** Opens or closes a favorite type in the list on top and shows its analysis. */
-  selectFavoriteType(group: EtfGroup): void {
-    this.pickType(group);
-    this.openedFavorites.update((ids) => toggled(ids, group.id));
-  }
-
-  isFavoriteExpanded(group: EtfGroup): boolean {
-    return this.isFiltering() || this.openedFavorites().has(group.id);
+    return this.menu.isFiltering() || this.openGroup() === group.id;
   }
 
   /** Shows the new type. */
   afterAdd(): void {
+    this.menu.showList('all');
     this.dialog.set(false);
     this.notice.set('Added.');
     this.store.load();
@@ -179,24 +178,15 @@ export class EtfComponent implements OnInit {
     }
   }
 
-  /** The types the main list shows, in order. */
-  private listedGroupIds(): number[] {
-    return this.store
-      .allGroups()
-      .filter((group) => !group.favorite)
-      .map((group) => group.id);
-  }
-
   /** A type as a row the handle and the keys can move. */
   groupRow(group: EtfGroup): ReorderableRow<number> {
     return {
       key: `g${group.id}`,
       id: group.id,
-      ids: () => this.listedGroupIds(),
+      ids: () => this.store.allGroups().map((other) => other.id),
       selector: (id) => `[data-group-head="${id}"]`,
-      // The list shows only the types that are not favorites; the favorites keep their places among the others.
-      moveTo: (place) => this.store.arrangeGroups(moveKey(this.listedGroupIds(), group.id, place)),
-      save: () => this.store.saveGroupOrder(group, this.listedGroupIds()),
+      moveTo: (place) => this.store.moveGroup(group, place),
+      save: () => this.store.saveGroupOrder(group),
     };
   }
 

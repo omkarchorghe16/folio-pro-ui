@@ -243,12 +243,19 @@ describe('MutualFundsComponent', () => {
     [...page.querySelectorAll<HTMLElement>(selector)].find((element) => element.textContent!.includes(label))!.click();
     fixture.detectChanges();
   };
+  const choose = (label: string): void => click('app-choice-toggle button', label);
+  /** The menu opens on the favorites; most tests work in the list of all types. */
+  const renderAll = (): void => {
+    render();
+    choose('All');
+  };
   const categories = (group = 0) =>
-    [...page.querySelectorAll('nav > ul:last-of-type > li')[group].querySelectorAll('.etf-group-head .sector-name')].map((node) =>
+    [...page.querySelectorAll('.fund-types > li')[group].querySelectorAll('.etf-group-head .sector-name')].map((node) =>
       node.textContent!.replace(/[▾▸]/, '').trim(),
     );
 
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     preferences = { favoriteFunds: [], favoriteCategories: ['debt-liquid'], categoryOrder: ['equity-large-cap'], fundOrders: {} };
     getGroups.mockReset().mockImplementation(() => of(groups()));
@@ -286,11 +293,13 @@ describe('MutualFundsComponent', () => {
     expect(text()).toContain('Parag Parikh Flexi Cap Fund Direct Growth');
   });
 
-  it('lists the fund types with categories in the saved order, favorites on top, and the landing view', () => {
+  it('opens on the favorites, lists the fund types with categories in the saved order under All, and the landing view', () => {
     render();
 
+    expect(text()).toContain('▾ Favorite categories (1)');
+    choose('All');
+    expect(text()).toContain('▾ Fund types (2)');
     expect(categories()).toEqual(['Large Cap', 'Flexi Cap']);
-    expect(text()).toContain('Favorite categories');
     expect(text()).toContain('Data as of 11 Dec 2026');
     expect(text()).toContain('Top funds by size');
     expect(text()).toContain('Top fund houses');
@@ -326,7 +335,41 @@ describe('MutualFundsComponent', () => {
     box.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(text()).not.toContain('Funds matching');
+    choose('All');
     expect(categories()).toEqual(['Large Cap', 'Flexi Cap']);
+  });
+
+  it('keeps one type and one category open, and shows ten funds until Show all', () => {
+    findFunds.mockImplementation(({ category }: { category?: string }) =>
+      of({ funds: Array.from({ length: 12 }, (_, index) => row(`${category}-${index}`, `Fund ${index}`)), page: 0, size: 500, total: 12 }),
+    );
+    renderAll();
+    const shown = () => [...page.querySelectorAll('[data-fund-row]')].map((fund) => fund.getAttribute('data-fund-row')!);
+    click('.type-pick', 'Flexi Cap');
+    expect(shown().length).toBe(10);
+    click('nav button', 'Show all 12');
+    expect(shown().length).toBe(12);
+
+    click('.type-pick', 'Large Cap');
+    expect(shown().length).toBe(10);
+    expect(shown()[0]).toBe('equity-large-cap-0');
+
+    click('.type-pick', 'Debt');
+    expect(shown()).toEqual([]);
+    expect(categories(0)).toEqual([]);
+    expect(categories(1)).toEqual(['Liquid']);
+  });
+
+  it('opens a favorite category to show its funds and its table', () => {
+    preferences.favoriteCategories = ['equity-flexi-cap'];
+    render();
+    click('.favorite-categories .type-pick', 'Flexi Cap');
+
+    expect([...page.querySelectorAll('.favorite-categories .fund-pick')].map((fund) => fund.textContent!.trim())).toEqual([
+      'Parag Parikh Flexi Cap Fund',
+      'HDFC Flexi Cap Fund',
+    ]);
+    expect(page.querySelector('app-mf-fund-table')).not.toBeNull();
   });
 
   it('says when no fund matches and when the search fails', async () => {
@@ -349,7 +392,7 @@ describe('MutualFundsComponent', () => {
   });
 
   it('opens a category: its funds in the side list and the table, and its AI analysis', async () => {
-    render();
+    renderAll();
     click('.type-pick', 'Flexi Cap');
     await vi.advanceTimersByTimeAsync(300);
     fixture.detectChanges();
@@ -365,7 +408,7 @@ describe('MutualFundsComponent', () => {
   });
 
   it('opens a fund with its details, plans, holdings and analysis, and Back returns', async () => {
-    render();
+    renderAll();
     click('.type-pick', 'Flexi Cap');
     click('[data-fund-row] .sector-pick', 'Parag Parikh');
 
@@ -382,23 +425,26 @@ describe('MutualFundsComponent', () => {
   });
 
   it('stars a fund at once, saves it and lists it under favorite funds', () => {
-    render();
+    renderAll();
     click('.type-pick', 'Flexi Cap');
     (page.querySelector('[data-fund-row="122639"] .favorite-star') as HTMLElement).click();
     fixture.detectChanges();
 
     expect(setFundFavorite).toHaveBeenCalledWith('122639', true);
-    expect(text()).toContain('Favorite funds');
+    choose('Favorites');
+    expect(text()).toContain('▾ Favorite funds (1)');
     expect(findFunds).toHaveBeenCalledWith(expect.objectContaining({ codes: ['122639'] }));
     // Favorite funds are one line each: the name, with the full name as the tooltip, and no category line.
-    const favoritePicks = [...page.querySelectorAll<HTMLElement>('nav > ul .fund-pick')].filter((pick) => pick.title === 'Fund 122639');
+    const favoritePicks = [...page.querySelectorAll<HTMLElement>('.favorite-funds .fund-pick')].filter(
+      (pick) => pick.title === 'Fund 122639',
+    );
     expect(favoritePicks.length).toBeGreaterThan(0);
     expect(favoritePicks[0].textContent!.trim()).toBe('Fund 122639');
   });
 
   it('puts a star back with the reason when saving fails', () => {
     setCategoryFavorite.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
-    render();
+    renderAll();
     click('.etf-group-head .favorite-star', '☆');
 
     expect(text()).toContain('could not be saved');
@@ -406,7 +452,9 @@ describe('MutualFundsComponent', () => {
   });
 
   it('moves a category with the keyboard within its type and saves the whole order', () => {
-    render();
+    renderAll();
+    expect(page.querySelector('.drag-handle')).toBeNull();
+    click('nav button', 'Arrange');
     const handle = page.querySelector('[data-category-row="equity-flexi-cap"] .drag-handle') as HTMLElement;
     handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
     fixture.detectChanges();

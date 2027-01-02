@@ -217,7 +217,7 @@
     text-transform: uppercase;
   }
   /* A long group name is cut short instead of making the menu scroll sideways. */
-  &.crypto-page .sector-list ul {
+  &:is(.crypto-page, .etf-page, .mf-page) .sector-list ul {
     grid-template-columns: minmax(0, 1fr);
   }
   /* Filter and Favorites | All stay on top of the menu while its rows scroll. */
@@ -1010,7 +1010,7 @@
       max-height: 300px;
     }
     /* Room for a few rows below the fixed filter. */
-    &.crypto-page .sector-list {
+    &:is(.crypto-page, .etf-page, .mf-page) .sector-list {
       max-height: 65vh;
     }
     .value-chain {

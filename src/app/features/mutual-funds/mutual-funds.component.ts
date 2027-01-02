@@ -1,9 +1,13 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MfAmc, MfCategory, MfFundDetail, MfFundRow } from '../../core/mutual-funds/mutual-fund.models';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
-import { toggled } from '../../shared/utils/sets';
+import { CollapsedSections } from '../../shared/state/collapsed-sections';
+import { MenuList, SideMenu } from '../../shared/state/side-menu';
+import { ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
+import { MenuHeadingComponent } from '../../shared/ui/menu-heading.component';
 import { MfAnalysisComponent } from './mf-analysis.component';
 import { MfFundDetailComponent } from './mf-fund-detail.component';
 import { MfFundTableComponent } from './mf-fund-table.component';
@@ -29,6 +33,9 @@ type MainView =
   selector: 'app-mutual-funds',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
+    ChoiceToggleComponent,
+    MenuHeadingComponent,
     AppDatePipe,
     ShellComponent,
     MfAnalysisComponent,
@@ -40,14 +47,13 @@ type MainView =
     RouterLink,
     ShowTopOnChangeDirective,
   ],
-  providers: [MfStore],
+  providers: [MfStore, CollapsedSections],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mutual-funds.component.html',
 })
 export class MutualFundsComponent implements OnInit {
   readonly store = inject(MfStore);
   private readonly route = inject(ActivatedRoute);
-  readonly filter = signal('');
   readonly view = signal<MainView>({ kind: 'landing' });
   /** Where Back goes from a fund. */
   readonly previous = signal<MainView | null>(null);
@@ -56,13 +62,29 @@ export class MutualFundsComponent implements OnInit {
   readonly buying = signal<{ schemeCode: string; name: string } | null>(null);
   /** Name of the fund just bought, for the confirmation. */
   readonly boughtFund = signal('');
-  private readonly openGroups = signal<ReadonlySet<string>>(new Set(['Equity']));
-  private readonly openCategories = signal<ReadonlySet<string>>(new Set());
+  /** The one open type, the one open category under All, and the one under Favorites: opening another closes it. */
+  readonly openGroup = signal<string | null>('Equity');
+  readonly openCategory = signal<string | null>(null);
+  readonly openFavorite = signal<string | null>(null);
 
-  readonly isFiltering = computed(() => !!this.filter().trim());
-  readonly canReorder = computed(() => !!this.store.groups() && !this.isFiltering() && !this.store.isLoading());
+  readonly hasFavorites = computed(() => {
+    const { favoriteFunds, favoriteCategories } = this.store.preferences();
+    return !!favoriteFunds.length || !!favoriteCategories.length;
+  });
+  readonly menu: SideMenu = new SideMenu({
+    name: 'Mutual Funds',
+    hasLoaded: () => !this.store.isLoading(),
+    hasFavorites: () => this.hasFavorites(),
+    filtersRows: false,
+  });
+  readonly canReorder = computed(() => !!this.store.groups() && !this.menu.isFiltering() && !this.store.isLoading());
   readonly views = computed(() =>
-    viewGroups(this.store.groups()?.groups ?? [], this.store.preferences().categoryOrder, this.filter(), this.store.searchCategoryKeys()),
+    viewGroups(
+      this.store.groups()?.groups ?? [],
+      this.store.preferences().categoryOrder,
+      this.menu.filter(),
+      this.store.searchCategoryKeys(),
+    ),
   );
   readonly currentCategory = computed(() => {
     const view = this.view();
@@ -95,21 +117,29 @@ export class MutualFundsComponent implements OnInit {
   }
 
   load(): void {
-    this.store.load(() => this.openCategories());
+    this.store.load(() => [this.openCategory(), this.openFavorite()].filter((key) => key !== null));
   }
 
   show(view: MainView): void {
     this.view.set(view);
   }
 
-  /** Shows the category and opens or closes its funds in the side list. */
-  selectCategory(category: MfCategory): void {
+  /** Shows the category and opens its funds in the side list, closing the one that was open; a click on the open one closes it. */
+  selectCategory(category: MfCategory, event: Event): void {
+    this.menu.beforeOpening(event);
     this.view.set({ kind: 'category', key: category.key });
-    this.openCategories.update((keys) => toggled(keys, category.key));
-    if (this.openCategories().has(category.key)) {
-      this.openGroups.update((names) => new Set([...names, category.group]));
-      this.store.loadFunds(category.key);
+    const open = this.menu.shownList() === 'favorites' ? this.openFavorite : this.openCategory;
+    open.update((key) => (key === category.key ? null : category.key));
+    this.store.loadFunds(category.key);
+    if (this.menu.isFiltering()) {
+      // Every type is open then; this one stays open when the filter is cleared.
+      this.openGroup.set(category.group);
     }
+  }
+
+  showList(list: MenuList): void {
+    this.menu.showList(list);
+    this.store.search(this.menu.filter());
   }
 
   openFund(schemeCode: string): void {
@@ -143,22 +173,18 @@ export class MutualFundsComponent implements OnInit {
   }
 
   /** The find box: filters the types and categories at once and searches fund names and fund houses. */
-  find(event: Event): void {
-    const text = this.textOf(event);
-    this.filter.set(text);
+  find(text: string): void {
+    this.menu.filter.set(text);
     this.store.search(text);
   }
 
   isGroupOpen(name: string): boolean {
-    return this.isFiltering() || this.openGroups().has(name);
+    return this.menu.isFiltering() || this.openGroup() === name;
   }
 
-  toggleGroup(name: string): void {
-    this.openGroups.update((names) => toggled(names, name));
-  }
-
-  isCategoryOpen(key: string): boolean {
-    return this.openCategories().has(key);
+  toggleGroup(name: string, event: Event): void {
+    this.menu.beforeOpening(event);
+    this.openGroup.update((open) => (open === name ? null : name));
   }
 
   isCurrentCategory(key: string): boolean {

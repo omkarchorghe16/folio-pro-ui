@@ -493,10 +493,11 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   - Both use shares only (no futures, options or bonds, and not what ETFs hold) from each fund's last published portfolio. Companies
     are matched by name, as the catalog has no company code; `RENAMED` in `fund-overlap.ts` lists known name changes.
 - **Mutual Funds** (`/mutual-funds`, **Mutual Funds** in the top bar) is India only and laid out like the Crypto page. On the
-  left: a filter (category or type name), **Top funds and fund houses** (the landing view), the user's **favorite categories**
-  and **favorite funds**, then the **fund types** (Equity, Debt, Hybrid, Commodities, Other), each opening its **categories**,
-  each opening its funds (largest first, or in the user's order). Categories (within their type) and funds (within their
-  category) have a **drag handle** (or the arrow keys, Home and End) and a **star**; order and favorites are saved at once in
+  left: the same menu as Crypto, with a filter (type, category, fund or fund house; it searches every fund), **Favorites / All** and
+  **Top funds and fund houses** (the landing view). **Favorites** has the **favorite funds** and the **favorite categories**, each opening its funds.
+  **All** has the **fund types** (Equity, Debt, Hybrid, Commodities, Other), each opening its **categories**, each opening its funds (largest
+  first, or in the user's order): one type and one category are open at a time, and a category shows 10 funds until **Show all**. **Arrange** shows a
+  **drag handle** (or the arrow keys, Home and End) on categories (within their type) and funds (within their category); all have a **star**; order and favorites are saved at once in
   folio-portfolio-api (V23). A fund in the left list is one line, its name cut with … when long and shown in full as the tooltip (no
   amount or category line), so more favorite funds fit. The main area shows: the **landing view** (favorite funds, top 10 funds by size, top 10 fund houses;
   a fund house opens a table of its funds); a **category** (its fund table with search, fund house filter, sort by size, 1/3/5
@@ -536,9 +537,10 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   analysis shows it and has no button. A side without one has **Fetch AI**: it looks in the
   database once more and asks an AI only when there is still nothing, with the same prompt and details (sector, watchlists, ETF types) as the
   kind's own page. The answer is saved in the same place, so both pages always show the same content, only laid out differently.
-- **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India** (chosen from the **ETFs** drop-down; `/etfs/us`, `/etfs/india`), and on the left a filter
-  that finds ETFs by symbol or name (and types by name), then the user's **favorite ETFs** (by ticker, each once), the **favorite ETF types** (each opens to show all its ETFs), then the **ETF types** (S&P 500, Nasdaq 100,
-  Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type
+- **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India** (chosen from the **ETFs** drop-down; `/etfs/us`, `/etfs/india`), and on the left the same menu as Crypto: a filter
+  that finds ETFs by symbol or name (and types by name) among all ETFs, and **Favorites / All**. **Favorites** has the user's **favorite ETFs** (by ticker, each once) and the
+  **favorite ETF types**; **All** has every **ETF type** (S&P 500, Nasdaq 100, Gold… in the US; Nifty 50, Sensex, Gold… in India), favorites too. One type is open at a
+  time and shows 10 ETFs until **Show all**; a filter opens every type
   it found something in. Clicking a type also opens its **AI analysis** on the right (like the IPO analysis): saved
   analyses show at once, **Fetch AI** writes a new one (it uses free quota), and **Listen** reads it aloud. It
   is saved in the market feed service's table `etf_type_analyses` by market, type name and provider; the prompt is
@@ -548,10 +550,10 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   Finviz, Google Finance, image search; India: TradingView, Screener, ETF Screen, Zerodha, image search). Google Finance
   needs the listing exchange, which is looked up in the US symbol directory.
   An ETF can sit in several types. The only add button is **Add ETF type** (a name and an optional description); ETFs are
-  put in types by **Import CSV**. Every type and ETF has a **drag handle** (or the up and down arrow keys, Home and End): types
+  put in types by **Import CSV**. **Arrange** shows a **drag handle** on every type and ETF (or the up and down arrow keys, Home and End): types
   move among types and an ETF within its type; the order is saved at once and put back, with the reason, if saving fails
-  (not while a filter is typed). The **star** marks a favorite per user, on an ETF and on an ETF type: favorite types are listed
-  first under **Favorite ETF types** (each can be opened and closed there, apart from the main list, and keeps its filled star in the list); a starred ETF is listed on top under **Favorite ETFs** and also stays under its own type with a filled star, saved per user in `etf_category_favorites` (V21). Nothing can be removed from the page yet.
+  (not while a filter is typed). The **star** marks a favorite per user, on an ETF and on an ETF type: both are listed under
+  **Favorites** and stay under **All** with a filled star, saved per user in `etf_category_favorites` (V21). Nothing can be removed from the page yet.
   **Import CSV** (the import icon; **Export CSV** is the export icon, here and on the watchlists page, with the name as tooltip and screen-reader label) reads the layout of the owner's files `USA ETFs by Type.csv` and `India ETFs by Type.csv`: the first row holds
   the ETF type names and each column below lists that type's symbols, in the order they should show. It only adds (new types,
   new ETFs, ETFs in types), so it can be run again or with another file; names are matched ignoring case, and a symbol that

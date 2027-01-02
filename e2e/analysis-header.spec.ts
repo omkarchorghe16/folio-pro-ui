@@ -109,7 +109,11 @@ const press = (page: Page, name: RegExp) => page.locator('.sector-list').getByRo
 const places: { kind: string; name: string; open: (page: Page) => Promise<unknown> }[] = [
   { kind: 'stock', name: 'Apple', open: (page) => page.goto('/stock/us/AAPL') },
   { kind: 'sector', name: 'Banking', open: async (page) => (await page.goto('/sectors/us'), press(page, /^Banking$/)) },
-  { kind: 'etf-type', name: 'Gold', open: async (page) => (await page.goto('/etfs/us'), press(page, /▸ Gold/)) },
+  {
+    kind: 'etf-type',
+    name: 'Gold',
+    open: async (page) => (await page.goto('/etfs/us'), await press(page, /^All$/), press(page, /▸ Gold/)),
+  },
   {
     kind: 'etf',
     name: 'Gold Shares',

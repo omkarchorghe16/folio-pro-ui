@@ -18,13 +18,16 @@
     />
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="ETFs">
-        <input
-          type="search"
-          aria-label="Filter ETFs"
-          placeholder="Filter by ETF symbol, name or type"
-          [value]="filter()"
-          (input)="filter.set(textOf($event))"
-        />
+        <div class="menu-tools">
+          <input
+            type="search"
+            aria-label="Filter ETFs"
+            placeholder="Filter by ETF symbol, name or type"
+            [value]="menu.filter()"
+            (input)="menu.filter.set(textOf($event))"
+          />
+          <app-choice-toggle label="Show" [options]="menu.listChoices" [value]="menu.shownList()" (chosen)="menu.showList($event)" />
+        </div>
         <div class="etf-actions" role="group" [attr.aria-label]="isAdmin() ? 'Add, import and export' : 'Export'">
           @if (isAdmin()) {
             <button type="button" class="research-button" (click)="dialog.set(true)">Add ETF type</button>
@@ -50,202 +53,191 @@
           Drag, or press the up and down arrow keys, Home or End, to move it within its list.
         </p>
         <p class="visually-hidden" aria-live="polite">{{ store.announcement() }}</p>
-        @if (isFiltering()) {
-          <p class="research-note">Clear the filter to rearrange.</p>
-        }
-
-        @if (favoriteEtfs().length) {
-          <p class="list-heading">Favorite ETFs</p>
-          <ul class="favorite-etfs">
-            @for (etf of favoriteEtfs(); track etf.id) {
-              <li class="sector-row">
-                <button
-                  type="button"
-                  class="favorite-star"
-                  [attr.data-star]="'top-' + etf.id"
-                  [attr.aria-label]="'Favorite ' + store.label(etf)"
-                  aria-pressed="true"
-                  (click)="store.toggleFavorite(etf)"
-                >
-                  ★
-                </button>
-                <button
-                  type="button"
-                  class="sector-pick"
-                  (click)="selectEtf(etf.id)"
-                  [attr.aria-current]="etf.id === selectedId() ? 'true' : null"
-                >
-                  <span class="sector-name">{{ etf.symbol }}</span>
-                  @if (etf.name) {
-                    <span class="ipo-line">{{ etf.name }}</span>
-                  }
-                </button>
-              </li>
-            }
-          </ul>
-        }
-
-        @if (favoriteViews().length) {
-          <p class="list-heading">Favorite ETF types</p>
-          <ul>
-            @for (view of favoriteViews(); track view.group.id) {
-              <li>
-                <div class="sector-row">
-                  <button
-                    type="button"
-                    class="favorite-star"
-                    [attr.data-type-star]="'f-' + view.group.id"
-                    [attr.aria-label]="'Favorite type ' + view.group.name"
-                    aria-pressed="true"
-                    (click)="store.toggleGroupFavorite(view.group)"
-                  >
-                    ★
-                  </button>
-                  <button
-                    type="button"
-                    class="sector-pick type-pick"
-                    [attr.aria-expanded]="isFavoriteExpanded(view.group)"
-                    [attr.aria-current]="view.group.id === selectedTypeId() ? 'true' : null"
-                    (click)="selectFavoriteType(view.group)"
-                  >
-                    <span class="sector-name">{{ isFavoriteExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
-                    <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
-                  </button>
-                </div>
-                @if (isFavoriteExpanded(view.group)) {
-                  <ul class="industry-list favorite-list">
-                    @for (etf of view.etfs; track etf.id) {
-                      <li class="sector-row">
-                        <button
-                          type="button"
-                          class="favorite-star"
-                          [attr.data-star]="'f' + view.group.id + '-' + etf.id"
-                          [attr.aria-label]="'Favorite ' + store.label(etf)"
-                          [attr.aria-pressed]="etf.favorite"
-                          (click)="store.toggleFavorite(etf)"
-                        >
-                          {{ etf.favorite ? '★' : '☆' }}
-                        </button>
-                        <button
-                          type="button"
-                          class="sector-pick"
-                          (click)="selectEtf(etf.id)"
-                          [attr.aria-current]="etf.id === selectedId() ? 'true' : null"
-                        >
-                          <span class="sector-name">{{ etf.symbol }}</span>
-                          @if (etf.name) {
-                            <span class="ipo-line">{{ etf.name }}</span>
-                          }
-                        </button>
-                      </li>
-                    }
-                  </ul>
+        @if (menu.shownList() === 'favorites') {
+          @if (favoriteEtfs().length) {
+            <app-menu-heading [menu]="menu" title="Favorite ETFs" [count]="favoriteEtfs().length" />
+            @if (menu.isSectionOpen('Favorite ETFs')) {
+              <ul class="favorite-etfs">
+                @for (etf of favoriteEtfs(); track etf.id) {
+                  <li class="sector-row">
+                    <ng-container *ngTemplateOutlet="etfButtons; context: { etf, starId: 'top-' + etf.id }" />
+                  </li>
                 }
-              </li>
+              </ul>
             }
-          </ul>
-        }
-
-        @for (section of sections(); track section.heading) {
-          @if (section.views.length || !favoriteViews().length) {
-            <p class="list-heading">{{ section.heading }}</p>
+          }
+          @if (favoriteViews().length) {
+            <app-menu-heading [menu]="menu" title="Favorite ETF types" [count]="favoriteViews().length" />
+            @if (menu.isSectionOpen('Favorite ETF types')) {
+              <ul>
+                @for (view of favoriteViews(); track view.group.id) {
+                  <li>
+                    <div class="sector-row">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          typeButtons;
+                          context: { view, starId: 'f-' + view.group.id, isOpen: openFavorite() === view.group.id }
+                        "
+                      />
+                    </div>
+                    @if (openFavorite() === view.group.id) {
+                      <ul class="industry-list favorite-list">
+                        @for (etf of menu.rowsShown(view.etfs); track etf.id) {
+                          <li class="sector-row">
+                            <ng-container *ngTemplateOutlet="etfButtons; context: { etf, starId: 'f' + view.group.id + '-' + etf.id }" />
+                          </li>
+                        }
+                        <ng-container *ngTemplateOutlet="showAll; context: { view }" />
+                      </ul>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @if (!hasFavorites()) {
+            <p class="research-note">No favorites yet. Press the star of an ETF or an ETF type under All.</p>
+          }
+        } @else {
+          <div class="menu-heading-row">
+            <app-menu-heading [menu]="menu" title="ETF types" [count]="views().length" />
+            <button
+              type="button"
+              class="research-button"
+              [attr.aria-pressed]="menu.isArranging()"
+              (click)="menu.isArranging.set(!menu.isArranging())"
+            >
+              {{ menu.isArranging() ? 'Done' : 'Arrange' }}
+            </button>
+          </div>
+          @if (menu.isArranging()) {
+            <p class="research-note">
+              {{ menu.isFiltering() ? 'Clear the filter to rearrange.' : 'Drag a handle, or use the up and down arrow keys.' }}
+            </p>
+          }
+          @if (menu.isSectionOpen('ETF types')) {
             <ul>
-              @for (view of section.views; track view.group.id) {
+              @for (view of views(); track view.group.id) {
                 <li>
                   <div
                     class="sector-row etf-group-head"
                     [attr.data-group-head]="view.group.id"
                     [class.dragging]="reorder.draggingKey() === 'g' + view.group.id"
                   >
-                    <button
-                      type="button"
-                      class="drag-handle"
-                      [attr.data-move-group]="view.group.id"
-                      [attr.aria-label]="'Move ' + view.group.name"
-                      aria-describedby="etf-reorder-help"
-                      [disabled]="!canReorder()"
-                      (pointerdown)="reorder.startDrag($event, groupRow(view.group))"
-                      (keydown)="reorder.moveWithKey($event, groupRow(view.group))"
-                    >
-                      ⠿
-                    </button>
-                    <button
-                      type="button"
-                      class="favorite-star"
-                      [attr.data-type-star]="view.group.id"
-                      [attr.aria-label]="'Favorite type ' + view.group.name"
-                      [attr.aria-pressed]="view.group.favorite"
-                      (click)="store.toggleGroupFavorite(view.group)"
-                    >
-                      {{ view.group.favorite ? '★' : '☆' }}
-                    </button>
-                    <button
-                      type="button"
-                      class="sector-pick type-pick"
-                      [attr.aria-expanded]="isExpanded(view.group)"
-                      [attr.aria-current]="view.group.id === selectedTypeId() ? 'true' : null"
-                      (click)="selectType(view.group)"
-                    >
-                      <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
-                      <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
-                    </button>
+                    @if (menu.isArranging()) {
+                      <button
+                        type="button"
+                        class="drag-handle"
+                        [attr.data-move-group]="view.group.id"
+                        [attr.aria-label]="'Move ' + view.group.name"
+                        aria-describedby="etf-reorder-help"
+                        [disabled]="!canReorder()"
+                        (pointerdown)="reorder.startDrag($event, groupRow(view.group))"
+                        (keydown)="reorder.moveWithKey($event, groupRow(view.group))"
+                      >
+                        ⠿
+                      </button>
+                    }
+                    <ng-container
+                      *ngTemplateOutlet="typeButtons; context: { view, starId: view.group.id, isOpen: isExpanded(view.group) }"
+                    />
                   </div>
                   @if (isExpanded(view.group)) {
                     <ul class="industry-list">
-                      @for (etf of view.etfs; track etf.id) {
+                      @for (etf of menu.rowsShown(view.etfs); track etf.id) {
                         <li
                           class="sector-row"
                           [attr.data-etf-row]="view.group.id + '-' + etf.id"
                           [class.dragging]="reorder.draggingKey() === 'e' + view.group.id + '-' + etf.id"
                         >
-                          <button
-                            type="button"
-                            class="drag-handle"
-                            [attr.data-move-etf]="view.group.id + '-' + etf.id"
-                            [attr.aria-label]="'Move ' + store.label(etf)"
-                            aria-describedby="etf-reorder-help"
-                            [disabled]="!canReorder()"
-                            (pointerdown)="reorder.startDrag($event, etfRow(view.group, etf))"
-                            (keydown)="reorder.moveWithKey($event, etfRow(view.group, etf))"
-                          >
-                            ⠿
-                          </button>
-                          <button
-                            type="button"
-                            class="favorite-star"
-                            [attr.data-star]="view.group.id + '-' + etf.id"
-                            [attr.aria-label]="'Favorite ' + store.label(etf)"
-                            [attr.aria-pressed]="etf.favorite"
-                            (click)="store.toggleFavorite(etf)"
-                          >
-                            {{ etf.favorite ? '★' : '☆' }}
-                          </button>
-                          <button
-                            type="button"
-                            class="sector-pick"
-                            (click)="selectEtf(etf.id)"
-                            [attr.aria-current]="etf.id === selectedId() ? 'true' : null"
-                          >
-                            <span class="sector-name">{{ etf.symbol }}</span>
-                            @if (etf.name) {
-                              <span class="ipo-line">{{ etf.name }}</span>
-                            }
-                          </button>
+                          @if (menu.isArranging()) {
+                            <button
+                              type="button"
+                              class="drag-handle"
+                              [attr.data-move-etf]="view.group.id + '-' + etf.id"
+                              [attr.aria-label]="'Move ' + store.label(etf)"
+                              aria-describedby="etf-reorder-help"
+                              [disabled]="!canReorder()"
+                              (pointerdown)="reorder.startDrag($event, etfRow(view.group, etf))"
+                              (keydown)="reorder.moveWithKey($event, etfRow(view.group, etf))"
+                            >
+                              ⠿
+                            </button>
+                          }
+                          <ng-container *ngTemplateOutlet="etfButtons; context: { etf, starId: view.group.id + '-' + etf.id }" />
                         </li>
                       } @empty {
                         <li class="research-note">{{ isAdmin() ? 'No ETF here yet. Import a CSV to add ETFs.' : 'No ETF here yet.' }}</li>
                       }
+                      <ng-container *ngTemplateOutlet="showAll; context: { view }" />
                     </ul>
                   }
                 </li>
               } @empty {
                 <li class="research-note">
-                  {{ isFiltering() ? 'Nothing matches.' : isAdmin() ? 'None yet. Import a CSV, or add an ETF type.' : 'None yet.' }}
+                  {{ menu.isFiltering() ? 'Nothing matches.' : isAdmin() ? 'None yet. Import a CSV, or add an ETF type.' : 'None yet.' }}
                 </li>
               }
             </ul>
           }
         }
+
+        <ng-template #typeButtons let-view="view" let-starId="starId" let-isOpen="isOpen">
+          <button
+            type="button"
+            class="favorite-star"
+            [attr.data-type-star]="starId"
+            [attr.aria-label]="'Favorite type ' + view.group.name"
+            [attr.aria-pressed]="view.group.favorite"
+            (click)="store.toggleGroupFavorite(view.group)"
+          >
+            {{ view.group.favorite ? '★' : '☆' }}
+          </button>
+          <button
+            type="button"
+            class="sector-pick type-pick"
+            [attr.aria-expanded]="isOpen"
+            [attr.aria-current]="view.group.id === selectedTypeId() ? 'true' : null"
+            (click)="selectType(view.group, $event)"
+          >
+            <span class="sector-name">{{ isOpen ? '▾' : '▸' }} {{ view.group.name }}</span>
+            <span class="ipo-line">({{ view.etfs.length }} {{ view.etfs.length === 1 ? 'ETF' : 'ETFs' }})</span>
+          </button>
+        </ng-template>
+
+        <ng-template #etfButtons let-etf="etf" let-starId="starId">
+          <button
+            type="button"
+            class="favorite-star"
+            [attr.data-star]="starId"
+            [attr.aria-label]="'Favorite ' + store.label(etf)"
+            [attr.aria-pressed]="etf.favorite"
+            (click)="store.toggleFavorite(etf)"
+          >
+            {{ etf.favorite ? '★' : '☆' }}
+          </button>
+          <button
+            type="button"
+            class="sector-pick"
+            (click)="selectEtf(etf.id)"
+            [attr.aria-current]="etf.id === selectedId() ? 'true' : null"
+          >
+            <span class="sector-name">{{ etf.symbol }}</span>
+            @if (etf.name) {
+              <span class="ipo-line">{{ etf.name }}</span>
+            }
+          </button>
+        </ng-template>
+
+        <ng-template #showAll let-view="view">
+          @if (menu.canShorten(view.etfs.length)) {
+            <li>
+              <button type="button" class="research-button" (click)="menu.isFullList.set(!menu.isFullList())">
+                {{ menu.isFullList() ? 'Show fewer' : 'Show all ' + view.etfs.length }}
+              </button>
+            </li>
+          }
+        </ng-template>
       </nav>
       <div #detail class="sector-detail">
         @if (selectedType(); as type) {
@@ -261,8 +253,7 @@
         } @else {
           <div class="card research-card">
             <p class="research-note">
-              Pick an ETF type or an ETF to see its AI analysis. Drag the handle to change the order of types and ETFs, and use the star for
-              favorites.
+              Pick an ETF type or an ETF to see its AI analysis. Use the star for favorites, and Arrange to change the order.
             </p>
           </div>
         }

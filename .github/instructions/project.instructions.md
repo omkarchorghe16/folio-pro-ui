@@ -52,7 +52,8 @@ throwaway databases.
   API's own `etf_*` tables; do not reuse the watchlist or research tables for it. `EtfCatalogStore` (`etf-catalog-store.ts`)
   holds the catalog and saves reordering and favorites through one queue (`createSaveQueue`, one at a time, so the last move
   wins); a failed order save loads the catalog again, a failed star puts the star back. Dragging and the arrow keys are
-  `RowReorder` (`shared/state/row-reorder.ts`, also used by Crypto and Mutual Funds); `viewGroups` is in `etf-view.ts`.
+  `RowReorder` (`shared/state/row-reorder.ts`, also used by Crypto and Mutual Funds); `viewGroups` is in `etf-view.ts`. The menu on the left (Favorites / All, closing
+  headings, Show all, Arrange) is `SideMenu` (`shared/state/side-menu.ts`) with `MenuHeadingComponent`, shared by the same three pages: change its behaviour there.
   CSV import and export are `EtfCsvActionsComponent`. The research-site icons of a picked ETF (`EtfResearchLinksComponent`)
   and of the watchlist rows are one component and list (`shared/components/research-links`, `shared/utils/research-links.ts`);
   change a site there, and add its switch (`link-<group>-<website>`) in a migration of folio-accounts-api, because Admin > Website links shows only
