@@ -15,7 +15,7 @@
   }
 }
 
-/* Listen, pause, Compare with and Fetch AI stay in reach while the analysis scrolls under them. */
+/* The name, Listen, pause, Compare with and Fetch AI stay in reach while the analysis scrolls under them. */
 .sectors-page :is(.ipo-ai, .stock-ai, app-sector-detail) > .detail-header {
   position: sticky;
   top: var(--analysis-bar-top);
@@ -35,6 +35,14 @@
 @media (max-width: 620px) {
   .sectors-page :is(.ipo-ai, app-sector-detail) > .detail-header .updated {
     display: none;
+  }
+  /* A long fund name must not fill the screen that it stays on. */
+  .sectors-page :is(.ipo-ai, .stock-ai, app-sector-detail) > .detail-header h2 {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: var(--text-lg);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }
 

@@ -54,6 +54,37 @@
           <p class="research-note">Clear the filter to rearrange.</p>
         }
 
+        @if (favoriteEtfs().length) {
+          <p class="list-heading">Favorite ETFs</p>
+          <ul class="favorite-etfs">
+            @for (etf of favoriteEtfs(); track etf.id) {
+              <li class="sector-row">
+                <button
+                  type="button"
+                  class="favorite-star"
+                  [attr.data-star]="'top-' + etf.id"
+                  [attr.aria-label]="'Favorite ' + store.label(etf)"
+                  aria-pressed="true"
+                  (click)="store.toggleFavorite(etf)"
+                >
+                  ★
+                </button>
+                <button
+                  type="button"
+                  class="sector-pick"
+                  (click)="selectEtf(etf.id)"
+                  [attr.aria-current]="etf.id === selectedId() ? 'true' : null"
+                >
+                  <span class="sector-name">{{ etf.symbol }}</span>
+                  @if (etf.name) {
+                    <span class="ipo-line">{{ etf.name }}</span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+
         @if (favoriteViews().length) {
           <p class="list-heading">Favorite ETF types</p>
           <ul>

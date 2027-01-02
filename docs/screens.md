@@ -326,7 +326,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   zero line) and P/E against peers, a donut for shares, a scorecard for fundamentals, tailwinds beside headwinds, and risks from high to low with a
   meter. Each text starts with its main sentence, larger. A table of the AI's own sections is drawn too: numbered steps as a chain, one measure or returns by
   period as bars, and the table stays only when it says more than the drawing. Nothing is added to the answer; an unusual text is shown as it is. A wide table scrolls sideways.
-- The analysis header with **Listen**, **Pause**, **Compare with…** and **Fetch AI** stays below the top bar while the analysis scrolls (on Sectors with the menu of
+- The analysis header with the **name** of what is analysed (two lines at most on a phone), **Listen**, **Pause**, **Compare with…** and **Fetch AI** stays below the top bar while the analysis scrolls (on Sectors with the menu of
   its sections), and the list on the left stays too. Picking something else there brings the top of the new one into view.
 - It needs API keys in folio-market-feed-svc (see its `docs/sector-research.md`). The free tiers have no live web
   search, so every figure is an AI estimate from training data and can be outdated or wrong.
@@ -512,9 +512,11 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   and in a minimized analysis, icons open the fund on **Groww**, **Zerodha Coin**, **5paisa** and **ClearTax** in a new tab, found by the fund's
   Groww page name (`slug`) or ISIN; 5paisa and ClearTax do not have every fund.
 - **Crypto** (`/crypto`, **Crypto** in the top bar) is US only and laid out like the ETFs page: on the left a filter (coin symbol or
-  name, group name), the user's **favorite groups** (each opens to show all its coins), then the **coin groups** (Layer 1 blockchains, DeFi, Stablecoins, Meme
-  coins…), each a menu that opens its coins. Every group and coin has a **drag handle** (or the up and down arrow keys, Home and
-  End) and a **star** (a starred coin stays under its own group with a filled star); order and favorites are the user's own and are saved at once (put back, with the reason, if saving fails).
+  name, group name; it always searches every coin) and a **Favorites / All** toggle, which both stay on top while the menu scrolls. The menu opens on
+  **Favorites** when there are any: the **favorite coins** (by ticker), then the **favorite groups**. **All** has the **coin groups** (Layer 1 blockchains,
+  DeFi, Stablecoins, Meme coins…). Headings show a count and can be closed, which this browser remembers. One group is open at a time and shows its
+  first 10 coins, then **Show all**. **Arrange** shows a **drag handle** on every group and coin (or the up and down arrow keys, Home and
+  End) until **Done**. Every group and coin has a **star** (a starred coin also stays under its own group); order and favorites are the user's own and are saved at once (put back, with the reason, if saving fails).
   **Add group** and **Add coin** (a ticker, an optional name, and the groups to put it in) are the only ways to add; there is no
   import or export. Clicking a group or a coin shows its **AI analysis** on the right, built like the ETF type analysis: saved
   Gemini and Groq analyses show at once, **Fetch AI** writes a new one (it uses free quota), a spinner and bar show
@@ -535,7 +537,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   database once more and asks an AI only when there is still nothing, with the same prompt and details (sector, watchlists, ETF types) as the
   kind's own page. The answer is saved in the same place, so both pages always show the same content, only laid out differently.
 - **ETFs** (`/etfs`, **ETFs** in the top bar) is laid out like the Sectors page: **US** or **India** (chosen from the **ETFs** drop-down; `/etfs/us`, `/etfs/india`), and on the left a filter
-  that finds ETFs by symbol or name (and types by name), then the user's **favorite ETF types** (each opens to show all its ETFs), then the **ETF types** (S&P 500, Nasdaq 100,
+  that finds ETFs by symbol or name (and types by name), then the user's **favorite ETFs** (by ticker, each once), the **favorite ETF types** (each opens to show all its ETFs), then the **ETF types** (S&P 500, Nasdaq 100,
   Gold… in the US; Nifty 50, Sensex, Gold… in India). Each type is a menu: click it to open its ETFs; a filter opens every type
   it found something in. Clicking a type also opens its **AI analysis** on the right (like the IPO analysis): saved
   analyses show at once, **Fetch AI** writes a new one (it uses free quota), and **Listen** reads it aloud. It
@@ -549,7 +551,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   put in types by **Import CSV**. Every type and ETF has a **drag handle** (or the up and down arrow keys, Home and End): types
   move among types and an ETF within its type; the order is saved at once and put back, with the reason, if saving fails
   (not while a filter is typed). The **star** marks a favorite per user, on an ETF and on an ETF type: favorite types are listed
-  first under **Favorite ETF types** (each can be opened and closed there, apart from the main list, and keeps its filled star in the list); a starred ETF is not moved, it stays under its own type with a filled star, saved per user in `etf_category_favorites` (V21). Nothing can be removed from the page yet.
+  first under **Favorite ETF types** (each can be opened and closed there, apart from the main list, and keeps its filled star in the list); a starred ETF is listed on top under **Favorite ETFs** and also stays under its own type with a filled star, saved per user in `etf_category_favorites` (V21). Nothing can be removed from the page yet.
   **Import CSV** (the import icon; **Export CSV** is the export icon, here and on the watchlists page, with the name as tooltip and screen-reader label) reads the layout of the owner's files `USA ETFs by Type.csv` and `India ETFs by Type.csv`: the first row holds
   the ETF type names and each column below lists that type's symbols, in the order they should show. It only adds (new types,
   new ETFs, ETFs in types), so it can be run again or with another file; names are matched ignoring case, and a symbol that

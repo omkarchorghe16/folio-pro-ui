@@ -1,20 +1,30 @@
 <div class="sectors-page">
   <section class="stock-ai">
     <div class="detail-header">
-      <p class="updated">
-        @if (shown(); as analysis) {
-          @if (analysis.generatedAt) {
-            Last updated <strong>{{ analysis.generatedAt | appDate: 'dateTime' }}</strong> by {{ names[analysis.provider] }}
-            @if (age(); as age) {
-              <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }}</span>
+      <div>
+        @if (!inWindow()) {
+          <h2>
+            {{ subject().name || subject().symbol }}
+            @if (subject().name) {
+              <span class="tile-note">{{ subject().symbol }}</span>
             }
-          } @else {
-            {{ names[analysis.provider] }} is writing it now.
-          }
-        } @else if (state() && !busy()) {
-          Not analysed yet.
+          </h2>
         }
-      </p>
+        <p class="updated">
+          @if (shown(); as analysis) {
+            @if (analysis.generatedAt) {
+              Last updated <strong>{{ analysis.generatedAt | appDate: 'dateTime' }}</strong> by {{ names[analysis.provider] }}
+              @if (age(); as age) {
+                <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }}</span>
+              }
+            } @else {
+              {{ names[analysis.provider] }} is writing it now.
+            }
+          } @else if (state() && !busy()) {
+            Not analysed yet.
+          }
+        </p>
+      </div>
       <div class="detail-actions">
         <app-compare-link kind="stock" [market]="subject().market" [id]="subject().symbol" [name]="subject().name" />
         @for (analysis of shown() ? [shown()!] : []; track analysis.provider + analysis.generatedAt) {

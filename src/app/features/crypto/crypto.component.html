@@ -8,13 +8,16 @@
     </div>
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="Crypto">
-        <input
-          type="search"
-          aria-label="Filter coins"
-          placeholder="Filter by coin symbol, name or group"
-          [value]="filter()"
-          (input)="filter.set(textOf($event))"
-        />
+        <div class="menu-tools">
+          <input
+            type="search"
+            aria-label="Filter coins"
+            placeholder="Filter by coin symbol, name or group"
+            [value]="filter()"
+            (input)="filter.set(textOf($event))"
+          />
+          <app-choice-toggle label="Show" [options]="listChoices" [value]="shownList()" (chosen)="showList($event)" />
+        </div>
         <div class="etf-actions" role="group" aria-label="Add a group or a coin">
           <button type="button" class="research-button" (click)="dialog.set('group')">Add group</button>
           <button type="button" class="research-button" [disabled]="!store.catalog()" (click)="dialog.set('coin')">Add coin</button>
@@ -38,163 +41,190 @@
           Drag, or press the up and down arrow keys, Home or End, to move it within its list.
         </p>
         <p class="visually-hidden" aria-live="polite">{{ store.announcement() }}</p>
-        @if (isFiltering()) {
-          <p class="research-note">Clear the filter to rearrange.</p>
-        }
 
-        @if (favoriteViews().length) {
-          <p class="list-heading">Favorite groups</p>
-          <ul>
-            @for (view of favoriteViews(); track view.group.id) {
-              <li>
-                <div class="sector-row">
-                  <button
-                    type="button"
-                    class="favorite-star"
-                    [attr.data-group-star]="'f-' + view.group.id"
-                    [attr.aria-label]="'Favorite group ' + view.group.name"
-                    aria-pressed="true"
-                    (click)="store.toggleGroupFavorite(view.group)"
-                  >
-                    ★
-                  </button>
-                  <button
-                    type="button"
-                    class="sector-pick type-pick"
-                    [attr.aria-expanded]="isFavoriteExpanded(view.group)"
-                    (click)="selectFavoriteGroup(view.group)"
-                  >
-                    <span class="sector-name">{{ isFavoriteExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
-                    <span class="ipo-line">({{ view.coins.length }} {{ view.coins.length === 1 ? 'coin' : 'coins' }})</span>
-                  </button>
-                </div>
-                @if (isFavoriteExpanded(view.group)) {
-                  <ul class="industry-list favorite-list">
-                    @for (coin of view.coins; track coin.id) {
-                      <li class="sector-row">
-                        <button
-                          type="button"
-                          class="favorite-star"
-                          [attr.data-star]="'f' + view.group.id + '-' + coin.id"
-                          [attr.aria-label]="'Favorite ' + store.label(coin)"
-                          [attr.aria-pressed]="coin.favorite"
-                          (click)="store.toggleFavorite(coin)"
-                        >
-                          {{ coin.favorite ? '★' : '☆' }}
-                        </button>
-                        <button
-                          type="button"
-                          class="sector-pick"
-                          (click)="selectCoin(coin.id)"
-                          [attr.aria-current]="coin.id === selectedCoinId() ? 'true' : null"
-                        >
-                          <span class="sector-name">{{ coin.symbol }}</span>
-                          @if (coin.name) {
-                            <span class="ipo-line">{{ coin.name }}</span>
-                          }
-                        </button>
-                      </li>
-                    }
-                  </ul>
+        @if (shownList() === 'favorites') {
+          @if (favoriteCoins().length) {
+            <ng-container *ngTemplateOutlet="heading; context: { title: 'Favorite coins', count: favoriteCoins().length }" />
+            @if (isSectionOpen('Favorite coins')) {
+              <ul class="favorite-coins">
+                @for (coin of favoriteCoins(); track coin.id) {
+                  <li class="sector-row">
+                    <ng-container *ngTemplateOutlet="coinButtons; context: { coin, starId: 'top-' + coin.id }" />
+                  </li>
                 }
-              </li>
+              </ul>
             }
-          </ul>
-        }
-
-        <p class="list-heading">Coin groups</p>
-        <ul>
-          @for (view of views(); track view.group.id) {
-            <li>
-              <div
-                class="sector-row etf-group-head"
-                [attr.data-group-head]="view.group.id"
-                [class.dragging]="reorder.draggingKey() === 'g' + view.group.id"
-              >
-                <button
-                  type="button"
-                  class="drag-handle"
-                  [attr.data-move-group]="view.group.id"
-                  [attr.aria-label]="'Move ' + view.group.name"
-                  aria-describedby="crypto-reorder-help"
-                  [disabled]="!canReorder()"
-                  (pointerdown)="reorder.startDrag($event, groupRow(view.group))"
-                  (keydown)="reorder.moveWithKey($event, groupRow(view.group))"
-                >
-                  ⠿
-                </button>
-                <button
-                  type="button"
-                  class="favorite-star"
-                  [attr.data-group-star]="view.group.id"
-                  [attr.aria-label]="'Favorite group ' + view.group.name"
-                  [attr.aria-pressed]="view.group.favorite"
-                  (click)="store.toggleGroupFavorite(view.group)"
-                >
-                  {{ view.group.favorite ? '★' : '☆' }}
-                </button>
-                <button
-                  type="button"
-                  class="sector-pick type-pick"
-                  [attr.aria-expanded]="isExpanded(view.group)"
-                  (click)="selectGroup(view.group)"
-                >
-                  <span class="sector-name">{{ isExpanded(view.group) ? '▾' : '▸' }} {{ view.group.name }}</span>
-                  <span class="ipo-line">({{ view.coins.length }} {{ view.coins.length === 1 ? 'coin' : 'coins' }})</span>
-                </button>
-              </div>
-              @if (isExpanded(view.group)) {
-                <ul class="industry-list">
-                  @for (coin of view.coins; track coin.id) {
-                    <li
-                      class="sector-row"
-                      [attr.data-coin-row]="view.group.id + '-' + coin.id"
-                      [class.dragging]="reorder.draggingKey() === 'c' + view.group.id + '-' + coin.id"
-                    >
+          }
+          @if (favoriteViews().length) {
+            <ng-container *ngTemplateOutlet="heading; context: { title: 'Favorite groups', count: favoriteViews().length }" />
+            @if (isSectionOpen('Favorite groups')) {
+              <ul>
+                @for (view of favoriteViews(); track view.group.id) {
+                  <li>
+                    <div class="sector-row">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          groupButtons;
+                          context: { view, starId: 'f-' + view.group.id, isOpen: openFavorite() === view.group.id }
+                        "
+                      />
+                    </div>
+                    @if (openFavorite() === view.group.id) {
+                      <ul class="industry-list favorite-list">
+                        @for (coin of coinsShown(view); track coin.id) {
+                          <li class="sector-row">
+                            <ng-container *ngTemplateOutlet="coinButtons; context: { coin, starId: 'f' + view.group.id + '-' + coin.id }" />
+                          </li>
+                        }
+                        <ng-container *ngTemplateOutlet="showAll; context: { view }" />
+                      </ul>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @if (!hasFavorites()) {
+            <p class="research-note">No favorites yet. Press the star of a coin or a group under All.</p>
+          }
+        } @else {
+          <div class="menu-heading-row">
+            <ng-container *ngTemplateOutlet="heading; context: { title: 'Coin groups', count: views().length }" />
+            <button type="button" class="research-button" [attr.aria-pressed]="isArranging()" (click)="isArranging.set(!isArranging())">
+              {{ isArranging() ? 'Done' : 'Arrange' }}
+            </button>
+          </div>
+          @if (isArranging()) {
+            <p class="research-note">
+              {{ isFiltering() ? 'Clear the filter to rearrange.' : 'Drag a handle, or use the up and down arrow keys.' }}
+            </p>
+          }
+          @if (isFiltering() || isSectionOpen('Coin groups')) {
+            <ul>
+              @for (view of views(); track view.group.id) {
+                <li>
+                  <div
+                    class="sector-row etf-group-head"
+                    [attr.data-group-head]="view.group.id"
+                    [class.dragging]="reorder.draggingKey() === 'g' + view.group.id"
+                  >
+                    @if (isArranging()) {
                       <button
                         type="button"
                         class="drag-handle"
-                        [attr.data-move-coin]="view.group.id + '-' + coin.id"
-                        [attr.aria-label]="'Move ' + store.label(coin)"
+                        [attr.data-move-group]="view.group.id"
+                        [attr.aria-label]="'Move ' + view.group.name"
                         aria-describedby="crypto-reorder-help"
                         [disabled]="!canReorder()"
-                        (pointerdown)="reorder.startDrag($event, coinRow(view.group, coin))"
-                        (keydown)="reorder.moveWithKey($event, coinRow(view.group, coin))"
+                        (pointerdown)="reorder.startDrag($event, groupRow(view.group))"
+                        (keydown)="reorder.moveWithKey($event, groupRow(view.group))"
                       >
                         ⠿
                       </button>
-                      <button
-                        type="button"
-                        class="favorite-star"
-                        [attr.data-star]="view.group.id + '-' + coin.id"
-                        [attr.aria-label]="'Favorite ' + store.label(coin)"
-                        [attr.aria-pressed]="coin.favorite"
-                        (click)="store.toggleFavorite(coin)"
-                      >
-                        {{ coin.favorite ? '★' : '☆' }}
-                      </button>
-                      <button
-                        type="button"
-                        class="sector-pick"
-                        (click)="selectCoin(coin.id)"
-                        [attr.aria-current]="coin.id === selectedCoinId() ? 'true' : null"
-                      >
-                        <span class="sector-name">{{ coin.symbol }}</span>
-                        @if (coin.name) {
-                          <span class="ipo-line">{{ coin.name }}</span>
-                        }
-                      </button>
-                    </li>
-                  } @empty {
-                    <li class="research-note">No coin here yet. Use Add coin.</li>
+                    }
+                    <ng-container
+                      *ngTemplateOutlet="groupButtons; context: { view, starId: view.group.id, isOpen: isExpanded(view.group) }"
+                    />
+                  </div>
+                  @if (isExpanded(view.group)) {
+                    <ul class="industry-list">
+                      @for (coin of coinsShown(view); track coin.id) {
+                        <li
+                          class="sector-row"
+                          [attr.data-coin-row]="view.group.id + '-' + coin.id"
+                          [class.dragging]="reorder.draggingKey() === 'c' + view.group.id + '-' + coin.id"
+                        >
+                          @if (isArranging()) {
+                            <button
+                              type="button"
+                              class="drag-handle"
+                              [attr.data-move-coin]="view.group.id + '-' + coin.id"
+                              [attr.aria-label]="'Move ' + store.label(coin)"
+                              aria-describedby="crypto-reorder-help"
+                              [disabled]="!canReorder()"
+                              (pointerdown)="reorder.startDrag($event, coinRow(view.group, coin))"
+                              (keydown)="reorder.moveWithKey($event, coinRow(view.group, coin))"
+                            >
+                              ⠿
+                            </button>
+                          }
+                          <ng-container *ngTemplateOutlet="coinButtons; context: { coin, starId: view.group.id + '-' + coin.id }" />
+                        </li>
+                      } @empty {
+                        <li class="research-note">No coin here yet. Use Add coin.</li>
+                      }
+                      <ng-container *ngTemplateOutlet="showAll; context: { view }" />
+                    </ul>
                   }
-                </ul>
+                </li>
+              } @empty {
+                <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : 'None yet. Add a group.' }}</li>
               }
-            </li>
-          } @empty {
-            <li class="research-note">{{ isFiltering() ? 'Nothing matches.' : 'None yet. Add a group.' }}</li>
+            </ul>
           }
-        </ul>
+        }
+
+        <ng-template #heading let-title="title" let-count="count">
+          <button
+            type="button"
+            class="list-heading menu-heading"
+            [attr.aria-expanded]="isFiltering() || isSectionOpen(title)"
+            (click)="sections.toggle('Crypto ' + title)"
+          >
+            {{ isFiltering() || isSectionOpen(title) ? '▾' : '▸' }} {{ title }} ({{ count }})
+          </button>
+        </ng-template>
+
+        <ng-template #groupButtons let-view="view" let-starId="starId" let-isOpen="isOpen">
+          <button
+            type="button"
+            class="favorite-star"
+            [attr.data-group-star]="starId"
+            [attr.aria-label]="'Favorite group ' + view.group.name"
+            [attr.aria-pressed]="view.group.favorite"
+            (click)="store.toggleGroupFavorite(view.group)"
+          >
+            {{ view.group.favorite ? '★' : '☆' }}
+          </button>
+          <button type="button" class="sector-pick type-pick" [attr.aria-expanded]="isOpen" (click)="selectGroup(view.group, $event)">
+            <span class="sector-name">{{ isOpen ? '▾' : '▸' }} {{ view.group.name }}</span>
+            <span class="ipo-line">({{ view.coins.length }} {{ view.coins.length === 1 ? 'coin' : 'coins' }})</span>
+          </button>
+        </ng-template>
+
+        <ng-template #coinButtons let-coin="coin" let-starId="starId">
+          <button
+            type="button"
+            class="favorite-star"
+            [attr.data-star]="starId"
+            [attr.aria-label]="'Favorite ' + store.label(coin)"
+            [attr.aria-pressed]="coin.favorite"
+            (click)="store.toggleFavorite(coin)"
+          >
+            {{ coin.favorite ? '★' : '☆' }}
+          </button>
+          <button
+            type="button"
+            class="sector-pick"
+            (click)="selectCoin(coin.id)"
+            [attr.aria-current]="coin.id === selectedCoinId() ? 'true' : null"
+          >
+            <span class="sector-name">{{ coin.symbol }}</span>
+            @if (coin.name) {
+              <span class="ipo-line">{{ coin.name }}</span>
+            }
+          </button>
+        </ng-template>
+
+        <ng-template #showAll let-view="view">
+          @if (canShorten(view)) {
+            <li>
+              <button type="button" class="research-button" (click)="isFullList.set(!isFullList())">
+                {{ isFullList() ? 'Show fewer' : 'Show all ' + view.coins.length }}
+              </button>
+            </li>
+          }
+        </ng-template>
       </nav>
       <div class="sector-detail" [appShowTopOnChange]="selectedGroup()?.id ?? selectedCoin()?.symbol">
         @if (selectedGroup(); as group) {
@@ -204,8 +234,8 @@
         } @else {
           <div class="card research-card">
             <p class="research-note">
-              Pick a coin or a group to see its AI analysis from Gemini or Groq. Drag the handle to change the order, and use the star for
-              favorites.
+              Pick a coin or a group to see its AI analysis from Gemini or Groq. Use the star for favorites, and Arrange to change the
+              order.
             </p>
           </div>
         }

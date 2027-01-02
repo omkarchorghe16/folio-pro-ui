@@ -2,7 +2,7 @@
   <header class="detail-header">
     <div>
       <div class="title-line">
-        <h3 id="ipo-ai-title">AI analysis</h3>
+        <h2 id="ipo-ai-title">{{ listing().name }} <span class="tile-note">AI analysis</span></h2>
         @if (age(); as age) {
           <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }} · {{ age.advice }}</span>
         }

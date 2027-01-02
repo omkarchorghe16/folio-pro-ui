@@ -2,13 +2,13 @@
   <header class="detail-header">
     <div>
       <div class="title-line">
-        <h2 id="mf-ai-title">AI analysis</h2>
+        <h2 id="mf-ai-title">{{ name() }} <span class="tile-note">AI analysis</span></h2>
         @if (age(); as age) {
           <span class="age-badge" [attr.data-freshness]="age.freshness">{{ age.label }} · {{ age.advice }}</span>
         }
       </div>
       <p class="updated">
-        {{ kind() === 'FUND' ? 'Fund' : 'Category' }}: {{ name() }}
+        {{ kind() === 'FUND' ? 'Fund' : 'Category' }}
         @if (shown(); as analysis) {
           ·
           {{

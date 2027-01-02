@@ -125,6 +125,7 @@ describe('EtfComponent', () => {
     // A favorite type is listed once, under Favorite ETF types, and not again under ETF types.
     expect(heads()).toEqual(['S&P 500', 'Technology']);
     expect([...page.querySelectorAll('.list-heading')].map((heading) => heading.textContent!.trim())).toEqual([
+      'Favorite ETFs',
       'Favorite ETF types',
       'ETF types',
     ]);
@@ -225,12 +226,12 @@ describe('EtfComponent', () => {
 
     click('.etf-group-head .favorite-star', '☆'); // Technology
     expect(heads()).toEqual([]);
-    expect(headings()).toEqual(['Favorite ETF types']);
+    expect(headings()).toEqual(['Favorite ETFs', 'Favorite ETF types']);
     expect(text()).not.toContain('None yet.');
 
     click('[data-type-star="f-2"]', '★'); // Large Cap Growth back to the main list
     expect(heads()).toEqual(['Large Cap Growth']);
-    expect(headings()).toEqual(['Favorite ETF types', 'ETF types']);
+    expect(headings()).toEqual(['Favorite ETFs', 'Favorite ETF types', 'ETF types']);
   });
 
   it('saves a type star at once for the current user, and shows the type under favorites', () => {
@@ -275,13 +276,32 @@ describe('EtfComponent', () => {
     expect(page.querySelector('.favorite-list')).toBeNull();
   });
 
-  it('keeps a starred ETF under its own type and has no separate list of favorite ETFs', () => {
+  it('lists the starred ETFs on top, opens one from there, and takes it away with its star', () => {
+    render();
+    const starred = () => [...page.querySelectorAll('.favorite-etfs .sector-name')].map((name) => name.textContent!.trim());
+    expect(starred()).toEqual(['QQQ']);
+
+    click('.favorite-etfs .sector-pick', 'QQQ');
+    expect(page.querySelector('app-etf-analysis')!.textContent).toContain('Invesco QQQ');
+    expect(page.querySelector('.favorite-etfs .sector-pick')!.getAttribute('aria-current')).toBe('true');
+
+    click('.etf-group-head .sector-pick', 'S&P 500');
+    page.querySelector<HTMLButtonElement>('[data-star="1-10"]')!.click();
+    fixture.detectChanges();
+    expect(starred()).toEqual(['QQQ', 'SPY']);
+    for (const id of [10, 11]) {
+      page.querySelector<HTMLButtonElement>(`[data-star="top-${id}"]`)!.click();
+      fixture.detectChanges();
+    }
+    expect(text()).not.toContain('Favorite ETFs');
+  });
+
+  it('keeps a starred ETF under its own type too', () => {
     render();
     click('.etf-group-head .sector-pick', 'S&P 500');
 
     expect(symbols()).toEqual(['SPY', 'QQQ']);
     expect(page.querySelector('[data-star="1-11"]')!.getAttribute('aria-pressed')).toBe('true');
-    expect(text()).not.toContain('Favorite ETFs');
   });
 
   it('stars an ETF at once and puts the star back with the reason when saving fails', () => {

@@ -64,11 +64,15 @@ describe('CryptoComponent', () => {
     [...page.querySelectorAll<HTMLElement>(selector)].find((element) => element.textContent!.includes(label))!.click();
     fixture.detectChanges();
   };
+  const choose = (label: string): void => click('app-choice-toggle button', label);
+  const button = (label: string) =>
+    [...page.querySelectorAll<HTMLButtonElement>('nav button')].find((element) => element.textContent!.includes(label));
   const heads = () => [...page.querySelectorAll('.etf-group-head .sector-name')].map((n) => n.textContent!.replace(/[▾▸]/, '').trim());
   const symbols = () =>
     [...page.querySelectorAll('.industry-list:not(.favorite-list) .sector-pick .sector-name')].map((n) => n.textContent!.trim());
 
   beforeEach(() => {
+    localStorage.clear();
     getCatalog.mockReset().mockImplementation(() => of(catalog()));
     saveGroupOrder.mockReset().mockReturnValue(of(undefined));
     saveCoinOrder.mockReset().mockReturnValue(of(undefined));
@@ -87,11 +91,16 @@ describe('CryptoComponent', () => {
     );
   });
 
-  it('lists the groups with favorite groups on top, and offers Add group and Add coin but no import or export', () => {
+  it('opens on the favorites, has all groups under All, and offers Add group and Add coin but no import or export', () => {
     render();
 
+    expect(heads()).toEqual([]);
+    expect(text()).toContain('Favorite groups (1)');
+    expect(text()).toContain('Favorite coins (1)');
+    expect(page.querySelector('.favorite-coins')!.textContent).toContain('ETH');
+    choose('All');
     expect(heads()).toEqual(['Layer 1', 'DeFi']);
-    expect(text()).toContain('Favorite groups');
+    expect(text()).toContain('Coin groups (2)');
     expect(text()).not.toContain('Favorite coins');
     expect(text()).toContain('Add group');
     expect(text()).toContain('Add coin');
@@ -101,6 +110,7 @@ describe('CryptoComponent', () => {
 
   it('opens a group to show its coins and the analysis of the group', () => {
     render();
+    choose('All');
 
     click('.etf-group-head .sector-pick', 'Layer 1');
 
@@ -111,6 +121,7 @@ describe('CryptoComponent', () => {
 
   it('shows the analysis of the coin that is picked', () => {
     render();
+    choose('All');
     click('.etf-group-head .sector-pick', 'Layer 1');
 
     click('.industry-list:not(.favorite-list) .sector-pick', 'BTC');
@@ -118,7 +129,76 @@ describe('CryptoComponent', () => {
     expect(getAnalyses).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'COIN', name: 'Bitcoin', symbol: 'BTC' }));
   });
 
-  it('opens a favorite group in the list on top to show all its coins and its analysis, leaving the main list closed', () => {
+  it('opens on All without favorites, and a first star does not switch the list', () => {
+    const none = catalog();
+    none.categories.forEach((group) => (group.favorite = false));
+    none.coins.forEach((coin) => (coin.favorite = false));
+    getCatalog.mockReturnValue(of(none));
+    render();
+    expect(heads()).toEqual(['Layer 1', 'DeFi']);
+
+    page.querySelector<HTMLElement>('[data-group-star="1"]')!.click();
+    fixture.detectChanges();
+    expect(heads()).toEqual(['Layer 1', 'DeFi']);
+
+    page.querySelector<HTMLElement>('[data-group-star="1"]')!.click();
+    choose('Favorites');
+    expect(text()).toContain('No favorites yet.');
+  });
+
+  it('closes the open group when another is opened, and searches every coin from the favorites', () => {
+    render();
+    choose('All');
+    click('.etf-group-head .sector-pick', 'Layer 1');
+    click('.etf-group-head .sector-pick', 'DeFi');
+    expect(symbols()).toEqual(['UNI']);
+
+    choose('Favorites');
+    const filter = page.querySelector<HTMLInputElement>('input[type="search"]')!;
+    filter.value = 'bitcoin';
+    filter.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(symbols()).toEqual(['BTC']);
+
+    choose('Favorites');
+    expect(filter.value).toBe('');
+    expect(text()).toContain('Favorite coins (1)');
+  });
+
+  it('remembers a closed heading', () => {
+    render();
+    click('.menu-heading', 'Favorite coins');
+    expect(page.querySelector('.favorite-coins')).toBeNull();
+
+    TestBed.resetTestingModule();
+    render();
+    expect(text()).toContain('▸ Favorite coins (1)');
+    expect(page.querySelector('.favorite-coins')).toBeNull();
+  });
+
+  it('shows ten coins of a long group until Show all, and every coin while arranging', () => {
+    const long = catalog();
+    long.coins = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, symbol: `C${index + 1}`, name: null, favorite: false }));
+    long.categories = [{ id: 1, name: 'Layer 1', sortOrder: 1, coinIds: long.coins.map(({ id }) => id), favorite: false }];
+    getCatalog.mockReturnValue(of(long));
+    render();
+    click('.etf-group-head .sector-pick', 'Layer 1');
+    expect(symbols().length).toBe(10);
+
+    click('nav button', 'Show all 12');
+    expect(symbols().length).toBe(12);
+    click('nav button', 'Show fewer');
+    expect(symbols().length).toBe(10);
+
+    click('nav button', 'Arrange');
+    expect(symbols().length).toBe(12);
+    expect(page.querySelectorAll('.drag-handle').length).toBe(13);
+    click('nav button', 'Done');
+    expect(page.querySelector('.drag-handle')).toBeNull();
+    expect(button('Show all 12')).toBeDefined();
+  });
+
+  it('opens a favorite group to show all its coins and its analysis, leaving the list of all groups closed', () => {
     render();
 
     click('[data-group-star="f-2"] + .sector-pick', 'DeFi');
@@ -132,8 +212,9 @@ describe('CryptoComponent', () => {
     expect(page.querySelector('.favorite-list')).toBeNull();
   });
 
-  it('keeps a starred coin under its own group and has no separate list of favorite coins', () => {
+  it('keeps a starred coin under its own group too', () => {
     render();
+    choose('All');
     click('.etf-group-head .sector-pick', 'Layer 1');
 
     expect(symbols()).toEqual(['BTC', 'ETH']);
@@ -143,6 +224,9 @@ describe('CryptoComponent', () => {
   it('saves a group moved with the keyboard', () => {
     render();
 
+    choose('All');
+    expect(page.querySelector('.drag-handle')).toBeNull();
+    click('nav button', 'Arrange');
     page
       .querySelector('[data-move-group="1"]')!
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
@@ -154,6 +238,7 @@ describe('CryptoComponent', () => {
 
   it('puts a star back and says why when saving it fails', () => {
     render();
+    choose('All');
     click('.etf-group-head .sector-pick', 'Layer 1');
     setCoinFavorite.mockReturnValue(throwError(() => new Error('down')));
 

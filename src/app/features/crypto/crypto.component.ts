@@ -1,13 +1,30 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { CryptoCoin, CryptoGroup } from '../../core/crypto/crypto.models';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
+import { CollapsedSections } from '../../shared/state/collapsed-sections';
 import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
-import { toggled } from '../../shared/utils/sets';
+import { Choice, ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 import { ShowTopOnChangeDirective } from '../../shared/directives/show-top-on-change.directive';
 import { CryptoAnalysisComponent } from './crypto-analysis.component';
 import { CryptoCatalogStore } from './crypto-catalog-store';
 import { CryptoDialogComponent } from './crypto-dialog.component';
-import { viewGroups } from './crypto-view';
+import { CryptoGroupView, viewGroups } from './crypto-view';
+
+type MenuList = 'favorites' | 'all';
+/** How many coins an opened group shows before Show all. */
+const SHORT_LIST = 10;
 
 /**
  * Crypto page (US only): the user's coins grouped by type (Layer 1, DeFi, Meme coins…), laid out like the ETF and
@@ -17,8 +34,15 @@ import { viewGroups } from './crypto-view';
 @Component({
   selector: 'app-crypto',
   standalone: true,
-  imports: [ShellComponent, CryptoDialogComponent, CryptoAnalysisComponent, ShowTopOnChangeDirective],
-  providers: [CryptoCatalogStore],
+  imports: [
+    NgTemplateOutlet,
+    ChoiceToggleComponent,
+    ShellComponent,
+    CryptoDialogComponent,
+    CryptoAnalysisComponent,
+    ShowTopOnChangeDirective,
+  ],
+  providers: [CryptoCatalogStore, CollapsedSections],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './crypto.component.html',
 })
@@ -30,9 +54,14 @@ export class CryptoComponent implements OnInit {
   readonly selectedCoinId = signal<number | null>(null);
   /** The group whose analysis is shown. */
   readonly selectedGroupId = signal<number | null>(null);
-  private readonly opened = signal<ReadonlySet<number>>(new Set());
-  /** Which favorite groups are open in the list on top; separate from the main list. */
-  private readonly openedFavorites = signal<ReadonlySet<number>>(new Set());
+  /** The one open group of each list: opening another closes it. */
+  readonly openGroup = signal<number | null>(null);
+  readonly openFavorite = signal<number | null>(null);
+  /** Whether the open group shows all its coins. */
+  readonly isFullList = signal(false);
+  /** Whether the drag handles show. */
+  readonly isArranging = signal(false);
+  readonly sections = inject(CollapsedSections);
   /** Which dialog is open. */
   readonly dialog = signal<'group' | 'coin' | null>(null);
 
@@ -42,8 +71,27 @@ export class CryptoComponent implements OnInit {
   readonly views = computed(() => viewGroups(this.store.allGroups(), this.store.coinById(), this.filter()));
   /** The favorite groups with their coins, for the list on top. A starred coin stays under its own group. */
   readonly favoriteViews = computed(() => this.views().filter((view) => view.group.favorite));
+  /** The starred coins, each once, by ticker. */
+  readonly favoriteCoins = computed(() =>
+    [...this.store.coinById().values()].filter((coin) => coin.favorite).sort((first, second) => first.symbol.localeCompare(second.symbol)),
+  );
+  readonly hasFavorites = computed(() => !!this.favoriteCoins().length || !!this.favoriteViews().length);
+  readonly listChoices: readonly Choice<MenuList>[] = [
+    { value: 'favorites', label: 'Favorites' },
+    { value: 'all', label: 'All' },
+  ];
+  private readonly hasLoaded = computed(() => !!this.store.catalog());
+  /** Opens on the favorites when there are any. Decided once, when the coins arrive, so that a click on a star does not switch the list. */
+  private readonly list = linkedSignal<boolean, MenuList>({
+    source: this.hasLoaded,
+    computation: () => (untracked(this.hasFavorites) ? 'favorites' : 'all'),
+  });
+  /** A filter always searches every coin. */
+  readonly shownList = computed<MenuList>(() => (this.isFiltering() ? 'all' : this.list()));
   readonly selectedGroup = computed(() => this.store.allGroups().find((group) => group.id === this.selectedGroupId()) ?? null);
   readonly selectedCoin = computed(() => this.store.coinById().get(this.selectedCoinId() ?? -1) ?? null);
+
+  private readonly injector = inject(Injector);
 
   readonly reorder = new RowReorder({
     canReorder: () => this.canReorder(),
@@ -55,16 +103,35 @@ export class CryptoComponent implements OnInit {
     this.store.load();
   }
 
-  /** Opens or closes the group and shows its analysis. */
-  selectGroup(group: CryptoGroup): void {
-    this.pickGroup(group);
-    this.toggleGroup(group.id);
+  showList(list: MenuList): void {
+    this.list.set(list);
+    this.isArranging.set(false);
+    if (list === 'favorites') {
+      this.filter.set('');
+    }
   }
 
-  /** Shows the group's analysis without opening or closing its list. */
-  pickGroup(group: CryptoGroup): void {
+  isSectionOpen(title: string): boolean {
+    return this.sections.isOpen(`Crypto ${title}`);
+  }
+
+  /** Shows the group's analysis and opens its coins, closing the group that was open; a click on the open one closes it. */
+  selectGroup(group: CryptoGroup, event: Event): void {
+    this.keepInPlace(event.currentTarget as HTMLElement);
     this.selectedGroupId.set(group.id);
     this.selectedCoinId.set(null);
+    this.isFullList.set(false);
+    const open = this.shownList() === 'favorites' ? this.openFavorite : this.openGroup;
+    open.update((id) => (id === group.id ? null : group.id));
+  }
+
+  /** Whether the group is long enough for Show all. A filter and Arrange need every coin. */
+  canShorten(view: CryptoGroupView): boolean {
+    return view.coins.length > SHORT_LIST && !this.isFiltering() && !this.isArranging();
+  }
+
+  coinsShown(view: CryptoGroupView): CryptoCoin[] {
+    return this.canShorten(view) && !this.isFullList() ? view.coins.slice(0, SHORT_LIST) : view.coins;
   }
 
   selectCoin(id: number): void {
@@ -84,25 +151,20 @@ export class CryptoComponent implements OnInit {
 
   /** A filter opens every group it found something in. */
   isExpanded(group: CryptoGroup): boolean {
-    return this.isFiltering() || this.opened().has(group.id);
+    return this.isFiltering() || this.openGroup() === group.id;
   }
 
-  toggleGroup(groupId: number): void {
-    this.opened.update((ids) => toggled(ids, groupId));
-  }
-
-  /** Opens or closes a favorite group in the list on top and shows its analysis. */
-  selectFavoriteGroup(group: CryptoGroup): void {
-    this.pickGroup(group);
-    this.openedFavorites.update((ids) => toggled(ids, group.id));
-  }
-
-  isFavoriteExpanded(group: CryptoGroup): boolean {
-    return this.isFiltering() || this.openedFavorites().has(group.id);
+  /** Scrolls the menu so that the clicked row stays under the pointer when a list above it closes. */
+  private keepInPlace(row: HTMLElement): void {
+    const menu = row.closest('nav')!;
+    const placeInMenu = () => row.getBoundingClientRect().top - menu.getBoundingClientRect().top;
+    const before = placeInMenu();
+    afterNextRender(() => (menu.scrollTop += placeInMenu() - before), { injector: this.injector });
   }
 
   /** Shows what was added. */
   afterAdd(): void {
+    this.showList('all');
     this.dialog.set(null);
     this.notice.set('Added.');
     this.store.load();

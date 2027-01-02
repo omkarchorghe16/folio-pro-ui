@@ -2308,7 +2308,7 @@ test.describe('portfolio', () => {
     await page.screenshot({ path: 'test-results/fund-loading-phone.png' });
     await page.setViewportSize({ width: 1440, height: 1000 });
     answer();
-    await expect(page.getByRole('heading', { name: fund.name, level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: fund.name, level: 2, exact: true })).toBeVisible();
 
     const box = async (heading: string) =>
       (await page

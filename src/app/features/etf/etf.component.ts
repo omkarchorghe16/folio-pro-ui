@@ -23,7 +23,7 @@ import { EtfCatalogStore } from './etf-catalog-store';
 import { EtfCsvActionsComponent } from './etf-csv-actions.component';
 import { EtfDialogComponent } from './etf-dialog.component';
 import { EtfTypeAnalysisComponent } from './etf-type-analysis.component';
-import { viewGroups } from './etf-view';
+import { matchesEtf, viewGroups } from './etf-view';
 
 /**
  * ETF page: the ETFs of the US or India grouped by type (S&P 500, Nifty 50, Gold…), laid out like the
@@ -70,6 +70,12 @@ export class EtfComponent implements OnInit {
   readonly sections = computed(() => [{ heading: 'ETF types', views: this.matchingViews().filter((view) => !view.group.favorite) }]);
   /** The favorite types with their ETFs, for the list on top. A starred ETF stays under its own type. */
   readonly favoriteViews = computed(() => this.matchingViews().filter((view) => view.group.favorite));
+  /** The starred ETFs, each once, by ticker. They also stay under their own types. */
+  readonly favoriteEtfs = computed(() =>
+    (this.store.catalog()?.etfs ?? [])
+      .filter((etf) => etf.favorite && matchesEtf(etf, this.filter()))
+      .sort((first, second) => first.symbol.localeCompare(second.symbol)),
+  );
   /** The buttons above the list; the filter does not change them. */
   readonly favoriteTypes = computed(() => this.store.allGroups().filter((group) => group.favorite));
   readonly selectedType = computed(() => this.store.allGroups().find((group) => group.id === this.selectedTypeId()) ?? null);
