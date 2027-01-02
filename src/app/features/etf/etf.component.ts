@@ -16,6 +16,7 @@ import { EtfCatalogStore } from './etf-catalog-store';
 import { EtfCsvActionsComponent } from './etf-csv-actions.component';
 import { EtfDialogComponent } from './etf-dialog.component';
 import { EtfLandingComponent } from './etf-landing.component';
+import { EtfQuickLookComponent } from './etf-quick-look.component';
 import { EtfTypeAnalysisComponent } from './etf-type-analysis.component';
 import { viewGroups } from './etf-view';
 
@@ -37,6 +38,7 @@ import { viewGroups } from './etf-view';
     EtfDialogComponent,
     EtfTypeAnalysisComponent,
     EtfAnalysisComponent,
+    EtfQuickLookComponent,
     EtfCsvActionsComponent,
   ],
   providers: [EtfCatalogStore, CollapsedSections],
@@ -88,6 +90,13 @@ export class EtfComponent implements OnInit {
       .map((group) => group.name),
   );
 
+  /** The type whose other ETFs are offered: the open one when the ETF is in it, else the first that has it. */
+  readonly typeOfEtf = computed((): EtfGroup | null => {
+    const types = this.store.allGroups().filter((group) => group.etfIds.includes(this.selectedId() ?? -1));
+    const open = this.menu.shownList() === 'favorites' ? this.openFavorite() : this.openGroup();
+    return types.find(({ id }) => id === open) ?? types[0] ?? null;
+  });
+
   readonly reorder = new RowReorder({
     canReorder: () => this.canReorder(),
     snapshot: () => this.store.catalog(),
@@ -129,11 +138,12 @@ export class EtfComponent implements OnInit {
   }
 
   etfRowsOf(group: EtfGroup): LandingRow[] {
+    return this.etfsOf(group).map((etf) => ({ id: `${etf.id}`, title: etf.symbol, note: etf.name ?? undefined }));
+  }
+
+  etfsOf(group: EtfGroup | null): Etf[] {
     const etfs = this.store.etfById();
-    return group.etfIds.flatMap((id) => {
-      const etf = etfs.get(id);
-      return etf ? [{ id: `${id}`, title: etf.symbol, note: etf.name ?? undefined }] : [];
-    });
+    return (group?.etfIds ?? []).flatMap((id) => etfs.get(id) ?? []);
   }
 
   /** The tickers kept in the type, in the saved order. */

@@ -87,7 +87,7 @@
     />
   </div>
 } @else if (state() && !isWriting()) {
-  <app-no-analysis [subject]="industry() ? 'industry' : 'sector'">
+  <app-no-analysis [subject]="industry() ? 'industry' : 'sector'" [name]="subject().name">
     @if (industryRows().length) {
       <app-landing-card class="columns" heading="Industries of this sector" [rows]="industryRows()" (opened)="openIndustry.emit($event)" />
     }

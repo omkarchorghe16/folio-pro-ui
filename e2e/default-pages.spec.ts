@@ -210,6 +210,61 @@ async function showWholeMenu(page: Page, name: string): Promise<void> {
   }
 }
 
+for (const market of ['us', 'india']) {
+  test(`each ETF picked after another shows itself, without any analysis (${market})`, async ({ page }) => {
+    await stubBackends(page, [catalog(market), prices, typeAnalyses]);
+    await answerAnalyses(page, []);
+    await page.goto(`/etfs/${market}`);
+    await showWholeMenu(page, 'etfs');
+    await page.locator('.etf-group-head .type-pick').first().click();
+    const detail = page.locator('.sector-detail');
+    for (const { symbol } of [...etfs, etfs[0]]) {
+      await page.locator('.industry-list .sector-pick', { hasText: symbol }).click();
+      await expect(detail.getByRole('heading', { name: `No analysis yet for ${symbol}` })).toBeVisible();
+      await expect(detail.getByRole('region', { name: `Price of ${symbol}` })).toContainText('Price of');
+      await page.screenshot({ path: `test-results/etf-${market}-${symbol}.png` });
+    }
+  });
+}
+
+/** What a page translator does: every text is replaced by an element of its own, which Angular does not know. */
+async function translate(page: Page): Promise<void> {
+  await page.locator('.sector-detail').evaluate((panel) => {
+    const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+    const texts: Text[] = [];
+    while (walker.nextNode()) {
+      texts.push(walker.currentNode as Text);
+    }
+    for (const text of texts.filter(({ data }) => data.trim())) {
+      const translated = document.createElement('font');
+      translated.textContent = text.data;
+      text.replaceWith(translated);
+    }
+  });
+}
+
+for (const market of ['us', 'india']) {
+  test(`a translated page still shows each ETF and type that is picked (${market})`, async ({ page }) => {
+    const errors = collectScriptErrors(page);
+    await stubBackends(page, [catalog(market), prices, typeAnalyses]);
+    await answerAnalyses(page, []);
+    await page.goto(`/etfs/${market}`);
+    await showWholeMenu(page, 'etfs');
+    const title = page.locator('#etf-ai-title');
+    for (const name of names) {
+      await page.locator('.etf-group-head .type-pick', { hasText: name }).click();
+      await expect(title).toHaveText(name);
+      await translate(page);
+    }
+    for (const { symbol, name } of [...etfs, etfs[0]]) {
+      await page.locator('.industry-list .sector-pick', { hasText: symbol }).click();
+      await expect(title).toContainText(name);
+      await translate(page);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
 for (const width of [1440, 390]) {
   for (const { name, route, pick, shows, stubs } of pages) {
     test(`the ${name} page opens on its default view (${width})`, async ({ page }) => {

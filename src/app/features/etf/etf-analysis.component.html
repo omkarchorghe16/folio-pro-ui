@@ -202,6 +202,8 @@
       }
     </div>
   } @else if (state() && !busy()) {
-    <app-no-analysis subject="ETF" />
+    <app-no-analysis subject="ETF" [name]="symbol()">
+      <ng-content />
+    </app-no-analysis>
   }
 </section>

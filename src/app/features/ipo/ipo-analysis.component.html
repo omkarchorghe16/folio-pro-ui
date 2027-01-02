@@ -168,6 +168,6 @@
       }
     </div>
   } @else if (state() && !isWriting()) {
-    <app-no-analysis subject="IPO" />
+    <app-no-analysis subject="IPO" [name]="listing().name" />
   }
 </section>

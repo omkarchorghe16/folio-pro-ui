@@ -188,6 +188,6 @@
       }
     </div>
   } @else if (state() && !busy()) {
-    <app-no-analysis [subject]="kind() === 'FUND' ? 'fund' : 'category'" />
+    <app-no-analysis [subject]="kind() === 'FUND' ? 'fund' : 'category'" [name]="name()" />
   }
 </section>

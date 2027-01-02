@@ -232,22 +232,36 @@
       </nav>
       <div #detail class="sector-detail">
         @if (selectedType(); as type) {
-          <app-etf-type-analysis [market]="market()" [name]="type.name" [symbols]="symbolsOf(type)">
-            <app-landing-card
-              class="columns"
-              heading="ETFs of this type"
-              [rows]="etfRowsOf(type)"
-              emptyText="No ETF here yet."
-              (opened)="selectEtf(+$event)"
-            />
-          </app-etf-type-analysis>
+          <!-- A new panel for each pick, never the old one with new text: a page translator or an extension that replaced the text
+               would leave the old name on the screen. -->
+          @for (type of [type]; track type.id) {
+            <app-etf-type-analysis [market]="market()" [name]="type.name" [symbols]="symbolsOf(type)">
+              <app-landing-card
+                class="columns"
+                heading="ETFs of this type"
+                [rows]="etfRowsOf(type)"
+                emptyText="No ETF here yet."
+                (opened)="selectEtf(+$event)"
+              />
+            </app-etf-type-analysis>
+          }
         } @else if (selectedEtf(); as etf) {
-          <app-etf-analysis [market]="market()" [symbol]="etf.symbol" [name]="etf.name ?? null" [types]="selectedTypeNames()" />
-          @if (etf.notes) {
-            <section class="card research-card etf-card">
-              <h3>Your notes</h3>
-              <p>{{ etf.notes }}</p>
-            </section>
+          @for (etf of [etf]; track etf.id) {
+            <app-etf-analysis [market]="market()" [symbol]="etf.symbol" [name]="etf.name ?? null" [types]="selectedTypeNames()">
+              <app-etf-quick-look
+                [market]="market()"
+                [etf]="etf"
+                [typeName]="typeOfEtf()?.name ?? ''"
+                [typeEtfs]="etfsOf(typeOfEtf())"
+                (opened)="selectEtf($event)"
+              />
+            </app-etf-analysis>
+            @if (etf.notes) {
+              <section class="card research-card etf-card">
+                <h3>Your notes</h3>
+                <p>{{ etf.notes }}</p>
+              </section>
+            }
           }
         } @else if (store.catalog()) {
           <app-etf-landing

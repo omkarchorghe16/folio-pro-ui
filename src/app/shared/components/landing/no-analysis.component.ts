@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card research-card">
-      <h3>No analysis yet</h3>
+      <h3>No analysis yet for {{ name() }}</h3>
       <p class="research-note">
         No analysis is saved for this {{ subject() }} yet. Press Fetch AI to write one; it uses the AI service's quota.
       </p>
@@ -25,4 +25,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class NoAnalysisComponent {
   /** What was picked, such as "ETF type". */
   readonly subject = input.required<string>();
+  /** Its name: most items have no analysis, and only the name tells one card from the next. */
+  readonly name = input.required<string>();
 }

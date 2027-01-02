@@ -233,7 +233,7 @@
       }
     </div>
   } @else if (state() && !busy()) {
-    <app-no-analysis [subject]="kind() === 'COIN' ? 'coin' : 'group'">
+    <app-no-analysis [subject]="kind() === 'COIN' ? 'coin' : 'group'" [name]="name()">
       <ng-content />
     </app-no-analysis>
   }

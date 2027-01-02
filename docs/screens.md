@@ -413,6 +413,8 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   summary). Prices are the last saved ones with their day, never fetched for this view; risers and fallers compare one trading day only, the day most saved prices are
   of. Nothing here calls an AI provider.
 - **An item without a saved analysis** shows a **No analysis yet** card, and below it the ETFs of the type, the coins of the group or the industries of the sector.
+  The card names the item. An **ETF** also shows its last saved price with its day, and the other ETFs of its type with theirs (`etf-quick-look.component.ts`).
+  The ETFs page builds a new panel for each pick, so that a translated page (Chrome's Translate) does not keep the name of the one before.
   A click in the menu brings the top of the item into view at once (`shared/utils/show-top.ts`), however late its analysis arrives.
 - **IPO Screen** (`/ipo`) is laid out like the Sectors page: **US** or **India**, the IPOs of the picked status on the left
   (US: Expected, Priced, Filed, Withdrawn from Finnhub's calendar; India: Upcoming, Open now, Closed, Listed from Upstox,

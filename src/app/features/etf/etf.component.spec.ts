@@ -1,5 +1,5 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -234,6 +234,37 @@ describe('EtfComponent', () => {
 
     expect(page.querySelector('app-etf-type-analysis')).toBeNull();
     expect(page.querySelector('app-etf-analysis')).not.toBeNull();
+  });
+
+  it('shows the picked ETF each time, also when none of them has an analysis', async () => {
+    getEtfAnalyses.mockReturnValue(of({ analyses: [], pending: [], failures: [] }));
+    renderAll();
+    click('.etf-group-head .sector-pick', 'S&P 500');
+    const http = TestBed.inject(HttpTestingController);
+    http.match('/api/market/us/saved-prices'); // Those of the default view.
+    const saved = [
+      { symbol: 'SPY', price: 600, changePercentage: 1.5, priceDate: '2026-12-31' },
+      { symbol: 'QQQ', price: 500, changePercentage: -0.5, priceDate: '2026-12-31' },
+    ];
+    const panel = () => page.querySelector('app-etf-analysis')!.textContent!.replace(/\s+/g, ' ');
+
+    click('.industry-list:not(.favorite-list) .sector-pick', 'SPY');
+    http.expectOne('/api/market/us/saved-prices').flush(saved);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(panel()).toContain('No analysis yet for SPY');
+    expect(panel()).toContain('SPY: last saved price$600.00 · +1.50%');
+
+    click('.industry-list:not(.favorite-list) .sector-pick', 'QQQ');
+    http.expectOne('/api/market/us/saved-prices').flush(saved);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(panel()).toContain('No analysis yet for QQQ');
+    expect(panel()).toContain('QQQ: last saved price$500.00 · -0.50%');
+    expect(panel()).toContain('Other ETFs in S&P 500SPY');
+
+    click('app-etf-quick-look button', 'SPY');
+    expect(panel()).toContain('No analysis yet for SPY');
   });
 
   it('shows the favorite types under Favorites and, with the star filled, under All', () => {

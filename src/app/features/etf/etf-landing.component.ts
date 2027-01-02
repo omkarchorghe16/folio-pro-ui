@@ -7,8 +7,7 @@ import { formatDate } from '../../core/preferences/display-format';
 import { ResearchMarket } from '../../core/sectors/sector-research.models';
 import { LandingCardComponent, LandingRow } from '../../shared/components/landing/landing-card.component';
 import { LatestAnalysesComponent } from '../../shared/components/landing/latest-analyses.component';
-import { formatPercent, formatPrice } from '../ipo/ipo-view';
-import { etfTitle, moversOf } from './etf-landing';
+import { etfTitle, moversOf, priceRow } from './etf-landing';
 
 /**
  * What the ETFs page shows before something is picked: favorites, the largest changes of the last saved trading day and the
@@ -86,7 +85,7 @@ export class EtfLandingComponent {
     this.etfs()
       .filter((etf) => etf.favorite)
       .sort((first, second) => first.symbol.localeCompare(second.symbol))
-      .map((etf) => this.priceRow(etf, this.priceBySymbol().get(etf.symbol), true)),
+      .map((etf) => priceRow(etf, this.priceBySymbol().get(etf.symbol), this.market(), true)),
   );
   protected readonly typeRows = computed(() =>
     this.types()
@@ -123,23 +122,7 @@ export class EtfLandingComponent {
   private moverRows(prices: readonly SavedPrice[]): LandingRow[] {
     return prices.flatMap((price) => {
       const etf = this.etfBySymbol().get(price.symbol);
-      return etf ? [this.priceRow(etf, price, false)] : [];
+      return etf ? [priceRow(etf, price, this.market(), false)] : [];
     });
-  }
-
-  private priceRow(etf: Etf, price: SavedPrice | undefined, withDay: boolean): LandingRow {
-    const change = price?.changePercentage;
-    const day = price && withDay ? `Price of ${formatDate(price.priceDate)}` : '';
-    return {
-      id: `${etf.id}`,
-      title: etf.symbol,
-      value: price
-        ? [formatPrice(price.price, this.market() === 'India' ? 'INR' : 'USD'), change === undefined ? '' : formatPercent(change)]
-            .filter(Boolean)
-            .join(' · ')
-        : '—',
-      trend: change ? (change > 0 ? 'up' : 'down') : null,
-      note: [etf.name, day].filter(Boolean).join(' · '),
-    };
   }
 }

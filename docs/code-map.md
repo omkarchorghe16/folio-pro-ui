@@ -45,7 +45,7 @@ is added, moved or removed, change its row here in the same commit.
 | Menu clicks: pages fetched ahead, progress line, a page file that is gone after a deploy | `core/navigation/` (`page-preloading.ts`, `navigation-status.service.ts`, `navigation-status.component.ts`), `core/http/wait-at-most.ts`, wired in `main.ts` |
 | Asking before a delete, a discard or a job, in the app's own popup (never `window.confirm`) | `shared/ui/confirm-dialog.component.ts`: `ConfirmState` with `<app-confirm>` |
 | Focus a popup when it opens (replaces `autofocus`) | `shared/directives/focus-on-open.directive.ts` |
-| Default views of ETFs, Crypto, IPO and Sectors: cards, latest analyses, "No analysis yet", the Home button | `shared/components/landing`, `shared/ui/menu-home.component`, `core/ai/latest-analyses.service.ts`, `GET /api/analyses/latest` |
+| Default views of ETFs, Crypto, IPO and Sectors: cards, latest analyses, "No analysis yet" (with the price and the other ETFs of the type for an ETF), the Home button | `shared/components/landing`, `etf/etf-quick-look.component`, `shared/ui/menu-home.component`, `core/ai/latest-analyses.service.ts`, `GET /api/analyses/latest` |
 | Admin's Raw response button on every AI analysis | `shared/components/raw-response`, `core/ai/ai-providers.service.ts`, `GET /api/ai/raw` |
 | Listen with highlighting (sector, ETF, ETF type, stock, crypto, IPO, mutual fund) | `features/sectors/sector-audio.component.ts`, `sector-reading.ts`, `reading-highlight.ts` |
 | Minimized AI analyses (the tabs on every page) | `core/ai/analysis-windows.service.ts`, `features/analysis-dock/`, `shared/components/minimize-button/` |
