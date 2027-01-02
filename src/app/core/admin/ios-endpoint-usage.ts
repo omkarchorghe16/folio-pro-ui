@@ -77,6 +77,8 @@ export const IOS_ENDPOINT_USAGE: readonly IosEndpointRow[] = [
   // folio-market-feed-svc (8082)
   ['POST', '/api/market/us', 'Market/MarketDataService.swift'],
   ['POST', '/api/market/india', 'Market/MarketDataService.swift'],
+  ['POST', '/api/market/{market}/saved-prices', 'Overview/OverviewService.swift'],
+  ['GET', '/api/analyses/latest', 'Overview/OverviewService.swift'],
   ['GET', '/api/us/nasdaq/symbols', 'Market/SymbolSearchService.swift'],
   ['GET', '/api/india/nse/symbols', 'Market/SymbolSearchService.swift'],
   ['GET', '/api/research/sectors', 'Sectors/SectorsService.swift'],

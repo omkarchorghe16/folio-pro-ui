@@ -225,6 +225,12 @@ export const FEATURE_PARITY: ParityGroup[] = [
         ios: 'done',
         iosNote: 'Includes sorting and drag to reorder.',
       },
+      {
+        feature: 'Default pages of ETFs, Crypto, IPO and Sectors',
+        web: 'Favorites, risers and fallers, IPOs coming next, latest analyses.',
+        ios: 'done',
+        iosNote: 'Overview, the first part of each page; the whole list is under All.',
+      },
       { feature: 'Collapse sections', web: 'Yes.', ios: 'done', iosNote: '' },
     ],
   },

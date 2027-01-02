@@ -492,11 +492,6 @@ export const IOS_TODO: TodoGroup[] = [
         detail:
           'Sectors and industries are added on the web only. The drawings of 2027-01-01 (verdict dials first, figure tiles, bars, scorecard, risks by level, tables as charts) are on the web only.',
       },
-      {
-        item: 'Default pages',
-        detail:
-          'Since 2027-01-01 ETFs, Crypto, IPO and Sectors on the web open on a default page: favorites, top risers and fallers or what is open and coming, and the latest analyses, with "No analysis yet" and the related items where nothing is saved. Not in the app.',
-      },
       { item: 'Architecture diagram', detail: 'A separate iOS diagram (its sign in, tokens, calls and anonymous mode) is not started.' },
     ],
   },
