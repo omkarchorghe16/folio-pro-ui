@@ -1,3 +1,5 @@
+import { NoAnalysisComponent } from '../../shared/components/landing/no-analysis.component';
+import { LandingCardComponent, LandingRow } from '../../shared/components/landing/landing-card.component';
 import { FetchAiButtonComponent } from '../../shared/components/fetch-ai-button/fetch-ai-button.component';
 import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
 import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
@@ -48,6 +50,8 @@ import { RawResponseComponent } from '../../shared/components/raw-response/raw-r
   selector: 'app-sector-detail',
   standalone: true,
   imports: [
+    NoAnalysisComponent,
+    LandingCardComponent,
     FetchAiButtonComponent,
     MinimizeButtonComponent,
     AiFailureComponent,
@@ -68,6 +72,9 @@ export class SectorDetailComponent implements OnInit {
   readonly industry = input<ResearchIndustry | null>(null);
   /** The sector's saved industries: a report's industry cards with these names open their own report. */
   readonly industryNames = input<readonly string[]>([]);
+  readonly industryRows = computed(() =>
+    this.industry() ? [] : this.industryNames().map((name): LandingRow => ({ id: name, title: name })),
+  );
   readonly openIndustry = output<string>();
   readonly back = output<void>();
 

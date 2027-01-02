@@ -9,8 +9,10 @@ import { FavoriteOrderedList } from '../../shared/state/favorite-ordered-list';
 import { moveWithinGroup } from '../sectors/sector-order';
 import { ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 import { MarketToggleComponent } from '../../shared/ui/market-toggle.component';
+import { MenuHomeComponent } from '../../shared/ui/menu-home.component';
 import { ShowTopOnChangeDirective } from '../../shared/directives/show-top-on-change.directive';
 import { IpoDetailComponent } from './ipo-detail.component';
+import { IpoLandingComponent } from './ipo-landing.component';
 import { loadIpoLists } from './ipo-lists';
 import { IPO_STATUS_TABS, filterIpos, formatDay, formatOfferSize, formatPriceRange, orderIpos, sortIpos } from './ipo-view';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
@@ -23,7 +25,15 @@ type IssueFilter = 'all' | 'regular' | 'sme';
 @Component({
   selector: 'app-ipo',
   standalone: true,
-  imports: [ChoiceToggleComponent, IpoDetailComponent, MarketToggleComponent, ShellComponent, ShowTopOnChangeDirective],
+  imports: [
+    ChoiceToggleComponent,
+    IpoDetailComponent,
+    IpoLandingComponent,
+    MarketToggleComponent,
+    MenuHomeComponent,
+    ShellComponent,
+    ShowTopOnChangeDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ipo.component.html',
 })
@@ -125,6 +135,12 @@ export class IpoComponent implements OnInit {
     this.byStatus.set({});
     this.load();
     this.list.load();
+  }
+
+  /** From a card of the default view: shows the IPO, and its status in the list beside it. */
+  open(ipo: IpoListing): void {
+    this.selected.set(ipo);
+    this.status.set(ipo.status);
   }
 
   updateFilter(event: Event): void {

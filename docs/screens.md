@@ -316,11 +316,10 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   older saved analyses lack the extra ones until **Fetch AI**.
 - Buttons look the same on every page (`src/styles/_buttons.scss`): solid blue for the main action, solid grey for the
   rest.
-- The Sectors, ETFs and watchlist pages show the favorites as buttons above the page's content. A button opens its
+- The Sectors and watchlist pages show the favorites as buttons above the page's content (ETFs has them in its menu and default view). A button opens its
   item and marks it in the list on the left, and picking it there marks the button. Drag a button (or use the arrow
-  keys, Home and End) to change the order, which is saved in the database. It is the same order as the list's, so on
-  the ETFs page the type moves there too. On Sectors and ETFs, picking something after scrolling down brings its title
-  back into view.
+  keys, Home and End) to change the order, which is saved in the database. It is the same order as the list's. On
+  the pages with a menu, picking something after scrolling down brings its title back into view.
 - Every AI analysis, on its page and in the popups, has one layout (`src/styles/_analysis-layout.scss`): one column of topics in reading order that use the
   whole width, drawn before it is written (`shared/components/analysis-visuals`): dials for the verdict, tiles for figures, bars for holdings, returns (from a
   zero line) and P/E against peers, a donut for shares, a scorecard for fundamentals, tailwinds beside headwinds, and risks from high to low with a
@@ -406,6 +405,15 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
   price, written above it; the low and high figures are written under the ends in red and green. Hover for the sentence; screen readers read it. It sorts by where the price sits in the range, and shows — when the low, the high or
   the price is missing. There are no separate 52-week high and low
   columns: the services still send both values, and a saved choice of either shows this column in its place (`column-keys.ts`).
+- **Default view of ETFs, Crypto, IPO, Sectors and Mutual Funds**: each page always opens on cards instead of the last item, and **Home**, the first button of
+  the menu on the left, brings them back. Every row opens its item. **ETFs**: favorite ETFs with price and day change, favorite types, the five
+  **top risers** and **top fallers**. **Crypto**: favorite coins and groups, and all groups with their number of coins (no prices yet). **IPO**: favorites, **open now**
+  with the first to close on top (India), **coming next**, the **biggest** by offer size, and **recently priced** (US) or **recently listed** (India). **Sectors**:
+  favorites, and the sectors **not analysed yet**. All four end with or contain **Latest AI analyses** (six, with attractiveness, risk and the
+  summary). Prices are the last saved ones with their day, never fetched for this view; risers and fallers compare one trading day only, the day most saved prices are
+  of. Nothing here calls an AI provider.
+- **An item without a saved analysis** shows a **No analysis yet** card, and below it the ETFs of the type, the coins of the group or the industries of the sector.
+  A click in the menu brings the top of the item into view at once (`shared/utils/show-top.ts`), however late its analysis arrives.
 - **IPO Screen** (`/ipo`) is laid out like the Sectors page: **US** or **India**, the IPOs of the picked status on the left
   (US: Expected, Priced, Filed, Withdrawn from Finnhub's calendar; India: Upcoming, Open now, Closed, Listed from Upstox,
   filterable to Mainboard or SME), the picked IPO on the right. It opens on the first status that has IPOs, and a filter
@@ -494,7 +502,7 @@ Closed tabs are hidden, not removed: all tabs read the holdings tables, and choi
     are matched by name, as the catalog has no company code; `RENAMED` in `fund-overlap.ts` lists known name changes.
 - **Mutual Funds** (`/mutual-funds`, **Mutual Funds** in the top bar) is India only and laid out like the Crypto page. On the
   left: the same menu as Crypto, with a filter (type, category, fund or fund house; it searches every fund), **Favorites / All** and
-  **Top funds and fund houses** (the landing view). **Favorites** has the **favorite funds** and the **favorite categories**, each opening its funds.
+  **Home** (the landing view). **Favorites** has the **favorite funds** and the **favorite categories**, each opening its funds.
   **All** has the **fund types** (Equity, Debt, Hybrid, Commodities, Other), each opening its **categories**, each opening its funds (largest
   first, or in the user's order): one type and one category are open at a time, and a category shows 10 funds until **Show all**. **Arrange** shows a
   **drag handle** (or the arrow keys, Home and End) on categories (within their type) and funds (within their category); all have a **star**; order and favorites are saved at once in

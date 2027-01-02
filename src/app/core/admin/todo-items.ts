@@ -13,7 +13,7 @@ export interface TodoGroup {
   items: TodoItem[];
 }
 
-/** Pending work on this web app, as of 2026-12-31 (`docs/long-term-todo.md`). */
+/** Pending work on this web app, as of 2027-01-01 (`docs/long-term-todo.md`). */
 export const WEB_TODO: TodoGroup[] = [
   {
     title: 'Planned features (decided, to build later)',
@@ -57,6 +57,11 @@ export const WEB_TODO: TodoGroup[] = [
         item: 'Claude without API credit (Claude Pro, manual import)',
         detail:
           "Claude answers without API credit, from the owner's Claude Pro subscription. Step 1 (about a day): a Copy prompt for Claude button on each analysis builds the prompt, schema and a JSON-only line; the owner pastes it into claude.ai and pastes the JSON back into an Import answer box; the market feed checks it with the same parser as every provider and saves it as a Claude analysis (model Claude Pro, manual). Step 2 (2 to 3 days): a queue table manual_ai_jobs, a Queue for Claude Pro button, a worker script on the MacBook (scripts/claude-worker.sh, run by hand or by launchd) that takes waiting jobs, runs Claude Code non-interactively (claude -p) with the owner's Pro login, checks the JSON and posts it to an admin-only POST /api/ai/manual-jobs/{id}/result endpoint; failed jobs show a reason and can be queued again. Do not automate the claude.ai website (browser automation of a consumer product; against its terms), and do not insert rows straight into the analysis tables (that skips the parser). Pro usage limits cap how many analyses a day. Check Anthropic's terms for scripted use of a subscription first. Other free routes: Gemini and Groq as now, a local model (Ollama) as a fourth provider, or small API credit with Haiku and a spending limit. Decided 2026-12-22 to do it tomorrow, step 1 first; the iOS app follows (Import answer there is optional).",
+      },
+      {
+        item: 'Crypto prices',
+        detail:
+          'Price and day change beside favorite coins, and the ten largest coins, on the default view of the Crypto page. Decided by the owner on 2027-01-01 to build later. Needs a price source for coins in folio-market-feed-svc (none today) and its quota.',
       },
       {
         item: 'iOS app architecture diagram',
@@ -495,6 +500,11 @@ export const IOS_TODO: TodoGroup[] = [
         item: 'Analyses',
         detail:
           'Sectors and industries are added on the web only. The drawings of 2027-01-01 (verdict dials first, figure tiles, bars, scorecard, risks by level, tables as charts) are on the web only.',
+      },
+      {
+        item: 'Default pages',
+        detail:
+          'Since 2027-01-01 ETFs, Crypto, IPO and Sectors on the web open on a default page: favorites, top risers and fallers or what is open and coming, and the latest analyses, with "No analysis yet" and the related items where nothing is saved. Not in the app.',
       },
       { item: 'Architecture diagram', detail: 'A separate iOS diagram (its sign in, tokens, calls and anonymous mode) is not started.' },
     ],

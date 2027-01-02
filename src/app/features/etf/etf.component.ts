@@ -1,30 +1,21 @@
 import { NgTemplateOutlet } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  Injector,
-  OnInit,
-  afterNextRender,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { Etf, EtfGroup, EtfMarket } from '../../core/etf/etf.models';
-import { FavoriteBarComponent } from '../../shared/components/favorite-bar/favorite-bar.component';
+import { LandingCardComponent, LandingRow } from '../../shared/components/landing/landing-card.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
 import { CollapsedSections } from '../../shared/state/collapsed-sections';
 import { SideMenu } from '../../shared/state/side-menu';
 import { ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 import { MenuHeadingComponent } from '../../shared/ui/menu-heading.component';
+import { MenuHomeComponent } from '../../shared/ui/menu-home.component';
 import { showTop } from '../../shared/utils/show-top';
 import { EtfAnalysisComponent } from './etf-analysis.component';
 import { EtfCatalogStore } from './etf-catalog-store';
 import { EtfCsvActionsComponent } from './etf-csv-actions.component';
 import { EtfDialogComponent } from './etf-dialog.component';
+import { EtfLandingComponent } from './etf-landing.component';
 import { EtfTypeAnalysisComponent } from './etf-type-analysis.component';
 import { viewGroups } from './etf-view';
 
@@ -40,7 +31,9 @@ import { viewGroups } from './etf-view';
     ChoiceToggleComponent,
     MenuHeadingComponent,
     ShellComponent,
-    FavoriteBarComponent,
+    MenuHomeComponent,
+    LandingCardComponent,
+    EtfLandingComponent,
     EtfDialogComponent,
     EtfTypeAnalysisComponent,
     EtfAnalysisComponent,
@@ -83,7 +76,7 @@ export class EtfComponent implements OnInit {
     hasFavorites: () => this.hasFavorites(),
     filtersRows: true,
   });
-  /** The buttons above the list; the filter does not change them. */
+  /** The filter does not change them. */
   readonly favoriteTypes = computed(() => this.store.allGroups().filter((group) => group.favorite));
   readonly selectedType = computed(() => this.store.allGroups().find((group) => group.id === this.selectedTypeId()) ?? null);
   readonly selectedEtf = computed(() => this.store.etfById().get(this.selectedId() ?? -1) ?? null);
@@ -102,8 +95,6 @@ export class EtfComponent implements OnInit {
   });
 
   private readonly detail = viewChild<ElementRef<HTMLElement>>('detail');
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
 
   ngOnInit(): void {
     this.store.load();
@@ -112,14 +103,14 @@ export class EtfComponent implements OnInit {
   /** Shows the type's analysis and opens its ETFs, closing the type that was open; a click on the open one closes it. */
   selectType(group: EtfGroup, event: Event): void {
     this.menu.beforeOpening(event);
-    this.pickType(group);
+    this.pickType(group.id);
     const open = this.menu.shownList() === 'favorites' ? this.openFavorite : this.openGroup;
     open.update((id) => (id === group.id ? null : group.id));
   }
 
   /** Shows the type's analysis without opening or closing its list. */
-  pickType(group: EtfGroup): void {
-    this.selectedTypeId.set(group.id);
+  pickType(id: number): void {
+    this.selectedTypeId.set(id);
     this.selectedId.set(null);
     showTop(this.detail()?.nativeElement);
   }
@@ -130,22 +121,19 @@ export class EtfComponent implements OnInit {
     showTop(this.detail()?.nativeElement);
   }
 
-  /** A button above the list: shows the type and opens it among the favorites on the left, which it never closes. */
-  showFavoriteType(id: number): void {
-    const group = this.store.groupNow(id);
-    if (!group) {
-      return;
-    }
-    this.menu.showList('favorites');
-    this.pickType(group);
-    if (!this.menu.isSectionOpen('Favorite ETF types')) {
-      this.menu.toggleSection('Favorite ETF types');
-    }
-    this.openFavorite.set(group.id);
-    afterNextRender(
-      () => this.host.nativeElement.querySelector(`[data-type-star="f-${group.id}"]`)?.scrollIntoView?.({ block: 'nearest' }),
-      { injector: this.injector },
-    );
+  /** Back to the default view. */
+  showHome(): void {
+    this.selectedId.set(null);
+    this.selectedTypeId.set(null);
+    showTop(this.detail()?.nativeElement);
+  }
+
+  etfRowsOf(group: EtfGroup): LandingRow[] {
+    const etfs = this.store.etfById();
+    return group.etfIds.flatMap((id) => {
+      const etf = etfs.get(id);
+      return etf ? [{ id: `${id}`, title: etf.symbol, note: etf.name ?? undefined }] : [];
+    });
   }
 
   /** The tickers kept in the type, in the saved order. */

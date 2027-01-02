@@ -24,14 +24,7 @@
           />
           <app-choice-toggle label="Show" [options]="menu.listChoices" [value]="menu.shownList()" (chosen)="showList($event)" />
         </div>
-        <button
-          type="button"
-          class="research-button"
-          [attr.aria-current]="view().kind === 'landing' ? 'true' : null"
-          (click)="show({ kind: 'landing' })"
-        >
-          Top funds and fund houses
-        </button>
+        <app-menu-home [current]="view().kind === 'landing'" (pressed)="show({ kind: 'landing' })" />
         <div role="status">
           @if (store.isLoading()) {
             <p class="research-note">Loading categories…</p>

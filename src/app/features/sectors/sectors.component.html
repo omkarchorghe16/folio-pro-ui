@@ -18,6 +18,7 @@
     />
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="Sectors">
+        <app-menu-home [current]="!selected()" (pressed)="showHome()" />
         <div class="filter-row">
           <input type="search" aria-label="Filter sectors" placeholder="Filter sectors" [value]="filter()" (input)="updateFilter($event)" />
           @if (isAdmin()) {
@@ -117,7 +118,7 @@
                       <button
                         type="button"
                         class="sector-pick"
-                        (click)="selectedIndustry.set(industry)"
+                        (click)="selectIndustry(industry)"
                         [attr.aria-current]="industry.id === selectedIndustry()?.id ? 'true' : null"
                       >
                         <span class="industry-name">{{ industry.name }}</span>
@@ -145,14 +146,17 @@
             [industry]="report.industry"
             [industryNames]="industryNames()"
             (openIndustry)="openIndustry($event)"
-            (back)="selectedIndustry.set(null)"
+            (back)="selectIndustry(null)"
           />
         } @empty {
-          <div class="card research-card">
-            <p class="research-note">
-              Pick a sector. A saved analysis opens at once; a sector without one is sent to Gemini, or to Groq if Gemini gives nothing.
-            </p>
-          </div>
+          <app-sectors-landing
+            [market]="market()"
+            [sectors]="sectors()"
+            [favorites]="list.favorites()"
+            [loading]="isLoading()"
+            (sectorOpened)="selectFavorite($event)"
+            (industryOpened)="showIndustry($event.sectorId, $event.industryId)"
+          />
         }
       </div>
     </div>

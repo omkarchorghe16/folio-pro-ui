@@ -418,45 +418,23 @@ describe('EtfComponent', () => {
     expect(getCatalog).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps the favorite type buttons on top and the list on the left in step', () => {
+  it('opens on the default view, whose cards open an ETF or a type, and comes back to it with Home', () => {
     render();
-    const chips = () => [...page.querySelectorAll<HTMLButtonElement>('.favorite-chip')];
-    const current = () =>
-      [...page.querySelectorAll('.type-pick[aria-current="true"] .sector-name')].map((name) => name.textContent!.trim());
-    expect(chips().map((chip) => chip.textContent!.trim())).toEqual(['★ Large Cap Growth']);
+    const isHome = () => page.querySelector('app-menu-home button')!.getAttribute('aria-current');
+    expect(page.querySelector('.favorite-chip')).toBeNull();
+    expect(isHome()).toBe('true');
 
-    chips()[0].click();
-    fixture.detectChanges();
+    click('app-etf-landing button', 'QQQ');
+    expect(page.querySelector('app-etf-analysis')!.textContent).toContain('Invesco QQQ');
+    expect(isHome()).toBeNull();
 
-    expect(chips()[0].getAttribute('aria-pressed')).toBe('true');
-    expect(current()).toEqual(['▾ Large Cap Growth']);
-    expect(page.querySelector('.favorite-list')).not.toBeNull();
+    click('app-menu-home button', 'Home');
+    click('app-etf-landing button', 'Large Cap Growth');
+    expect(getAnalyses).toHaveBeenCalledWith('US', 'Large Cap Growth');
+    expect(page.querySelector('app-etf-type-analysis app-no-analysis')!.textContent).toContain('QQQ');
 
-    // A button opens the favorites from the other list. A second click keeps the type open, and picking another type on the left lets go of the button.
-    choose('All');
-    chips()[0].click();
-    fixture.detectChanges();
-    expect(page.querySelector('.favorite-list')).not.toBeNull();
-    choose('All');
-    click('.etf-group-head .type-pick', 'Technology');
-
-    expect(chips()[0].getAttribute('aria-pressed')).toBe('false');
-    expect(current()).toEqual(['▾ Technology']);
-  });
-
-  it('saves the order of the favorite types changed on top, leaving the other types where they are', () => {
-    renderAll();
-    click('.etf-group-head .favorite-star', '☆');
-    saveGroupOrder.mockClear();
-
-    page.querySelector('.favorite-chip')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
-    fixture.detectChanges();
-
-    expect([...page.querySelectorAll('.favorite-chip')].map((chip) => chip.textContent!.trim())).toEqual([
-      '★ Large Cap Growth',
-      '★ S&P 500',
-    ]);
-    expect(saveGroupOrder).toHaveBeenCalledWith('US', 'TYPE', [2, 1, 3]);
+    click('app-no-analysis button', 'QQQ');
+    expect(page.querySelector('app-etf-analysis')).not.toBeNull();
   });
 
   it('gives a normal user the export button only: no import, no Add ETF type', () => {

@@ -188,9 +188,6 @@
       }
     </div>
   } @else if (state() && !busy()) {
-    <p class="research-note">
-      No analysis is saved for this {{ kind() === 'FUND' ? 'fund' : 'category' }} yet. Press Fetch AI to write one; it uses the AI service's
-      quota.
-    </p>
+    <app-no-analysis [subject]="kind() === 'FUND' ? 'fund' : 'category'" />
   }
 </section>

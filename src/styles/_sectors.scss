@@ -528,6 +528,18 @@
     gap: 14px;
     margin-top: 14px;
   }
+  /* The default view of a page: cards side by side, a long list (wide) over the full width. */
+  .landing-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 14px;
+  }
+  .landing-cards > .wide {
+    grid-column: 1 / -1;
+  }
+  app-landing-card.columns ul {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  }
   .ipo-timeline {
     display: grid;
     gap: 0;

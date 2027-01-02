@@ -29,7 +29,8 @@ describe('ShowTopOnChangeDirective', () => {
     fixture.componentInstance.picked.set('second');
     fixture.detectChanges();
 
-    expect(element.scrollIntoView).toHaveBeenCalledTimes(1);
+    // At once: a smooth scroll stops when the new content arrives.
+    expect(element.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'start', behavior: 'instant' });
   });
 
   it('leaves the page alone when the top is in view', () => {

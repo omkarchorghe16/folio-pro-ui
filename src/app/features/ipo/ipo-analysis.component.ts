@@ -1,3 +1,4 @@
+import { NoAnalysisComponent } from '../../shared/components/landing/no-analysis.component';
 import { FetchAiButtonComponent } from '../../shared/components/fetch-ai-button/fetch-ai-button.component';
 import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
 import { MinimizeButtonComponent } from '../../shared/components/minimize-button/minimize-button.component';
@@ -41,6 +42,7 @@ interface Action {
   selector: 'app-ipo-analysis',
   standalone: true,
   imports: [
+    NoAnalysisComponent,
     AnalysisTextComponent,
     FactTilesComponent,
     PointCardsComponent,

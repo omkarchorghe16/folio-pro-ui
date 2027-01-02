@@ -16,6 +16,7 @@ import { MfPurchaseDialogComponent } from './mf-purchase-dialog.component';
 import { MfStore } from './mf-store';
 import { MfSyncStatusComponent } from './mf-sync-status.component';
 import { GroupView, crore, viewGroups } from './mf-view';
+import { MenuHomeComponent } from '../../shared/ui/menu-home.component';
 import { ShowTopOnChangeDirective } from '../../shared/directives/show-top-on-change.directive';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
@@ -45,6 +46,7 @@ type MainView =
     MfPurchaseDialogComponent,
     MfSyncStatusComponent,
     RouterLink,
+    MenuHomeComponent,
     ShowTopOnChangeDirective,
   ],
   providers: [MfStore, CollapsedSections],

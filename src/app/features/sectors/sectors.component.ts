@@ -24,10 +24,12 @@ import { DeleteButtonComponent } from '../../shared/components/delete-button/del
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { FavoriteOrderedList } from '../../shared/state/favorite-ordered-list';
 import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
+import { MenuHomeComponent } from '../../shared/ui/menu-home.component';
 import { showTop } from '../../shared/utils/show-top';
 import { AddSectorDialogComponent } from './add-sector-dialog.component';
 import { DeleteSectorDialogComponent } from './delete-sector-dialog.component';
 import { SectorDetailComponent } from './sector-detail.component';
+import { SectorsLandingComponent } from './sectors-landing.component';
 import { moveWithinGroup, orderSectors } from './sector-order';
 import { AuthService } from '../../core/auth/auth.service';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
@@ -44,6 +46,8 @@ import { PreferencesService, marketOf } from '../../core/preferences/preferences
     DeleteSectorDialogComponent,
     DeleteButtonComponent,
     SectorDetailComponent,
+    SectorsLandingComponent,
+    MenuHomeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sectors.component.html',
@@ -97,6 +101,8 @@ export class SectorsComponent implements OnInit {
   private readonly load$ = new Subject<ResearchMarket>();
   private readonly favoriteSectorsService = inject(FavoriteSectorsService);
   private readonly sectorOrderService = inject(SectorOrderService);
+  /** The industry to open once the industries of its sector are loaded. */
+  private wantedIndustryId: number | null = null;
   private readonly industries$ = new Subject<{ sectorId: number; market: ResearchMarket } | null>();
   /** Favorite sectors and the user's order of them. */
   readonly list = new FavoriteOrderedList<number, ResearchMarket, ResearchSector>({
@@ -154,13 +160,21 @@ export class SectorsComponent implements OnInit {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((industries) => this.industries.set(industries ?? []));
+      .subscribe((industries) => {
+        this.industries.set(industries ?? []);
+        const wanted = industries?.find((industry) => industry.id === this.wantedIndustryId);
+        this.wantedIndustryId = null;
+        if (wanted) {
+          this.selectIndustry(wanted);
+        }
+      });
     this.loadSectors();
     this.list.load();
   }
 
   /** Opens the sector's report, from one of its industries too, and lists its industries. */
   select(sector: ResearchSector): void {
+    this.wantedIndustryId = null;
     this.selectedIndustry.set(null);
     if (sector.id !== this.selected()?.id) {
       this.industriesOpen.set(true);
@@ -180,7 +194,7 @@ export class SectorsComponent implements OnInit {
     this.select(sector);
   }
 
-  /** A favorite button above the list: opens the sector and brings it into sight on the left. */
+  /** A favorite button above the list, or a card of the default view: opens the sector and brings it into sight on the left. */
   selectFavorite(id: number): void {
     const sector = this.sectors().find((candidate) => candidate.id === id);
     if (!sector) {
@@ -202,9 +216,30 @@ export class SectorsComponent implements OnInit {
   openIndustry(name: string): void {
     const industry = this.industries().find((candidate) => candidate.name === name);
     if (industry) {
-      this.selectedIndustry.set(industry);
-      globalThis.scrollTo?.({ top: 0 });
+      this.selectIndustry(industry);
     }
+  }
+
+  /** Opens the industry's report; null goes back to the sector's. */
+  selectIndustry(industry: ResearchIndustry | null): void {
+    this.selectedIndustry.set(industry);
+    showTop(this.detail()?.nativeElement);
+  }
+
+  /** From the default view: opens the sector, then the industry when its list has come. */
+  showIndustry(sectorId: number, industryId: number): void {
+    this.selectFavorite(sectorId);
+    this.wantedIndustryId = industryId;
+  }
+
+  /** Back to the default view. */
+  showHome(): void {
+    this.wantedIndustryId = null;
+    this.selected.set(null);
+    this.selectedIndustry.set(null);
+    this.industries.set([]);
+    this.loadIndustries();
+    showTop(this.detail()?.nativeElement);
   }
 
   /** Adds the new industry to the list without opening it, so no AI call is made yet. */

@@ -18,6 +18,7 @@
           />
           <app-choice-toggle label="Show" [options]="menu.listChoices" [value]="menu.shownList()" (chosen)="menu.showList($event)" />
         </div>
+        <app-menu-home [current]="!selectedGroup() && !selectedCoin()" (pressed)="showHome()" />
         <div class="etf-actions" role="group" aria-label="Add a group or a coin">
           <button type="button" class="research-button" (click)="dialog.set('group')">Add group</button>
           <button type="button" class="research-button" [disabled]="!store.catalog()" (click)="dialog.set('coin')">Add coin</button>
@@ -222,16 +223,24 @@
       </nav>
       <div class="sector-detail" [appShowTopOnChange]="selectedGroup()?.id ?? selectedCoin()?.symbol">
         @if (selectedGroup(); as group) {
-          <app-crypto-analysis kind="GROUP" [name]="group.name" [symbol]="null" [symbols]="symbolsOf(group)" />
+          <app-crypto-analysis kind="GROUP" [name]="group.name" [symbol]="null" [symbols]="symbolsOf(group)">
+            <app-landing-card
+              class="columns"
+              heading="Coins of this group"
+              [rows]="coinRowsOf(group)"
+              emptyText="No coin here yet."
+              (opened)="selectCoin(+$event)"
+            />
+          </app-crypto-analysis>
         } @else if (selectedCoin(); as coin) {
           <app-crypto-analysis kind="COIN" [name]="coin.name || coin.symbol" [symbol]="coin.symbol" />
-        } @else {
-          <div class="card research-card">
-            <p class="research-note">
-              Pick a coin or a group to see its AI analysis from Gemini or Groq. Use the star for favorites, and Arrange to change the
-              order.
-            </p>
-          </div>
+        } @else if (store.catalog()) {
+          <app-crypto-landing
+            [coins]="store.allCoins()"
+            [groups]="store.allGroups()"
+            (coinOpened)="selectCoin($event)"
+            (groupOpened)="openGroupAnalysis($event)"
+          />
         }
       </div>
     </div>

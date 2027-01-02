@@ -6,16 +6,6 @@
         <p>{{ market() === 'India' ? 'India' : 'US' }} ETFs by type. Switch market from the ETFs menu.</p>
       </div>
     </div>
-    <app-favorite-bar
-      label="Favorite ETF types"
-      [favorites]="favoriteTypes()"
-      [selectedId]="selectedTypeId()"
-      [canReorder]="!store.isLoading()"
-      (selected)="showFavoriteType($event)"
-      (orderChange)="store.arrangeGroups($event)"
-      (orderCommit)="store.saveTypeOrder()"
-      (announce)="store.announcement.set($event)"
-    />
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="ETFs">
         <div class="menu-tools">
@@ -28,6 +18,7 @@
           />
           <app-choice-toggle label="Show" [options]="menu.listChoices" [value]="menu.shownList()" (chosen)="menu.showList($event)" />
         </div>
+        <app-menu-home [current]="!selectedType() && !selectedEtf()" (pressed)="showHome()" />
         <div class="etf-actions" role="group" [attr.aria-label]="isAdmin() ? 'Add, import and export' : 'Export'">
           @if (isAdmin()) {
             <button type="button" class="research-button" (click)="dialog.set(true)">Add ETF type</button>
@@ -241,7 +232,15 @@
       </nav>
       <div #detail class="sector-detail">
         @if (selectedType(); as type) {
-          <app-etf-type-analysis [market]="market()" [name]="type.name" [symbols]="symbolsOf(type)" />
+          <app-etf-type-analysis [market]="market()" [name]="type.name" [symbols]="symbolsOf(type)">
+            <app-landing-card
+              class="columns"
+              heading="ETFs of this type"
+              [rows]="etfRowsOf(type)"
+              emptyText="No ETF here yet."
+              (opened)="selectEtf(+$event)"
+            />
+          </app-etf-type-analysis>
         } @else if (selectedEtf(); as etf) {
           <app-etf-analysis [market]="market()" [symbol]="etf.symbol" [name]="etf.name ?? null" [types]="selectedTypeNames()" />
           @if (etf.notes) {
@@ -250,12 +249,14 @@
               <p>{{ etf.notes }}</p>
             </section>
           }
-        } @else {
-          <div class="card research-card">
-            <p class="research-note">
-              Pick an ETF type or an ETF to see its AI analysis. Use the star for favorites, and Arrange to change the order.
-            </p>
-          </div>
+        } @else if (store.catalog()) {
+          <app-etf-landing
+            [market]="market()"
+            [etfs]="store.allEtfs()"
+            [types]="store.allGroups()"
+            (etfOpened)="selectEtf($event)"
+            (typeOpened)="pickType($event)"
+          />
         }
       </div>
     </div>

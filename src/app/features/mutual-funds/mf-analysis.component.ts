@@ -1,3 +1,4 @@
+import { NoAnalysisComponent } from '../../shared/components/landing/no-analysis.component';
 import { FetchAiButtonComponent } from '../../shared/components/fetch-ai-button/fetch-ai-button.component';
 import { AnalysisDriversComponent } from '../../shared/components/analysis-drivers/analysis-drivers.component';
 import { AnalysisWindows } from '../../core/ai/analysis-windows.service';
@@ -41,6 +42,7 @@ const label = (value: string): string => value.replace(/_/g, ' ');
   selector: 'app-mf-analysis',
   standalone: true,
   imports: [
+    NoAnalysisComponent,
     AnalysisTextComponent,
     FactTilesComponent,
     PointCardsComponent,

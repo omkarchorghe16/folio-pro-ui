@@ -233,9 +233,8 @@
       }
     </div>
   } @else if (state() && !busy()) {
-    <p class="research-note">
-      No analysis is saved for this {{ kind() === 'COIN' ? 'coin' : 'group' }} yet. Press Fetch AI to write one; it uses the AI service's
-      quota.
-    </p>
+    <app-no-analysis [subject]="kind() === 'COIN' ? 'coin' : 'group'">
+      <ng-content />
+    </app-no-analysis>
   }
 </section>

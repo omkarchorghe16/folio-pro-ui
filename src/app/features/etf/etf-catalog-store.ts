@@ -5,7 +5,7 @@ import { Etf, EtfCatalog, EtfGroup, EtfMarket } from '../../core/etf/etf.models'
 import { EtfCatalogService } from '../../core/etf/etf-catalog.service';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { QueuedSave, createSaveQueue } from '../../shared/state/save-queue';
-import { moveKey, reorderWithin } from '../../shared/utils/list-order';
+import { moveKey } from '../../shared/utils/list-order';
 import { FeatureFlagsService } from '../../core/features/feature-flags.service';
 import { PreferencesService, marketOf } from '../../core/preferences/preferences.service';
 import { lastMarket, rememberMarket } from '../../shared/state/market-memory';
@@ -46,7 +46,8 @@ export class EtfCatalogStore {
 
   /** The ETF types; the page has no other groups. */
   readonly allGroups = computed(() => (this.catalog()?.categories ?? []).filter((group) => group.kind === 'TYPE'));
-  readonly etfById = computed(() => new Map((this.catalog()?.etfs ?? []).map((etf) => [etf.id, etf])));
+  readonly allEtfs = computed(() => this.catalog()?.etfs ?? []);
+  readonly etfById = computed(() => new Map(this.allEtfs().map((etf) => [etf.id, etf])));
 
   private readonly etfCatalogService = inject(EtfCatalogService);
   private readonly load$ = new Subject<EtfMarket>();
@@ -125,11 +126,6 @@ export class EtfCatalogStore {
     this.reorderTypes((ids) => moveKey(ids, group.id, place));
   }
 
-  /** Shows these types in this order among the places they hold; the other types stay. Save with saveTypeOrder. */
-  arrangeGroups(ids: readonly number[]): void {
-    this.reorderTypes((all) => reorderWithin(all, ids));
-  }
-
   private reorderTypes(reorder: (ids: number[]) => number[]): void {
     this.catalog.update((catalog) => {
       if (!catalog) {
@@ -161,7 +157,7 @@ export class EtfCatalogStore {
     this.saveTypeOrder();
   }
 
-  saveTypeOrder(): void {
+  private saveTypeOrder(): void {
     this.saveError.set('');
     this.queueSave({
       market: this.market(),

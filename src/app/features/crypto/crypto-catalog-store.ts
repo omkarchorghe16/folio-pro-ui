@@ -25,7 +25,8 @@ export class CryptoCatalogStore {
   readonly announcement = signal('');
 
   readonly allGroups = computed(() => this.catalog()?.categories ?? []);
-  readonly coinById = computed(() => new Map((this.catalog()?.coins ?? []).map((coin) => [coin.id, coin])));
+  readonly allCoins = computed(() => this.catalog()?.coins ?? []);
+  readonly coinById = computed(() => new Map(this.allCoins().map((coin) => [coin.id, coin])));
 
   private readonly catalogService = inject(CryptoCatalogService);
   private readonly destroyRef = inject(DestroyRef);

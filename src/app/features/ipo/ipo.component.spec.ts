@@ -103,10 +103,22 @@ describe('IpoComponent', () => {
     const page = render();
 
     expect(listUsIpos).toHaveBeenCalledTimes(1);
-    expect(text(page)).toContain('Football Manager SPAC');
-    expect(text(page)).not.toContain('Research Alliance Corp V');
+    const list = text(page.querySelector<HTMLElement>('.sector-list')!);
+    expect(list).toContain('Football Manager SPAC');
+    expect(list).not.toContain('Research Alliance Corp V');
     expect(text(page)).toContain('Expected 1');
     expect(text(page)).toContain('Priced 1');
+  });
+
+  it('opens an IPO of another status from the default view, shows that status beside it, and comes back with Home', () => {
+    const page = render();
+
+    click(page, 'app-ipo-landing button', 'Research Alliance Corp V');
+
+    expect(page.querySelector('app-ipo-detail')!.textContent).toContain('Research Alliance Corp V');
+    expect(text(page.querySelector<HTMLElement>('.sector-list')!)).toContain('Research Alliance Corp V');
+    click(page, 'app-menu-home button', 'Home');
+    expect(page.querySelector('app-ipo-landing')).not.toBeNull();
   });
 
   it('shows the details of the picked IPO and fetches them once', () => {

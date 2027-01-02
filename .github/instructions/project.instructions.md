@@ -120,7 +120,11 @@ throwaway databases.
 - Buttons: every button takes one of the classes of `src/styles/_buttons.scss` (`research-button`, `secondary-button`,
   `primary-button`…, with `icon-only` for an icon). That file alone says how buttons look; a page or component only
   places them, and adds no color variants. A new kind of button goes into that file.
-- Favorites on top of a page (Sectors, ETFs, watchlists) are `shared/components/favorite-bar`: it only asks, and the
+- Default views: ETFs, Crypto, IPO, Sectors and Mutual Funds always open on their landing component, never on the last item, and `app-menu-home` leads back to it. Cards are
+  `app-landing-card` and `app-latest-analyses` (`shared/components/landing`) in `.landing-cards`. They show only saved data and call no AI or provider; a saved price is
+  shown with its day. An analysis page without an analysis shows `app-no-analysis`, with the related items inside it.
+- Bringing a picked item into view goes through `showTop` (`shared/utils/show-top.ts`) or `appShowTopOnChange`, never a smooth scroll: content that arrives stops it.
+- Favorites on top of a page (Sectors, watchlists) are `shared/components/favorite-bar`: it only asks, and the
   page applies the order, marks the selected item and saves through the list's existing order endpoint.
 - AI analysis layout: put analysis cards in `.ipo-cards.ai-cards` (or `app-sector-analysis-view`): **one column**, the
   topics one after another in reading order, never two cards side by side. **Drawn first, words after** (owner, 2027-01-01: understood at first sight, good

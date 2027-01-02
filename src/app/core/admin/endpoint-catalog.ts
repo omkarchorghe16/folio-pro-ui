@@ -1809,6 +1809,17 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
   {
     service: 'folio-market-feed-svc',
     method: 'GET',
+    path: '/api/analyses/latest',
+    area: 'Latest analyses',
+    summary: 'The newest saved analyses of a page',
+    description: 'Newest first, each subject once, with the verdict and the summary. Never calls an AI provider.',
+    parameters: ['area* (query)', 'market (query)', 'limit (query)'],
+    body: '',
+    answers: ['200'],
+  },
+  {
+    service: 'folio-market-feed-svc',
+    method: 'GET',
     path: '/api/crypto/analysis',
     area: 'Crypto',
     summary: "Get a coin's or group's saved analyses",
@@ -2256,6 +2267,18 @@ export const ENDPOINT_CATALOG: readonly EndpointDetail[] = [
     summary: 'Weekly prices of two years',
     description:
       "Of stocks, ETFs and, with the symbol INDEX, the S&P 500 or the Nifty 50. From Yahoo Finance, read at most once a day. Answers at once with what is saved; ask again while 'refreshing' lists symbols.",
+    parameters: ['market* (path)'],
+    body: 'SymbolsRequest',
+    answers: ['200'],
+  },
+  {
+    service: 'folio-market-feed-svc',
+    method: 'POST',
+    path: '/api/market/{market}/saved-prices',
+    area: 'Market data',
+    summary: 'Last saved prices of many symbols',
+    description:
+      "Price, change in percent and trading day, as saved (US: Finnhub quotes, India: NSE's daily file). Never calls a provider or starts a refresh, so a price can be days old: show its day. Symbols without a saved price are left out. A POST only because the list of symbols is long.",
     parameters: ['market* (path)'],
     body: 'SymbolsRequest',
     answers: ['200'],

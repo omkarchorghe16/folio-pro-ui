@@ -58,6 +58,8 @@ describe('SectorsComponent', () => {
     http.match((request) => request.url.includes('/api/v1/accounts/'));
     // An admin's analysis page asks whether Claude is available; these specs are not about that either.
     http.match('/api/ai/providers');
+    // The default view lists the newest analyses.
+    http.match((request) => request.url === '/api/analyses/latest');
     http.verify();
     sessionStorage.clear();
   });
@@ -115,6 +117,44 @@ describe('SectorsComponent', () => {
 
     expect(names()).toEqual(['Aviation', 'Banking', 'Chemicals']);
     expect(fixture.nativeElement.textContent).toContain('could not be saved');
+  });
+
+  it('opens an industry from the newest analyses of the default view, and comes back with Home', async () => {
+    loadFavorites([3]);
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    const press = (label: string) =>
+      [...page.querySelectorAll<HTMLElement>('app-sectors-landing button, app-menu-home button')]
+        .find((button) => button.textContent!.includes(label))!
+        .click();
+    http
+      .expectOne((request) => request.url === '/api/analyses/latest')
+      .flush([
+        {
+          kind: 'INDUSTRY',
+          key: '21',
+          name: 'Retail banks',
+          sectorId: 2,
+          sectorName: 'Banking',
+          provider: 'GROQ',
+          generatedAt: '2026-12-20',
+        },
+      ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    press('Banking › Retail banks');
+    http
+      .expectOne('/api/research/sectors/2/industries?market=US')
+      .flush([{ id: 21, name: 'Retail banks', description: null, builtIn: true, savedProviders: ['GROQ'] }]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.selected()?.name).toBe('Banking');
+    expect(fixture.componentInstance.selectedIndustry()?.name).toBe('Retail banks');
+    http.match((request) => request.url.includes('/analyses'));
+
+    press('Home');
+    fixture.detectChanges();
+    expect(page.querySelector('app-sectors-landing')).not.toBeNull();
   });
 
   it('keeps the list usable and the stars off when favorites cannot be loaded', () => {

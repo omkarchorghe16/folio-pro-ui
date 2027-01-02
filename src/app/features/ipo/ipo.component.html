@@ -11,6 +11,7 @@
     </div>
     <div class="sectors-layout">
       <nav class="card sector-list" aria-label="IPOs">
+        <app-menu-home [current]="!selected()" (pressed)="selected.set(null)" />
         <div role="tablist" class="ipo-tabs" [attr.aria-label]="market() + ' IPO status'">
           @for (tab of tabs(); track tab.status) {
             <button
@@ -116,12 +117,13 @@
         @if (selected(); as ipo) {
           <app-ipo-detail [listing]="ipo" />
         } @else {
-          <div class="card research-card">
-            <p class="research-note">
-              Pick an IPO to see its price range, size, timeline and links to its documents.
-              {{ market() === 'US' ? 'The US calendar comes from Finnhub.' : 'The India lists come from Upstox.' }}
-            </p>
-          </div>
+          <app-ipo-landing
+            [market]="market()"
+            [byStatus]="byStatus()"
+            [favorites]="list.favorites()"
+            [loading]="isLoading()"
+            (opened)="open($event)"
+          />
         }
       </div>
     </div>

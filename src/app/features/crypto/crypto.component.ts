@@ -1,16 +1,19 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CryptoCoin, CryptoGroup } from '../../core/crypto/crypto.models';
+import { LandingCardComponent, LandingRow } from '../../shared/components/landing/landing-card.component';
 import { ShellComponent } from '../../shared/components/shell/shell.component';
 import { CollapsedSections } from '../../shared/state/collapsed-sections';
 import { SideMenu } from '../../shared/state/side-menu';
 import { ReorderableRow, RowReorder } from '../../shared/state/row-reorder';
 import { ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 import { MenuHeadingComponent } from '../../shared/ui/menu-heading.component';
+import { MenuHomeComponent } from '../../shared/ui/menu-home.component';
 import { ShowTopOnChangeDirective } from '../../shared/directives/show-top-on-change.directive';
 import { CryptoAnalysisComponent } from './crypto-analysis.component';
 import { CryptoCatalogStore } from './crypto-catalog-store';
 import { CryptoDialogComponent } from './crypto-dialog.component';
+import { CryptoLandingComponent } from './crypto-landing.component';
 import { viewGroups } from './crypto-view';
 
 /**
@@ -26,6 +29,9 @@ import { viewGroups } from './crypto-view';
     ChoiceToggleComponent,
     MenuHeadingComponent,
     ShellComponent,
+    MenuHomeComponent,
+    LandingCardComponent,
+    CryptoLandingComponent,
     CryptoDialogComponent,
     CryptoAnalysisComponent,
     ShowTopOnChangeDirective,
@@ -79,10 +85,29 @@ export class CryptoComponent implements OnInit {
   /** Shows the group's analysis and opens its coins, closing the group that was open; a click on the open one closes it. */
   selectGroup(group: CryptoGroup, event: Event): void {
     this.menu.beforeOpening(event);
-    this.selectedGroupId.set(group.id);
-    this.selectedCoinId.set(null);
+    this.openGroupAnalysis(group.id);
     const open = this.menu.shownList() === 'favorites' ? this.openFavorite : this.openGroup;
     open.update((id) => (id === group.id ? null : group.id));
+  }
+
+  /** Shows the group's analysis without opening or closing its list. */
+  openGroupAnalysis(id: number): void {
+    this.selectedGroupId.set(id);
+    this.selectedCoinId.set(null);
+  }
+
+  /** Back to the default view. */
+  showHome(): void {
+    this.selectedGroupId.set(null);
+    this.selectedCoinId.set(null);
+  }
+
+  coinRowsOf(group: CryptoGroup): LandingRow[] {
+    const coins = this.store.coinById();
+    return group.coinIds.flatMap((id) => {
+      const coin = coins.get(id);
+      return coin ? [{ id: `${id}`, title: coin.symbol, note: coin.name ?? undefined }] : [];
+    });
   }
 
   selectCoin(id: number): void {
