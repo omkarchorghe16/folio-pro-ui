@@ -19,10 +19,10 @@ and delete it from here. Update this file in the same commit that finishes or ad
 | Crypto prices | Price and day change beside favorite coins, and the ten largest coins, on the default view of the Crypto page. Decided by the owner on 2027-01-01 to build later. | Needs a price source for coins in folio-market-feed-svc (none today) and its quota. |
 | iOS app architecture diagram | A separate diagram of the iOS app's flow (its sign in, tokens, calls and anonymous mode), next to the web one, linked from the Admin page. | The iOS flow differs from the web app's (a token on every call of the market feed). Not started on purpose; do it when the iOS app work begins (roadmap in the `folio-pro-ios` repository). Also add it to `public/architecture/` and the "Architecture diagram and API coverage" rule. |
 
-## iOS app: on hold, long term
+## iOS app
 
-The owner starts the iOS app again only when the web app is fully complete (decided 2026-12-31), so that it follows once, small fixes
-included. What it lacks by then is listed in `docs/roadmap.md` of folio-pro-ios ("Long term, after the web app is complete").
+On hold from 2026-12-31; the owner started it again on 2027-01-01, the simplest items first. What it lacks is listed in `docs/roadmap.md` of
+folio-pro-ios ("Long term, after the web app is complete").
 
 ## Decided, not yet visible
 
