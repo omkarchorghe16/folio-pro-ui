@@ -55,7 +55,7 @@ describe('Admin sub pages', () => {
 
   it('the Page access page shows the matrix and has a link back', () => {
     const page = render(AdminAccessPageComponent);
-    expect(page.querySelector('h1')!.textContent).toBe('Page access by role');
+    expect(page.querySelector('h1')!.textContent).toBe('Page and website access');
     expect(page.querySelector('app-admin-access table')).not.toBeNull();
     expect(page.querySelector('a.back-link')!.getAttribute('href')).toBe('/admin');
   });
@@ -81,7 +81,6 @@ describe('Admin sub pages', () => {
       '/admin/metrics',
       '/admin/ai-providers',
       '/admin/access',
-      '/admin/links',
       '/admin/site',
       '/admin/install',
       '/admin/architecture',

@@ -1,3 +1,4 @@
+import { AdminAccessLinksComponent, LinkChoice } from './admin-access-links.component';
 import { ChoiceToggleComponent } from '../../shared/ui/choice-toggle.component';
 import { ErrorBannerComponent } from '../../shared/ui/error-banner.component';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -25,17 +26,18 @@ const MOBILE_ROLES: readonly AccessRole[] = ['USER'];
 type Matrices = Readonly<Partial<Record<AppPlatform, FeatureAccess[]>>>;
 
 /**
- * Page access by app and role (admin only): the web app, iOS and Android each have a table of their own, and what is ticked in
+ * Page and website access by app and role (admin only): the web app, iOS and Android each have a table of their own, and what is ticked in
  * one stays there while another is shown. One compact row per page, and for each role three switches on the same line (the page,
  * its US part and its India part; a dash where the page has no such part). Ticking and unticking only changes the table on
  * screen; **Submit** sends the switches that differ from what is saved in one call (`PUT /api/v1/admin/features`), and
  * only those are changed in the database. **Discard** goes back to what is saved. The saved choice applies to everyone of the
- * role within about half a minute.
+ * role within about half a minute. The links to other websites (AdminAccessLinksComponent) are below the table, have switches for
+ * both roles in every app, and are saved by the same Submit.
  */
 @Component({
   selector: 'app-admin-access',
   standalone: true,
-  imports: [ChoiceToggleComponent, ErrorBannerComponent],
+  imports: [AdminAccessLinksComponent, ChoiceToggleComponent, ErrorBannerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admin-access.component.html',
   styleUrl: './admin-access.component.scss',
@@ -59,6 +61,7 @@ export class AdminAccessComponent implements OnInit {
   /** What the table shows: the saved values with the admin's ticks and unticks on top. */
   private readonly draftByPlatform = signal<Matrices>({});
   readonly draft = computed(() => this.draftByPlatform()[this.platform()] ?? []);
+  readonly pages = computed(() => this.draft().filter((entry) => !isLinkSwitch(entry)));
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
@@ -174,6 +177,12 @@ export class AdminAccessComponent implements OnInit {
     );
   }
 
+  setLink({ key, role, isEnabled }: LinkChoice): void {
+    this.message.set('');
+    this.error.set('');
+    this.setDraft(this.draft().map((entry) => (entry.key === key ? { ...entry, access: { ...entry.access, [role]: isEnabled } } : entry)));
+  }
+
   discard(): void {
     this.setDraft(this.saved());
     this.message.set('');
@@ -207,9 +216,7 @@ export class AdminAccessComponent implements OnInit {
     });
   }
 
-  /** The website links have a page of their own. */
-  private show(platform: AppPlatform, all: FeatureAccess[]): void {
-    const matrix = all.filter((entry) => !isLinkSwitch(entry));
+  private show(platform: AppPlatform, matrix: FeatureAccess[]): void {
     this.savedByPlatform.update((saved) => ({ ...saved, [platform]: matrix }));
     this.draftByPlatform.update((drafts) => ({ ...drafts, [platform]: matrix }));
   }

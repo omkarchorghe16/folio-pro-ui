@@ -4,7 +4,7 @@ import { WatchlistMarket } from '../../../core/portfolio/wealth.models';
 import { linkSwitch, researchGroup, researchUrl } from '../../utils/research-links';
 import { SiteLinksComponent } from './site-links.component';
 
-/** The research websites for a ticker, without those an admin switched off for the person's role (Admin > Website links). */
+/** The research websites for a ticker, without those an admin switched off for the person's role (Admin > Page and website access). */
 @Component({
   selector: 'app-research-links',
   standalone: true,

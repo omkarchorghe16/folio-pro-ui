@@ -3,7 +3,8 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, of, startWith, switchMap, tap } from 'rxjs';
 import { IndiaIpoDetail, IpoListing, UsIpoDetail } from '../../core/ipo/ipo.models';
 import { IpoService } from '../../core/ipo/ipo.service';
-import { websiteUrl } from '../../shared/utils/research-links';
+import { FeatureFlagsService } from '../../core/features/feature-flags.service';
+import { IPO_GROUP, linkSwitch, websiteUrl } from '../../shared/utils/research-links';
 import { IpoAnalysisComponent } from './ipo-analysis.component';
 import {
   changeFrom,
@@ -54,6 +55,7 @@ export class IpoDetailComponent {
   readonly indiaDetail = signal<IndiaIpoDetail | null>(null);
 
   private readonly ipoService = inject(IpoService);
+  private readonly features = inject(FeatureFlagsService);
   private readonly retry$ = new Subject<void>();
 
   readonly subtitle = computed(() => {
@@ -188,14 +190,14 @@ export class IpoDetailComponent {
     if (ipo.market === 'US') {
       return [
         { label: 'SEC filings (EDGAR)', url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&company=${name}&type=424B4` },
-        { label: 'News and discussion', url: `https://www.google.com/search?q=${name}+IPO+prospectus+review` },
+        ...this.googleSearch('us-google', 'News and discussion', name),
       ];
     }
     const detail = this.indiaDetail();
     return [
       ...(websiteUrl(detail?.rhpUrl) ? [{ label: 'Red herring prospectus (RHP)', url: websiteUrl(detail?.rhpUrl) as string }] : []),
       ...(websiteUrl(detail?.drhpUrl) ? [{ label: 'Draft prospectus (DRHP)', url: websiteUrl(detail?.drhpUrl) as string }] : []),
-      { label: 'Reviews, GMP and subscription news', url: `https://www.google.com/search?q=${name}+IPO+review+GMP+subscription` },
+      ...this.googleSearch('india-google', 'Reviews, GMP and subscription news', name),
     ];
   });
 
@@ -216,6 +218,13 @@ export class IpoDetailComponent {
         takeUntilDestroyed(),
       )
       .subscribe();
+  }
+
+  /** None when an admin switched it off for the person's role (Admin > Page and website access). */
+  private googleSearch(id: string, label: string, name: string): Link[] {
+    return IPO_GROUP.sites
+      .filter((site) => site.id === id && this.features.isEnabled(linkSwitch(IPO_GROUP, site)))
+      .map((site) => ({ label, url: site.urlTemplate.replace('{name}', name) }));
   }
 
   retry(): void {

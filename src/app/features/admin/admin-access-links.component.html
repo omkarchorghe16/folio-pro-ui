@@ -1,0 +1,46 @@
+@if (groups().length) {
+  <section aria-labelledby="access-links-title">
+    <h2 id="access-links-title">Website links</h2>
+    <p class="note">
+      The icons and links that open another website, by the kind of page they are on. Press Submit to save, as for the pages above. Sectors
+      has no links to other websites.
+    </p>
+    <div class="groups">
+      @for (group of groups(); track group.key) {
+        <section class="card" [attr.aria-labelledby]="'links-' + group.key">
+          <h3 [id]="'links-' + group.key">{{ group.title }}</h3>
+          <table [attr.aria-labelledby]="'links-' + group.key">
+            <thead>
+              <tr>
+                <th scope="col">Website</th>
+                @for (role of roles; track role) {
+                  <th scope="col">{{ roleName(role) }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of group.rows; track row.key) {
+                <tr>
+                  <th scope="row">
+                    <span class="site"><img [src]="row.icon" alt="" width="18" height="18" />{{ row.name }}</span>
+                  </th>
+                  @for (role of roles; track role) {
+                    <td [attr.data-role]="roleName(role)" [class.changed]="row.access[role] !== row.before[role]">
+                      <app-choice-toggle
+                        [label]="group.title + ', ' + row.name + ' for ' + roleName(role)"
+                        [options]="choices"
+                        [value]="row.access[role] ? 'on' : 'off'"
+                        [disabled]="disabled()"
+                        (chosen)="choose(row, role, $event)"
+                      />
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    </div>
+  </section>
+}

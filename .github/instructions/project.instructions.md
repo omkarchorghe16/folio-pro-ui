@@ -56,7 +56,7 @@ throwaway databases.
   headings, Show all, Arrange) is `SideMenu` (`shared/state/side-menu.ts`) with `MenuHeadingComponent`, shared by the same three pages: change its behaviour there.
   CSV import and export are `EtfCsvActionsComponent`. The research-site icons of a picked ETF (`EtfResearchLinksComponent`)
   and of the watchlist rows are one component and list (`shared/components/research-links`, `shared/utils/research-links.ts`);
-  change a site there, and add its switch (`link-<group>-<website>`) in a migration of folio-accounts-api, because Admin > Website links shows only
+  change a site there, and add its switch (`link-<group>-<website>`) in a migration of folio-accounts-api, because Admin > Page and website access shows only
   websites that have one. Mutual funds use `FundResearchLinksComponent` with the same list file. TradingView's US address has no exchange on purpose (it finds it), while Google Finance needs one,
   which the ETF page and the US
   watchlist take from the US symbol directory. Rows cannot move while a filter is typed, because only the matching rows are shown. Clicking an ETF shows

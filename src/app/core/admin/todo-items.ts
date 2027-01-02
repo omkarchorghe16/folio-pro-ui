@@ -441,7 +441,7 @@ export const IOS_TODO: TodoGroup[] = [
       {
         item: 'Page access with its own iOS switches',
         detail:
-          "Admin > Page access by role has separate iOS switches since 2026-12-30, but the iOS app still follows the web app's. The app has to ask with platform=IOS, its admin screen needs the choice Web, iOS or Android, and an admin sees every page with the hidden ones marked Off for users.",
+          "Admin > Page and website access has separate iOS switches since 2026-12-30, but for pages the iOS app still follows the web app's (its website links follow the iOS switches since 2027-01-01). The app has to take the pages from platform=IOS too, its admin screen needs the choice Web, iOS or Android, and an admin sees every page with the hidden ones marked Off for users.",
       },
       {
         item: 'Install on the iPhone again (by 4 January 2027)',

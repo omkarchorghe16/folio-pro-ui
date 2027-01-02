@@ -1047,7 +1047,7 @@ test.describe('flows', () => {
       return route.fallback();
     });
     await page.goto('/admin');
-    await page.getByRole('link', { name: /Page access by role/ }).click();
+    await page.getByRole('link', { name: /Page and website access/ }).click();
     await expect(page).toHaveURL(/\/admin\/access$/);
     await page.getByRole('checkbox', { name: 'Crypto for Users' }).uncheck();
     expect(sent).toEqual([]);
@@ -2114,23 +2114,27 @@ test.describe('portfolio', () => {
     expect(errors).toEqual([]);
   });
 
-  test('an admin switches a website icon off for users, saved by the click', async ({ page }) => {
+  test('an admin switches a website link off for users, below the page switches', async ({ page }) => {
     const errors = collectScriptErrors(page);
     const sites: Record<string, string[]> = {
       us: ['yahoo-finance', 'tradingview', 'finviz', 'google-finance', 'google-images'],
       'india-stock': ['tradingview', 'screener', 'finology', 'google-images'],
+      'us-etf': ['yahoo-finance', 'tradingview', 'finviz', 'google-finance', 'google-images'],
       'india-etf': ['tradingview', 'screener', 'etf-screen', 'zerodha', 'google-images'],
       fund: ['groww', 'zerodha', '5paisa', 'cleartax'],
+      ipo: ['us-google', 'india-google'],
     };
     let isOn = true;
-    const matrix = () =>
-      Object.entries(sites).flatMap(([group, ids]) =>
+    const matrix = () => [
+      { key: 'ipo', label: 'IPO', access: { ADMIN: true, USER: true } },
+      ...Object.entries(sites).flatMap(([group, ids]) =>
         ids.map((id) => ({
           key: `link-${group}-${id}`,
           label: id,
           access: { ADMIN: true, USER: id !== 'groww' || isOn },
         })),
-      );
+      ),
+    ];
     await stubBackends(page, [], { role: 'ADMIN' });
     await page.route(/\/api\/v1\/admin\/features/, (route) => {
       if (route.request().method() === 'PUT') {
@@ -2140,9 +2144,14 @@ test.describe('portfolio', () => {
       return route.fulfill({ json: matrix() });
     });
     await page.goto('/admin/links');
-    const groww = page.getByRole('group', { name: 'Groww for Users' });
+    const groww = page.getByRole('group', { name: 'Mutual funds, Groww for Users' });
+    // The page's old address leads to its new place.
+    await expect(page).toHaveURL(/\/admin\/access$/);
     await groww.getByRole('button', { name: 'Off' }).click();
-    await expect(page.getByRole('status')).toHaveText('Saved: Groww is off for users.');
+    await expect(page.getByRole('status')).toHaveText('1 unsaved change');
+    await page.screenshot({ path: 'test-results/admin-links-unsaved.png', fullPage: true });
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByRole('status')).toHaveText('Saved 1 change.');
     await expect(groww.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true');
     await page.screenshot({ path: 'test-results/admin-links.png', fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });

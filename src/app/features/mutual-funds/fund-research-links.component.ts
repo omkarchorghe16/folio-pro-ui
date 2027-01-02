@@ -7,7 +7,7 @@ import { SiteLinksComponent } from '../../shared/components/research-links/site-
 import { FUND_GROUP, FundIds, fundResearchUrl, linkSwitch } from '../../shared/utils/research-links';
 
 /**
- * The websites about a mutual fund, without those an admin switched off for the person's role (Admin > Website links). A page
+ * The websites about a mutual fund, without those an admin switched off for the person's role (Admin > Page and website access). A page
  * that has the fund passes its ids; otherwise they are read from the fund catalog, and no icon shows when that fails.
  */
 @Component({

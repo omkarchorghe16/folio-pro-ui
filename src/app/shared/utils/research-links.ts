@@ -85,20 +85,48 @@ const FUND_RESEARCH_SITES: readonly ResearchSite[] = [
   },
 ];
 
-/** The websites of one kind of asset. Its key is part of the switches' keys, which folio-accounts-api saves (V21). */
+/** The websites of one kind of asset. Its key is part of the switches' keys, which folio-accounts-api saves (V21, V22). */
 export interface ResearchGroup {
-  key: 'us' | 'india-stock' | 'india-etf' | 'fund';
+  key: 'us' | 'us-etf' | 'india-stock' | 'india-etf' | 'fund' | 'ipo';
   title: string;
   sites: readonly ResearchSite[];
 }
 
-const US_GROUP: ResearchGroup = { key: 'us', title: 'US stocks and ETFs', sites: US_RESEARCH_SITES };
+const US_STOCK_GROUP: ResearchGroup = { key: 'us', title: 'US stocks', sites: US_RESEARCH_SITES };
+const US_ETF_GROUP: ResearchGroup = { key: 'us-etf', title: 'US ETFs', sites: US_RESEARCH_SITES };
 const INDIA_STOCK_GROUP: ResearchGroup = { key: 'india-stock', title: 'India stocks', sites: INDIA_RESEARCH_SITES };
 const INDIA_ETF_GROUP: ResearchGroup = { key: 'india-etf', title: 'India ETFs', sites: INDIA_ETF_RESEARCH_SITES };
 export const FUND_GROUP: ResearchGroup = { key: 'fund', title: 'Mutual funds', sites: FUND_RESEARCH_SITES };
 
-/** Every group, in the order of Admin > Website links. */
-export const RESEARCH_GROUPS: readonly ResearchGroup[] = [US_GROUP, INDIA_STOCK_GROUP, INDIA_ETF_GROUP, FUND_GROUP];
+/** The Google searches about an IPO, one for each market. The filings and the prospectus are documents, without a switch. */
+export const IPO_GROUP: ResearchGroup = {
+  key: 'ipo',
+  title: 'IPO',
+  sites: [
+    {
+      id: 'us-google',
+      name: 'Google search, US IPOs',
+      urlTemplate: 'https://www.google.com/search?q={name}+IPO+prospectus+review',
+      icon: `${ICONS}google.png`,
+    },
+    {
+      id: 'india-google',
+      name: 'Google search, India IPOs',
+      urlTemplate: 'https://www.google.com/search?q={name}+IPO+review+GMP+subscription',
+      icon: `${ICONS}google.png`,
+    },
+  ],
+};
+
+/** Every group, in the order of Admin > Page and website access. */
+export const RESEARCH_GROUPS: readonly ResearchGroup[] = [
+  US_STOCK_GROUP,
+  INDIA_STOCK_GROUP,
+  US_ETF_GROUP,
+  INDIA_ETF_GROUP,
+  FUND_GROUP,
+  IPO_GROUP,
+];
 
 /** The key of the switch that shows or hides one website of a group, for example link-fund-groww. */
 export function linkSwitch(group: ResearchGroup, site: ResearchSite): string {
@@ -117,7 +145,7 @@ const GOOGLE_EXCHANGES: Readonly<Record<string, string>> = {
 /** The websites for a row. India ETFs get ETF Screen instead of Finology and a Zerodha link. */
 export function researchGroup(market: WatchlistMarket, isEtf: boolean): ResearchGroup {
   if (market !== 'India') {
-    return US_GROUP;
+    return isEtf ? US_ETF_GROUP : US_STOCK_GROUP;
   }
   return isEtf ? INDIA_ETF_GROUP : INDIA_STOCK_GROUP;
 }

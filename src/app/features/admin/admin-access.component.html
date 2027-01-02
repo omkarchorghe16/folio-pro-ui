@@ -12,14 +12,15 @@
 @switch (platform()) {
   @case ('IOS') {
     <p class="note" role="note">
-      These switches are for users; an admin sees every page in the iOS app. <strong>Not in use yet:</strong> until the iOS app is updated,
-      it follows the Web switches.
+      The page switches are for users; an admin sees every page in the iOS app. <strong>The page switches are not in use yet:</strong> for
+      pages the iOS app follows the Web switches. The website links below count from the next version installed on a phone; the iOS app has
+      no Google searches on its IPO screen, so those two change nothing there.
     </p>
   }
   @case ('ANDROID') {
     <p class="note" role="note">
-      These switches are for users; an admin will see every page in the Android app. <strong>Not in use yet:</strong> there is no Android
-      app so far, so every page starts off.
+      The page switches are for users; an admin will see every page in the Android app. <strong>Not in use yet:</strong> there is no Android
+      app so far, so every page starts off and every website link on.
     </p>
   }
 }
@@ -44,7 +45,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (page of draft(); track page.key) {
+      @for (page of pages(); track page.key) {
         <tr>
           <th scope="row">{{ page.label }}</th>
           @for (role of roles(); track role) {
@@ -74,6 +75,7 @@
     </tbody>
   </table>
 </div>
+<app-admin-access-links [switches]="draft()" [saved]="saved()" [disabled]="saving()" (chosen)="setLink($event)" />
 <div class="actions">
   <button class="primary-button" type="button" [disabled]="saving() || !changes().length" (click)="submit()">
     {{ saving() ? 'Saving…' : 'Submit' }}
@@ -89,7 +91,7 @@
 </p>
 @if (platform() === 'WEB') {
   <p class="note">
-    Profile, Admin, Logs and Page access are always open to admins, and Profile to everyone. Turning a page off for a role hides it from the
-    menus and sends a direct visit to the dashboard.
+    Profile, Admin, Logs and Page and website access are always open to admins, and Profile to everyone. Turning a page off for a role hides
+    it from the menus and sends a direct visit to the dashboard.
   </p>
 }

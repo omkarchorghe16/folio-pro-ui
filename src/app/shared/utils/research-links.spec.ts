@@ -15,7 +15,7 @@ describe('research links', () => {
     expect(urls(null, 'INF846K01EW2')).toEqual([null, 'https://coin.zerodha.com/mf/fund/INF846K01EW2', null, null]);
   });
 
-  it('has the switches that folio-accounts-api saves (V21)', () => {
+  it('has the switches that folio-accounts-api saves (V21, V22)', () => {
     expect(RESEARCH_GROUPS.flatMap((group) => group.sites.map((site) => linkSwitch(group, site)))).toEqual([
       'link-us-yahoo-finance',
       'link-us-tradingview',
@@ -26,6 +26,11 @@ describe('research links', () => {
       'link-india-stock-screener',
       'link-india-stock-finology',
       'link-india-stock-google-images',
+      'link-us-etf-yahoo-finance',
+      'link-us-etf-tradingview',
+      'link-us-etf-finviz',
+      'link-us-etf-google-finance',
+      'link-us-etf-google-images',
       'link-india-etf-tradingview',
       'link-india-etf-screener',
       'link-india-etf-etf-screen',
@@ -35,6 +40,8 @@ describe('research links', () => {
       'link-fund-zerodha',
       'link-fund-5paisa',
       'link-fund-cleartax',
+      'link-ipo-us-google',
+      'link-ipo-india-google',
     ]);
   });
 

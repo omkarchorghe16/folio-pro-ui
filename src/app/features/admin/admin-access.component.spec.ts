@@ -54,11 +54,36 @@ describe('AdminAccessComponent', () => {
     expect(root().querySelector('input[aria-label="Mutual Funds US for Users"]')).toBeNull();
   });
 
-  it('leaves out the website links, which have a page of their own', () => {
-    service.loadAccess.mockReturnValue(of([...MATRIX, { key: 'link-fund-groww', label: 'Groww', access: { ADMIN: true, USER: true } }]));
-    fixture.componentInstance.ngOnInit();
+  it('has the website links below the pages, for both roles in every app, saved by the same Submit', () => {
+    const links: FeatureAccess[] = [
+      { key: 'link-us-etf-finviz', label: 'Finviz', access: { ADMIN: true, USER: true } },
+      { key: 'link-ipo-us-google', label: 'Google', access: { ADMIN: true, USER: false } },
+    ];
+    service.loadAccess.mockReturnValue(of([...MATRIX, ...links]));
+    button('iOS').click();
     fixture.detectChanges();
-    expect(root().querySelectorAll('tbody tr').length).toBe(3);
+    const toggle = (label: string) => root().querySelector(`[role=group][aria-label="${label}"]`)!;
+    const pressed = (label: string) => toggle(label).querySelector('[aria-pressed="true"]')!.textContent!.trim();
+
+    expect(root().querySelectorAll('.table-card tbody tr').length).toBe(3);
+    expect([...root().querySelectorAll('app-admin-access-links h3')].map((title) => title.textContent)).toEqual(['US ETFs', 'IPO']);
+    expect(pressed('IPO, Google search, US IPOs for Users')).toBe('Off');
+    expect(pressed('US ETFs, Finviz for Admins')).toBe('On');
+
+    tick('Crypto for Users');
+    [...toggle('US ETFs, Finviz for Admins').querySelectorAll('button')].find((choice) => choice.textContent!.trim() === 'Off')!.click();
+    fixture.detectChanges();
+    expect(service.saveAccess).not.toHaveBeenCalled();
+    expect(pressed('US ETFs, Finviz for Admins')).toBe('Off');
+    expect(root().querySelectorAll('app-admin-access-links td.changed').length).toBe(1);
+    expect(root().querySelector('[role=status]')!.textContent).toContain('2 unsaved changes');
+
+    service.saveAccess.mockReturnValue(of([...MATRIX, ...links]));
+    button('Submit').click();
+    expect(service.saveAccess).toHaveBeenCalledExactlyOnceWith('IOS', [
+      { key: 'crypto', role: 'USER', isEnabled: true },
+      { key: 'link-us-etf-finviz', role: 'ADMIN', isEnabled: false },
+    ]);
   });
 
   it('sends nothing when a box is ticked; Submit sends only the switches that changed, in one call', () => {

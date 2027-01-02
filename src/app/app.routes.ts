@@ -260,15 +260,11 @@ export const routes: Routes = [
       {
         path: 'admin/access',
         loadComponent: () => import('./features/admin/admin-access-page.component').then((module) => module.AdminAccessPageComponent),
-        title: 'Page access by role',
+        title: 'Page and website access',
         canActivate: [adminGuard],
       },
-      {
-        path: 'admin/links',
-        loadComponent: () => import('./features/admin/admin-links-page.component').then((module) => module.AdminLinksPageComponent),
-        title: 'Website links',
-        canActivate: [adminGuard],
-      },
+      // The website links moved there on 2027-01-01.
+      { path: 'admin/links', redirectTo: 'admin/access' },
     ],
   },
   { path: '**', redirectTo: 'login' },
